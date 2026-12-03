@@ -22,6 +22,19 @@ function tamil_enqueue(): void {
 			'in_footer' => true,
 		)
 	);
+	if ( is_front_page() ) {
+		// Stadtwahl in „Tamil in meiner Stadt“ (klein, ohne Abhängigkeiten, defer)
+		wp_enqueue_script(
+			'tamil-stadt',
+			TAMIL_THEME_URI . '/assets/js/stadt.js',
+			array(),
+			tamil_asset_version( 'assets/js/stadt.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
 	wp_add_inline_style( 'tamil-theme', tamil_anzeigen_flaechen_css() );
 	// Gutenberg-Grundstile braucht das Theme nur für Blöcke im Inhalt; die globalen Stile aus theme.json bleiben.
 	wp_dequeue_style( 'classic-theme-styles' );

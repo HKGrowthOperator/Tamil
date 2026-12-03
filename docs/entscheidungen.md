@@ -3,6 +3,47 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 03.12.2026
+
+- **Website komplett auf ein Nachrichten-Layout nach Vorlage umgebaut (Theme 4.0.0).** · Luis, 3.12.2026, wörtlich:
+  **„komplett danach umbauen jetzt sofort“**, mit Link auf die TemplateMonster-Demo 83334 (WordPress-Theme „Satellex,
+  News Blog“); danach fünf Bildschirmfotos der Demo mit den Worten **„für unser Design einsetzen. So.“** · Die drei
+  eigenen Startseiten-Proben und die Probe „Ausgabe“ haben den Anspruch laut zwei unabhängigen Kritiken nicht erfüllt;
+  Luis legt die Richtung selbst fest. Umgesetzt vom Theme-Bauer im Auftrag der Hauptsitzung.
+  - **Was übernommen ist:** Aufbau und Anmutung (weiße Seite, dünne schwarze Leiste, Logo mittig, mittige Rubrikzeile,
+    Zeile „Neu“, Aufmacher mit Text neben dem Bild und drei Bildzeilen, Seitenspalte mit farbigem Kasten und
+    „Empfohlen“, vier Textspalten, Dreierraster, großes Bild mit Bildzeilen, dunkler Fuß, alles eckig). **Nicht
+    übernommen:** Code, Bilder, Texte und Name der Vorlage; kein Elementor, keine Jet-Plugins. Die Demo selbst war von
+    hier nicht abrufbar (402/403) und wurde nicht umgangen; Grundlage waren das öffentliche Vorschaubild und die Fotos
+    von Luis. Bauvorgabe: `design/richtungen/satellex/vorgabe.md`.
+  - **Das hebt auf:** „Jede Meldung als Karte mit Titel im Bild“ (20.11.2026): Titel stehen jetzt unter oder neben
+    dem Bild; nur das große Bild im Block „groß + Bildzeilen“ trägt den Titel im Bild, wie in der Vorlage. Das
+    dunkelrote Rubrikband über die volle Breite und das Logo links (16.11./20.11.): weiße, mittige Rubrikzeile, Logo
+    mittig. Die Titan-Flächen „Diese Woche“, „Im Programm“ und „Ab heute“: helle Abschnitte wie alle anderen. Die
+    abgerundeten Ecken (21.11.): Radius 0. Die Bewegung „Variante D“ (16.11.): ersetzt durch ein ruhiges Einblenden der
+    Karten und eine Linie in Titan unter der Rubrik. Der Wow-Aufmacher (21.11.) und die Probenrunde vom 21./22.11.
+    (Cover First, News First, Community First, Ausgabe) samt Schalter „Startseiten-Proben“: entfallen mit ihrem Code
+    und ihren Tests; `/?probe=…` hat keine Wirkung mehr. Der Satz aus dem Masterplan „kein austauschbares
+    Magazin-Template“: Luis hat ausdrücklich eine Vorlage gewählt.
+  - **Das bleibt:** Marke (Originallogo, Titan `#660000`, Impact Red `#B30000`, Schwarz, Weiß, Libre Franklin; das
+    Blau der Vorlage ist Titan bzw. Impact, keine neue Farbe). Der Punktbogen „Tamil Dots“ unten rechts in jedem
+    Beitragsbild (in Vorschaubildern unter 120 px Breite entfällt er, weil er dort nicht lesbar ist). Kein Newsletter,
+    kein Mailversand, keine Anmeldung: Der farbige Kasten und der Knopf im Kopf führen zum hinterlegten WhatsApp-Kanal.
+    Alle Werbeplätze nach F3 an ihrem Ort (die Half Page steht in der Seitenspalte neben dem Artikel; auf anderen Seiten
+    steht in der Seitenspalte keine Werbung). Bildkette, Schild „Symbolbild“, Bildnachweise im Fuß, KI-Nachweis.
+    Aufmacher mit Ablauf, „Diese Woche“ nur mit kommenden Vorstellungen, „ab heute noch N von M Kinos“, „Termin: war am
+    …“, „Tamil in meiner Stadt“ ohne Standortabfrage (jetzt ein normaler Abschnitt der Startseite), Einreichen,
+    Verzeichnis, Werben, Kontakt, Suche, SEO. Bildkanten auf gemeinsamen Linien (22.11.).
+  - **Entscheidungen des Bauers, zur Bestätigung durch Luis:** Rubrikkacheln mit Bild sind eine schlichte Linkzeile.
+    „Empfohlen“ nennt die nächsten vier Beiträge mit Bild, die sonst nirgends auf der Startseite stehen (keine
+    Lesezahlen vorhanden, darum kein „Meistgelesen“; der Abschnitt im Dreierraster heißt „Neu bei tamil.de“). Die
+    Auswahl der Startseite ist erweitert: drei Bildzeilen, vier Meldungen als Text, sechs „Neu“, Küche bis neun,
+    Rubriken je bis sechs. Raster ohne Löcher: eine einzelne Karte steht quer, zwei teilen sich die Breite. Die Regel
+    „Karten einer Reihe gleich hoch“ (21.11.) gilt jetzt für Oberkante und Bildunterkante; der Text unter dem Bild ist
+    je Karte verschieden lang, weil Titel nie abgeschnitten werden.
+  - **Offen:** Tor G3 und `.claude/rules/design.md` nennen noch `klar2`; die Regeln passt die Hauptsitzung mit Luis an.
+    Artikel-, Rubrik- und Suchseite sowie das Handy waren in der Vorlage nicht zu sehen und sind aus dem Stil abgeleitet.
+
 ## 22.11.2026
 
 - **Unterlagen nachgezogen:** Übergabe an Nick bereinigt, Spalte „Stand“ im Leistungsverzeichnis aktualisiert (Ja von

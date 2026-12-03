@@ -1,10 +1,10 @@
 <?php
 /**
- * Startseite klar2, „Text auf Bild“ (Luis, 20.11.2026): Jeder Beitrag steht als Bildkarte mit Dachzeile und Titel im
- * Foto. Aufmacher, daneben (Desktop) „Weitere Meldungen“ als Stapel von drei Karten 16:9 (Handy und Tablet: wischbare
- * Reihe), darunter vier Nebenstücke als Karten und die Rubrikkacheln; Werbeplatz 01; „Diese Woche“ auf Titan Red
- * (Kino und Termine); „Küche“; Werbeplatz Billboard; weitere Rubrikblöcke mit Karten. Auswahl aus
- * tamil_start_auswahl() (inc/queries.php).
+ * Startseite im Nachrichten-Layout (Theme 4.0.0, Luis 3.12.2026, Bauvorgabe design/richtungen/satellex/vorgabe.md):
+ * Aufmacher (Bild links, Text daneben, rechts drei kleine Bildzeilen); darunter in der Hauptspalte vier Meldungen als
+ * reine Textspalten und „Neu“ im Dreierraster, in der Seitenspalte der Kasten zum WhatsApp-Kanal, „Empfohlen“ und
+ * „Folgen“; Werbeplatz 01; „Diese Woche“ und „Tamil in meiner Stadt“ (beide hell); „Küche“ als großes Bild mit
+ * Bildzeilen; Werbeplatz Billboard; Rubrikblöcke. Auswahl aus tamil_start_auswahl() (inc/queries.php), ohne Dubletten.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -27,14 +27,6 @@ array_walk_recursive(
 );
 tamil_seite_beitraege( $tamil_alle );
 
-// Startseiten-Proben (inc/proben.php): nur mit dem Schalter im Customizer und ?probe=cover|news|community|ausgabe. Ohne
-// Probe bleibt diese Vorlage, wie sie ist; die Probe ersetzt nur den ersten Abschnitt und fügt „Tamil in meiner Stadt“
-// ein. In der Probe „Ausgabe“ steht „Tamil in meiner Stadt“ als Streifen im ersten Abschnitt und ersetzt „Diese Woche“.
-$tamil_probe = $tamil_a['lead'] ? tamil_probe() : '';
-if ( '' !== $tamil_probe ) {
-	tamil_seite_beitraege( tamil_stadt_daten()['ids'] );
-}
-
 if ( ! $tamil_a['lead'] ) :
 	?>
 	<div class="innen seitenkopf">
@@ -46,99 +38,113 @@ if ( ! $tamil_a['lead'] ) :
 	return;
 endif;
 
-// Cover First, News First und Ausgabe bauen ihren ersten Abschnitt selbst (der Aufmacher wird dort nicht ein zweites Mal gerechnet)
-$tamil_aufmacher = in_array( $tamil_probe, array( 'cover', 'news', 'ausgabe' ), true ) ? '' : tamil_anr_imbild(
-	$tamil_a['lead'],
-	array(
-		'klasse'       => 'aufmacher',
-		'rahmen'       => 'r43',
-		'ebene'        => 'h2',
-		'vorspann'     => true,
-		'eager'        => true,
-		'sizes'        => '(min-width: 1024px) 780px, (min-width: 600px) calc(100vw - 48px), 100vw',
-		'wow'          => tamil_wow_auf_seite(),
-		'titel_stufen' => true, // N-02: nie kürzen, Schrift in Stufen nach Länge
-	)
-);
+tamil_seite_beitraege( tamil_stadt_daten()['ids'] );
+$tamil_seite = array_map( 'intval', (array) ( $tamil_a['seite'] ?? array() ) );
 ?>
 <h1 class="nur-vorlesen"><?php echo esc_html( get_bloginfo( 'name' ) . ', ' . __( 'Startseite', 'tamil' ) ); ?></h1>
-<?php
-if ( '' !== $tamil_probe ) {
-	tamil_probe_umschalter();
-}
-if ( 'community' === $tamil_probe ) {
-	get_template_part( 'template-parts/home/probe-community' );
-}
-if ( in_array( $tamil_probe, array( 'cover', 'news', 'ausgabe' ), true ) ) :
-	get_template_part( 'template-parts/home/probe-' . $tamil_probe, null, array( 'kacheln' => $tamil_a['kacheln'] ) );
-else :
+
+<div class="innen oben<?php echo $tamil_seite ? '' : ' oben--ohne-seite'; ?>">
+	<?php
+	echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
+		(int) $tamil_a['lead'],
+		array(
+			'art'      => 'aufmacher',
+			'klasse'   => 'aufmacher',
+			'ebene'    => 'h2',
+			'vorspann' => true,
+			'eager'    => true,
+			'zusatz'   => tamil_termin_hinweis( (int) $tamil_a['lead'] ),
+		)
+	);
 	?>
-
-<div class="innen oben">
-	<?php echo $tamil_aufmacher; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild() ?>
-
-	<?php if ( $tamil_a['neben'] ) : ?>
-		<section class="neben karten" aria-label="<?php esc_attr_e( 'Weitere Geschichten', 'tamil' ); ?>">
+	<?php if ( $tamil_seite ) : ?>
+		<ul class="minis oben__minis" aria-label="<?php esc_attr_e( 'Weitere Geschichten', 'tamil' ); ?>">
 			<?php
-			foreach ( $tamil_a['neben'] as $tamil_id ) {
-				echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
+			foreach ( $tamil_seite as $tamil_id ) {
+				echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
 					$tamil_id,
 					array(
-						'klasse'   => 'karte',
-						'rahmen'   => 'r169',
-						'vorspann' => true,
-						'niedrig'  => true,
-						'sizes'    => '(min-width: 1024px) 290px, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)',
+						'art'     => 'mini',
+						'tag'     => 'li',
+						'niedrig' => true,
 					)
 				);
 			}
 			?>
-		</section>
+		</ul>
 	<?php endif; ?>
-
-	<?php if ( $tamil_a['meldungen'] ) : ?>
-		<section class="meldungen" aria-labelledby="t-meldungen">
-			<div class="meldungen__halter">
-			<h2 class="block-titel" id="t-meldungen"><?php esc_html_e( 'Weitere Meldungen', 'tamil' ); ?></h2>
-			<ul class="karten karten--reihe">
-				<?php
-				foreach ( $tamil_a['meldungen'] as $tamil_id ) {
-					echo '<li>' . tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
-						$tamil_id,
-						array(
-							'klasse'  => 'karte karte--meldung',
-							'rahmen'  => 'r169',
-							'niedrig' => true,
-							'sizes'   => '(min-width: 1024px) 388px, 320px',
-						)
-					) . '</li>';
-				}
-				?>
-			</ul>
-			</div>
-		</section>
-	<?php endif; ?>
-
-	<?php echo tamil_kacheln( $tamil_a['kacheln'], __( 'Rubriken mit Bild', 'tamil' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_kacheln() ?>
 </div>
-<?php endif; ?>
+
+<div class="innen zweispaltig">
+	<div class="hauptspalte">
+		<?php if ( $tamil_a['meldungen'] ) : ?>
+			<section class="abschnitt" aria-labelledby="t-meldungen">
+				<h2 class="nur-vorlesen" id="t-meldungen"><?php esc_html_e( 'Weitere Meldungen', 'tamil' ); ?></h2>
+				<ul class="textspalten">
+					<?php
+					foreach ( $tamil_a['meldungen'] as $tamil_id ) {
+						echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
+							(int) $tamil_id,
+							array(
+								'art'      => 'text',
+								'tag'      => 'li',
+								'vorspann' => 'kurz',
+							)
+						);
+					}
+					?>
+				</ul>
+			</section>
+		<?php endif; ?>
+		<?php if ( $tamil_a['neben'] ) : ?>
+			<section class="abschnitt" aria-labelledby="t-neu">
+				<h2 class="block-titel" id="t-neu"><?php esc_html_e( 'Neu bei tamil.de', 'tamil' ); ?></h2>
+				<ul class="raster raster--haupt">
+					<?php
+					// volle Reihen: sechs oder drei Karten; weniger als drei bleiben, wie sie sind
+					$tamil_neben = array_map( 'intval', (array) $tamil_a['neben'] );
+					$tamil_neben = count( $tamil_neben ) >= 3 ? array_slice( $tamil_neben, 0, count( $tamil_neben ) - count( $tamil_neben ) % 3 ) : $tamil_neben;
+					foreach ( $tamil_neben as $tamil_id ) {
+						echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
+							$tamil_id,
+							array(
+								'tag'     => 'li',
+								'niedrig' => true,
+								'sizes'   => '(min-width: 1024px) 280px, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)',
+							)
+						);
+					}
+					?>
+				</ul>
+			</section>
+		<?php endif; ?>
+	</div>
+	<?php
+	get_template_part(
+		'template-parts/seitenspalte',
+		null,
+		array( 'empfohlen' => (array) ( $tamil_a['empfohlen'] ?? array() ) )
+	);
+	?>
+</div>
 
 <?php
 // Werbeplatz 01 unter dem ersten Abschnitt (nicht über dem Aufmacher).
 tamil_leaderboard( 'innen anzeige-zwischen' );
 
-// Cover First und News First: „Tamil in meiner Stadt“ nach dem Werbeplatz, vor „Diese Woche“ (Community First: ganz oben)
-if ( 'cover' === $tamil_probe || 'news' === $tamil_probe ) {
-	get_template_part( 'template-parts/home/stadt' );
-}
-
-// Ausgabe: der Stadtstreifen unter dem Cover ersetzt „Diese Woche“ (kein doppelter Inhalt hintereinander)
-if ( 'ausgabe' !== $tamil_probe ) {
-	get_template_part( 'template-parts/home/woche', null, array( 'woche' => $tamil_a['woche'] ) );
-}
+get_template_part( 'template-parts/home/woche', null, array( 'woche' => $tamil_a['woche'] ) );
+get_template_part( 'template-parts/home/stadt' );
 
 if ( $tamil_a['kueche'] ) {
-	get_template_part( 'template-parts/home/kueche', null, array( 'ids' => $tamil_a['kueche'] ) );
+	get_template_part(
+		'template-parts/home/rubrik',
+		null,
+		array(
+			'slug' => 'kueche',
+			'ids'  => $tamil_a['kueche'],
+			'bau'  => 'gross',
+		)
+	);
 }
 
 $tamil_billboard = function_exists( 'tamil_site_anzeige' ) ? tamil_site_anzeige( 'billboard', false ) : '';
@@ -148,17 +154,17 @@ if ( '' !== $tamil_billboard ) :
 	<?php
 endif;
 
-// Rhythmus (K-06): die Rubrikblöcke wechseln zwischen der Reihe aus vier Karten und der Bühne (eine große Kachel, die
-// übrigen klein gestapelt daneben), damit nicht fünf gleich gebaute Reihen aufeinander folgen
-$tamil_nr = 0;
+// Rhythmus wie in der Vorlage: Dreierraster, großes Bild mit Bildzeilen, Dreierraster, Textspalten
+$tamil_bauten = array( 'raster', 'gross', 'raster', 'text' );
+$tamil_nr     = 0;
 foreach ( $tamil_a['rubriken'] as $tamil_slug => $tamil_ids ) {
 	get_template_part(
 		'template-parts/home/rubrik',
 		null,
 		array(
-			'slug'   => $tamil_slug,
-			'ids'    => $tamil_ids,
-			'buehne' => 1 === $tamil_nr % 2 && count( $tamil_ids ) >= 3,
+			'slug' => $tamil_slug,
+			'ids'  => $tamil_ids,
+			'bau'  => $tamil_bauten[ $tamil_nr % count( $tamil_bauten ) ],
 		)
 	);
 	++$tamil_nr;
