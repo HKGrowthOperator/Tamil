@@ -3,8 +3,8 @@
  * Rubrikblock der Startseite: Abschnittstitel als Link zur Rubrik, darunter die Beiträge in einer von drei Bauarten.
  *
  * - „raster“: Karten mit Bild oben in drei Spalten, nur volle Reihen (sechs oder drei; unter drei, was da ist).
- * - „gross“: links ein großes Bild mit Titel im Bild (die eine Kartenart mit Titel im Bild), rechts kleine Bildzeilen,
- *   zusammen so hoch wie das große Bild: bis vier in einer Spalte, ab sechs in zwei Spalten zu je drei oder vier.
+ * - „gross“: links ein großes Bild mit Datum und großem Titel darunter (nie im Bild), rechts kleine Bildzeilen,
+ *   zusammen so hoch wie die große Karte (Bild und Textblock): bis vier in einer Spalte, ab sechs in zwei Spalten zu je drei oder vier.
  * - „text“: reine Textspalten (vier nebeneinander), ohne Bild, mit kurzem Vorspann.
  *
  * Das Rubrik-Schild entfällt hier: Der Abschnittstitel nennt die Rubrik.
@@ -41,7 +41,7 @@ if ( 'gross' === $tamil_bau && count( $tamil_ids ) < 3 ) {
 			echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
 				$tamil_ids[0],
 				array(
-					'art'    => 'imbild',
+					'art'    => 'gross',
 					'rubrik' => false,
 				)
 			);

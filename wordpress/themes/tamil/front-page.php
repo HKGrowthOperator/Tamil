@@ -4,7 +4,7 @@
  * Aufmacher (Bild links, Text daneben, rechts drei kleine Bildzeilen); darunter in der Hauptspalte vier Meldungen als
  * reine Textspalten und „Neu“ im Dreierraster, in der Seitenspalte der Kasten zum WhatsApp-Kanal, „Empfohlen“ und
  * „Folgen“; Werbeplatz 01; „Diese Woche“ und „Tamil in meiner Stadt“ (beide hell); „Küche“ als großes Bild mit
- * Bildzeilen; Werbeplatz Billboard; Rubrikblöcke. Auswahl aus tamil_start_auswahl() (inc/queries.php), ohne Dubletten.
+ * Bildzeilen (Titel darunter); Werbeplatz Billboard; Rubrikblöcke. Auswahl aus tamil_start_auswahl() (inc/queries.php), ohne Dubletten.
  */
 
 defined( 'ABSPATH' ) || exit;

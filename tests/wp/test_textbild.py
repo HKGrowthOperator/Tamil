@@ -3,8 +3,8 @@ nicht überlappt. Das darf auf gar keinen Fall so sein.“).
 
 wordpress/dev/textbild.mjs schneidet auf Startseite, Rubrik, Kino, Terminen, einem Artikel, Suche, Verzeichnis, Werben
 und Kontakt bei 390, 820, 1024, 1100, 1280 und 1440 px jede sichtbare Textzeile mit jedem Bild und sucht abgeschnittene
-oder auslaufende Schrift. Ausnahmen sind nur der Titel im großen Bild (.imbild), die kleinen Schilder auf Bildern und
-Werbemittel. Der Test verlangt null Funde und prüft, dass wirklich gemessen wurde.
+oder auslaufende Schrift. Schrift steht nie auf einem Bild („Die Schrift muss einzeln sein“): Auf Bildern stehen nur
+das Rubrik-Schild, das Schild „Symbolbild“ und der Punktbogen; Werbemittel nach F3 weist das Skript getrennt aus. Der Test verlangt null Funde und prüft, dass wirklich gemessen wurde.
 """
 
 import json
@@ -34,6 +34,8 @@ def test_keine_ueberlappung_von_schrift_und_bild_und_keine_abgeschnittene_schrif
     for pfad in seiten:
         assert {d["breite"] for d in daten if d["pfad"] == pfad} == set(BREITEN), pfad
     assert all(d["funde"] == [] for d in daten)
+    quelle = skript.read_text(encoding="utf-8")
+    assert ".imbild" not in quelle.split("const AUSNAHME_TEXT")[1].split("\n")[0], "keine Ausnahme mehr für Titel im Bild"
     start = [d for d in daten if d["pfad"] == "/"]
     assert all(d["texte"] > 100 and d["bilder"] > 20 and d["paare"] > 2000 for d in start), "die Startseite ist gemessen"
     assert sum(d["paare"] for d in daten) > 50000

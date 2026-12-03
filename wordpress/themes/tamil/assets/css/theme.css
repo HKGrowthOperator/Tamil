@@ -3,8 +3,8 @@
  * dunkle Leiste, Logo mittig, mittige Rubrikzeile, Zeile „Neu“, Aufmacher mit Text neben dem Bild, Seitenspalte,
  * Karten im Dreierraster, dunkler Fuß. Von der Vorlage kommt nur der Aufbau; das Grunddesign bleibt (Luis, 3.12.2026):
  * abgerundete Ecken, Farben, Logo, Libre Franklin, Tamil Dots (Punktbogen in jedem Beitragsbild, Punkte in der
- * Rubrikzeile beim Überfahren, Signet auf den dunklen Flächen). Keine Schatten; der einzige Verlauf liegt unter dem
- * Titel im großen Bild. Schrift und Bilder überlappen sich nie (wordpress/dev/textbild.mjs).
+ * Rubrikzeile beim Überfahren, Signet auf den dunklen Flächen). Keine Schatten, keine Verläufe. Schrift steht nie auf einem Bild
+ * (wordpress/dev/textbild.mjs); auf Bildern stehen nur Rubrik-Schild, Schild „Symbolbild“ und Punktbogen.
  *
  * Gliederung: Tokens → Grundlagen → Kopf → Karten → Abschnitte und Raster → Seitenspalte → Startseite → Listen und
  * Seitenkopf → Kino und Termine → Artikel → Seiten → Plugin-Bausteine → Anzeigen → Fuß → Gutenberg → Bewegung → Druck.
@@ -44,8 +44,6 @@
   --linie-stark: var(--tinte);         /* durchgehende feine Linien unter dem Kopf, um Kästen, über Tabellen */
   --linie-titan: var(--rot);
   --fokus: var(--titan);
-  /* der einzige Verlauf: unter Datum und Titel im großen Bild (weiße Schrift darauf mindestens 7 : 1) */
-  --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.66) 64px, rgb(0 0 0 / 0.8) 100%);
   --symbolbild-grund: rgb(102 0 0 / 0.86);
 
   --schrift: var(--wp--preset--font-family--libre-franklin, "Libre Franklin", Catamaran, "Noto Sans Tamil", system-ui, sans-serif);
@@ -409,17 +407,10 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .karte--text .karte__text { display: grid; gap: 10px; justify-items: start; }
 .karte--text .titel { font-size: 18px; line-height: 1.3; }
 
-/* die eine Kartenart mit Titel im Bild: großes Bild, unten Datum und Titel weiß auf dem Verlauf */
-.karte--imbild .rahmen { display: flex; flex-direction: column; justify-content: flex-end; }
-.karte--imbild .rahmen > img { position: absolute; inset: 0; }
-.karte--imbild .rahmen > .schild { top: 16px; left: 16px; }
-.karte--imbild .imbild { position: relative; display: grid; gap: 8px; padding: 72px calc(var(--ecke) + 12px) 20px 20px; background: var(--verlauf); color: var(--hell); }
-.karte--imbild .meta { color: var(--hell); }
-.karte--imbild .meta time::before { content: none; }
-.karte--imbild .titel { font-size: var(--t-gross); line-height: 1.2; font-weight: 800; }
-.karte--imbild .anr:hover .titel { color: var(--hell); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.14em; }
-.karte--imbild .signatur-ecke::before { content: none; }
-.karte--imbild .anr:focus-visible { outline-offset: -4px; outline-color: var(--hell); }
+/* großes Bild mit Datum und großem Titel darunter (Schrift steht nie auf einem Bild) */
+.karte--gross .karte__text { display: grid; gap: 10px; padding-top: 16px; }
+.karte--gross .titel { font-size: var(--t-gross); line-height: 1.2; font-weight: 800; letter-spacing: -0.01em; }
+.karte--gross .rahmen > .schild { top: 16px; left: 16px; }
 
 /* Aufmacher: am Handy Bild oben, ab 1024 px Bild links und Text daneben */
 .karte--aufmacher .karte__text { display: grid; gap: 14px; padding-top: 16px; }
@@ -434,7 +425,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .karte--links .vorspann { display: block; }
   .karte--links .rahmen > .schild { display: inline-block; }
   .karte--links .karte__text { gap: 10px; padding-top: 2px; }
-  .karte--imbild .imbild { padding: 96px calc(var(--ecke) + 16px) 28px 32px; }
 }
 
 /* ---------- Abschnitte, Abschnittskopf, Raster ---------- */
@@ -592,8 +582,17 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .oben__minis .karte--mini .titel { font-size: 15px; }
   .raster--haupt { gap: 40px 22px; }
   .raster--haupt .titel { font-size: 18px; }
-  /* großes Bild links (49 %), rechts die Bildzeilen; zusammen so hoch wie das Bild */
-  .gross { grid-template-columns: 49% minmax(0, 1fr); gap: 30px; align-items: stretch; }
+  /* große Karte links (49 %: Bild, darunter Datum und Titel), rechts die Bildzeilen. Beide Seiten sind gleich hoch:
+     Das große Bild wächst mit (mindestens 6:5), die Bildzeilen verteilen sich von der Oberkante des Bilds bis zur
+     Unterkante des Textblocks; das letzte kleine Bild schließt unten bündig ab. */
+  .gross { grid-template-columns: minmax(0, 49fr) minmax(0, 51fr); gap: 30px; align-items: stretch; }
+  .gross > .karte--gross, .gross > .karte--gross .anr { height: 100%; }
+  .gross > .karte--gross .anr { display: flex; flex-direction: column; }
+  .gross > .karte--gross .rahmen { flex: 1 1 auto; aspect-ratio: auto; width: 100%; min-width: 0; }
+  .gross > .karte--gross .rahmen::before { content: ""; display: block; padding-top: 83.333%; }
+  .gross > .karte--gross .rahmen img { position: absolute; inset: 0; }
+  .gross > .karte--gross .karte__text { flex: none; }
+  .gross__minis > li:last-child .rahmen, .gross--spalten-2 .gross__minis > li:nth-last-child(2):nth-child(odd) .rahmen { align-self: end; }
   .gross__minis { grid-auto-rows: min-content; gap: 16px 24px; align-content: space-between; }
   .gross--spalten-2 .gross__minis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gross__minis .karte--mini .anr { grid-template-columns: 108px minmax(0, 1fr); }

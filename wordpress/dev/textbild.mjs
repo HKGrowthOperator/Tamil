@@ -5,10 +5,11 @@
 // Gemessen wird je Seite und Breite:
 // 1. Überlappung: Jede sichtbare Textzeile der Seite (Zeilenkästen aller Textknoten) wird mit jedem sichtbaren Bild
 //    (Bildrahmen .rahmen und jedes <img>) geschnitten. Eine Schnittfläche über 2 px² ist ein Fund.
-//    Gewollte Ausnahmen, ausdrücklich per Klasse: der Titel im großen Bild (.imbild, Kartenart „imbild“, mit dunklem
-//    Verlauf), die kleinen Schilder auf Bildern (.schild, .symbolbild, im Verzeichnis .vz-symbolbild), Werbeplätze des Plugins (.ad, .anzeige: dort
-//    gehört die Schrift zum Werbemittel) und Texte, die Vorleseprogrammen vorbehalten sind (.nur-vorlesen). Der
-//    Punktbogen (.signatur-ecke) ist kein Text und zählt nicht.
+//    SCHRIFT STEHT NIE AUF EINEM BILD (Luis, 3.12.2026: „Die Schrift muss einzeln sein“). Auf Bildern erlaubt sind
+//    nur das kleine Rubrik-Schild (.schild), das Schild „Symbolbild“ (.symbolbild, im Verzeichnis .vz-symbolbild) und
+//    der Punktbogen (.signatur-ecke, kein Text). Eine Ausnahme für Titel im Bild gibt es nicht mehr.
+//    Werbeplätze des Plugins (.ad, .anzeige) sind fertige Werbemittel nach F3 und werden nicht bewertet, aber als
+//    eigene Kategorie ausgewiesen: wie viele Werbemittel Schrift auf ihrem Foto tragen, mit Namen.
 // 2. Abgeschnittene Schrift: ein Textelement, dessen Inhalt breiter ist als sein Kasten (scrollWidth > clientWidth),
 //    das höher ist als sein abgeschnittener Kasten (overflow verborgen, scrollHeight > clientHeight), oder eine
 //    Textzeile, die aus dem Fenster oder aus ihrer Karte bzw. Spalte läuft. Ausgenommen ist nur die seitlich wischbare
@@ -23,7 +24,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-const AUSNAHME_TEXT = ".imbild, .schild, .symbolbild, .vz-symbolbild, .ad, .anzeige, .nur-vorlesen, .screen-reader-text, .skip, select, option, script, style, noscript, template";
+const AUSNAHME_TEXT = ".schild, .symbolbild, .vz-symbolbild, .ad, .anzeige, .nur-vorlesen, .screen-reader-text, .skip, select, option, script, style, noscript, template";
 const AUSNAHME_BILD = ".ad, .anzeige";
 const WISCHBAR = ".band__liste";
 const PFADE = ["/", "/category/community/", "/category/kino/", "/events/", "/?s=tamil", "/verzeichnis/", "/werben/", "/kontakt/"];
@@ -85,6 +86,22 @@ async function messen(page) {
       }
     }
 
+    // Werbemittel (eigene Kategorie, kein Fund): Anzeigen, in denen Schrift auf ihrem Foto steht
+    const anzeigen = [];
+    for (const ad of document.querySelectorAll(".ad")) {
+      if (!sichtbar(ad)) continue;
+      const foto = [...ad.querySelectorAll("img")].filter(sichtbar).map((i) => i.getBoundingClientRect());
+      if (!foto.length) continue;
+      const tw = document.createTreeWalker(ad, NodeFilter.SHOW_TEXT);
+      let auf = "";
+      for (let n = tw.nextNode(); n && !auf; n = tw.nextNode()) {
+        if (!n.textContent.trim() || !sichtbar(n.parentElement) || n.parentElement.closest(".ad-label, .schliessen")) continue;
+        const b = document.createRange(); b.selectNodeContents(n);
+        for (const q of b.getClientRects()) if (foto.some((f) => Math.min(q.right, f.right) - Math.max(q.left, f.left) > 1 && Math.min(q.bottom, f.bottom) - Math.max(q.top, f.top) > 1)) { auf = kurz(n.textContent); break; }
+      }
+      if (auf) anzeigen.push({ platz: (ad.className.match(/ad-([a-z]+)/) || [])[1] || "?", text: auf });
+    }
+
     const funde = [];
     let paare = 0;
     // 1. Überlappung Text/Bild. Textzeilen in einer seitlich wischbaren Reihe zählen nur, soweit sie im Fenster liegen.
@@ -94,7 +111,7 @@ async function messen(page) {
       if (wr && (z.r <= wr.left || z.l >= wr.right)) continue;
       for (const b of bilder) {
         paare++;
-        if (b.el.contains(z.el)) { funde.push({ art: "Text im Bild ohne Ausnahme", text: z.text, was: kennung(z.el), bild: b.name }); continue; }
+        if (b.el.contains(z.el)) { funde.push({ art: "Schrift im Bild", text: z.text, was: kennung(z.el), bild: b.name }); continue; }
         const f = Math.max(0, Math.min(z.r, b.r) - Math.max(z.l, b.l)) * Math.max(0, Math.min(z.u, b.u) - Math.max(z.o, b.o));
         if (f > 2) funde.push({ art: "Überlappung", text: z.text, was: kennung(z.el), bild: b.name, flaeche: Math.round(f) });
       }
@@ -126,7 +143,7 @@ async function messen(page) {
     }
     // gleiche Funde (mehrere Zeilen desselben Texts am selben Bild) zusammenfassen
     const eindeutig = [...new Map(funde.map((f) => [`${f.art}|${f.text}|${f.was}|${f.bild || ""}`, f])).values()];
-    return { texte: zeilen.length, bilder: bilder.length, paare, funde: eindeutig };
+    return { texte: zeilen.length, bilder: bilder.length, paare, funde: eindeutig, anzeigen };
   }, { AUSNAHME_TEXT, AUSNAHME_BILD, WISCHBAR });
 }
 
@@ -143,6 +160,7 @@ async function main() {
   }
   const bericht = [];
   let paare = 0, funde = 0, fehlt = 0;
+  const anzeigen = new Map();
   for (const pfad of pfade) {
     for (const w of a.widths) {
       await page.setViewportSize({ width: w, height: 900 });
@@ -157,7 +175,8 @@ async function main() {
       await page.evaluate(() => window.scrollTo(0, 0));
       const m = await messen(page);
       paare += m.paare; funde += m.funde.length;
-      bericht.push({ pfad, breite: w, texte: m.texte, bilder: m.bilder, paare: m.paare, funde: m.funde });
+      for (const x of m.anzeigen) anzeigen.set(`${x.platz}: „${x.text}“`, (anzeigen.get(`${x.platz}: „${x.text}“`) || 0) + 1);
+      bericht.push({ pfad, breite: w, texte: m.texte, bilder: m.bilder, paare: m.paare, funde: m.funde, anzeigen: m.anzeigen });
       console.log(`${m.funde.length ? "FEHLER" : "ok    "} ${String(w).padStart(4)}  ${pfad}  ${m.texte} Textzeilen × ${m.bilder} Bilder = ${m.paare} Paare, ${m.funde.length} Funde`);
       for (const f of m.funde.slice(0, 12)) console.log(`          ${f.art}: „${f.text}“ (${f.was})${f.bild ? " / " + f.bild : ""}${f.flaeche ? `, ${f.flaeche} px²` : ""}${f.mass ? `, ${f.mass}` : ""}`);
       if (m.funde.length > 12) console.log(`          … und ${m.funde.length - 12} weitere`);
@@ -166,6 +185,10 @@ async function main() {
   await browser.close();
   if (a.json) fs.writeFileSync(a.json, JSON.stringify(bericht, null, 1));
   console.log(`\n${bericht.length} Aufnahmen, ${paare} Paare aus Textzeile und Bild geprüft, ${funde} Funde` + (fehlt ? `, ${fehlt} Seiten fehlen` : ""));
+  if (anzeigen.size) {
+    console.log("Werbemittel mit Schrift auf dem Foto (eigene Kategorie nach F3, kein Fund):");
+    for (const [name, n] of anzeigen) console.log(`  ${name}  (${n} Aufnahmen)`);
+  }
   process.exit(funde || fehlt ? 1 : 0);
 }
 

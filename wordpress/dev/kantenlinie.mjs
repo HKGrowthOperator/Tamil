@@ -23,7 +23,9 @@ const BLOECKE = [
   { name: "Tamil in meiner Stadt: Kino und Termine", wurzel: ".stadt__reihe", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "beide" },
   { name: "Tamil in meiner Stadt: Geschichten", wurzel: ".stadt__fach--geschichten .raster", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "beide" },
   { name: "Rubrik (Dreierraster)", wurzel: ".rubrikblock > .raster", rahmen: ".rahmen", kanten: "beide" },
-  { name: "Rubrik (großes Bild mit Bildzeilen)", wurzel: ".rubrikblock > .gross", rahmen: ".rahmen", kanten: "links" },
+  // die große Karte zählt als Ganzes (Bild und Textblock darunter): Die Bildzeilen rechts beginnen an der Oberkante
+  // ihres Bilds und enden an der Unterkante ihres Textblocks
+  { name: "Rubrik (großes Bild mit Bildzeilen)", wurzel: ".rubrikblock > .gross", rahmen: ":scope > .karte--gross, .gross__minis .rahmen", kanten: "links" },
 ];
 const PFADE = ["/"];
 const GRENZE = 1;

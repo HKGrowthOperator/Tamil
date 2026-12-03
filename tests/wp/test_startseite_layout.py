@@ -2,7 +2,7 @@
 
 Geprüft wird der Aufbau (Aufmacher mit Text neben dem Bild, drei Bildzeilen, Seitenspalte, Textspalten, Dreierraster),
 dass kein Beitrag in einem Abschnitt doppelt steht, dass jede Bildkarte Bild, Punktbogen und einen verlinkten Titel am
-Bild hat (Titel im Bild nur in der einen Kartenart „imbild“), dass reine Textzeilen als solche gekennzeichnet sind und
+Bild hat (nie im Bild: „Die Schrift muss einzeln sein“), dass reine Textzeilen als solche gekennzeichnet sind und
 dass die Werbeplätze nach F3 an ihrem Ort stehen. Die Startseiten-Proben (/?probe=…) und der Wow-Aufmacher sind
 entfallen; der Parameter hat keine Wirkung mehr.
 
@@ -22,7 +22,7 @@ import subprocess
 import pytest
 
 ENTFALLEN = ("probe-wahl", "oben--probe", "probe-cover", "probe-news", "probe-community", "probe-ausgabe", "data-streifen",
-             "assets/js/streifen.js", "assets/js/wow.js", "wow-decke", "imbild-anr", 'class="kacheln', "kachel__ta", "rubrik-ta")
+             "assets/js/streifen.js", "assets/js/wow.js", "wow-decke", "imbild-anr", 'class="imbild"', 'class="kacheln', "kachel__ta", "rubrik-ta")
 
 
 def _seite(wp, pfad: str) -> str:
@@ -100,7 +100,7 @@ def test_aufbau_aufmacher_bildzeilen_seitenspalte_textspalten_dreierraster(wp):
     # Abschnitte danach: Diese Woche, Tamil in meiner Stadt (beide hell, als normale Abschnitte), Rubriken
     assert haupt.index('id="diese-woche"') < haupt.index('id="meine-stadt"') < haupt.index('class="abschnitt rubrikblock innen"')
     assert "assets/js/stadt.js" in seite and "data-stadt-bereich" in haupt
-    assert 'class="gross gross--spalten-' in haupt and 'data-karte="imbild"' in haupt, "ein Abschnitt mit großem Bild und Bildzeilen"
+    assert 'class="gross gross--spalten-' in haupt and 'data-karte="gross"' in haupt, "ein Abschnitt mit großem Bild und Bildzeilen"
 
 
 def test_probe_parameter_hat_keine_wirkung_mehr(wp, wp_cli):
@@ -131,7 +131,7 @@ def test_kein_beitrag_doppelt_im_selben_abschnitt(wp):
 
 def test_jede_bildkarte_mit_bild_punktbogen_und_verlinktem_titel_am_bild(wp):
     """Neue Regel (löst „Titel im Bild“ vom 20.11.2026 ab): Jede Bildkarte hat ein Bild im Rahmen, den Punktbogen und
-    ihren Titel im selben Link, unter oder neben dem Bild. Nur die Kartenart „imbild“ trägt den Titel im Bild. Reine
+    ihren Titel im selben Link, unter oder neben dem Bild und nie im Bild (auch nicht im großen Bild). Reine
     Textzeilen sind gekennzeichnet (data-karte="text"), haben kein Bild und einen verlinkten Titel."""
     arten: dict[str, int] = {}
     for pfad in ("/", "/category/community/", "/category/kino/", "/events/", "/?s=tamil"):
@@ -144,15 +144,17 @@ def test_jede_bildkarte_mit_bild_punktbogen_und_verlinktem_titel_am_bild(wp):
             if art == "text":
                 assert "<img" not in karte and 'class="rahmen' not in karte, f"{pfad}: Textzeile mit Bild: {kurz}"
                 continue
-            rahmen = re.search(r'<div class="rahmen [^"]*">(.*?)<div class="(?:karte__text|imbild)">', link, re.S)
+            rahmen = re.search(r'<div class="rahmen [^"]*">(.*?)</div><div class="karte__text">', link, re.S)
             assert rahmen and "<img" in rahmen.group(1), f"{pfad}: kein Bild im Rahmen: {kurz}"
             if art == "leer":
                 continue
             assert 'class="signatur-ecke' in rahmen.group(1), f"{pfad}: Punktbogen fehlt: {kurz}"
-            im_bild = '<div class="imbild">' in link
-            assert im_bild == (art == "imbild"), f"{pfad}: Titel im Bild nur in der Kartenart „imbild“: {art} {kurz}"
+            assert 'class="titel"' not in rahmen.group(1) and "<time" not in rahmen.group(1) and "imbild" not in karte, f"{pfad}: Schrift im Bild: {art} {kurz}"
+            # im Rahmen stehen nur Bild, Rubrik-Schild, Schild „Symbolbild“ und Punktbogen
+            rest = re.sub(r'<img[^>]*>|<span class="schild">[^<]*</span>|<span class="symbolbild"[^>]*>.*?</span></span>|<span class="signatur-ecke[^"]*"[^>]*></span>', "", rahmen.group(1), flags=re.S)
+            assert rest.strip() == "", f"{pfad}: im Bildrahmen steht mehr als Bild, Schilder und Punktbogen: {rest[:80]}"
     assert arten.get("aufmacher", 0) >= 2 and arten.get("oben", 0) >= 12 and arten.get("links", 0) >= 4 and arten.get("mini", 0) >= 6
-    assert arten.get("text", 0) >= 6 and arten.get("imbild", 0) >= 1, arten
+    assert arten.get("text", 0) >= 6 and arten.get("gross", 0) >= 1 and "imbild" not in arten, arten
 
 
 def test_werbeplaetze_nach_f3_bleiben_an_ihrem_ort(wp):

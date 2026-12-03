@@ -7,8 +7,9 @@
  *
  * Kartenarten (tamil_karte(), Attribut data-karte): „aufmacher“ (Bild links, Text daneben), „oben“ (Bild oben, Schild
  * auf dem Bild, Datum und Titel darunter), „links“ (Bild links, Text rechts), „mini“ (kleines quadratisches Bild,
- * Datum und Titel daneben), „text“ (reine Textzeile ohne Bild, ausdrücklich so gekennzeichnet) und „imbild“ (großes
- * Bild mit Titel im Bild, die eine Ausnahme der Vorlage).
+ * Datum und Titel daneben), „text“ (reine Textzeile ohne Bild, ausdrücklich so gekennzeichnet) und „gross“ (großes
+ * Bild, Datum und großer Titel darunter). Schrift steht nie auf einem Bild (Luis, 3.12.2026: „Die Schrift muss einzeln
+ * sein“): Auf dem Bild stehen nur das Rubrik-Schild, das Schild „Symbolbild“ und der Punktbogen.
  *
  * Jede Bildkarte holt ihr Bild aus tamil_bild() (inc/bildkette.php): eigenes Foto, Bild aus dem Text oder Symbolbild
  * aus dem Rubrik-Pool, mit Punktbogen unten rechts und, wenn nötig, dem Schild „Symbolbild“. Die älteren Namen
@@ -82,7 +83,7 @@ function tamil_karte_masse( string $art ): array {
 		'oben'      => array( 'r54', '(min-width: 1024px) 384px, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)' ),
 		'links'     => array( 'r54', '(min-width: 600px) 300px, 120px' ),
 		'mini'      => array( 'r11', '112px' ),
-		'imbild'    => array( 'r65', '(min-width: 1024px) 588px, (min-width: 600px) calc(100vw - 48px), calc(100vw - 32px)' ),
+		'gross'     => array( 'r65', '(min-width: 1024px) 588px, (min-width: 600px) calc(100vw - 48px), calc(100vw - 32px)' ),
 	);
 	$m     = $masse[ $art ] ?? $masse['oben'];
 	return array(
@@ -95,7 +96,7 @@ function tamil_karte_masse( string $art ): array {
  * Eine Karte (Anreißer) in einer der Kartenarten.
  *
  * @param array<string,mixed> $opt {
- *     @type string      $art      aufmacher, oben (Standard), links, mini, text oder imbild.
+ *     @type string      $art      aufmacher, oben (Standard), links, mini, text oder gross.
  *     @type string      $tag      äußeres Element: article (Standard) oder li.
  *     @type string      $klasse   weitere Klassen des äußeren Elements.
  *     @type string      $attr     weitere Attribute des äußeren Elements (escapt, etwa data-land für Filter).
@@ -114,7 +115,7 @@ function tamil_karte_masse( string $art ): array {
  */
 function tamil_karte( int $post_id, array $opt = array() ): string {
 	$art    = (string) ( $opt['art'] ?? 'oben' );
-	$art    = in_array( $art, array( 'aufmacher', 'oben', 'links', 'mini', 'text', 'imbild' ), true ) ? $art : 'oben';
+	$art    = in_array( $art, array( 'aufmacher', 'oben', 'links', 'mini', 'text', 'gross' ), true ) ? $art : 'oben';
 	$tag    = 'li' === ( $opt['tag'] ?? '' ) ? 'li' : 'article';
 	$masse  = tamil_karte_masse( $art );
 	$wort   = (string) ( $opt['markiere'] ?? '' );
@@ -146,8 +147,6 @@ function tamil_karte( int $post_id, array $opt = array() ): string {
 
 	if ( 'text' === $art ) {
 		$innen = '<div class="karte__text">' . $schild . $titel . $vor . $meta . $zusatz . '</div>';
-	} elseif ( 'imbild' === $art ) {
-		$innen = $rahmen . $schild . '<div class="imbild">' . $meta . $titel . '</div></div>' . $zusatz;
 	} elseif ( 'aufmacher' === $art ) {
 		$innen = $rahmen . $schild . '</div><div class="karte__text">' . $titel . $vor . $meta . $zusatz . '</div>';
 	} elseif ( 'mini' === $art ) {
@@ -167,7 +166,7 @@ function tamil_karte( int $post_id, array $opt = array() ): string {
 }
 
 /**
- * Älterer Name von tamil_karte() (bis 3.x „Bild mit Titel im Bild“): die Klasse „aufmacher“ ergibt die Art
+ * Älterer Name von tamil_karte() (bis 3.x eine Karte mit dem Titel im Foto; der Titel steht jetzt nie im Bild): die Klasse „aufmacher“ ergibt die Art
  * „aufmacher“, sonst gilt $opt['art'] bzw. „oben“.
  *
  * @param array<string,mixed> $opt Wie tamil_karte().

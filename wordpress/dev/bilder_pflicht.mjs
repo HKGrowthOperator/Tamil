@@ -12,7 +12,8 @@
 //
 // Titel am Bild (Luis, 3.12.2026, Theme 4.0.0; löst „Titel im Bild“ vom 20.11.2026 ab): Jeder Beitrags-Anreißer mit
 // Bild hat einen sichtbaren, verlinkten Titel direkt am Bild: im selben Kartenelement, im selben Link wie das Bild,
-// höchstens 64 px vom Bild entfernt (darunter, daneben oder, bei der einen Kartenart „imbild“, im Bild). Reine
+// höchstens 64 px vom Bild entfernt, darunter oder daneben und nie im Bild (Luis, 3.12.2026: „Die Schrift muss einzeln
+// sein“; ein Titel im Bildrahmen ist ein Fehler). Reine
 // Textzeilen (data-karte="text": Textspalten, „Empfohlen“) sind eine ausdrücklich gekennzeichnete Kartenart: Sie
 // brauchen kein Bild, müssen aber ebenfalls einen sichtbaren, verlinkten Titel haben, und werden getrennt gezählt.
 // Auch die kleinen quadratischen Vorschaubilder tragen den Punktbogen (mindestens 18 px breit); sie werden zusätzlich
@@ -168,9 +169,6 @@ async function pruefen(page, sel) {
       if (Math.abs(r.right - b.right) > 1.5 || Math.abs(r.bottom - b.bottom) > 1.5) { fehler(`nicht bündig unten rechts (Δx ${Math.round(r.right - b.right)}, Δy ${Math.round(r.bottom - b.bottom)})`); continue; }
       const schild = rahmen.querySelector(":scope > .symbolbild");
       if (schild && schnitt(r, schild.getBoundingClientRect()) > 0) { fehler("überdeckt das Schild „Symbolbild“"); continue; }
-      const text = rahmen.querySelector(":scope > .imbild");
-      const unter = text ? textZeilen(text).find((z) => schnitt(r, z) > 0) : null;
-      if (unter) { fehler("überdeckt Text im Bild"); continue; }
       // zuoberst: in der Mitte des Bogens liegt nichts darüber
       sig.scrollIntoView({ block: "center", inline: "center" });
       const q = sig.getBoundingClientRect();
@@ -203,6 +201,7 @@ async function pruefen(page, sel) {
       if (!t.da) { fehler("kein sichtbarer Titel in der Karte"); continue; }
       if (!t.link || !el.contains(t.link)) { fehler("Titel ist nicht verlinkt"); continue; }
       if (!img || !t.link.contains(img)) { fehler("Bild und Titel stehen nicht im selben Link"); continue; }
+      if (t.titel.closest(".rahmen")) { fehler("Titel steht im Bild"); continue; }
       const d = abstand(t.r, img.closest(".rahmen").getBoundingClientRect());
       if (d > 64) { fehler(`Titel steht nicht direkt am Bild (${Math.round(d)} px entfernt)`); continue; }
       kartenOk++;
