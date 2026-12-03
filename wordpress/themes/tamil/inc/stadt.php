@@ -99,7 +99,8 @@ function tamil_stadt_kino_laeuft( array $k, string $heute ): array {
  *   Erklärung eine andere Zahl nennt als „Diese Woche“ (dort stehen alle Kinos der Liste).
  * - Termine: die nächsten zwölf (Plugin tamil-site), Stadt aus tamil_termin_angaben(); „Ort folgt“ hat keine Stadt.
  * - Geschichten: Beiträge mit „Ort der Meldung“, aus dem eine Stadt lesbar ist, neueste zuerst; ohne die Beiträge des
- *   ersten Abschnitts, von „Diese Woche“ und ohne die Filme und Termine dieses Abschnitts. Gezählt werden die
+ *   ersten Abschnitts, die dort mit Bild stehen (Aufmacher, Bildzeilen, „Neu“; reine Textzeilen dürfen hier mit Bild
+ *   wiederkommen), ohne „Diese Woche“ und ohne die Filme und Termine dieses Abschnitts. Gezählt werden die
  *   TAMIL_STADT_VORRAT neuesten (bis 3.16.0 nur 24: Städte mit zwei älteren Beiträgen fehlten in der Auswahl). Unter
  *   „Alle Städte“ stehen nur die drei neuesten der letzten TAMIL_STADT_TAGE Tage („alle“); gibt es keine, entfällt das
  *   Fach dort. Für eine gewählte Stadt stehen ihre drei neuesten da, ohne Altersgrenze.
@@ -193,8 +194,6 @@ function tamil_stadt_daten(): array {
 		array( (int) $a['lead'] ),
 		array_map( 'intval', (array) ( $a['seite'] ?? array() ) ),
 		array_map( 'intval', (array) $a['neben'] ),
-		array_map( 'intval', (array) ( $a['empfohlen'] ?? array() ) ),
-		array_map( 'intval', (array) $a['meldungen'] ),
 		array_map( 'intval', (array) ( $a['woche']['bilder'] ?? array() ) ),
 		array_map( 'intval', wp_list_pluck( (array) ( $a['woche']['filme'] ?? array() ), 'post' ) ),
 		array_map( 'intval', (array) ( $a['woche']['termine'] ?? array() ) ),

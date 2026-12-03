@@ -357,7 +357,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .karte--oben .karte__text { display: grid; gap: 8px; padding-top: 14px; }
 
 /* Bild links, Text rechts (Listen der Rubrik, der Suche und der Archive) */
-.karte--links .anr { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 14px; align-items: start; }
+/* am Handy 120 px breit: ab dieser Breite trägt das Bild den Punktbogen */
+.karte--links .anr { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: start; }
 .karte--links .karte__text { display: grid; gap: 6px; }
 .karte--links .titel { font-size: 18px; }
 .karte--links .vorspann { display: none; }
@@ -429,18 +430,25 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 @media (min-width: 600px) {
   .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 24px; }
   .textspalten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Keine Löcher: eine einzige Karte steht quer (Bild links, Text rechts). Gilt für jedes Raster nach der Zahl seiner
+     Karten (:has) und für die Klasse raster--1; ab 1024 px teilen sich zwei Karten die Breite (raster--2). */
+  .raster--1, .raster:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
+  :is(.raster--1, .raster:not(:has(> :nth-child(2)))) > .karte--oben .anr { display: grid; grid-template-columns: 49% minmax(0, 1fr); gap: 24px; align-items: start; }
+  :is(.raster--1, .raster:not(:has(> :nth-child(2)))) > .karte--oben .karte__text { padding-top: 4px; gap: 12px; }
+  :is(.raster--1, .raster:not(:has(> :nth-child(2)))) > .karte--oben .titel { font-size: var(--t-gross); line-height: 1.2; }
+}
+/* Tablet (zwei Spalten): bleibt bei ungerader Zahl eine Karte übrig, steht die letzte quer über beide Spalten */
+@media (min-width: 600px) and (max-width: 1023px) {
+  .raster > .karte--oben:last-child:nth-child(odd):not([data-stadt-karte]) { grid-column: 1 / -1; }
+  .raster > .karte--oben:last-child:nth-child(odd):not([data-stadt-karte]) .anr { display: grid; grid-template-columns: 49% minmax(0, 1fr); gap: 24px; align-items: start; }
+  .raster > .karte--oben:last-child:nth-child(odd):not([data-stadt-karte]) .karte__text { padding-top: 4px; }
 }
 @media (min-width: 1024px) {
   .abschnitt { margin-top: 52px; padding-top: 42px; }
   .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 24px; }
   .raster--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  /* Keine Löcher: zwei Karten teilen sich die Breite; eine einzige steht quer (Bild links, Text rechts). Gilt für
-     jedes Raster nach der Zahl seiner Karten (:has) und für die Klassen raster--2 und raster--1. */
   .raster--2, .raster:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .raster--1, .raster:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
-  :is(.raster--1, .raster:not(:has(> :nth-child(2)))) > .karte--oben .anr { display: grid; grid-template-columns: 49% minmax(0, 1fr); gap: 30px; align-items: start; }
-  :is(.raster--1, .raster:not(:has(> :nth-child(2)))) > .karte--oben .karte__text { padding-top: 4px; gap: 12px; }
-  :is(.raster--1, .raster:not(:has(> :nth-child(2)))) > .karte--oben .titel { font-size: var(--t-gross); line-height: 1.2; }
   .textspalten { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .zweispaltig { grid-template-columns: minmax(0, 1fr) var(--seitenspalte); gap: var(--spalt); align-items: start; }
 }
@@ -501,21 +509,38 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .stadt__karten { display: grid; gap: 32px 24px; }
 .stadt__fach--geschichten { margin-top: 36px; }
 .stadt__ersatz, .stadt__leer { margin-bottom: 12px; font-size: 15px; line-height: 1.45; color: var(--leise); }
-.stadt__leer a { color: var(--tinte); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; display: inline-flex; align-items: center; min-height: 44px; }
+.stadt__leer a { color: var(--tinte); font-weight: 400; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; display: inline-flex; align-items: center; min-height: 44px; }
 .stadt__leerzeilen:empty { display: none; }
 .stadt__spielorte { display: grid; gap: 4px; margin-top: 8px; font-size: 14px; line-height: 1.4; }
 .stadt__spielorte .textlink { font-size: 14px; }
 .stadt__weiter { display: flex; flex-wrap: wrap; gap: 0 24px; margin-top: 16px; }
-/* mit Skript stehen die Ziele in den Abschnittsköpfen darüber und in den Leersätzen; ohne Skript bleiben die Links */
-.stadt--gewaehlt .stadt__spielorte { display: grid; }
+/* mit gewählter Stadt stehen unter dem Film die Kinos dieser Stadt statt der Städteliste; füllt das Fach mit dem
+   Bestand aus allen Städten auf (.ist-ersatz), bleibt die Städteliste */
+.stadt--gewaehlt .stadt__fach--kino:not(.ist-ersatz) .karte__angaben { display: none; }
 
 @media (min-width: 600px) {
   .stadt__karten { grid-template-columns: repeat(min(2, var(--n, 1)), minmax(0, 1fr)); }
+  /* eine einzige Karte in einem Fach steht quer (Bild links, Text rechts); unter „Aus der Stadt“ teilen sich zwei
+     oder drei Karten die Breite (data-n setzt die Vorlage und stadt-start.js) */
+  .stadt__fach[data-n="1"] .karte--oben .anr { display: grid; grid-template-columns: 49% minmax(0, 1fr); gap: 24px; align-items: start; }
+  .stadt__fach[data-n="1"] .karte--oben .karte__text { padding-top: 4px; }
+  .stadt .stadt__fach--geschichten[data-n="1"] .raster { grid-template-columns: minmax(0, 1fr); }
+  .stadt .stadt__fach--geschichten[data-n="2"] .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stadt .stadt__fach--geschichten[data-n="3"] .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1024px) {
-  .oben { grid-template-columns: minmax(0, 1fr) var(--seitenspalte); gap: var(--spalt); align-items: start; padding-top: 44px; }
+  /* Aufmacher und die drei Bildzeilen sind gleich hoch: Das Aufmacherbild (mindestens 4:3) reicht bis zur Unterkante
+     der Reihe, die Bildzeilen verteilen sich über dieselbe Höhe. So liegen Ober- und Unterkante der Bilder auch dann
+     auf einer Linie, wenn lange Titel die Bildzeilen höher machen als das Bild im Format 4:3. */
+  .oben { grid-template-columns: minmax(0, 1fr) var(--seitenspalte); gap: var(--spalt); align-items: stretch; padding-top: 44px; }
+  .oben .karte--aufmacher, .oben .karte--aufmacher .anr { height: 100%; }
+  .oben .karte--aufmacher .anr { align-items: stretch; }
+  .oben .karte--aufmacher .karte__text { align-self: start; }
+  .oben__minis { align-content: space-between; }
+  .oben__minis > li:last-child .rahmen { align-self: end; }
   .oben--ohne-seite { grid-template-columns: minmax(0, 1fr); }
   .karte--aufmacher .anr { display: grid; grid-template-columns: 54.2% minmax(0, 1fr); gap: 22px; align-items: start; }
+  .karte--aufmacher .rahmen img { position: absolute; inset: 0; }
   .karte--aufmacher .karte__text { padding-top: 6px; gap: 18px; }
   .oben + .zweispaltig { margin-top: 48px; }
   .oben__minis .karte--mini .anr { grid-template-columns: 108px minmax(0, 1fr); }
@@ -541,17 +566,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .stadt__leerzeilen { flex: 0 0 100%; }
   .stadt__reihe { flex-wrap: wrap; }
   .stadt__karten { grid-template-columns: repeat(var(--n, 1), minmax(0, 1fr)); }
-  /* eine einzige Karte in der Reihe oder unter „Aus der Stadt“ steht quer (Bild links, Text rechts); zwei teilen sich die Breite */
-  .stadt__reihe[data-karten="1"] .karte--oben .anr, .stadt__fach--geschichten[data-n="1"] .karte--oben .anr { display: grid; grid-template-columns: 49% minmax(0, 1fr); gap: 30px; align-items: start; }
+  /* stehen Kino und Termine nebeneinander (zusammen zwei Karten oder mehr), stehen die Karten wieder hoch */
+  .stadt__reihe:not([data-karten="1"]) .stadt__fach[data-n="1"] .karte--oben .anr { display: block; }
+  .stadt__reihe:not([data-karten="1"]) .stadt__fach[data-n="1"] .karte--oben .karte__text { padding-top: 14px; }
   .stadt__reihe[data-karten="1"] .karte--oben .titel, .stadt__fach--geschichten[data-n="1"] .karte--oben .titel { font-size: var(--t-gross); line-height: 1.2; }
-  .stadt .stadt__fach--geschichten[data-n="1"] .raster { grid-template-columns: minmax(0, 1fr); }
-  .stadt .stadt__fach--geschichten[data-n="3"] .raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .stadt .stadt__fach--geschichten[data-n="2"] .raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-/* ab 1264 px (volle Inhaltsbreite) sind die drei Bildzeilen neben dem Aufmacher zusammen genau so hoch wie sein Bild
-   (4:3): Oberkante der ersten und Unterkante der letzten Zeile liegen auf den Bildkanten */
-@media (min-width: 1264px) {
-  .oben__minis { height: calc((var(--breite) - var(--seitenspalte) - var(--spalt)) * 0.542 * 0.75); align-content: space-between; gap: 0; }
 }
 
 /* ---------- Seitenkopf, Listen, Seitennavigation, Tabellen ---------- */

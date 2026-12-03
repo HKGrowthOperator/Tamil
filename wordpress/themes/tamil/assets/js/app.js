@@ -210,7 +210,9 @@
   if (reduziert.matches || !("IntersectionObserver" in window)) return;
   var hoch = window.innerHeight;
   var karten = Array.prototype.filter.call(document.querySelectorAll("main .karte"), function (k) {
-    return k.getBoundingClientRect().top > hoch; // was schon im Bild ist, steht sofort da
+    // was schon im Bild ist, steht sofort da; verborgene Karten (Stadtwahl, zugeklappte Monate) bleiben unberührt,
+    // sonst erschienen sie später unsichtbar
+    return k.getClientRects().length > 0 && k.getBoundingClientRect().top > hoch;
   });
   if (!karten.length) return;
   var zeige = function (k) { k.classList.remove("ein"); };

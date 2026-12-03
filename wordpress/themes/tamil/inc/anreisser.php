@@ -80,7 +80,7 @@ function tamil_karte_masse( string $art ): array {
 	$masse = array(
 		'aufmacher' => array( 'r43', '(min-width: 1024px) 482px, (min-width: 600px) calc(100vw - 48px), calc(100vw - 32px)' ),
 		'oben'      => array( 'r54', '(min-width: 1024px) 384px, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)' ),
-		'links'     => array( 'r54', '(min-width: 600px) 300px, 112px' ),
+		'links'     => array( 'r54', '(min-width: 600px) 300px, 120px' ),
 		'mini'      => array( 'r11', '112px' ),
 		'imbild'    => array( 'r65', '(min-width: 1024px) 588px, (min-width: 600px) calc(100vw - 48px), calc(100vw - 32px)' ),
 	);
