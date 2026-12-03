@@ -73,7 +73,7 @@ add_filter( 'default_option_tamil_site_seo', 'tamil_seo_teilenbild' );
  * @return array<string,mixed>
  */
 function tamil_seo_organisation(): array {
-	$logo = TAMIL_THEME_DIR . '/assets/img/logo.png';
+	$logo = TAMIL_THEME_DIR . '/assets/img/wortmarke.png';
 	$mass = is_readable( $logo ) ? wp_getimagesize( $logo ) : false;
 	$org  = array(
 		'@context' => 'https://schema.org',
@@ -85,7 +85,7 @@ function tamil_seo_organisation(): array {
 	if ( $mass ) {
 		$org['logo'] = array(
 			'@type'  => 'ImageObject',
-			'url'    => get_theme_file_uri( 'assets/img/logo.png' ),
+			'url'    => get_theme_file_uri( 'assets/img/wortmarke.png' ),
 			'width'  => (int) $mass[0],
 			'height' => (int) $mass[1],
 		);

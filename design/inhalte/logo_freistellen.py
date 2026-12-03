@@ -15,9 +15,9 @@ auf die Schrift zugeschnitten (ohne Rand) und mit vormultipliziertem Alpha verkl
 
 Schreibt:
     design/inhalte/logo.png                          volle Auflösung, freigestellt (Social-Karten, Druckvorlagen)
-    wordpress/themes/tamil/assets/img/logo.webp      Kopf 1x (72 px hoch)
-    wordpress/themes/tamil/assets/img/logo-2x.webp   Kopf 2x (144 px hoch)
-    wordpress/themes/tamil/assets/img/logo.png       144 px hoch (Schema, Teilen, Rückfall)
+
+Seit 3.12.2026 (Theme 3.18.0) zeigt die Website nur noch die Wortmarke „tamil.de“: `logo-wortmarke.png` ist der obere
+Teil von `logo.png`, die Theme-Dateien baut `wortmarke_bauen.py`. Dieses Skript schreibt nichts mehr ins Theme.
 """
 
 from __future__ import annotations
@@ -30,8 +30,6 @@ from PIL import Image
 HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.abspath(os.path.join(HIER, "..", ".."))
 QUELLE = os.path.join(HIER, "logo-2026-11.webp")
-THEME = os.path.join(WURZEL, "wordpress", "themes", "tamil", "assets", "img")
-KOPF = 72            # Höhe im Kopf am Desktop (CSS: 56 / 64 / 72 px)
 SCHWELLE = 0.06      # darunter ist es Rauschen des weißen Grunds
 VOLL = 0.97          # darüber deckt der Punkt voll und behält seine Farbe
 
@@ -76,23 +74,12 @@ def zuschnitt(rgba: np.ndarray) -> np.ndarray:
     return rgba[ys.min(): ys.max() + 1, xs.min(): xs.max() + 1]
 
 
-def verkleinert(bild: Image.Image, hoehe: int) -> Image.Image:
-    breite = round(bild.width * hoehe / bild.height)
-    return bild.convert("RGBa").resize((breite, hoehe), Image.LANCZOS).convert("RGBA")
-
-
 def main() -> None:
     rgb = np.asarray(Image.open(QUELLE).convert("RGB")).astype(float)
     gross = Image.fromarray(zuschnitt(freistellen(rgb)), "RGBA")
     gross.save(os.path.join(HIER, "logo.png"), optimize=True)
-    eins = verkleinert(gross, KOPF)
-    zwei = verkleinert(gross, 2 * KOPF)
-    eins.save(os.path.join(THEME, "logo.webp"), lossless=True, method=6)
-    zwei.save(os.path.join(THEME, "logo-2x.webp"), lossless=True, method=6)
-    zwei.save(os.path.join(THEME, "logo.png"), optimize=True)
-    for name, b in (("design/inhalte/logo.png", gross), ("logo.webp", eins), ("logo-2x.webp", zwei), ("logo.png", zwei)):
-        pfad = os.path.join(HIER, "logo.png") if name.startswith("design") else os.path.join(THEME, name)
-        print(f"{name:26} {b.width} × {b.height}  {os.path.getsize(pfad) / 1024:.1f} KB")
+    pfad = os.path.join(HIER, "logo.png")
+    print(f"design/inhalte/logo.png  {gross.width} × {gross.height}  {os.path.getsize(pfad) / 1024:.1f} KB")
 
 
 if __name__ == "__main__":
