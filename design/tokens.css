@@ -64,8 +64,8 @@
   --rand: 16px;              /* 24 px ab 600, 40 px ab 1024 */
   --band-hoehe: 46px;        /* 48 px ab 1024 */
   --spalte-artikel: 560px;   /* 600 px am Tablet */
-  --radius: 0;                /* alles eckig (Nachrichten-Layout, Theme 4.0.0) */
-  --radius-klein: 0;
+  --radius: 10px;           /* Karten, Bilder, Kästen (Luis 21.11.2026; bleibt im Nachrichten-Layout 4.0.0) */
+  --radius-klein: 6px;       /* Schilder, kleine Bilder, Bedienelemente */
   --schatten: none;
   --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);   /* Überfahren: Maßstab 1,03 */
 
