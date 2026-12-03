@@ -1,18 +1,15 @@
 #!/usr/bin/env node
-// Karten auf einer Höhe: je Reihe von Karten (Raster, wischbare Reihe, „Neben“, „Diese Woche“) Ober- und Unterkante
-// vergleichen. Eine Reihe besteht, wenn alle Karten oben und unten höchstens 1 px auseinanderliegen.
+// Karten auf einer Höhe (Nachrichten-Layout, Theme 4.0.0): je Reihe von Karten (Raster, Textspalten, „Diese Woche“,
+// „Tamil in meiner Stadt“) liegen die Oberkanten und, bei Bildkarten, die Unterkanten der Bilder höchstens 1 px
+// auseinander. Der Text steht jetzt unter dem Bild und ist je Karte verschieden lang (Titel werden nie abgeschnitten);
+// seine Unterkante wird deshalb nicht verglichen. Bis 3.x stand der Titel im Bild, und verglichen wurde die ganze Karte.
 //   node wordpress/dev/kartenhoehe.mjs <basis-url> [--widths 390,820,1280] [weitere Pfade …]
-// Unterkante: bei Karten mit eigener Fläche (Hintergrund) die Karte selbst, sonst die Kästen ihres Inhalts
-// (Bild, Titel, Vorspann samt freigehaltener Zeilen), nicht die gestreckte Listenzelle. Ausnahme „Diese Woche“ mit
-// Bildkachel neben Kinokarte: dort zählt die Unterkante des letzten Bilds (siehe kantenlinie.mjs).
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-// .stadt__karten, .beistuecke, .streifen__karten und .ausgabe__stapel gibt es nur auf den Startseiten-Proben
-// (/?probe=cover|news|community|ausgabe als weiterer Pfad)
-const LISTEN = ".karten, .neben, .woche__raster, .woche__gruppe ul, .kueche__raster, .stadt__karten, .beistuecke, .streifen__karten, .ausgabe__stapel";
+const LISTEN = ".raster, .textspalten, .stadt__karten, .woche__gruppen";
 const KARTE = ":scope > li, :scope > article, :scope > .woche__gruppe";
 const PFADE = ["/", "/category/kultur/", "/category/kino/", "/events/", "/?s=tamil", "/production/", "/2026/10/"];
 
@@ -44,8 +41,6 @@ async function messen(page) {
       const karten = [...liste.querySelectorAll(KARTE)].filter(sichtbar);
       if (karten.length < 2) continue;
       const boxen = karten.map((k) => ({ k, b: flaeche(k), r: k.getBoundingClientRect() })).sort((x, y) => x.r.top - y.r.top);
-      // zweite Messung: Unterkante der Bildfläche (nur wo jede Spalte genau eine Karte mit einer Bildfläche hat)
-      const bildUnten = (k) => { const r = k.querySelectorAll(".rahmen"); return r.length === 1 ? r[0].getBoundingClientRect().bottom : null; };
       // Reihen: Karten, deren senkrechte Spannen sich überlappen. Steht eine große Kachel über zwei Zeilen neben zwei
       // gestapelten, ist das eine Reihe aus zwei Spalten: verglichen werden je Spalte die oberste Ober- und die
       // unterste Unterkante.
@@ -60,15 +55,11 @@ async function messen(page) {
         if (spalten.size < 2) continue;
         const sp = [...spalten.values()];
         const oben = sp.map((c) => Math.min(...c.map((x) => x.b.top)));
-        // „Diese Woche“, Bildkachel neben Kinokarte (seit 3.17.1, Regel „Bildkanten auf gemeinsamen Linien“): Bündig ist
-        // das letzte Bild jeder Spalte, das Textfeld der Kinokarte steht darunter. Verglichen wird dort die Bildkante.
-        const gemischt = liste.matches(".woche__raster") && new Set(reihe.map((x) => x.k.className)).size > 1;
-        const bildkante = (x) => { const r = [...x.k.querySelectorAll(".rahmen")].filter(sichtbar); return r.length ? Math.max(...r.map((q) => q.getBoundingClientRect().bottom)) : x.b.bottom; };
-        const unten = sp.map((c) => Math.max(...c.map((x) => (gemischt ? bildkante(x) : x.b.bottom))));
-        const bu = sp.map((c) => (c.length === 1 ? bildUnten(c[0].k) : null));
-        // nur gleichartige Karten (gleiche Klasse): eine Bildkachel neben einer Kinokarte mit Text darunter zählt nicht
-        const gleich = new Set(reihe.map((x) => x.k.className)).size === 1;
-        const bild = gleich && bu.every((v) => v !== null) ? Math.max(...bu) - Math.min(...bu) : 0;
+        // Unterkante der Bilder: nur wenn jede Karte der Reihe ein Bild hat (Textspalten haben keins)
+        const bildkante = (x) => { const r = [...x.k.querySelectorAll(".rahmen")].filter(sichtbar); return r.length ? Math.max(...r.map((q) => q.getBoundingClientRect().bottom)) : null; };
+        const kanten = sp.map((c) => { const v = c.map(bildkante); return v.every((q) => q !== null) ? Math.max(...v) : null; });
+        const unten = kanten.every((v) => v !== null) ? kanten : [0];
+        const bild = 0;
         reihen.push({ liste: liste.className, n: reihe.length, oben: Math.max(...oben) - Math.min(...oben), unten: Math.max(...unten) - Math.min(...unten), bild, text: (reihe[0].k.textContent || "").trim().replace(/\s+/g, " ").slice(0, 40) });
       }
     }
@@ -95,7 +86,7 @@ async function main() {
       const schief = reihen.filter((r) => r.oben > 1 || r.unten > 1 || r.bild > 1);
       reihenAlle += reihen.length; fehler += schief.length;
       console.log(`${schief.length ? "FEHLER" : "ok    "} ${String(w).padStart(4)}  ${pfad}  ${reihen.length} Reihen, ${schief.length} uneben`);
-      for (const r of schief) console.log(`          ${r.liste}: ${r.n} Karten, oben Δ${r.oben.toFixed(1)} px, unten Δ${r.unten.toFixed(1)} px, Bildfläche Δ${r.bild.toFixed(1)} px  „${r.text}“`);
+      for (const r of schief) console.log(`          ${r.liste}: ${r.n} Karten, oben Δ${r.oben.toFixed(1)} px, Bildunterkante Δ${r.unten.toFixed(1)} px  „${r.text}“`);
     }
   }
   await browser.close();
