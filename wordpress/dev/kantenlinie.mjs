@@ -1,33 +1,32 @@
 #!/usr/bin/env node
-// Bildkanten auf gemeinsamen Linien (Luis, 22.11.2026: „Das muss alles auf einer Höhe sein“), Raster des
-// Nachrichten-Layouts (Theme 4.0.0).
+// Bildkanten auf gemeinsamen Linien (Luis, 22.11.2026: „Das muss alles auf einer Höhe sein“).
 // Regel je mehrspaltigem Block der Startseite: Die Oberkante der Bilder ist in allen Spalten gleich, die Unterkante
-// des letzten Bilds jeder Spalte ebenso. Text unter oder neben einer Karte zählt nicht (gemessen wird der Bildrahmen
-// .rahmen). Dazu teilen alle Blöcke dieselbe linke und rechte Kante (die Inhaltsbreite der Seite). Wo rechts vom
-// letzten Bild Text steht (Bildzeilen, eine einzelne quer gestellte Karte) oder die Seitenspalte folgt, wird nur die
-// linke Kante an der Seite gemessen; das steht je Block unter „kanten“.
+// des letzten Bilds jeder Spalte ebenso. Text unter einer Karte zählt nicht (gemessen wird der Bildrahmen .rahmen).
+// Dazu teilen alle Blöcke dieselbe linke und rechte Kante (die Inhaltsbreite der Seite).
 //   node wordpress/dev/kantenlinie.mjs <basis-url> [--widths 820,1280,1440] [--alles] [weitere Pfade …]
-// Ohne Pfade: die Startseite. --alles zeigt auch die Blöcke, die stimmen (mit ihren Kanten).
+// Ohne Pfade: Startseite und /?probe=ausgabe. --alles zeigt auch die Blöcke, die stimmen (mit ihren Kanten).
 // Exit 1 bei einer Abweichung über 1 px.
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-// Block = Wurzel und die Bildrahmen, die zu ihm gehören. „kanten“: welche Inhaltskanten der Seite der Block mit seinen
-// Bildern erreicht („beide“ oder nur „links“).
+// Block = Wurzel und die Bildrahmen, die zu ihm gehören. „kanten“: Der Block reicht von der linken bis zur rechten
+// Inhaltskante (beim Stadtstreifen nur rechts: links steht dort der Kopf mit der Stadtwahl).
 const BLOECKE = [
-  { name: "Aufmacher und Bildzeilen", wurzel: "main > .oben", rahmen: ".rahmen", kanten: "links" },
-  { name: "Neu (Dreierraster der Hauptspalte)", wurzel: ".raster--haupt", rahmen: ".rahmen", kanten: "links" },
-  { name: "Diese Woche", wurzel: "#diese-woche .woche__gruppen", rahmen: ".rahmen", kanten: "beide" },
-  { name: "Tamil in meiner Stadt: Kino und Termine", wurzel: ".stadt__reihe", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "beide" },
-  { name: "Tamil in meiner Stadt: Geschichten", wurzel: ".stadt__fach--geschichten .raster", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "beide" },
-  { name: "Rubrik (Dreierraster)", wurzel: ".rubrikblock > .raster", rahmen: ".rahmen", kanten: "beide" },
-  // die große Karte zählt als Ganzes (Bild und Textblock darunter): Die Bildzeilen rechts beginnen an der Oberkante
-  // ihres Bilds und enden an der Unterkante ihres Textblocks
-  { name: "Rubrik (großes Bild mit Bildzeilen)", wurzel: ".rubrikblock > .gross", rahmen: ":scope > .karte--gross, .gross__minis .rahmen", kanten: "links" },
+  { name: "Aufmacher und Weitere Meldungen", wurzel: ".oben:not(.oben--probe)", rahmen: ":scope > .aufmacher .rahmen, :scope > .meldungen .rahmen", kanten: "beide" },
+  { name: "Nebenstücke", wurzel: ".oben:not(.oben--probe) > .neben", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Diese Woche", wurzel: "#diese-woche .woche__raster", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Küche", wurzel: ".kueche > .kueche__raster", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Rubrik (Bühne)", wurzel: ".rubrikblock__buehne", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Rubrik (Reihe)", wurzel: ".rubrikblock > .neben", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Ausgabe: Cover", wurzel: ".ausgabe__kopf", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Ausgabe: Stadtstreifen", wurzel: ".streifen__bahn", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "rechts" },
+  { name: "Ausgabe: Beistücke", wurzel: ".ausgabe__rest > .ausgabe__stuecke", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Ausgabe: Weitere Meldungen", wurzel: ".ausgabe__weitere > .ausgabe__stuecke", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Rubrikkacheln", wurzel: ".kacheln ul", rahmen: ".rahmen", kanten: "beide" },
 ];
-const PFADE = ["/"];
+const PFADE = ["/", "/?probe=ausgabe"];
 const GRENZE = 1;
 
 function argumente(argv) {
@@ -75,15 +74,10 @@ async function messen(page) {
           zeilen.push({ spalten: sp, oben: Math.max(...sp.map((c) => c.o)) - Math.min(...sp.map((c) => c.o)), unten: Math.max(...sp.map((c) => c.u)) - Math.min(...sp.map((c) => c.u)) });
         }
         const l = Math.min(...rahmen.map((x) => x.l)), r = Math.max(...rahmen.map((x) => x.r));
-        // Stehen alle Bilder des Blocks in einer Spalte und endet sie vor der rechten Kante, steht rechts daneben Text
-        // (quer gestellte Karten). Dann zählt rechts die Kante der Karten, nicht die der Bilder.
-        const eineSpalte = new Set(rahmen.map((x) => Math.round(x.l / 4))).size === 1;
-        const karten = [...wurzel.querySelectorAll(".karte")].filter(sichtbar).map(kasten);
-        const rechtsKante = eineSpalte && karten.length ? Math.max(...karten.map((x) => x.r)) : r;
         bloecke.push({
-          name: b.name, zeilen, rollt, l, r: rechtsKante,
-          links: !rollt ? l - seite.l : 0,
-          rechts: b.kanten === "beide" && !rollt ? rechtsKante - seite.r : 0,
+          name: b.name, zeilen, rollt, l, r,
+          links: b.kanten === "beide" && !rollt ? l - seite.l : 0,
+          rechts: !rollt ? r - seite.r : 0,
         });
       }
     }

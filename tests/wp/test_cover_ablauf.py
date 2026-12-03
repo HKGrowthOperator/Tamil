@@ -135,9 +135,9 @@ def test_hinweis_im_customizer_bei_abgelaufenem_cover(wp_cli, start):
 
 
 def _aufmacher(wp) -> str:
-    """Nur die Karte des Aufmachers (der Beitrag darf weiter unten als gewöhnliche Karte stehen)."""
+    """Nur die Bildkarte des Aufmachers (der Beitrag darf weiter unten als gewöhnliche Karte stehen)."""
     seite = wp.get("/").text
-    karte = seite[seite.index('<article class="karte karte--aufmacher aufmacher'):]
+    karte = seite[seite.index('<article class="aufmacher'):]
     return karte[:karte.index("</article>")]
 
 

@@ -1,7 +1,7 @@
 <?php
 /**
- * „Tamil in meiner Stadt“ (heller Abschnitt der Startseite, Daten aus inc/stadt.php): Stadt wählen, darunter Kino,
- * Termine und Geschichten von dort, alle als Karten mit Bild oben und Punktbogen.
+ * „Tamil in meiner Stadt“ (Startseiten-Proben, inc/proben.php): Stadt wählen, darunter Kino, Termine und Geschichten
+ * von dort. Auf Weiß mit der Linie in Titan; alle Beiträge als Bildkarten mit Titel im Bild und Punktbogen.
  *
  * Alle Karten aller Städte stehen im HTML und tragen data-stadt (Schlüssel ihrer Städte); was unter „Alle Städte“
  * stehen darf, trägt data-alle (jede Vorstellung ab heute, jeder kommende Termin, Geschichten der letzten
@@ -18,7 +18,7 @@
  * (.stadt__leer), nie eine leere Bildkachel. Gibt es gar nichts (kein Film, kein Termin, keine Geschichte mit Ort),
  * entfällt der Abschnitt.
  *
- * @var array $args { @type bool $oben Abschnitt steht im ersten Bildschirm: erste Bilder sofort laden. }
+ * @var array $args { @type bool $oben Abschnitt steht ganz oben (Community First): erste Bilder sofort laden. }
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -65,9 +65,9 @@ $tamil_n_kino  = min( 2, count( $tamil_d['filme'] ) );
 $tamil_n_term  = min( 2, count( $tamil_d['termine'] ) );
 $tamil_n_gesch = count( array_filter( $tamil_d['geschichten'], static fn( array $g ): bool => $g['alle'] ) ); // höchstens drei
 ?>
-<section class="abschnitt stadt innen" id="meine-stadt" aria-labelledby="t-stadt" data-stadt-bereich>
-	<div class="block-kopf stadt__kopf">
-		<h2 class="block-titel stadt__titel" id="t-stadt"><?php echo esc_html_x( 'Tamil in', 'Titel „Tamil in meiner Stadt“, erster Teil', 'tamil' ); ?> <span data-stadt-name data-ohne="<?php esc_attr_e( 'meiner Stadt', 'tamil' ); ?>"><?php esc_html_e( 'meiner Stadt', 'tamil' ); ?></span></h2>
+<section class="stadt innen<?php echo $tamil_oben ? ' stadt--oben' : ''; ?>" id="meine-stadt" aria-labelledby="t-stadt" data-stadt-bereich>
+	<div class="stadt__kopf">
+		<h2 class="stadt__titel" id="t-stadt"><?php echo esc_html_x( 'Tamil in', 'Titel „Tamil in meiner Stadt“, erster Teil', 'tamil' ); ?> <span data-stadt-name data-ohne="<?php esc_attr_e( 'meiner Stadt', 'tamil' ); ?>"><?php esc_html_e( 'meiner Stadt', 'tamil' ); ?></span></h2>
 		<?php if ( $tamil_d['staedte'] ) : ?>
 			<div class="stadt__wahl" data-stadt-wahl hidden>
 				<label for="stadt-wahl"><?php esc_html_e( 'Stadt', 'tamil' ); ?></label>
@@ -87,7 +87,7 @@ $tamil_n_gesch = count( array_filter( $tamil_d['geschichten'], static fn( array 
 
 	<div class="stadt__inhalt" data-stadt-inhalt>
 		<div class="stadt__reihe" data-karten="<?php echo (int) ( $tamil_n_kino + $tamil_n_term ); ?>">
-			<div class="stadt__fach stadt__fach--kino" data-fach="kino" data-max="2" data-n="<?php echo (int) max( 1, $tamil_n_kino ); ?>" style="--n: <?php echo (int) max( 1, $tamil_n_kino ); ?>"<?php echo $tamil_d['filme'] ? '' : ' hidden'; ?>>
+			<div class="stadt__fach stadt__fach--kino" data-fach="kino" data-max="2" style="--n: <?php echo (int) max( 1, $tamil_n_kino ); ?>"<?php echo $tamil_d['filme'] ? '' : ' hidden'; ?>>
 				<h3 class="stadt__art" id="t-stadt-kino"><?php esc_html_e( 'Im Kino', 'tamil' ); ?></h3>
 				<?php /* translators: {stadt} bleibt stehen und wird im Browser durch den Namen der Stadt ersetzt */ ?>
 				<?php $tamil_ersatz( __( 'In {stadt} gerade kein Film. Im Kino anderswo:', 'tamil' ) ); ?>
@@ -118,7 +118,7 @@ $tamil_n_gesch = count( array_filter( $tamil_d['geschichten'], static fn( array 
 					?>
 				</ul>
 			</div>
-			<div class="stadt__fach stadt__fach--termine" data-fach="termine" data-max="2" data-n="<?php echo (int) max( 1, $tamil_n_term ); ?>" style="--n: <?php echo (int) max( 1, $tamil_n_term ); ?>"<?php echo $tamil_d['termine'] ? '' : ' hidden'; ?>>
+			<div class="stadt__fach stadt__fach--termine" data-fach="termine" data-max="2" style="--n: <?php echo (int) max( 1, $tamil_n_term ); ?>"<?php echo $tamil_d['termine'] ? '' : ' hidden'; ?>>
 				<h3 class="stadt__art" id="t-stadt-termine"><?php esc_html_e( 'Termine', 'tamil' ); ?></h3>
 				<?php /* translators: {stadt} bleibt stehen und wird im Browser durch den Namen der Stadt ersetzt */ ?>
 				<?php $tamil_ersatz( __( 'Für {stadt} steht kein Termin im Kalender. Termine anderswo:', 'tamil' ) ); ?>
@@ -179,23 +179,34 @@ $tamil_n_gesch = count( array_filter( $tamil_d['geschichten'], static fn( array 
 			</div>
 		</div>
 
-		<div class="stadt__fach stadt__fach--geschichten" data-fach="geschichten" data-max="3" data-n="<?php echo (int) max( 1, $tamil_n_gesch ); ?>"<?php echo $tamil_n_gesch ? '' : ' hidden'; ?>>
+		<div class="stadt__fach stadt__fach--geschichten" data-fach="geschichten" data-max="3"<?php echo $tamil_n_gesch ? '' : ' hidden'; ?>>
 			<?php // Unter „Alle Städte“ (und wenn das Fach mit Geschichten von anderswo gefüllt ist) heißt es „Aus den Städten“ ?>
 			<h3 class="stadt__art" id="t-stadt-geschichten" data-fach-kopf data-text-alle="<?php esc_attr_e( 'Aus den Städten', 'tamil' ); ?>" data-text-stadt="<?php esc_attr_e( 'Aus der Stadt', 'tamil' ); ?>"><?php esc_html_e( 'Aus den Städten', 'tamil' ); ?></h3>
 			<?php /* translators: {stadt} bleibt stehen und wird im Browser durch den Namen der Stadt ersetzt */ ?>
 			<?php $tamil_ersatz( __( 'Aus {stadt} haben wir noch keine Geschichte. Aus anderen Städten:', 'tamil' ) ); ?>
-			<ul class="raster" aria-labelledby="t-stadt-geschichten">
+			<div class="kueche__raster rubrikblock__buehne kueche__raster--<?php echo (int) max( 1, $tamil_n_gesch ); ?>" data-buehne>
 				<?php
+				$tamil_platz = 0; // Platz unter „Alle Städte“: der erste groß (16:9), die übrigen klein (8:3)
 				foreach ( $tamil_d['geschichten'] as $tamil_g ) {
-					$tamil_ort = trim( (string) get_post_meta( $tamil_g['id'], 'ort', true ) );
-					// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
+					$tamil_gross  = $tamil_g['alle'] && 0 === $tamil_platz;
+					$tamil_platz += $tamil_g['alle'] ? 1 : 0;
+					// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
 					echo $tamil_karte(
-						tamil_karte(
+						tamil_anr_imbild(
 							$tamil_g['id'],
 							array(
-								'tag'    => 'li',
+								'klasse' => $tamil_gross ? 'kachel kachel--gross' : 'kachel kachel--klein',
+								'rahmen' => $tamil_gross ? 'r169' : 'r83',
 								'ebene'  => 'h4',
-								'zusatz' => ( '' !== $tamil_ort ? '<p class="karte__angaben">' . tamil_text( $tamil_ort ) . '</p>' : '' ) . tamil_termin_hinweis( $tamil_g['id'] ),
+								'sizes'  => $tamil_gross ? '(min-width: 1024px) 800px, (min-width: 600px) calc(66vw - 32px), calc(100vw - 32px)' : '(min-width: 1024px) 380px, (min-width: 600px) 33vw, calc(100vw - 32px)',
+								'zusatz' => tamil_kontext(
+									$tamil_g['id'],
+									array(
+										'form'   => 'zeile',
+										'satz'   => 'einer',
+										'quelle' => false,
+									)
+								),
 							)
 						),
 						$tamil_g['staedte'],
@@ -206,7 +217,7 @@ $tamil_n_gesch = count( array_filter( $tamil_d['geschichten'], static fn( array 
 					// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
 				}
 				?>
-			</ul>
+			</div>
 		</div>
 	</div>
 

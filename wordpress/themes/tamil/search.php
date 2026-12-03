@@ -1,8 +1,7 @@
 <?php
 /**
- * Suche im Nachrichten-Layout: Seitenkopf mit Suchfeld und Zahl der Treffer; Treffer als Liste (Bild links, Titel,
- * Vorspann und Datum rechts, Suchwort hervorgehoben) mit Seitennavigation; rechts die Seitenspalte. Ohne Suchbegriff
- * (Lupe im Kopf) nur das Suchfeld und die Rubriken.
+ * Suche in klar2: Seitenkopf mit Suchfeld und Zahl der Treffer, Treffer als Bildkarten (Suchwort hervorgehoben),
+ * Seitennavigation. Ohne Suchbegriff (Link „Suche“ in der Kopfzeile) nur das Suchfeld und die Rubriken.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -15,7 +14,8 @@ $tamil_n   = '' !== $tamil_q ? (int) $wp_query->found_posts : 0;
 tamil_cache_fuellen( $tamil_ids );
 ?>
 <div class="innen">
-	<header class="seitenkopf">
+	<header class="seitenkopf seitenkopf--signet">
+		<?php tamil_signatur( 'kopf' ); ?>
 		<h1 class="seitenkopf__titel"><?php esc_html_e( 'Suche', 'tamil' ); ?></h1>
 		<?php get_search_form(); ?>
 		<p class="seitenkopf__zeile">
@@ -31,43 +31,28 @@ tamil_cache_fuellen( $tamil_ids );
 	</header>
 
 	<?php if ( $tamil_ids ) : ?>
-		<div class="zweispaltig abschnitt">
-			<div class="hauptspalte">
-				<section class="block--treffer" aria-label="<?php esc_attr_e( 'Treffer', 'tamil' ); ?>">
-					<?php
-					echo tamil_zeilen( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen()
-						$tamil_ids,
-						array(
-							'art'         => 'links',
-							'ebene'       => 'h2',
-							'markiere'    => $tamil_q,
-							'erste_eager' => true,
-						)
-					);
-					?>
-				</section>
-				<?php get_template_part( 'template-parts/pagination' ); ?>
-			</div>
+		<section class="block block--treffer" aria-label="<?php esc_attr_e( 'Treffer', 'tamil' ); ?>">
 			<?php
-			get_template_part(
-				'template-parts/seitenspalte',
-				null,
+			echo tamil_zeilen( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen()
+				$tamil_ids,
 				array(
-					'minis'       => tamil_seite_neueste( $tamil_ids ),
-					'minis_titel' => __( 'Neu bei tamil.de', 'tamil' ),
+					'ebene'       => 'h2',
+					'markiere'    => $tamil_q,
+					'erste_eager' => true,
 				)
 			);
 			?>
-		</div>
+		</section>
+		<?php get_template_part( 'template-parts/pagination' ); ?>
 	<?php elseif ( '' !== $tamil_q ) : ?>
-		<section class="abschnitt leer">
+		<section class="block leer">
 			<h2 class="block-titel"><?php esc_html_e( 'Nichts gefunden', 'tamil' ); ?></h2>
 			<p class="leer__satz"><?php esc_html_e( 'Versucht es mit einem anderen Wort, zum Beispiel einem Filmtitel, einer Stadt oder einem Fest. Oder stöbert in den Rubriken.', 'tamil' ); ?></p>
 		</section>
 	<?php endif; ?>
 
 	<?php if ( ! $tamil_ids ) : ?>
-		<?php echo tamil_kacheln( tamil_kacheln_ohne(), __( 'Rubriken', 'tamil' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_kacheln() ?>
+		<?php echo tamil_kacheln( tamil_kacheln_ohne(), __( 'Rubriken mit Bild', 'tamil' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_kacheln() ?>
 	<?php endif; ?>
 </div>
 <?php
