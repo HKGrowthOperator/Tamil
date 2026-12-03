@@ -2,10 +2,11 @@
 /**
  * Template Name: Veranstaltungskalender
  *
- * Termine im Nachrichten-Layout: Seitenkopf mit „Termin einreichen“; „Ab heute“ mit den nächsten Terminen als Karten
- * (Bild oben, Datum des Termins, Titel, Ort und Eintritt); „Kommende Termine“ nach Monaten im Dreierraster, mit
+ * Termine in klar2: Seitenkopf mit „Termin einreichen“; „Ab heute“ auf Titan Red mit den nächsten Terminen als
+ * Bildkarten (Datum des Termins in der Dachzeile, Titel im Bild, Ort und Eintritt darunter); „Kommende Termine“ nach
+ * Monaten als Bildkarten (Datum mit Uhrzeit in der Dachzeile, Ort, Veranstalter und Eintritt unter dem Bild), mit
  * Filtern nach Land und Stadt (nur mit Skript sichtbar); „Das Jahr“ mit den vergangenen Terminen dieses Jahres nach
- * Monaten zum Aufklappen. Greift automatisch für die Seite mit dem Slug „events“.
+ * Monaten zum Aufklappen, ebenfalls als Karten. Greift automatisch für die Seite mit dem Slug „events“.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -58,7 +59,7 @@ foreach ( $tamil_kommend as $tamil_id ) {
 			'vorspann' => false,
 			'ebene'    => 'h4',
 			'dach'     => '<p class="meta"><time datetime="' . esc_attr( $tamil_a['iso'] ) . '">' . esc_html( $tamil_a['datum'] ) . '</time></p>',
-			'zusatz'   => $tamil_zusatz ? '<p class="karte__angaben">' . esc_html( implode( '. ', $tamil_zusatz ) ) . '</p>' : '',
+			'zusatz'   => $tamil_zusatz ? '<p class="zeile__angaben">' . esc_html( implode( '. ', $tamil_zusatz ) ) . '</p>' : '',
 			'attr'     => ' data-land="' . esc_attr( $tamil_land ) . '" data-stadt="' . esc_attr( '' !== $tamil_stadt ? sanitize_title( $tamil_stadt ) : '' ) . '"' . ( in_array( $tamil_id, $tamil_bald, true ) ? ' data-ab-heute' : '' ),
 		)
 	);
@@ -119,23 +120,23 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 }
 ?>
 <div class="innen">
-	<header class="seitenkopf">
+	<header class="seitenkopf seitenkopf--signet">
+		<?php tamil_signatur( 'kopf' ); ?>
 		<h1 class="seitenkopf__titel"><?php the_title(); ?></h1>
 		<p class="seitenkopf__zeile"><?php echo esc_html( $tamil_rubrik['beschreibung'] ); ?></p>
 		<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a></p>
 	</header>
 </div>
 
-<div class="innen">
-<section class="abschnitt ab-heute" aria-labelledby="ab-heute"<?php echo $tamil_nur_oben && '' !== $tamil_filter ? ' data-filter' : ''; ?>>
-		<div class="block-kopf">
-			<h2 class="block-titel" id="ab-heute"><?php esc_html_e( 'Ab heute', 'tamil' ); ?></h2>
-			<p class="meta"><time datetime="<?php echo esc_attr( $tamil_heute ); ?>"><?php echo esc_html( tamil_stand( time() ) ); ?></time></p>
-		</div>
+<section class="woche woche--seite" aria-labelledby="ab-heute"<?php echo $tamil_nur_oben && '' !== $tamil_filter ? ' data-filter' : ''; ?>>
+	<?php tamil_signatur( 'flaeche' ); ?>
+	<div class="innen">
+		<h2 class="woche__titel" id="ab-heute"><?php esc_html_e( 'Ab heute', 'tamil' ); ?></h2>
+		<p class="woche__art"><time datetime="<?php echo esc_attr( $tamil_heute ); ?>"><?php echo esc_html( tamil_stand( time() ) ); ?></time></p>
 		<?php if ( $tamil_nur_oben ) : ?>
 			<?php echo $tamil_filter; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- oben escapt ?>
 		<?php endif; ?>
-		<ul class="raster termine-raster<?php echo 1 === count( $tamil_bald ) ? ' raster--1' : ( 2 === count( $tamil_bald ) ? ' raster--2' : '' ); ?>" data-ab-heute-liste>
+		<ul class="termine-raster<?php echo 1 === count( $tamil_bald ) ? ' termine-raster--eins' : ( 2 === count( $tamil_bald ) ? ' termine-raster--zwei' : '' ); ?>">
 			<?php
 			foreach ( $tamil_bald as $tamil_i => $tamil_id ) {
 				// die erste Karte ist das größte Bild im ersten Bildschirm: sofort und vorrangig laden
@@ -159,10 +160,12 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 		<?php if ( $tamil_nur_oben && '' !== $tamil_filter ) : ?>
 			<p class="leer__satz" data-filter-leer hidden><?php esc_html_e( 'Für diese Auswahl steht gerade kein Termin im Kalender.', 'tamil' ); ?> <a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a></p>
 		<?php endif; ?>
+	</div>
 </section>
 
+<div class="innen">
 	<?php if ( $tamil_zeilen && ! $tamil_nur_oben ) : ?>
-		<section class="abschnitt kalender" aria-labelledby="kommend" data-filter>
+		<section class="block kalender" aria-labelledby="kommend" data-filter>
 			<h2 class="block-titel" id="kommend"><?php esc_html_e( 'Kommende Termine', 'tamil' ); ?></h2>
 			<?php /* translators: %d: Anzahl */ ?>
 			<p class="block__zeile" aria-live="polite"><span data-filter-zahl><?php echo esc_html( sprintf( _n( '%d Termin', '%d Termine', count( $tamil_kommend ), 'tamil' ), count( $tamil_kommend ) ) ); ?></span><?php esc_html_e( ', nach Monaten.', 'tamil' ); ?></p>
@@ -170,7 +173,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 			<?php foreach ( $tamil_zeilen as $tamil_monat => $tamil_liste ) : ?>
 				<section class="kalender__monat" aria-labelledby="<?php echo esc_attr( 'monat-' . $tamil_monat ); ?>">
 					<h3 class="kalender__titel" id="<?php echo esc_attr( 'monat-' . $tamil_monat ); ?>"><?php echo esc_html( wp_date( 'F Y', (int) strtotime( $tamil_monat . '-01' ) ) ); ?></h3>
-					<ul class="raster">
+					<ul class="karten karten--raster">
 						<?php echo implode( '', $tamil_liste ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_zeile() ?>
 					</ul>
 				</section>
@@ -182,7 +185,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 
 	<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>
 	<?php if ( $tamil_monate ) : ?>
-		<section class="abschnitt" aria-labelledby="das-jahr">
+		<section class="block" aria-labelledby="das-jahr">
 			<?php /* translators: %s: Jahr */ ?>
 			<h2 class="block-titel" id="das-jahr"><?php echo esc_html( sprintf( __( 'Das Jahr %s', 'tamil' ), $tamil_jahr ) ); ?></h2>
 			<p class="block__zeile"><?php esc_html_e( 'Feste und Aufführungen, die schon waren, nach Monaten.', 'tamil' ); ?></p>
@@ -195,7 +198,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 						<?php /* translators: %d: Anzahl */ ?>
 						<span class="monat__zahl"><?php echo esc_html( sprintf( _n( '%d Termin', '%d Termine', count( $tamil_liste ), 'tamil' ), count( $tamil_liste ) ) ); ?></span>
 					</summary>
-					<ul class="raster">
+					<ul class="karten karten--raster">
 						<?php
 						foreach ( $tamil_liste as $tamil_id ) {
 							// Bilder laden „lazy“: in zugeklappten Monaten holt der Browser sie erst beim Aufklappen
@@ -221,7 +224,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 		the_post();
 		if ( '' !== trim( (string) get_the_content() ) ) :
 			?>
-			<section class="abschnitt seite__text"><div class="inhalt"><?php the_content(); ?></div></section>
+			<section class="block seite__text"><div class="inhalt"><?php the_content(); ?></div></section>
 			<?php
 		endif;
 	endwhile;

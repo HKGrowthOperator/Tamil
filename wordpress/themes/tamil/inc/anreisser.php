@@ -1,18 +1,16 @@
 <?php
 /**
- * Anreißer im Nachrichten-Layout (Theme 4.0.0, Bauvorgabe design/richtungen/satellex/vorgabe.md): Titel stehen unter
- * oder neben dem Bild, nicht mehr im Bild (Luis, 3.12.2026; hebt „Titel im Bild“ vom 20.11.2026 auf). Jeder Anreißer
- * ist ein einziger Link (a.anr) um Bild und Text; Bilder füllen ihren Rahmen (object-fit: cover), Nachweise sammelt
- * der Fuß.
+ * Anreißer in klar2: Bild im Rahmen, Dachzeile „Rubrik | Datum“, Titel, Vorspann. Jeder Anreißer ist ein einziger
+ * Link (a.anr) um Bild und Text; Bilder füllen ihren Rahmen (object-fit: cover), Nachweise sammelt der Fuß.
  *
- * Kartenarten (tamil_karte(), Attribut data-karte): „aufmacher“ (Bild links, Text daneben), „oben“ (Bild oben, Schild
- * auf dem Bild, Datum und Titel darunter), „links“ (Bild links, Text rechts), „mini“ (kleines quadratisches Bild,
- * Datum und Titel daneben), „text“ (reine Textzeile ohne Bild, ausdrücklich so gekennzeichnet) und „imbild“ (großes
- * Bild mit Titel im Bild, die eine Ausnahme der Vorlage).
+ * Jeder Anreißer hat ein Bild: tamil_bild() (inc/bildkette.php) liefert das eigene Foto, ein Bild aus dem Text oder ein
+ * Symbolbild aus dem Rubrik-Pool. Bausteine: tamil_meta(), tamil_anr_imbild() (Bildkarte, Titel im Bild),
+ * tamil_anr_stueck() (Nebenstück als Karte), tamil_anr_zeile() und tamil_zeilen() (Listen als Kartenraster),
+ * tamil_kacheln() (Rubrikkacheln), tamil_grafik_kino(), tamil_grafik_termin(), tamil_grafik_leer() (Bildkacheln auf
+ * Dunkel für Kino und Termine; als Karte mit Titel im Bild).
  *
- * Jede Bildkarte holt ihr Bild aus tamil_bild() (inc/bildkette.php): eigenes Foto, Bild aus dem Text oder Symbolbild
- * aus dem Rubrik-Pool, mit Punktbogen unten rechts und, wenn nötig, dem Schild „Symbolbild“. Die älteren Namen
- * tamil_anr_imbild(), tamil_anr_stueck(), tamil_anr_zeile() und tamil_zeilen() bleiben als Aufrufe von tamil_karte().
+ * Seit 3.7.0 ist jeder Beitrags-Anreißer der Website eine Bildkarte (Luis, 20.11.2026). Ausgenommen sind nur
+ * Rubrikkacheln (Navigation), Leerzustände, die Kinotabelle (Spielorte) und Verzeichniseinträge.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -27,25 +25,19 @@ function tamil_bild_alt( int $post_id ): string {
 }
 
 /**
- * Metazeile mit dem Datum (klein, grau, Kalender-Zeichen per CSS). Die Rubrik steht als Schild an der Karte.
+ * Dachzeile „Rubrik | Datum“ (ein Format für alle Anreißer).
  *
- * @param array<string,mixed> $opt { @type int $ts anderer Zeitpunkt. }
+ * @param array<string,mixed> $opt { @type bool $rubrik Rubrik nennen (Standard ja), @type int $ts anderer Zeitpunkt. }
  */
 function tamil_meta( int $post_id, array $opt = array() ): string {
-	$ts = (int) ( $opt['ts'] ?? get_post_timestamp( $post_id ) );
+	$kat = ( $opt['rubrik'] ?? true ) ? tamil_hauptkategorie( $post_id ) : null;
+	$ts  = (int) ( $opt['ts'] ?? get_post_timestamp( $post_id ) );
 	return sprintf(
-		'<p class="meta"><time datetime="%1$s">%2$s</time></p>',
+		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',
+		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
 		esc_attr( wp_date( 'Y-m-d', $ts ) ),
 		esc_html( wp_date( 'j. F Y', $ts ) )
 	);
-}
-
-/**
- * Rubrik-Schild eines Beitrags (klein, dunkel, weiße Schrift); leer ohne Rubrik.
- */
-function tamil_schild( int $post_id ): string {
-	$kat = tamil_hauptkategorie( $post_id );
-	return $kat ? '<span class="schild">' . esc_html( $kat->name ) . '</span>' : '';
 }
 
 /**
@@ -63,142 +55,125 @@ function tamil_ebene( string $ebene, string $sonst = 'h3' ): string {
 }
 
 /**
- * Kurzer Vorspann für Karten: ganze Sätze bis etwa 130 Zeichen; nur ein überlanger erster Satz wird an einer
- * Wortgrenze gekürzt (kein abgeschnittenes Datum, kein Schnitt mitten im Wort).
- */
-function tamil_vorspann_kurz( int $post_id ): string {
-	$kurz = tamil_saetze_bis( tamil_standfirst( $post_id ), 130 );
-	return mb_strlen( $kurz ) > 150 ? wp_trim_words( $kurz, 20, ' …' ) : $kurz;
-}
-
-/**
- * Formatklasse und sizes-Angabe je Kartenart.
- *
- * @return array{rahmen:string,sizes:string}
- */
-function tamil_karte_masse( string $art ): array {
-	$masse = array(
-		'aufmacher' => array( 'r43', '(min-width: 1024px) 482px, (min-width: 600px) calc(100vw - 48px), calc(100vw - 32px)' ),
-		'oben'      => array( 'r54', '(min-width: 1024px) 384px, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)' ),
-		'links'     => array( 'r54', '(min-width: 600px) 300px, 120px' ),
-		'mini'      => array( 'r11', '112px' ),
-		'imbild'    => array( 'r65', '(min-width: 1024px) 588px, (min-width: 600px) calc(100vw - 48px), calc(100vw - 32px)' ),
-	);
-	$m     = $masse[ $art ] ?? $masse['oben'];
-	return array(
-		'rahmen' => $m[0],
-		'sizes'  => $m[1],
-	);
-}
-
-/**
- * Eine Karte (Anreißer) in einer der Kartenarten.
+ * Bild mit Titel im Bild: Aufmacher, Kacheln und jede Bildkarte (seit 3.7.0 jeder Beitrags-Anreißer der Website, Luis
+ * 20.11.2026: „auf jeder Meldung Tamil Dots und Schrift auf der Karte“). Dachzeile „Rubrik | Datum“ und Titel auf dem
+ * Verlauf im Foto, Punktbogen unten rechts, Schild „Symbolbild“ oben rechts (beides aus tamil_bild()).
  *
  * @param array<string,mixed> $opt {
- *     @type string      $art      aufmacher, oben (Standard), links, mini, text oder imbild.
- *     @type string      $tag      äußeres Element: article (Standard) oder li.
- *     @type string      $klasse   weitere Klassen des äußeren Elements.
- *     @type string      $attr     weitere Attribute des äußeren Elements (escapt, etwa data-land für Filter).
- *     @type string      $rahmen   Formatklasse des Bildrahmens (sonst je Art).
- *     @type string      $ebene    h2, h3 oder h4.
- *     @type bool|string $vorspann true (ganze Sätze bis 260 Zeichen) oder „kurz“.
- *     @type bool        $rubrik   Rubrik-Schild zeigen (Standard ja; nein in Blöcken, deren Titel die Rubrik nennt).
- *     @type int         $ts       anderer Zeitpunkt für das Datum.
- *     @type string      $dach     eigene Metazeile statt des Datums (escaptes HTML, etwa das Datum eines Termins).
- *     @type string      $schild   eigener Text des Schilds statt der Rubrik.
- *     @type string      $titel    eigener Titel (reiner Text) statt des Beitragstitels (etwa der Filmname).
- *     @type string      $zusatz   Angaben unter dem Titel (escaptes HTML, etwa Ort und Eintritt eines Termins).
- *     @type string      $markiere Suchwort, das in Titel und Vorspann hervorgehoben wird.
- *     @type string      $sizes, @type bool $eager, @type bool $niedrig (siehe tamil_bild()).
+ *     @type string $klasse   Klassen des <article> (z. B. „aufmacher“, „karte“, „kachel kachel--gross“).
+ *     @type string $rahmen   Formatklasse des Rahmens (r43, r169, r83 oder leer, dann setzt das CSS das Format).
+ *     @type string $ebene    h2, h3 oder h4.
+ *     @type bool|string $vorspann Vorspann unter dem Bild: true (ganze Sätze bis 260 Zeichen) oder „kurz“ (30 Wörter).
+ *     @type bool   $rubrik   Rubrik in der Dachzeile (Standard ja; nein in Blöcken, deren Titel die Rubrik nennt).
+ *     @type int    $ts       anderer Zeitpunkt für die Dachzeile.
+ *     @type string $dach     eigene Dachzeile statt „Rubrik | Datum“ (escaptes HTML, etwa das Datum eines Termins).
+ *     @type string $zusatz   Angaben unter dem Bild (escaptes HTML, etwa Ort und Eintritt eines Termins).
+ *     @type string $markiere Suchwort, das in Titel und Vorspann hervorgehoben wird.
+ *     @type string $sizes, @type bool $eager, @type bool $niedrig (Bild mit geringem Vorrang, siehe tamil_bild()).
  * }
  */
-function tamil_karte( int $post_id, array $opt = array() ): string {
-	$art    = (string) ( $opt['art'] ?? 'oben' );
-	$art    = in_array( $art, array( 'aufmacher', 'oben', 'links', 'mini', 'text', 'imbild' ), true ) ? $art : 'oben';
-	$tag    = 'li' === ( $opt['tag'] ?? '' ) ? 'li' : 'article';
-	$masse  = tamil_karte_masse( $art );
-	$wort   = (string) ( $opt['markiere'] ?? '' );
-	$ebene  = tamil_ebene( (string) ( $opt['ebene'] ?? 'h3' ) );
-	$meta   = isset( $opt['dach'] ) ? (string) $opt['dach'] : tamil_meta( $post_id, ! empty( $opt['ts'] ) ? array( 'ts' => (int) $opt['ts'] ) : array() );
-	$schild = '';
-	if ( $opt['rubrik'] ?? true ) {
-		$schild = isset( $opt['schild'] ) ? ( '' !== (string) $opt['schild'] ? '<span class="schild">' . esc_html( (string) $opt['schild'] ) . '</span>' : '' ) : tamil_schild( $post_id );
-	}
-	$titel = isset( $opt['titel'] ) ? esc_html( (string) $opt['titel'] ) : tamil_titel( $post_id );
-	$titel = sprintf( '<%1$s class="titel">%2$s</%1$s>', $ebene, tamil_markiere( $titel, $wort ) );
-	$vor   = '';
-	if ( 'kurz' === ( $opt['vorspann'] ?? false ) ) {
-		$vor = tamil_vorspann_kurz( $post_id );
-	} elseif ( ! empty( $opt['vorspann'] ) ) {
-		$vor = tamil_ganze_saetze( tamil_saetze_bis( tamil_standfirst( $post_id ), 260 ) );
-	}
-	$vor    = '' !== trim( $vor ) ? '<p class="vorspann">' . tamil_markiere( tamil_text( $vor ), $wort ) . '</p>' : '';
-	$zusatz = (string) ( $opt['zusatz'] ?? '' );
-	$bild   = 'text' === $art ? '' : tamil_bild(
+function tamil_anr_imbild( int $post_id, array $opt = array() ): string {
+	$img  = tamil_bild(
 		$post_id,
 		array(
-			'sizes'   => (string) ( $opt['sizes'] ?? $masse['sizes'] ),
+			'sizes'   => $opt['sizes'] ?? '',
 			'eager'   => ! empty( $opt['eager'] ),
 			'niedrig' => ! empty( $opt['niedrig'] ),
 		)
 	);
-	$rahmen = '<div class="rahmen ' . esc_attr( (string) ( $opt['rahmen'] ?? $masse['rahmen'] ) ) . '">' . $bild;
-
-	if ( 'text' === $art ) {
-		$innen = '<div class="karte__text">' . $schild . $titel . $vor . $meta . $zusatz . '</div>';
-	} elseif ( 'imbild' === $art ) {
-		$innen = $rahmen . $schild . '<div class="imbild">' . $meta . $titel . '</div></div>' . $zusatz;
-	} elseif ( 'aufmacher' === $art ) {
-		$innen = $rahmen . $schild . '</div><div class="karte__text">' . $titel . $vor . $meta . $zusatz . '</div>';
-	} elseif ( 'mini' === $art ) {
-		$innen = $rahmen . '</div><div class="karte__text">' . $meta . $titel . '</div>';
-	} else {
-		$innen = $rahmen . $schild . '</div><div class="karte__text">' . $meta . $titel . $vor . $zusatz . '</div>';
+	$meta = array( 'rubrik' => $opt['rubrik'] ?? true );
+	if ( ! empty( $opt['ts'] ) ) {
+		$meta['ts'] = (int) $opt['ts'];
 	}
-	return sprintf(
-		'<%1$s class="%2$s" data-karte="%3$s"%4$s><a class="anr" href="%5$s">%6$s</a></%1$s>',
-		$tag,
-		esc_attr( trim( 'karte karte--' . $art . ' ' . (string) ( $opt['klasse'] ?? '' ) ) ),
-		esc_attr( $art ),
-		(string) ( $opt['attr'] ?? '' ),
-		esc_url( (string) ( $opt['link'] ?? get_permalink( $post_id ) ) ),
-		$innen
+	$wort  = (string) ( $opt['markiere'] ?? '' );
+	$ebene = tamil_ebene( (string) ( $opt['ebene'] ?? 'h3' ) );
+	$dach  = isset( $opt['dach'] ) ? (string) $opt['dach'] : tamil_meta( $post_id, $meta );
+	// Aufmacher (N-02): der Titel wird nie gekürzt; seine Schrift wird in Stufen kleiner, je länger er ist
+	$stufe = '';
+	if ( ! empty( $opt['titel_stufen'] ) ) {
+		$laenge = mb_strlen( html_entity_decode( get_the_title( $post_id ), ENT_QUOTES, 'UTF-8' ) );
+		$stufe  = $laenge > 90 ? ' titel--klein' : ( $laenge > 60 ? ' titel--mittel' : '' );
+	}
+	$text  = $dach . sprintf( '<%1$s class="titel%3$s">%2$s</%1$s>', $ebene, tamil_markiere( tamil_titel( $post_id ), $wort ), $stufe );
+	$wow   = ! empty( $opt['wow'] ); // Wow-Aufmacher (inc/wow.php): Bahn und Halter um Bild und Vorspann, Decke über dem Foto
+	$html  = '<article class="' . esc_attr( (string) ( $opt['klasse'] ?? 'kachel' ) . ( $wow ? ' wow' : '' ) ) . '">';
+	$html .= '<a class="anr imbild-anr" href="' . esc_url( get_permalink( $post_id ) ) . '">';
+	$html .= $wow ? '<div class="wow-bahn"><div class="wow-halter">' : '';
+	$html .= '<div class="rahmen' . ( ! empty( $opt['rahmen'] ) ? ' ' . esc_attr( (string) $opt['rahmen'] ) : '' ) . ( $wow ? ' wow-rahmen' : '' ) . '">' . $img;
+	$html .= $wow ? '<canvas class="wow-decke" aria-hidden="true"></canvas>' : '';
+	$html .= '<div class="imbild">' . $text . '</div></div>';
+	$html .= (string) ( $opt['zusatz'] ?? '' );
+	if ( 'kurz' === ( $opt['vorspann'] ?? false ) ) {
+		// ganze Sätze bis etwa 130 Zeichen (drei Zeilen), damit die Begrenzung auf drei Zeilen kein Datum („19.…“) und
+		// keinen Satz mitten im Wort schneidet; nur ein überlanger erster Satz wird an einer Wortgrenze gekürzt
+		$kurz  = tamil_saetze_bis( tamil_standfirst( $post_id ), 130 );
+		$kurz  = mb_strlen( $kurz ) > 150 ? wp_trim_words( $kurz, 20, ' …' ) : $kurz;
+		$html .= '<p class="vorspann">' . tamil_markiere( tamil_text( $kurz ), $wort ) . '</p>';
+	} elseif ( ! empty( $opt['vorspann'] ) ) {
+		$html .= '<p class="vorspann">' . tamil_markiere( tamil_text( tamil_ganze_saetze( tamil_saetze_bis( tamil_standfirst( $post_id ), 260 ) ) ), $wort ) . '</p>';
+	}
+	return $html . ( $wow ? '</div></div>' : '' ) . '</a></article>';
+}
+
+/**
+ * Nebenstück („Weiterlesen“): seit 3.7.0 eine Bildkarte mit Titel im Bild und Vorspann darunter.
+ *
+ * @param array<string,mixed> $opt { @type string $ebene, @type string $sizes, @type string $klasse, @type bool $rubrik. }
+ */
+function tamil_anr_stueck( int $post_id, array $opt = array() ): string {
+	return tamil_anr_imbild(
+		$post_id,
+		array(
+			'klasse'   => (string) ( $opt['klasse'] ?? 'karte' ),
+			'rahmen'   => 'r169',
+			'ebene'    => (string) ( $opt['ebene'] ?? 'h3' ),
+			'rubrik'   => $opt['rubrik'] ?? true,
+			'vorspann' => 'kurz',
+			'niedrig'  => true,
+			'sizes'    => (string) ( $opt['sizes'] ?? '(min-width: 1024px) 290px, (min-width: 600px) calc(50vw - 36px), 320px' ),
+		)
 	);
 }
 
 /**
- * Älterer Name von tamil_karte() (bis 3.x „Bild mit Titel im Bild“): die Klasse „aufmacher“ ergibt die Art
- * „aufmacher“, sonst gilt $opt['art'] bzw. „oben“.
+ * Eintrag einer Liste (Rubrik, Suche, Archive, Termine, Production, 404, Weiterlesen): seit 3.7.0 eine Bildkarte mit
+ * Titel im Bild in einem <li>; Vorspann und Angaben unter dem Bild.
  *
- * @param array<string,mixed> $opt Wie tamil_karte().
- */
-function tamil_anr_imbild( int $post_id, array $opt = array() ): string {
-	if ( ! isset( $opt['art'] ) && str_contains( ' ' . (string) ( $opt['klasse'] ?? '' ) . ' ', ' aufmacher ' ) ) {
-		$opt['art'] = 'aufmacher';
-	}
-	unset( $opt['rahmen'] );
-	return tamil_karte( $post_id, $opt );
-}
-
-/**
- * Nebenstück („Weiterlesen“): Karte mit Bild oben und kurzem Vorspann.
- *
- * @param array<string,mixed> $opt Wie tamil_karte().
- */
-function tamil_anr_stueck( int $post_id, array $opt = array() ): string {
-	return tamil_karte( $post_id, array_merge( array( 'niedrig' => true ), $opt ) );
-}
-
-/**
- * Eintrag einer Liste (Rubrik, Suche, Archive, Termine, Production, 404) als <li>.
- *
- * @param array<string,mixed> $opt Wie tamil_karte(); „vorspann“ wahr ergibt den kurzen Vorspann.
+ * @param array<string,mixed> $opt {
+ *     @type string $klasse   zusätzliche Klasse der Karte (Standard „karte--zeile“).
+ *     @type string $ebene    h2, h3 oder h4.
+ *     @type bool   $vorspann Vorspann unter dem Bild (kurz, 30 Wörter).
+ *     @type bool   $rubrik   Rubrik in der Dachzeile.
+ *     @type int    $ts       anderer Zeitpunkt für die Dachzeile (Termine).
+ *     @type string $sizes.
+ *     @type string $markiere Suchwort, das in Titel und Vorspann hervorgehoben wird.
+ *     @type string $zusatz   weitere Angaben unter dem Bild (escaptes HTML, etwa Ort und Eintritt eines Termins).
+ *     @type string $dach     eigene Dachzeile statt „Rubrik | Datum“ (escaptes HTML, etwa Datum mit Uhrzeit).
+ *     @type string $attr     weitere Attribute des <li> (escapt, etwa data-land für Filter).
+ *     @type bool   $eager    Bild sofort und vorrangig (erste Karte im ersten Bildschirm), sonst mit geringem Vorrang.
+ * }
  */
 function tamil_anr_zeile( int $post_id, array $opt = array() ): string {
-	$opt['tag']      = 'li';
-	$opt['vorspann'] = ! empty( $opt['vorspann'] ) ? 'kurz' : false;
-	$opt['niedrig']  = empty( $opt['eager'] );
-	return tamil_karte( $post_id, $opt );
+	$zusatz = (string) ( $opt['zusatz'] ?? '' );
+	$karte  = array(
+		'klasse'   => trim( 'karte ' . (string) ( $opt['klasse'] ?? 'karte--zeile' ) ),
+		'rahmen'   => 'r169',
+		'ebene'    => (string) ( $opt['ebene'] ?? 'h3' ),
+		'rubrik'   => $opt['rubrik'] ?? true,
+		'vorspann' => ! empty( $opt['vorspann'] ) ? 'kurz' : false,
+		'markiere' => (string) ( $opt['markiere'] ?? '' ),
+		'zusatz'   => '' !== $zusatz ? '<div class="karte__zusatz">' . $zusatz . '</div>' : '',
+		'eager'    => ! empty( $opt['eager'] ),
+		'niedrig'  => empty( $opt['eager'] ),
+		'sizes'    => (string) ( $opt['sizes'] ?? '(min-width: 1024px) 384px, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)' ),
+	);
+	if ( ! empty( $opt['ts'] ) ) {
+		$karte['ts'] = (int) $opt['ts'];
+	}
+	if ( isset( $opt['dach'] ) ) {
+		$karte['dach'] = (string) $opt['dach'];
+	}
+	return '<li class="karten__eintrag"' . (string) ( $opt['attr'] ?? '' ) . '>' . tamil_anr_imbild( $post_id, $karte ) . '</li>';
 }
 
 /**
@@ -223,22 +198,16 @@ function tamil_markiere( string $html, string $wort ): string {
 }
 
 /**
- * Liste von Beiträgen (Rubrik, Suche, Archive, Production, 404, Kinojahr): als Raster (Art „oben“: Handy eine Spalte,
- * Tablet zwei, Desktop drei) oder als Liste untereinander (Art „links“: Bild links, Text rechts).
+ * Liste von Beiträgen (Rubrik, Suche, Archive, Production, 404, Kinojahr) als Kartenraster: Handy eine Spalte, Tablet
+ * zwei, Desktop drei; Vorspann unter dem Bild.
  *
  * @param int[]               $ids Beiträge.
  * @param array<string,mixed> $opt wie tamil_anr_zeile(), dazu @type bool $erste_eager die erste Karte sofort laden
  *                                 (Liste im ersten Bildschirm).
  */
 function tamil_zeilen( array $ids, array $opt = array() ): string {
-	$opt  = array_merge(
-		array(
-			'vorspann' => true,
-			'art'      => 'oben',
-		),
-		$opt
-	);
-	$html = '<ul class="' . ( 'links' === $opt['art'] ? 'liste' : 'raster' ) . '">';
+	$opt  = array_merge( array( 'vorspann' => true ), $opt );
+	$html = '<ul class="karten karten--raster">';
 	foreach ( array_values( $ids ) as $i => $id ) {
 		$html .= tamil_anr_zeile( (int) $id, array_merge( $opt, array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) ) ) );
 	}
@@ -247,7 +216,7 @@ function tamil_zeilen( array $ids, array $opt = array() ): string {
 
 /**
  * Listen im Seiteninhalt, deren Punkte nur je einen Link auf einen Beitrag dieser Website enthalten (etwa „Die
- * Konzerte im Archiv“ auf /production/), als Kartenraster mit Bild ausgeben (Bilderpflicht, Tippflächen). Andere Listen
+ * Konzerte im Archiv“ auf /production/), als Liste mit Bild ausgeben (Bilderpflicht, Tippflächen). Andere Listen
  * bleiben, wie sie sind; Beiträge aus $ohne (stehen auf der Seite schon) fallen aus der Liste.
  *
  * @param int[] $ohne Beiträge, die schon gezeigt werden.
@@ -283,24 +252,57 @@ function tamil_beitragslisten_mit_bild( string $html, array $ohne = array() ): s
 }
 
 /**
- * Rubriken als schlichte Linkzeile (bis 3.x Bildkacheln; im Nachrichten-Layout reine Navigation ohne Bild).
+ * Rubrikkacheln: kleine Bildkacheln mit dem Rubriknamen im Bild. Navigation, keine Schlagzeilen.
  *
- * @param array<int,array{label:string,url:string,slug:string,bild:int}> $kacheln Rubriken.
+ * @param array<int,array{label:string,url:string,slug:string,bild:int}> $kacheln Bild = Beitrag mit Foto oder 0.
+ * @param bool                                                           $tamil   Über dem deutschen Namen steht der
+ *                                                                               tamilische Name der Rubrik, wenn er
+ *                                                                               gepflegt ist (Probe „Ausgabe“).
  */
-function tamil_kacheln( array $kacheln, string $label ): string {
+function tamil_kacheln( array $kacheln, string $label, bool $tamil = false ): string {
 	if ( ! $kacheln ) {
 		return '';
 	}
-	$html = '<nav class="rubriklinks" aria-label="' . esc_attr( $label ) . '"><p class="rubriklinks__titel">' . esc_html( $label ) . '</p><ul>';
+	$html = '<nav class="kacheln' . ( $tamil ? ' kacheln--ta' : '' ) . '" aria-label="' . esc_attr( $label ) . '"><ul>';
 	foreach ( $kacheln as $k ) {
-		$html .= sprintf( '<li><a href="%1$s">%2$s</a></li>', esc_url( $k['url'] ), esc_html( $k['label'] ) );
+		// Der Name steht im Bild: kein Alternativtext, kein Schild und kein Signet (Navigation, kein Beitrag); ohne
+		// Beitrag mit Foto ein Bild des Pools. Die Bilder laden „lazy“, app.js lädt sie gesammelt, sobald der Streifen
+		// in die Nähe kommt.
+		$img   = $k['bild'] ? (string) preg_replace(
+			'/ alt="[^"]*"/',
+			' alt=""',
+			tamil_bild(
+				(int) $k['bild'],
+				array(
+					'sizes'  => '160px',
+					'schild' => false,
+					'signet' => false,
+				)
+			),
+			1
+		) : tamil_pool_img(
+			$k['slug'],
+			array(
+				'schild' => false,
+				'alt'    => false,
+				'sizes'  => '160px',
+			)
+		);
+		$ta    = $tamil ? trim( (string) tamil_rubrik( (string) $k['slug'] )['tamil'] ) : '';
+		$html .= sprintf(
+			'<li><a href="%1$s"><span class="rahmen">%2$s</span><span class="kachel__name">%4$s%3$s</span></a></li>',
+			esc_url( $k['url'] ),
+			$img,
+			esc_html( $k['label'] ),
+			'' !== $ta ? '<span class="kachel__ta" lang="ta">' . esc_html( $ta ) . '</span> ' : ''
+		);
 	}
 	return $html . '</ul></nav>';
 }
 
 /**
- * Karte „Im Kino“: Bild des Films oben, Schild „Kino“, Zahl der Kinos als Metazeile, Filmname als Titel, die Städte
- * darunter (Startseite „Diese Woche“, „Tamil in meiner Stadt“, Kino „Im Programm“).
+ * Karte „Im Kino“ (auf Titan): Film und Zahl der Kinos im Bild, die Städte darunter (Startseite „Diese Woche“, Kino
+ * „Im Programm“).
  *
  * @param array<string,mixed> $f      Ergebnis von tamil_kino_film(); mit „zahl_text“ steht dieser Text statt „N Kinos“.
  * @param bool                $sofort Bild sofort und vorrangig laden (erste Karte im ersten Bildschirm).
@@ -315,21 +317,25 @@ function tamil_grafik_kino( array $f, string $ebene = 'h3', bool $sofort = false
 	$wo      = 1 === count( $laender ) && isset( $namen[ reset( $laender ) ] ) ? ' ' . $namen[ reset( $laender ) ] : '';
 	/* translators: %d: Anzahl der Kinos */
 	$zahl = sprintf( _n( '%d Kino', '%d Kinos', (int) $f['kinos'], 'tamil' ), (int) $f['kinos'] ) . $wo;
-	// „Tamil in meiner Stadt“ zählt nur Kinos mit Vorstellung ab heute und sagt das selbst (inc/stadt.php)
-	$zahl = '' !== trim( (string) ( $f['zahl_text'] ?? '' ) ) ? (string) $f['zahl_text'] : $zahl;
-	return tamil_karte(
-		(int) $f['post'],
-		array(
-			'tag'    => 'li',
-			'klasse' => 'grafik',
-			'attr'   => ' data-grafik="kino"',
-			'ebene'  => $ebene,
-			'link'   => (string) $f['link'],
-			'titel'  => (string) $f['film'],
-			'dach'   => '<p class="meta meta--zahl"><span>' . esc_html( $zahl ) . '</span></p>',
-			'zusatz' => $f['staedte'] ? '<p class="karte__angaben">' . esc_html( tamil_staedte_kurz( $f['staedte'] ) ) . '</p>' : '',
-			'eager'  => $sofort,
-		)
+	// „Tamil in meiner Stadt“ zählt nur Kinos mit Vorstellung ab heute und sagt das selbst (inc/proben.php)
+	$zahl  = '' !== trim( (string) ( $f['zahl_text'] ?? '' ) ) ? (string) $f['zahl_text'] : $zahl;
+	$ebene = tamil_ebene( $ebene );
+	$kat   = tamil_hauptkategorie( (int) $f['post'] );
+	return sprintf(
+		'<li class="grafik grafik--karte" data-grafik="kino"><a class="anr imbild-anr" href="%1$s"><div class="rahmen r169">%6$s<div class="imbild"><p class="meta">%5$s<span>%4$s</span></p><%2$s class="titel">%3$s</%2$s></div></div>%7$s</a></li>',
+		esc_url( $f['link'] ),
+		$ebene,
+		esc_html( $f['film'] ),
+		esc_html( $zahl ),
+		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
+		tamil_bild(
+			(int) $f['post'],
+			array(
+				'sizes' => '(min-width: 1024px) 380px, (min-width: 600px) 50vw, 100vw',
+				'eager' => $sofort,
+			)
+		),
+		$f['staedte'] ? '<div class="grafik__inhalt"><p class="grafik__orte">' . esc_html( tamil_staedte_kurz( $f['staedte'] ) ) . '</p></div>' : ''
 	);
 }
 
@@ -360,9 +366,10 @@ function tamil_termin_angaben( int $post_id, array $e ): array {
 }
 
 /**
- * Karte „Termin“: Bild oben, Datum des Termins als Metazeile, Titel, Ort und Eintritt darunter, auf Wunsch ein Satz.
+ * Karte „Termin“ (auf Titan): Dachzeile „Rubrik | Datum des Termins“ und Titel im Bild, Ort und Eintritt darunter,
+ * auf Wunsch der Vorspann.
  *
- * @param bool $text   Vorspann unter dem Titel.
+ * @param bool $text   Vorspann unter dem Bild.
  * @param bool $sofort Bild sofort und vorrangig laden (erste Karte im ersten Bildschirm, etwa „Ab heute“ auf /events/).
  */
 function tamil_grafik_termin( int $post_id, string $ebene = 'h3', bool $text = true, bool $sofort = false ): string {
@@ -371,30 +378,35 @@ function tamil_grafik_termin( int $post_id, string $ebene = 'h3', bool $text = t
 		return '';
 	}
 	$a     = tamil_termin_angaben( $post_id, $e );
-	$datum = '' !== $a['iso'] ? '<time datetime="' . esc_attr( $a['iso'] ) . '">' . esc_html( $a['datum'] ) . '</time>' : '<span>' . esc_html( $a['datum'] ) . '</span>';
+	$ebene = tamil_ebene( $ebene );
+	$kat   = tamil_hauptkategorie( $post_id );
+	$datum = '' !== $a['iso'] ? '<time datetime="' . esc_attr( $a['iso'] ) . '">' . esc_html( $a['datum'] ) . '</time>' : esc_html( $a['datum'] );
 	$unter = implode( '. ', array_filter( array( $a['orte'], $a['eintritt'] ) ) );
-	return tamil_karte(
-		$post_id,
-		array(
-			'tag'    => 'li',
-			'klasse' => 'grafik',
-			'attr'   => ' data-grafik="termin"',
-			'ebene'  => $ebene,
-			'dach'   => '<p class="meta">' . $datum . '</p>',
-			'zusatz' => ( '' !== $unter ? '<p class="karte__angaben">' . esc_html( $unter ) . '</p>' : '' ) . ( $text ? '<p class="vorspann">' . tamil_text( wp_trim_words( tamil_standfirst( $post_id ), 28, ' …' ) ) . '</p>' : '' ),
-			'eager'  => $sofort,
-		)
+	return sprintf(
+		'<li class="grafik grafik--karte" data-grafik="termin"><a class="anr imbild-anr" href="%1$s"><div class="rahmen r169">%6$s<div class="imbild"><p class="meta">%5$s%4$s</p><%2$s class="titel">%3$s</%2$s></div></div>%7$s</a></li>',
+		esc_url( get_permalink( $post_id ) ),
+		$ebene,
+		tamil_titel( $post_id ),
+		$datum,
+		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
+		tamil_bild(
+			$post_id,
+			array(
+				'sizes' => '(min-width: 1024px) 380px, (min-width: 600px) 50vw, 100vw',
+				'eager' => $sofort,
+			)
+		),
+		'' !== $unter || $text ? '<div class="grafik__inhalt">' . ( '' !== $unter ? '<p class="grafik__orte">' . esc_html( $unter ) . '</p>' : '' ) . ( $text ? '<p class="grafik__text">' . tamil_text( wp_trim_words( tamil_standfirst( $post_id ), 28, ' …' ) ) . '</p>' : '' ) . '</div>' : ''
 	);
 }
 
 /**
- * Leerzustand ohne Beitrag („Diese Woche“, Kino und Termine): Symbolbild der Rubrik, Titel, Satz, Ziel. Kein
- * Beitrags-Anreißer (data-karte="leer").
+ * Bildkachel ohne Eintrag (Leerzustand in „Diese Woche“, Kino und Termine): Symbolbild der Rubrik, Titel, Satz, Ziel.
  */
 function tamil_grafik_leer( string $titel, string $satz, string $url, string $rubrik = 'events', string $ebene = 'h3' ): string {
 	$ebene = tamil_ebene( $ebene );
 	return sprintf(
-		'<li class="karte karte--oben grafik grafik--leer" data-karte="leer"><a class="anr" href="%1$s"><div class="rahmen r54">%5$s</div><div class="karte__text"><%2$s class="titel">%3$s</%2$s><p class="karte__angaben">%4$s</p></div></a></li>',
+		'<li class="grafik grafik--leer"><a class="anr" href="%1$s"><div class="rahmen r169">%5$s</div><div class="grafik__inhalt"><%2$s class="titel">%3$s</%2$s><p class="grafik__orte">%4$s</p></div></a></li>',
 		esc_url( $url ),
 		$ebene,
 		esc_html( $titel ),
@@ -403,7 +415,7 @@ function tamil_grafik_leer( string $titel, string $satz, string $url, string $ru
 			$rubrik,
 			array(
 				'n'     => 1,
-				'sizes' => '(min-width: 1024px) 384px, (min-width: 600px) 50vw, 100vw',
+				'sizes' => '(min-width: 1024px) 380px, (min-width: 600px) 50vw, 100vw',
 			)
 		)
 	);

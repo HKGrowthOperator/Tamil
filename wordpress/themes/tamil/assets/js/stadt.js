@@ -1,4 +1,4 @@
-/* „Tamil in meiner Stadt“ (Startseite), Teil 2: Auswahlfeld bedienen. Die Wahl filtert die Karten (Funktion aus
+/* „Tamil in meiner Stadt“ (Startseiten-Proben), Teil 2: Auswahlfeld bedienen. Die Wahl filtert die Karten (Funktion aus
    stadt-start.js am Abschnitt), wird nur im localStorage dieses Browsers gemerkt (Schlüssel tamil_stadt, „Alle Städte“
    löscht den Eintrag) und steht danach in der Statuszeile für Vorleseprogramme. Kein Cookie, keine Anfrage an den
    Server, keine Standortabfrage. */
@@ -18,7 +18,7 @@
 
   function melde(name, zahl) {
     if (!status) return;
-    // angesagt wird nur, was der Abschnitt führt
+    // angesagt wird nur, was der Abschnitt führt (der Streifen der Probe „Ausgabe“ hat kein Fach für Geschichten)
     var teile = [];
     if ("kino" in zahl) teile.push(wort(zahl.kino || 0, "Film im Kino", "Filme im Kino", "keine Vorstellung"));
     if ("termine" in zahl) teile.push(wort(zahl.termine || 0, "Termin", "Termine", "kein Termin"));

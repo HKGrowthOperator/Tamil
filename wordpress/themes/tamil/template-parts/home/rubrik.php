@@ -1,96 +1,61 @@
 <?php
 /**
- * Rubrikblock der Startseite: Abschnittstitel als Link zur Rubrik, darunter die Beiträge in einer von drei Bauarten.
+ * Rubrikblock der Startseite: Blocktitel als Link zur Rubrik, darunter bis zu vier Bildkarten mit Titel im Bild (am
+ * Handy eine wischbare Reihe, am Tablet zwei mal zwei, am Desktop vier nebeneinander, dort mit Vorspann darunter).
  *
- * - „raster“: Karten mit Bild oben in drei Spalten, nur volle Reihen (sechs oder drei; unter drei, was da ist).
- * - „gross“: links ein großes Bild mit Titel im Bild (die eine Kartenart mit Titel im Bild), rechts kleine Bildzeilen,
- *   zusammen so hoch wie das große Bild: bis vier in einer Spalte, ab sechs in zwei Spalten zu je drei oder vier.
- * - „text“: reine Textspalten (vier nebeneinander), ohne Bild, mit kurzem Vorspann.
+ * Jeder zweite Block ist eine Bühne (K-06, 21.11.2026): die erste Karte groß, die übrigen klein gestapelt daneben, gebaut
+ * wie die Küche; Titel im Bild und Punktbogen wie überall.
  *
- * Das Rubrik-Schild entfällt hier: Der Abschnittstitel nennt die Rubrik.
- *
- * @var array $args { @type string $slug Rubrik, @type int[] $ids Beiträge mit Bild, @type string $bau Bauart. }
+ * @var array $args { @type string $slug Rubrik, @type int[] $ids Beiträge mit Bild, @type bool $buehne Bauart Bühne. }
  */
 
 defined( 'ABSPATH' ) || exit;
 
 $tamil_rubrik = tamil_rubrik( (string) $args['slug'] );
 $tamil_id_t   = 't-rubrik-' . sanitize_html_class( (string) $args['slug'] );
-$tamil_ids    = array_values( array_map( 'intval', (array) $args['ids'] ) );
-$tamil_bau    = (string) ( $args['bau'] ?? 'raster' );
-if ( 'gross' === $tamil_bau && count( $tamil_ids ) < 3 ) {
-	$tamil_bau = 'raster';
-}
 ?>
-<section class="abschnitt rubrikblock innen" aria-labelledby="<?php echo esc_attr( $tamil_id_t ); ?>">
+<section class="rubrikblock innen" aria-labelledby="<?php echo esc_attr( $tamil_id_t ); ?>">
 	<div class="block-kopf">
 		<h2 class="block-titel" id="<?php echo esc_attr( $tamil_id_t ); ?>"><a href="<?php echo esc_url( $tamil_rubrik['url'] ); ?>"><?php echo esc_html( $tamil_rubrik['label'] ); ?></a></h2>
-		<a class="textlink" href="<?php echo esc_url( $tamil_rubrik['url'] ); ?>"><?php esc_html_e( 'Alle Beiträge', 'tamil' ); ?><span class="nur-vorlesen"> <?php echo esc_html( $tamil_rubrik['label'] ); ?></span></a>
 	</div>
-	<?php if ( 'gross' === $tamil_bau ) : ?>
-		<?php
-		$tamil_minis = array_slice( $tamil_ids, 1 );
-		$tamil_n     = count( $tamil_minis );
-		// volle Spalten: 8 oder 6 in zwei Spalten, sonst höchstens vier in einer
-		$tamil_n     = $tamil_n >= 8 ? 8 : ( $tamil_n >= 6 ? 6 : min( 4, $tamil_n ) );
-		$tamil_minis = array_slice( $tamil_minis, 0, $tamil_n );
-		$tamil_sp    = $tamil_n >= 6 ? 2 : 1;
-		?>
-		<div class="gross gross--spalten-<?php echo (int) $tamil_sp; ?>" style="--zeilen: <?php echo (int) ceil( $tamil_n / $tamil_sp ); ?>">
+	<?php if ( ! empty( $args['buehne'] ) ) : ?>
+		<?php $tamil_ids = array_slice( array_map( 'intval', (array) $args['ids'] ), 0, 4 ); ?>
+		<div class="kueche__raster rubrikblock__buehne kueche__raster--<?php echo (int) count( $tamil_ids ); ?>">
 			<?php
-			echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
-				$tamil_ids[0],
+			foreach ( $tamil_ids as $tamil_i => $tamil_id ) {
+				echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
+					$tamil_id,
+					0 === $tamil_i ? array(
+						'klasse' => 'kachel kachel--gross',
+						'rahmen' => 'r169',
+						'rubrik' => false,
+						'sizes'  => '(min-width: 1024px) 800px, (min-width: 600px) calc(66vw - 32px), calc(100vw - 32px)',
+					) : array(
+						'klasse' => 'kachel kachel--klein',
+						'rahmen' => 'r83',
+						'rubrik' => false,
+						'sizes'  => '(min-width: 1024px) 380px, (min-width: 600px) 33vw, calc(100vw - 32px)',
+					)
+				);
+			}
+			?>
+		</div>
+	<?php else : ?>
+	<div class="neben karten karten--reihe">
+		<?php
+		foreach ( (array) $args['ids'] as $tamil_id ) {
+			echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
+				(int) $tamil_id,
 				array(
-					'art'    => 'imbild',
-					'rubrik' => false,
+					'klasse'   => 'karte',
+					'rahmen'   => 'r169',
+					'rubrik'   => false,
+					'vorspann' => true,
+					'sizes'    => '(min-width: 1024px) 290px, (min-width: 600px) calc(50vw - 36px), 320px',
 				)
 			);
-			?>
-			<ul class="minis gross__minis">
-				<?php
-				foreach ( $tamil_minis as $tamil_id ) {
-					echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
-						$tamil_id,
-						array(
-							'art'   => 'mini',
-							'tag'   => 'li',
-							'sizes' => '160px',
-						)
-					);
-				}
-				?>
-			</ul>
-		</div>
-	<?php elseif ( 'text' === $tamil_bau ) : ?>
-		<ul class="textspalten textspalten--breit">
-			<?php
-			foreach ( array_slice( $tamil_ids, 0, 4 ) as $tamil_id ) {
-				echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
-					$tamil_id,
-					array(
-						'art'      => 'text',
-						'tag'      => 'li',
-						'rubrik'   => false,
-						'vorspann' => 'kurz',
-					)
-				);
-			}
-			?>
-		</ul>
-	<?php else : ?>
-		<ul class="raster">
-			<?php
-			$tamil_ids = count( $tamil_ids ) >= 3 ? array_slice( $tamil_ids, 0, count( $tamil_ids ) - count( $tamil_ids ) % 3 ) : $tamil_ids;
-			foreach ( $tamil_ids as $tamil_id ) {
-				echo tamil_karte( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
-					$tamil_id,
-					array(
-						'tag'    => 'li',
-						'rubrik' => false,
-					)
-				);
-			}
-			?>
-		</ul>
+		}
+		?>
+	</div>
 	<?php endif; ?>
 </section>
