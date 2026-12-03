@@ -68,7 +68,8 @@
   --schrift-tamil: var(--wp--preset--font-family--tamil, Catamaran, "Noto Sans Tamil", "Tamil Sangam MN", sans-serif);
   --rand: 16px;
   --breite: 1280px;
-  --band-hoehe: 46px;
+  --band-hoehe: 48px;
+  --band-steht: 46px;   /* sichtbare Höhe des stehenden Bands: es rutscht um die Differenz unter den Fensterrand */
   /* Abgerundete Ecken an Karten und Bildern (Luis 21.11.2026: „bilder nicht alle eckig“); kleine Kacheln kleiner.
      Nur Ecken, keine runden Bildformen (Verbotsliste); Bänder, Kopf und Fuß bleiben gerade. */
   --radius: 10px;
@@ -171,72 +172,77 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .suchfeld { display: flex; gap: 8px; max-width: 640px; }
 .suchfeld input { flex: 1 1 auto; min-width: 0; }
 
-/* ---------- Kopf: Kopfzeile, Logo, Rubrikband ---------- */
-.kopfzeile { border-bottom: 1px solid var(--linie); }
-.kopfzeile__innen {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  min-height: 44px;
-  font-size: 13px; line-height: 1.3; color: var(--leise);
-}
-.kopfzeile a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--tinte); }
-.kopfzeile a:hover { color: var(--rot); }
-.kopfzeile__suche { flex: none; font-size: 14px; font-weight: 600; padding-left: 12px; }
+/* ---------- Kopf: Logozeile mit „Neu“, Datum und Suche; Rubrikband ---------- */
+/* Kopf A „Groß und ruhig“ (Luis, 3.12.2026; Maße aus design/richtungen/klar2/kopf/). Eine weiße Fläche:
+   Handy und Tablet  oben die Zeile „Neu“ (44 px + 1 px Linie, eine gekürzte Schlagzeile), darunter die Logozeile
+                     (56 / 64 px) mit der Wortmarke links (40 / 48 px hoch) und rechts der Suche; ab 600 px mit Datum.
+   ab 1024 px        100 px hoch, drei Spalten mit 32 px Abstand, senkrecht mittig: Wortmarke 68 px hoch, „Neu“ mit
+                     zwei Schlagzeilen untereinander hinter einer feinen Linie, rechts Datum über dem Suchfeld.
+   Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild (kein Layout-Sprung). */
+.kopf__zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.kopf__logo { display: block; width: max-content; padding: 8px 0; }
+.kopf__logo img { display: block; height: 40px; width: auto; }
 /* Top-News „Neu“ (Luis, 17.11.): Überschriften der neuesten Beiträge in Impact Red (7,2 : 1 auf Weiß), beim Überfahren
-   Titan; einzeilig mit Auslassung; am Handy und Tablet einer, ab 1024 px zwei mit feiner Linie dazwischen. „Neu“ als
-   kleines Schild in Impact mit weißer Schrift. Am Handy weicht das Datum. */
-.kopfzeile__neu { display: flex; align-items: center; gap: 12px; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; }
-.kopfzeile__neu strong { flex: none; padding: 1px 6px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
-.kopfzeile .kopfzeile__neu a {
+   Titan; einzeilig, am Wortende gekürzt (die Auslassung im CSS ist nur Sicherung). „Neu“ als kleines Schild in Impact
+   mit weißer Schrift. */
+.kopf__neu {
+  grid-column: 1 / -1; order: -1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px;
+  margin-inline: calc(-1 * var(--rand)); padding-inline: var(--rand); border-bottom: 1px solid var(--linie);
+  overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.3;
+}
+.kopf__neu strong { flex: none; padding: 1px 6px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
+.kopf__neu a {
   display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; padding-inline: 4px; margin-inline: -4px;
   overflow: hidden; text-overflow: ellipsis; color: var(--rot); font-weight: 600;
 }
-.kopfzeile .kopfzeile__neu a:hover, .kopfzeile .kopfzeile__neu a:focus-visible {
+.kopf__neu a:hover, .kopf__neu a:focus-visible {
   color: var(--titan); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
-.kopfzeile__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
-.kopfzeile .kopfzeile__neu a + a { display: none; }
-/* bis 819 px die kurze, ab 820 px die längere am Wortende gekürzte Fassung; die Ellipse oben bleibt nur Sicherung (QA-06) */
-.kopfzeile__neu .neu__lang { display: none; }
-@media (min-width: 820px) { .kopfzeile__neu .neu__kurz { display: none; } .kopfzeile__neu .neu__lang { display: inline; } }
-.kopfzeile__neu a + a::before {
-  content: ""; display: inline-block; width: 1px; height: 0.95em; margin-right: 12px;
-  vertical-align: -0.12em; background: var(--linie);
-}
-@media (max-width: 599px) {
-  .kopfzeile__innen.mit-neu .kopfzeile__datum { display: none; }
-}
-.kopfzeile__suche svg { width: 16px; height: 16px; flex: none; }
-.kopf__logo { display: block; width: max-content; padding: 6px 0; }
-/* Logo (neu seit 3.6.0, Luis 20.11.2026): so hoch, dass „portal • lifestyle • entertainment“ lesbar bleibt (die Zeile
-   ist rund ein Sechstel der Logohöhe: 9,5 / 11 / 12 px) */
-.kopf__logo img { height: 56px; width: auto; }
+.kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
+.kopf__neu a + a { display: none; }
+/* bis 599 px die kurze, bis 1239 px die längere, darüber die lange Fassung, jede am Wortende gekürzt (QA-06) */
+.kopf__neu .neu__lang, .kopf__neu .neu__voll { display: none; }
+@media (min-width: 600px) { .kopf__neu .neu__kurz { display: none; } .kopf__neu .neu__lang { display: inline; } }
+.kopf__dienst { display: flex; align-items: center; gap: 16px; font-size: 13px; line-height: 1.3; color: var(--leise); }
+.kopf__datum { display: none; white-space: nowrap; }
+/* Lupe: am Handy eine Tippfläche von 44 × 44 px, das Wort „Suche“ nur für Vorleser; ab 600 px mit Wort */
+.kopf__suche { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin-right: -13px; color: var(--tinte); font-size: 14px; font-weight: 600; }
+.kopf__suche:hover { color: var(--rot); }
+.kopf__suche svg { width: 18px; height: 18px; flex: none; }
+.kopf__suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.kopf__suchfeld { display: none; }
 
 /* Rubrikband in Titan Red mit weißer Schrift (Luis, 19.11.2026): weiß auf Titan 13,4 : 1. Beim Überfahren und bei
    offenem „Mehr“ Impact Red (weiß darauf 7,2 : 1); die aktive Rubrik ist in Impact markiert und trägt 3 px Weiß darunter
    (weiß auf Titan 13,4 : 1, auf Impact 7,2 : 1), damit der Zustand nicht nur am Rotton hängt. */
-.band { position: sticky; top: 0; z-index: 20; background: var(--titan); color: var(--hell); }
+.band { position: sticky; top: calc(var(--band-steht) - var(--band-hoehe)); z-index: 20; background: var(--titan); color: var(--hell); }
 .band__innen { position: relative; display: flex; align-items: stretch; max-width: var(--breite); margin: 0 auto; padding: 0 4px; }
 /* Logo im stehenden Band (Luis 21.11.2026): weiße Fläche bündig am linken Rand, volle Bandhöhe, das ganze Logo klein
    (dunkelrot, darum auf Weiß; nicht umgefärbt). Die Rubriken rücken per transform zur Seite (kein Layout-Sprung, CLS 0)
    und bekommen rechts gleich viel Innenabstand, damit alle erreichbar bleiben. */
-:root { --band-logo-breite: 80px; --band-logo-platz: 0px; } /* K-08: am Handy schmaler */
+:root { --band-logo-breite: 92px; --band-logo-platz: 0px; } /* K-08: am Handy schmaler */
+/* Stehendes Band (Kopf A): Es ist beim Stehen niedriger (46 / 48 px statt 48 / 54 px). Die Höhe des Bands im Fluss
+   bleibt dabei gleich, es rutscht nur um die Differenz unter den oberen Fensterrand (top negativ); Wortmarke und
+   Rubriken stehen dann im sichtbaren Teil. So springt beim Scrollen nichts (CLS 0). */
 .band__logo {
-  position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
+  position: absolute; left: 0; top: calc(var(--band-hoehe) - var(--band-steht)); bottom: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
   background: var(--hell); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
-.band__logo img { height: 24px; width: auto; }
+.band__logo img { height: 20px; width: auto; }
 /* unten 3 px Impact wie unter der aktiven Rubrik: die weiße Fläche gehört sichtbar zum Band und steht für „Start“ */
 .band__logo { box-shadow: inset 0 -2px 0 var(--rot); } /* K-10: 2 px wie die Leselinie */
 .band__logo:focus-visible { outline: 3px solid var(--fokus); outline-offset: -3px; }
 .band--steht { --band-logo-platz: var(--band-logo-breite); }
 .band--steht .band__logo { opacity: 1; visibility: visible; transform: none; }
-.band--steht .band__liste, .band--steht .band__signet { transform: translateX(var(--band-logo-breite)); }
-.band--steht .band__liste { padding-right: var(--band-logo-breite); }
+.band--steht .band__liste, .band--steht .band__signet { transform: translateX(var(--band-logo-platz)); }
+.band--steht .band__liste { padding-right: var(--band-logo-platz); }
+.band--steht .band__liste a, .band--steht .mehr summary { margin-top: calc(var(--band-hoehe) - var(--band-steht)); line-height: var(--band-steht); }
 @media (prefers-reduced-motion: no-preference) {
   .band__logo { transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s; }
   .band--steht .band__logo { transition: opacity 0.16s ease-out 0.12s, transform 0.16s ease-out 0.12s, visibility 0s; } /* K-09: erst rücken die Rubriken */
   .band__liste, .band__signet { transition: transform 0.2s ease-out; }
+  .band__liste a, .mehr summary { transition: color 0.12s linear 0.13s, margin-top 0.2s ease-out, line-height 0.2s ease-out; }
 }
 .band__liste {
   display: flex; flex: 1 1 auto; min-width: 0;
@@ -249,8 +255,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* ist die Reihe gewischt, läuft auch der linke Rand aus statt einen Wortrest hart abzuschneiden (QA-16) */
 .band__liste.mehr-links { -webkit-mask-image: linear-gradient(to right, transparent, #000 32px); mask-image: linear-gradient(to right, transparent, #000 32px); }
 .band__liste.mehr-links.mehr-rechts {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px - var(--band-logo-platz)), transparent calc(100% - var(--band-logo-platz)));
+  mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px - var(--band-logo-platz)), transparent calc(100% - var(--band-logo-platz)));
 }
 .band__liste li { scroll-snap-align: start; }
 .band__liste a, .mehr summary {
@@ -261,19 +267,19 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Rubriken im Band (Luis 21.11.2026): beim Überfahren und im Tastaturfokus wachsen Tamil Dots aus dem Raster, bis
    die Fläche weiß ist; die Schrift wechselt von Weiß auf Titan (auf Weiß 12,6 : 1). Ein Verlauf im Punktraster,
    der Radius läuft über die angemeldete Eigenschaft --punkt. Ohne @property und mit „Bewegung reduzieren“ steht die
-   weiße Fläche sofort. Nur der Hintergrund wird gezeichnet, kein Layout bewegt sich. */
+   weiße Fläche sofort. Nur der Hintergrund wird gezeichnet, kein Layout bewegt sich. In Ruhe (--punkt 0) endet der
+   Verlauf bei 0 px: kein Punktrest, auch nicht bei doppelter Pixeldichte (seit 3.18.0). */
 @property --punkt { syntax: "<number>"; inherits: false; initial-value: 0; }
 .band__liste a, .mehr summary { isolation: isolate; }
 .band__liste a::before, .mehr summary::before {
   content: ""; position: absolute; inset: 0; z-index: -1; --punkt: 0;
-  background-image: radial-gradient(circle at 50% 50%, var(--hell) calc(var(--punkt) * 5.8px), transparent calc(var(--punkt) * 5.8px + 0.6px));
+  background-image: radial-gradient(circle at 50% 50%, var(--hell) calc(var(--punkt) * 6.4px - 0.6px), transparent calc(var(--punkt) * 6.4px));
   background-size: 8px 8px; background-position: 50% 100%;
 }
 .band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--titan); }
 .band__liste a:hover::before, .mehr summary:hover::before, .band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
 .band__liste a:focus-visible, .mehr summary:focus-visible { outline-color: var(--titan); }
 @media (prefers-reduced-motion: no-preference) {
-  .band__liste a, .mehr summary { transition: color 0.12s linear 0.13s; }
   .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
 }
 .band__liste a[aria-current] { background: var(--rot); color: var(--hell); font-weight: 600; }
@@ -282,8 +288,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--titan); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
-.admin-bar .band { top: 0; }
-@media (min-width: 601px) { .admin-bar .band { top: var(--wp-admin--admin-bar--height, 32px); } }
+.admin-bar .band { top: calc(var(--band-steht) - var(--band-hoehe)); }
+@media (min-width: 601px) { .admin-bar .band { top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--band-steht) - var(--band-hoehe)); } }
 
 /* „Mehr“: Dienste, Suche und Social; ohne Skript ein einfaches <details> */
 .mehr { flex: none; border-left: 1px solid var(--linie-titan); }
@@ -308,8 +314,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 @media (min-width: 600px) {
   :root { --rand: 24px; }
-  .kopfzeile__datum { flex: none; }
-  .kopf__logo img { height: 64px; }
+  .kopf__logo img { height: 48px; }
+  .kopf__datum { display: block; }
+  .kopf__suche { margin-right: 0; padding-left: 4px; }
+  .kopf__suche svg { width: 16px; height: 16px; }
+  .kopf__suche span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 /* Tablet: etwas engere Abstände, damit alle Rubriken samt „Kontakt“ ab etwa 800 px neben „Mehr“ passen */
 @media (min-width: 600px) and (max-width: 1023px) {
@@ -317,20 +326,44 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band__liste a[aria-current]::after { left: 10px; right: 10px; }
 }
 @media (min-width: 1024px) {
-  :root { --rand: 40px; --band-hoehe: 48px; --band-logo-breite: 120px; }
-  .band__logo img { height: 34px; }
-  .kopfzeile__innen { min-height: 38px; }
-  .kopfzeile a, .kopfzeile .kopfzeile__neu a { min-height: 38px; line-height: 38px; }
-  .kopfzeile .kopfzeile__neu a + a { display: block; }
-  .kopf__logo { padding: 10px 0; }
-  .kopf__logo img { height: 72px; }
-  .band__innen { position: relative; padding: 0 calc(var(--rand) - 14px); }
-  .band__liste { overflow: visible; }
-  .band__liste a, .mehr summary { padding: 0 14px; font-size: 16px; }
-  .band__liste a[aria-current]::after { left: 14px; right: 14px; }
+  :root { --rand: 40px; --band-hoehe: 54px; --band-steht: 48px; --band-logo-breite: 136px; --band-innen: 14px; }
+  .band__logo img { height: 26px; }
+  /* die Rubriken beginnen 12 px hinter der weißen Fläche (das Band hat links schon --rand − --band-innen Abstand) */
+  .band--steht { --band-logo-platz: calc(var(--band-logo-breite) + 12px - (var(--rand) - var(--band-innen))); }
+  .kopf__zeile { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 32px; min-height: 100px; }
+  .kopf__logo { padding: 0; }
+  .kopf__logo img { height: 68px; }
+  .kopf__neu {
+    grid-column: auto; order: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: baseline;
+    min-height: 0; margin: 0; padding: 2px 0 2px 24px; border-bottom: 0; border-left: 1px solid var(--linie); overflow: visible;
+  }
+  .kopf__neu a, .kopf__neu a + a { display: block; grid-column: 2; justify-self: start; max-width: 100%; font-size: 14px; line-height: 1.35; padding-block: 4px; }
+  .kopf__dienst { grid-column: 3; flex-direction: column; align-items: flex-end; gap: 8px; } /* auch ohne „Neu“ rechts */
+  .kopf__datum { line-height: 1.35; }
+  .kopf__suche { display: none; }
+  /* Suchfeld 200 × 38 px: Rahmen 1 px, beim Schreiben Titan; die Lupe ist der Knopf im Feld */
+  .kopf__suchfeld { display: flex; align-items: center; width: 200px; height: 38px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--grund); }
+  .kopf__suchfeld:focus-within { border-color: var(--titan); box-shadow: 0 0 0 1px var(--titan); }
+  .kopf__suchfeld input { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; line-height: 1.3; color: var(--tinte); }
+  .kopf__suchfeld input::placeholder { color: var(--leise); opacity: 1; }
+  .kopf__suchfeld input:focus, .kopf__suchfeld input:focus-visible { outline: none; }
+  .kopf__suchfeld button { display: grid; place-items: center; flex: none; width: 40px; height: 100%; padding: 0; border: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: none; color: var(--tinte); cursor: pointer; }
+  .kopf__suchfeld button:hover { color: var(--rot); }
+  .kopf__suchfeld button:focus-visible { outline-offset: -3px; }
+  .kopf__suchfeld button svg { width: 16px; height: 16px; }
+  .band__innen { position: relative; padding: 0 calc(var(--rand) - var(--band-innen)); }
+  .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 16px; }
+  .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
   .mehr { margin-left: auto; border-left: 0; }
   .mehr__paneel { left: auto; right: var(--rand); width: 420px; padding: 16px 24px 20px; border: 1px solid var(--linie-stark); border-top: 0; }
 }
+/* schmaler Desktop: neben dem Logo ist für die lange Fassung der Schlagzeilen kein Platz (dort die mittlere), und im
+   Band stehen die Rubriken enger (10 statt 14 px Innenabstand), damit auch im stehenden Band alle neben Wortmarke und
+   „Mehr“ passen; dauerhaft und nicht erst beim Stehen, sonst spränge die Reihe (CLS) */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  :root { --band-innen: 10px; }
+}
+@media (min-width: 1240px) { .kopf__neu .neu__lang { display: none; } .kopf__neu .neu__voll { display: inline; } }
 
 /* ---------- Bausteine: Anreißer, Rahmen, Dachzeile, Titel, Bild mit Titel ---------- */
 .anr { display: block; }
@@ -1047,7 +1080,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .artikel--mit-rand .artikel__figur { max-width: 1040px; margin-inline: auto; }
   .artikel--mit-rand .artikel__haupt { display: grid; grid-template-columns: minmax(0, 1fr) 560px minmax(0, 1fr); align-items: start; }
   .artikel--mit-rand .artikel__text { grid-column: 2; grid-row: 1; }
-  .artikel--mit-rand .artikel__rand { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; order: 0; position: sticky; top: calc(var(--band-hoehe) + 24px); }
+  .artikel--mit-rand .artikel__rand { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; order: 0; position: sticky; top: calc(var(--band-steht) + 24px); }
 }
 
 /* ---------- Seiten: Kontakt, Suche, 404, Seiten mit Plugin-Inhalt, Production, TV ---------- */
@@ -1288,7 +1321,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 /* bis 1023 px zwei Spalten: „Rubriken“ links über zwei Zeilen, „Dienste“ und „Folgen“ rechts untereinander (QA-17) */
 @media (max-width: 1023px) { .fuss__innen > .fuss__spalte:nth-child(2) { grid-row: span 2; } }
 .fuss__logo { display: inline-flex; align-items: center; min-height: 48px; }
-.fuss__logo img { height: 56px; width: auto; }
+.fuss__logo img { height: 48px; width: auto; }
 .fuss__satz { margin-top: 10px; max-width: 34em; color: var(--tinte); }
 .fuss h2 {
   padding-bottom: 6px; margin-bottom: 2px; border-bottom: 1px solid var(--linie);
@@ -1538,19 +1571,19 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   /* Weg 1: CSS-Scroll-Timelines (html.sda setzt das Skript, wenn der Browser sie kann) */
   @supports (animation-timeline: scroll()) {
     html.sda.bewegt .kopf { view-timeline: --kopf block; view-timeline-inset: 0px; }
-    /* Kopfzeile verblasst auf den ersten 45 % des Wegs, bis das Band oben steht */
-    html.sda.bewegt .kopfzeile { animation: k2-kopfzeile linear both; animation-timeline: --kopf; animation-range: exit 0% exit 45%; }
+    /* „Neu“, Datum und Suche verblassen auf den ersten 45 % des Wegs, bis das Band oben steht */
+    html.sda.bewegt .kopf__neu, html.sda.bewegt .kopf__dienst { animation: k2-kopfzeile linear both; animation-timeline: --kopf; animation-range: exit 0% exit 45%; }
     /* Logo wird kleiner, bleibt etwas zurück und schiebt sich unter das Band */
     html.sda.bewegt .kopf__logo { animation: k2-logo linear both; animation-timeline: --kopf; animation-range: exit 0% exit 100%; }
     html.sda.bewegt .band::after { animation: k2-fortschritt linear both; animation-timeline: scroll(root block); }
     /* Aufmacherbild: läuft beim Hinausscrollen bis zu 40 px langsamer als die Seite; der Weg beginnt, wenn die
        Bildoberkante unter dem Band ist, der freie Streifen oben bleibt verdeckt */
-    html.sda.bewegt .aufmacher:not(.wow) .rahmen { view-timeline: --aufmacher block; view-timeline-inset: var(--band-hoehe) 0px; }
+    html.sda.bewegt .aufmacher:not(.wow) .rahmen { view-timeline: --aufmacher block; view-timeline-inset: var(--band-steht) 0px; }
     html.sda.bewegt .aufmacher:not(.wow) .rahmen img { animation: k2-tiefe linear both; animation-timeline: --aufmacher; animation-range: exit 0% exit 100%; }
   }
 
   /* Weg 2: ohne Scroll-Timelines rechnet ein passiver Scroll-Handler (rAF) dieselben Werte als Variablen */
-  html.bewegt:not(.sda) .kopfzeile { opacity: clamp(0, 1 - var(--kopf, 0) / 0.45, 1); }
+  html.bewegt:not(.sda) .kopf__neu, html.bewegt:not(.sda) .kopf__dienst { opacity: clamp(0, 1 - var(--kopf, 0) / 0.45, 1); }
   html.bewegt:not(.sda) .kopf__logo {
     translate: 0 calc(var(--kopf, 0) * 40px);
     scale: calc(1 - var(--kopf, 0) * 0.2);
@@ -1628,9 +1661,9 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    Ohne wow-an ist es der normale Aufmacher in dieser Höhe. Am Desktop die Rundung des Aufmachers (der Rahmen
    schneidet die Decke), am Handy von Rand zu Rand. */
 .aufmacher.wow { --wow-hoch: 116vw; --wow-weg: max(35vh, 260px); } /* K-16: Vorspann über der festen Handy-Anzeige (Unterkante 751 px, Anzeige ab 769 px bei 390 × 844) */ /* K-05: halber Weg, Punkte und Titelfeld zugleich */
-.aufmacher.wow .rahmen.wow-rahmen { aspect-ratio: auto; height: min(var(--wow-hoch), calc(100vh - var(--band-hoehe) - 20px)); }
+.aufmacher.wow .rahmen.wow-rahmen { aspect-ratio: auto; height: min(var(--wow-hoch), calc(100vh - var(--band-steht) - 20px)); }
 @supports (height: 100svh) {
-  .aufmacher.wow .rahmen.wow-rahmen { height: min(var(--wow-hoch), calc(100svh - var(--band-hoehe) - 20px)); }
+  .aufmacher.wow .rahmen.wow-rahmen { height: min(var(--wow-hoch), calc(100svh - var(--band-steht) - 20px)); }
 }
 .aufmacher.wow .rahmen.wow-rahmen img { object-position: 50% 42%; }
 .wow-decke { display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
@@ -1642,7 +1675,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 /* K-15: die leere Fläche des Wegs ist nicht Teil des Links; klickbar bleiben Bild, Titel und Vorspann */
 .wow-an .aufmacher.wow .anr { pointer-events: none; }
 .wow-an .aufmacher.wow .wow-halter { pointer-events: auto; }
-.wow-an .aufmacher.wow .wow-halter { position: sticky; top: var(--band-hoehe); }
+.wow-an .aufmacher.wow .wow-halter { position: sticky; top: var(--band-steht); }
 /* Tablet (K-04): das Bild steht nicht fest; der Weg hängt an der Rahmenhöhe (assets/js/wow.js), keine Leere darunter */
 @media (min-width: 600px) and (max-width: 1023px) {
   .wow-an .aufmacher.wow .wow-bahn::after { content: none; }
@@ -1653,9 +1686,9 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   /* N-01: Die Haftung endet mit der des Aufmachers. Der Abschnitt füllt die Höhe der Zeile neben dem Aufmacher (samt
      Weg); nur sein Inhalt steht fest, und zwar höchstens bis zur Unterkante dieser Zeile, nie über der Reihe darunter. */
   .wow-an .oben:has(.aufmacher.wow) .meldungen { align-self: stretch; }
-  .wow-an .oben:has(.aufmacher.wow) .meldungen__halter { position: sticky; top: var(--band-hoehe); }
+  .wow-an .oben:has(.aufmacher.wow) .meldungen__halter { position: sticky; top: var(--band-steht); }
 }
-.admin-bar.wow-an .aufmacher.wow .wow-halter, .wow-an .admin-bar .aufmacher.wow .wow-halter { top: calc(var(--band-hoehe) + var(--wp-admin--admin-bar--height, 0px)); }
+.admin-bar.wow-an .aufmacher.wow .wow-halter, .wow-an .admin-bar .aufmacher.wow .wow-halter { top: calc(var(--band-steht) + var(--wp-admin--admin-bar--height, 0px)); }
 .wow-an .wow-decke { display: block; background: var(--titan); }
 .wow-an .wow-decke.gezeichnet { background: none; }
 .wow-an .aufmacher.wow .imbild { background-image: none; }
@@ -2203,7 +2236,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 
 @media print {
-  .kopfzeile, .band, .fuss, .ad, .anzeige-zwischen, .anzeige-unten, .teilen, .mehr, .kacheln, .signatur, .signatur-ecke { display: none !important; }
+  .kopf__neu, .kopf__dienst, .band, .fuss, .ad, .anzeige-zwischen, .anzeige-unten, .teilen, .mehr, .kacheln, .signatur, .signatur-ecke { display: none !important; }
   /* Q2-08: Teilen und „Weiterlesen“ nicht mitdrucken; Linkziele der Quellen und im Text als Adresse ausgeben */
   .artikel__teilen, .weiterlesen, .ad-mobile, .tz-banner { display: none !important; }
   .quelle a[href^="http"]::after, .inhalt a[href^="http"]:not(:has(img))::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }

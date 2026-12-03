@@ -1,7 +1,9 @@
 <?php
 /**
- * Kopf in drei Teilen wie klar2: Kopfzeile (Datum, Top-News „Neu“ in Impact Red, Suche), Logo auf weißem Grund und das
- * Rubrikband in Titan Red als eigenes <nav>. Im Band rechts „Mehr“ mit Suche, Diensten und Social.
+ * Kopf A „Groß und ruhig“ (Luis, 3.12.2026; Maße aus design/richtungen/klar2/kopf/): eine weiße Kopffläche und das
+ * Rubrikband in Titan Red als eigenes <nav>. Desktop: links die Wortmarke groß, daneben „Neu“ mit zwei Schlagzeilen
+ * untereinander, rechts Datum über dem Suchfeld. Handy und Tablet: die Zeile „Neu“ über der Logozeile, rechts die Lupe.
+ * Im Band rechts „Mehr“ mit Suche, Diensten und Social.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,28 +15,33 @@ $tamil_neu     = tamil_kopf_neu();
 $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.8" cy="6.8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6 14.5 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 ?>
 <header class="kopf">
-	<div class="kopfzeile">
-		<div class="innen kopfzeile__innen<?php echo $tamil_neu ? ' mit-neu' : ''; ?>">
-			<time class="kopfzeile__datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time>
-			<?php if ( $tamil_neu ) : ?>
-				<nav class="kopfzeile__neu" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
-					<strong><?php esc_html_e( 'Neu', 'tamil' ); ?></strong>
-					<?php foreach ( $tamil_neu as $tamil_n ) : ?>
-						<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
-					<?php endforeach; ?>
-				</nav>
-			<?php endif; ?>
-			<a class="kopfzeile__suche" href="<?php echo esc_url( add_query_arg( 's', '', home_url( '/' ) ) ); ?>"><?php echo $tamil_lupe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- festes SVG ?><?php esc_html_e( 'Suche', 'tamil' ); ?></a>
-		</div>
-	</div>
-	<div class="innen">
+	<div class="innen kopf__zeile">
 		<?php get_template_part( 'template-parts/header/logo', null, array( 'class' => 'kopf__logo' ) ); ?>
+		<?php if ( $tamil_neu ) : ?>
+			<?php // drei Fassungen je Schlagzeile, am Wortende gekürzt: Handy 26 Zeichen, Tablet und schmaler Desktop 44, ab 1240 px 72 ?>
+			<nav class="kopf__neu" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
+				<strong><?php esc_html_e( 'Neu', 'tamil' ); ?></strong>
+				<?php foreach ( $tamil_neu as $tamil_n ) : ?>
+					<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__voll"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
+				<?php endforeach; ?>
+			</nav>
+		<?php endif; ?>
+		<div class="kopf__dienst">
+			<time class="kopf__datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time>
+			<?php // Handy und Tablet: Lupe als Verweis auf die Suchseite; Desktop: das Suchfeld selbst ?>
+			<a class="kopf__suche" href="<?php echo esc_url( add_query_arg( 's', '', home_url( '/' ) ) ); ?>" aria-label="<?php esc_attr_e( 'Suche', 'tamil' ); ?>"><?php echo $tamil_lupe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- festes SVG ?><span><?php esc_html_e( 'Suche', 'tamil' ); ?></span></a>
+			<form class="kopf__suchfeld" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+				<label class="nur-vorlesen" for="kopf-suche"><?php esc_html_e( 'Suchbegriff', 'tamil' ); ?></label>
+				<input id="kopf-suche" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Film, Stadt, Fest', 'tamil' ); ?>">
+				<button type="submit" aria-label="<?php esc_attr_e( 'Suchen', 'tamil' ); ?>"><?php echo $tamil_lupe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- festes SVG ?></button>
+			</form>
+		</div>
 	</div>
 </header>
 <nav class="band" aria-label="<?php esc_attr_e( 'Rubriken', 'tamil' ); ?>">
 	<div class="band__innen">
 		<?php
-		// Logo im stehenden Band: erscheint erst, wenn der Kopf mit dem großen Logo aus dem Bild ist (app.js setzt
+		// Wortmarke im stehenden Band: erscheint erst, wenn der Kopf mit dem großen Logo aus dem Bild ist (app.js setzt
 		// .band--steht); vorher unsichtbar und nicht fokussierbar. Auf weißer Fläche, weil das Logo dunkelrot ist.
 		get_template_part( 'template-parts/header/logo', null, array( 'class' => 'band__logo' ) );
 		?>
