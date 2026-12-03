@@ -3,6 +3,7 @@
 """
 
 import json
+import re
 
 import pytest
 
@@ -72,7 +73,7 @@ def test_kino_beitrag_mit_kuenftigem_spieltag_ist_bildkachel(wp_cli, kino):
 
 def test_startseite_ohne_laufenden_film_ohne_alte_kachel(wp, wp_cli, kino):
     """Im Abschnitt „Diese Woche“ der Startseite steht der neue Beitrag zum abgelaufenen Film nicht; fehlen die
-    Bildkacheln ganz, rückt das Raster zusammen (kein leerer Platz)."""
+    Beitragskarten ganz, rückt das Raster zusammen (kein leerer Platz)."""
     kino.liste("Altfilm Qwertz", -1)
     kino.beitrag("Kritik: „Altfilm Qwertz“ im Rückblick")
     wp_cli("tamil_flush_auswahl();")
@@ -81,5 +82,9 @@ def test_startseite_ohne_laufenden_film_ohne_alte_kachel(wp, wp_cli, kino):
     woche = woche[:woche.index("</section>")]
     assert "Altfilm Qwertz" not in woche
     bilder = json.loads(wp_cli("echo wp_json_encode( tamil_start_auswahl()['woche']['bilder'] );"))
-    assert ("ohne-gross" in woche) is (len(bilder) < 1) and ("ohne-klein" in woche) is (len(bilder) < 2)
-    assert woche.count('class="kachel ') == len(bilder), "so viele Bildkacheln wie ausgewählte Beiträge, kein leerer Rahmen"
+    beitraege = len(re.findall(r'<li class="karte karte--oben woche__beitrag"', woche))
+    assert beitraege == len(bilder), "so viele Beitragskarten wie ausgewählte Beiträge, kein leerer Rahmen"
+    # kein Loch: Die Gruppe „Im Kino“ nennt die Zahl ihrer Karten (ein Leerzustand zählt als eine), das Raster folgt ihr
+    filme = len(json.loads(wp_cli("echo wp_json_encode( wp_list_pluck( tamil_start_auswahl()['woche']['filme'], 'post' ) );")))
+    n = max(1, filme + len(bilder))
+    assert re.search(rf'woche__gruppe--kino" style="--n: {n}">', woche) and f'class="raster raster--{n}"' in woche
