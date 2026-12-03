@@ -12,7 +12,7 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
   Luis legt die Richtung selbst fest. Umgesetzt vom Theme-Bauer im Auftrag der Hauptsitzung.
   - **Was übernommen ist:** Aufbau und Anmutung (weiße Seite, dünne schwarze Leiste, Logo mittig, mittige Rubrikzeile,
     Zeile „Neu“, Aufmacher mit Text neben dem Bild und drei Bildzeilen, Seitenspalte mit farbigem Kasten und
-    „Empfohlen“, vier Textspalten, Dreierraster, großes Bild mit Bildzeilen, dunkler Fuß, alles eckig). **Nicht
+    „Empfohlen“, vier Textspalten, Dreierraster, großes Bild mit Bildzeilen, dunkler Fuß). **Nicht
     übernommen:** Code, Bilder, Texte und Name der Vorlage; kein Elementor, keine Jet-Plugins. Die Demo selbst war von
     hier nicht abrufbar (402/403) und wurde nicht umgangen; Grundlage waren das öffentliche Vorschaubild und die Fotos
     von Luis. Bauvorgabe: `design/richtungen/satellex/vorgabe.md`.
@@ -20,14 +20,14 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
     dem Bild; nur das große Bild im Block „groß + Bildzeilen“ trägt den Titel im Bild, wie in der Vorlage. Das
     dunkelrote Rubrikband über die volle Breite und das Logo links (16.11./20.11.): weiße, mittige Rubrikzeile, Logo
     mittig. Die Titan-Flächen „Diese Woche“, „Im Programm“ und „Ab heute“: helle Abschnitte wie alle anderen. Die
-    abgerundeten Ecken (21.11.): Radius 0. Die Bewegung „Variante D“ (16.11.): ersetzt durch ein ruhiges Einblenden der
-    Karten und eine Linie in Titan unter der Rubrik. Der Wow-Aufmacher (21.11.) und die Probenrunde vom 21./22.11.
+    Die Bewegung „Variante D“ (16.11.): ersetzt durch ein ruhiges Einblenden der
+    Karten; die Punkte in der Rubrikzeile bleiben, an den hellen Kopf angepasst. Der Wow-Aufmacher (21.11.) und die Probenrunde vom 21./22.11.
     (Cover First, News First, Community First, Ausgabe) samt Schalter „Startseiten-Proben“: entfallen mit ihrem Code
     und ihren Tests; `/?probe=…` hat keine Wirkung mehr. Der Satz aus dem Masterplan „kein austauschbares
     Magazin-Template“: Luis hat ausdrücklich eine Vorlage gewählt.
   - **Das bleibt:** Marke (Originallogo, Titan `#660000`, Impact Red `#B30000`, Schwarz, Weiß, Libre Franklin; das
     Blau der Vorlage ist Titan bzw. Impact, keine neue Farbe). Der Punktbogen „Tamil Dots“ unten rechts in jedem
-    Beitragsbild (in Vorschaubildern unter 120 px Breite entfällt er, weil er dort nicht lesbar ist). Kein Newsletter,
+    Beitragsbild. Kein Newsletter,
     kein Mailversand, keine Anmeldung: Der farbige Kasten und der Knopf im Kopf führen zum hinterlegten WhatsApp-Kanal.
     Alle Werbeplätze nach F3 an ihrem Ort (die Half Page steht in der Seitenspalte neben dem Artikel; auf anderen Seiten
     steht in der Seitenspalte keine Werbung). Bildkette, Schild „Symbolbild“, Bildnachweise im Fuß, KI-Nachweis.
@@ -41,6 +41,23 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
     Rubriken je bis sechs. Raster ohne Löcher: eine einzelne Karte steht quer, zwei teilen sich die Breite. Die Regel
     „Karten einer Reihe gleich hoch“ (21.11.) gilt jetzt für Oberkante und Bildunterkante; der Text unter dem Bild ist
     je Karte verschieden lang, weil Titel nie abgeschnitten werden.
+  - **Präzisierung von Luis am selben Tag, nach dem ersten Zwischenstand** (sinngemäß wörtlich): **„Schrift und Bilder
+    kommen sich in eins … dass man alles sieht, Schrift und Fotos, und dass es sich nicht überlappt. Das darf auf gar
+    keinen Fall so sein. Und auch mit Tamil Dots trotzdem alles mit reinnehmen. Unser Grunddesign, was wir schon
+    gemacht haben, muss trotzdem bestehen bleiben. Nur das Theme (den Aufbau) ansetzen, sonst nichts, aber Design
+    lassen wir, wie wir es gemacht haben.“** Daraus folgt und ersetzt die Punkte oben, wo sie widersprechen:
+    - **Von der Vorlage kommt nur der Aufbau** (Raster, Reihenfolge, Kartenarten, Seitenspalte, Kopfaufbau). Das
+      Grunddesign bleibt: **Radien wieder 10 px und 6 px** („Radius 0“ ist zurückgenommen; es gilt weiter „Bilder nicht
+      alle eckig“ vom 21.11.), Farben, Logo, Libre Franklin, Schild „Symbolbild“, Bildnachweise.
+    - **Tamil Dots überall, wo sie waren:** der Punktbogen in jedem Beitragsbild, auch in den kleinen Vorschaubildern
+      (mindestens 18 px breit, kleinster Rahmen 76 px); in der Rubrikzeile wachsen beim Überfahren und im
+      Tastaturfokus Punkte in Titan zur Fläche, die Schrift wird weiß; das Punkt-Signet steht als ruhiges Muster im
+      Titan-Kasten zum WhatsApp-Kanal und im dunklen Fuß, jeweils in eigener freier Fläche, nie unter Schrift.
+    - **Schrift und Bilder überlappen sich nie.** Ursache des Fehlers im Zwischenstand: Das Aufmacherbild rechnete
+      beim Strecken seine Breite aus der Höhe und lief über den Text. Jetzt füllt es nur seine Spalte. Gemessen wird
+      das von `wordpress/dev/textbild.mjs` (jede Textzeile gegen jedes Bild, dazu abgeschnittene oder auslaufende
+      Schrift) auf neun Seiten bei 390, 820, 1024, 1100, 1280 und 1440 px; der Test `tests/wp/test_textbild.py` hält
+      es fest. Einzige Ausnahmen: der Titel im großen Bild (mit dunklem Verlauf) und die kleinen Schilder auf Bildern.
   - **Offen:** Tor G3 und `.claude/rules/design.md` nennen noch `klar2`; die Regeln passt die Hauptsitzung mit Luis an.
     Artikel-, Rubrik- und Suchseite sowie das Handy waren in der Vorlage nicht zu sehen und sind aus dem Stil abgeleitet.
 

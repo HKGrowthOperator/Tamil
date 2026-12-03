@@ -1,8 +1,10 @@
 /* Tamil.de – Theme 4.0.0, Nachrichten-Layout (Auftrag von Luis am 3.12.2026: „komplett danach umbauen jetzt sofort“,
  * Bauvorgabe design/richtungen/satellex/vorgabe.md). Aufbau und Anmutung nach der Vorlage, eigener Code: weiße Seite,
  * dunkle Leiste, Logo mittig, mittige Rubrikzeile, Zeile „Neu“, Aufmacher mit Text neben dem Bild, Seitenspalte,
- * Karten im Dreierraster, dunkler Fuß. Alles eckig, keine Schatten; der einzige Verlauf liegt unter dem Titel im
- * großen Bild. Marke unverändert: Weiß, Schwarz, Titan Red, Impact Red, Libre Franklin, Punktbogen in jedem Beitragsbild.
+ * Karten im Dreierraster, dunkler Fuß. Von der Vorlage kommt nur der Aufbau; das Grunddesign bleibt (Luis, 3.12.2026):
+ * abgerundete Ecken, Farben, Logo, Libre Franklin, Tamil Dots (Punktbogen in jedem Beitragsbild, Punkte in der
+ * Rubrikzeile beim Überfahren, Signet auf den dunklen Flächen). Keine Schatten; der einzige Verlauf liegt unter dem
+ * Titel im großen Bild. Schrift und Bilder überlappen sich nie (wordpress/dev/textbild.mjs).
  *
  * Gliederung: Tokens → Grundlagen → Kopf → Karten → Abschnitte und Raster → Seitenspalte → Startseite → Listen und
  * Seitenkopf → Kino und Termine → Artikel → Seiten → Plugin-Bausteine → Anzeigen → Fuß → Gutenberg → Bewegung → Druck.
@@ -53,8 +55,10 @@
   --seitenspalte: 276px;
   --spalt: 34px;                       /* Abstand zwischen Hauptspalte und Seitenspalte */
   --band-hoehe: 48px;
-  --radius: 0;                         /* alles eckig wie in der Vorlage */
-  --radius-klein: 0;
+  /* Abgerundete Ecken an Karten und Bildern (Luis 21.11.2026: „bilder nicht alle eckig“), kleiner an Schildern,
+     kleinen Bildern und Bedienelementen: unser Grunddesign bleibt, von der Vorlage kommt nur der Aufbau */
+  --radius: 10px;
+  --radius-klein: 6px;
   --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
   --sanft: cubic-bezier(0.33, 1, 0.68, 1);
   /* gepunktete Doppellinie über Abschnitten */
@@ -176,7 +180,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .kopf__logo img { display: block; width: auto; height: 44px; }
 .kopf__kanal {
   justify-self: end; display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px;
-  border: 1px solid var(--tinte); font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center;
+  border: 1px solid var(--tinte); border-radius: var(--radius-klein); font-size: 13px; font-weight: 700; line-height: 1.15; text-align: center;
 }
 .kopf__kanal:hover { background: var(--tinte); color: var(--hell); }
 
@@ -195,15 +199,30 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   position: relative; display: inline-flex; align-items: center; min-height: var(--band-hoehe); padding: 0 10px;
   font-size: 15px; font-weight: 500; white-space: nowrap; color: var(--tinte);
 }
-/* Linie in Titan unter dem Wort: steht bei der aktiven Rubrik, wächst beim Überfahren von links */
-.band__liste a::after {
-  content: ""; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 2px;
-  background: var(--titan); transform: scaleX(0); transform-origin: 0 50%;
+/* Rubriken (Luis 21.11.2026, an den hellen Kopf angepasst): beim Überfahren und im Tastaturfokus wachsen Tamil Dots in
+   Titan aus dem Punktraster, bis die Fläche Titan ist; die Schrift wechselt von Schwarz auf Weiß (13,4 : 1). Der
+   Radius läuft über die angemeldete Eigenschaft --punkt. Ohne @property und mit „Bewegung reduzieren“ steht die
+   Fläche sofort. Nur der Hintergrund wird gezeichnet, kein Layout bewegt sich. */
+@property --punkt { syntax: "<number>"; inherits: false; initial-value: 0; }
+.band__liste a, .mehr > summary { isolation: isolate; }
+.band__liste a::before, .mehr > summary::before {
+  content: ""; position: absolute; inset: 6px 0; z-index: -1; --punkt: 0; border-radius: var(--radius-klein);
+  background-image: radial-gradient(circle at 50% 50%, var(--titan) calc(var(--punkt) * 5.8px), transparent calc(var(--punkt) * 5.8px + 0.6px));
+  background-size: 8px 8px; background-position: 50% 50%;
 }
-.band__liste a:hover::after, .band__liste a[aria-current]::after { transform: scaleX(1); }
+.mehr > summary { position: relative; }
+.band__liste a:hover, .mehr > summary:hover, .band__liste a:focus-visible, .mehr > summary:focus-visible { color: var(--hell); }
+.band__liste a:hover::before, .mehr > summary:hover::before, .band__liste a:focus-visible::before, .mehr > summary:focus-visible::before { --punkt: 1; }
+/* die aktive Rubrik: fett mit einer Linie in Titan unter dem Wort (beim Überfahren weiß auf der Titan-Fläche) */
+.band__liste a[aria-current]::after {
+  content: ""; position: absolute; left: 10px; right: 10px; bottom: 9px; height: 2px; background: var(--titan);
+}
+.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after { background: var(--hell); }
 .band__liste a[aria-current] { font-weight: 700; }
-.band__liste a:focus-visible { outline-offset: -4px; }
-@media (prefers-reduced-motion: no-preference) { .band__liste a::after { transition: transform 0.22s var(--sanft); } }
+.band__liste a:focus-visible, @media (prefers-reduced-motion: no-preference) {
+  .band__liste a, .mehr > summary { transition: color 0.12s linear 0.13s; }
+  .band__liste a::before, .mehr > summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
+}
 @media (min-width: 601px) { .admin-bar .band { top: var(--wp-admin--admin-bar--height, 32px); } }
 
 /* „Mehr“: Suche, Dienste und Kanäle; ohne Skript ein einfaches <details> */
@@ -230,10 +249,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .neu { border-bottom: 1px solid var(--linie-stark); }
 .neu__innen { display: flex; align-items: center; gap: 12px; min-height: 48px; padding-block: 6px; }
 .neu__schild {
-  position: relative; flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 12px;
+  flex: none; display: inline-flex; align-items: center; height: 30px; padding: 0 18px 0 12px;
   background: var(--titan); color: var(--hell); font-size: 13px; font-weight: 700; white-space: nowrap;
+  /* Pfeilspitze nach rechts als Form des Schilds (kein Teil ragt aus seinem Kasten) */
+  clip-path: polygon(0 0, calc(100% - 7px) 0, calc(100% - 7px) calc(50% - 6px), 100% 50%, calc(100% - 7px) calc(50% + 6px), calc(100% - 7px) 100%, 0 100%);
+  border-radius: var(--radius-klein) 0 0 var(--radius-klein);
 }
-.neu__schild::after { content: ""; position: absolute; left: 100%; top: 50%; translate: 0 -50%; border: 5px solid transparent; border-left-color: var(--titan); }
 .neu__liste { flex: 1 1 auto; min-width: 0; }
 .neu__liste li { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .neu__liste li[data-neu-weiter] { display: none; }
@@ -244,7 +265,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .neu__liste a:hover { color: var(--rot); }
 .neu__pfeile { flex: none; display: flex; gap: 0; margin-right: -8px; }
 .neu__pfeile button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-.neu__pfeile svg { width: 26px; height: 26px; padding: 6px; border: 1px solid var(--tinte); }
+.neu__pfeile svg { width: 26px; height: 26px; padding: 6px; border: 1px solid var(--tinte); border-radius: var(--radius-klein); }
 .neu__pfeile button:hover svg { background: var(--tinte); color: var(--hell); }
 
 @media (min-width: 600px) {
@@ -263,7 +284,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .kopf__logo img { height: 60px; }
   .band__liste { justify-content: center; overflow: visible; gap: 0 4px; padding-inline: 0; }
   .band__liste a { padding: 0 12px; }
-  .band__liste a::after { left: 12px; right: 12px; bottom: 10px; }
+  .band__liste a[aria-current]::after { left: 12px; right: 12px; bottom: 10px; }
   .band__innen { padding-inline: var(--rand); }
   .mehr { position: absolute; right: var(--rand); top: 0; bottom: 0; }
   .mehr > summary { border-left: 0; padding-right: 0; }
@@ -281,8 +302,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* ---------- Karten: Rahmen, Schild, Metazeile, Titel und die sechs Kartenarten ---------- */
 .anr { display: block; color: inherit; }
 .karte { min-width: 0; }
+/* Text bleibt in seiner Spalte: Spalten dürfen schrumpfen, lange Wörter trennen */
+.karte__text { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.karte .titel, .karte .vorspann, .karte .karte__angaben { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
 /* Bildrahmen: Format per Klasse, das Bild füllt (object-fit) und zoomt beim Überfahren leicht im Rahmen */
-.rahmen { position: relative; overflow: hidden; border-radius: var(--radius); background: var(--flaeche); container-type: inline-size; --ecke: clamp(20px, 13%, 56px); }
+.rahmen { position: relative; overflow: hidden; border-radius: var(--rahmen-r, var(--radius)); background: var(--flaeche); container-type: inline-size; --ecke: clamp(18px, 13%, 56px); }
 .rahmen img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; transition: var(--zoom); color: transparent; }
 .rahmen img.bild--breit { object-position: 50% 50%; }
 .anr:hover .rahmen img { transform: scale(1.03); }
@@ -294,7 +318,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* Rubrik-Schild: klein, schwarz, weiße Schrift, eckig; auf dem Bild oben links */
 .schild {
-  display: inline-block; padding: 2px 7px; background: var(--tinte); color: var(--hell);
+  display: inline-block; padding: 2px 8px; border-radius: var(--radius-klein); background: var(--tinte); color: var(--hell);
   font-size: 12px; line-height: 1.5; font-weight: 700; white-space: nowrap;
 }
 .rahmen > .schild { position: absolute; top: 12px; left: 12px; z-index: 1; max-width: calc(100% - 24px); overflow: hidden; }
@@ -314,10 +338,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .symbolbild__kurz { display: inline; }
 }
 
-/* Punktbogen „Tamil Dots“ unten rechts in jedem Beitragsbild: weiß mit weichem dunklem Schein auf dunklen Bildecken,
-   Titan und Impact auf hellen (inc/signatur.php misst die Ecke). Breite 13 % des Rahmens, 20 bis 56 px. In Rahmen
-   unter 120 px (kleine quadratische Vorschaubilder) entfällt er: dort wären die Punkte nicht mehr einzeln lesbar. */
-.artikel__figur, .bild-ecke { --ecke: clamp(20px, 13%, 56px); }
+/* Punktbogen „Tamil Dots“ unten rechts in JEDEM Beitragsbild, auch in den kleinen Vorschaubildern: weiß mit weichem
+   dunklem Schein auf dunklen Bildecken, Titan und Impact auf hellen (inc/signatur.php misst die Ecke). Breite 13 % des
+   Rahmens, mindestens 18 px (so groß ist er im kleinsten Rahmen von 76 px), höchstens 56 px. Die Rundung des Rahmens
+   schneidet ihn an; kleine Rahmen sind kleiner gerundet. */
+.artikel__figur, .bild-ecke { --ecke: clamp(18px, 13%, 56px); }
 .signatur-ecke {
   position: absolute; right: 0; bottom: 0; z-index: 1;
   width: var(--ecke); aspect-ratio: 1000 / 658; pointer-events: none;
@@ -330,7 +355,17 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .signatur-ecke::after { inset: 0; background: url("../img/signatur/ecke.svg?ver=3.6.0") 0 0 / 100% 100% no-repeat; }
 .signatur-ecke--rot::before { content: none; }
 .signatur-ecke--rot::after { background-image: url("../img/signatur/ecke-rot.svg?ver=3.6.0"); }
-@container (max-width: 119px) { .signatur-ecke { display: none; } }
+.signatur-ecke { clip-path: inset(-200% 0 0 -200% round 0 0 var(--rahmen-r, var(--radius)) 0); }
+.symbolbild { border-top-right-radius: var(--rahmen-r, var(--radius)); }
+.karte--mini .rahmen, .tafel__bild.rahmen { --rahmen-r: var(--radius-klein); }
+.artikel__figur > img, .artikel__bild { border-radius: var(--rahmen-r, var(--radius)); }
+.bild-ecke { overflow: clip; border-radius: var(--radius); }
+.inhalt img:not(.emoji):not(.wp-smiley) { border-radius: var(--radius); }
+.ad img, body .ad.ad-bild .anzeige-wrap.flaeche { border-radius: var(--radius); }
+body .ad.ad-bild .anzeige-wrap.flaeche, body .ad.ad-bild .anzeige--bild { overflow: hidden; }
+body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
+.ad-mobile .flaeche, .ad-mobile img, body .ad-mobile.ad-bild .anzeige-wrap.flaeche { border-radius: var(--radius-klein); }
+.vz a.vz-bild, .vz-profil .vz-bild { border-radius: var(--radius); }
 .artikel__figur:has(> .signatur-ecke) { position: relative; }
 .artikel__figur > .signatur-ecke { bottom: auto; translate: 0 -100%; }
 .bild-ecke { position: relative; display: block; width: fit-content; max-width: 100%; }
@@ -377,6 +412,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* die eine Kartenart mit Titel im Bild: großes Bild, unten Datum und Titel weiß auf dem Verlauf */
 .karte--imbild .rahmen { display: flex; flex-direction: column; justify-content: flex-end; }
 .karte--imbild .rahmen > img { position: absolute; inset: 0; }
+.karte--imbild .rahmen > .schild { top: 16px; left: 16px; }
 .karte--imbild .imbild { position: relative; display: grid; gap: 8px; padding: 72px calc(var(--ecke) + 12px) 20px 20px; background: var(--verlauf); color: var(--hell); }
 .karte--imbild .meta { color: var(--hell); }
 .karte--imbild .meta time::before { content: none; }
@@ -455,23 +491,28 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* ---------- Seitenspalte: Kasten zum WhatsApp-Kanal, gerahmte Kästen, Textliste, Kanäle ---------- */
 .seitenspalte { display: grid; gap: 24px; min-width: 0; align-content: start; }
-.kanal { display: grid; justify-items: center; gap: 14px; padding: 36px 24px 28px; background: var(--titan); color: var(--hell); text-align: center; }
+/* Kasten in Titan mit dem Punkt-Signet als ruhigem Muster: ein Streifen der Kuppel in Impact am unteren Rand, in
+   eigener freier Fläche unter dem Knopf (nie unter Schrift), wie vorher im Rubrikband */
+.kanal {
+  display: grid; justify-items: center; gap: 14px; padding: 36px 24px 76px; border-radius: var(--radius); text-align: center;
+  background: var(--titan) url("../img/signatur/band.svg?ver=3.5.0") 50% 100% / auto 56px no-repeat; color: var(--hell);
+}
 .kanal__titel { font-size: 24px; line-height: 1.2; font-weight: 800; }
 .kanal__satz { font-size: 16px; line-height: 1.45; }
 .kanal__knopf {
   display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 16px;
-  background: var(--hell); color: var(--tinte); font-size: 14px; font-weight: 700;
+  border-radius: var(--radius-klein); background: var(--hell); color: var(--tinte); font-size: 14px; font-weight: 700;
 }
 .kanal__knopf:hover { background: var(--tinte); color: var(--hell); }
 .kanal :focus-visible { outline-color: var(--hell); }
-.kasten { padding: 22px 18px 22px; border: 1px solid var(--linie-stark); }
+.kasten { padding: 22px 18px 22px; border: 1px solid var(--linie-stark); border-radius: var(--radius); }
 .kasten__titel { padding-bottom: 18px; margin-bottom: 22px; font-size: 20px; line-height: 1.2; font-weight: 750; background: var(--punktlinie) 0 100% / 100% 1px no-repeat, var(--punktlinie) 0 calc(100% - 3px) / 100% 1px no-repeat; }
 .textliste { display: grid; gap: 22px; }
 .textliste .karte { padding-left: 16px; border-left: 2px solid var(--titan); }
 .textliste .karte--text .karte__text { gap: 7px; }
 .textliste .karte--text .titel { font-size: 15px; line-height: 1.4; font-weight: 700; }
 .folgen { display: flex; flex-wrap: wrap; gap: 10px; }
-.folgen a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linie); font-size: 14px; font-weight: 600; }
+.folgen a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--linie); border-radius: var(--radius-klein); font-size: 14px; font-weight: 600; }
 .folgen a:hover { border-color: var(--tinte); background: var(--tinte); color: var(--hell); }
 .seitenspalte__anzeige .ad { justify-content: start; }
 /* Bildzeilen im schmalen Kasten: kleineres Bild, damit Datum und Titel Platz haben */
@@ -539,7 +580,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .oben__minis { align-content: space-between; }
   .oben__minis > li:last-child .rahmen { align-self: end; }
   .oben--ohne-seite { grid-template-columns: minmax(0, 1fr); }
-  .karte--aufmacher .anr { display: grid; grid-template-columns: 54.2% minmax(0, 1fr); gap: 22px; align-items: start; }
+  .karte--aufmacher .anr { display: grid; grid-template-columns: minmax(0, 54.2fr) minmax(0, 45.8fr); gap: 22px; align-items: start; }
+  /* Das Bild füllt seine Spalte und nie mehr: Breite aus der Spalte, Mindesthöhe 4:3 über einen Abstandhalter (kein
+     aspect-ratio, das beim Strecken die Breite aus der Höhe rechnen und den Text überdecken würde) */
+  .karte--aufmacher .rahmen { aspect-ratio: auto; width: 100%; min-width: 0; max-width: 100%; }
+  .karte--aufmacher .rahmen::before { content: ""; display: block; padding-top: 75%; }
   .karte--aufmacher .rahmen img { position: absolute; inset: 0; }
   .karte--aufmacher .karte__text { padding-top: 6px; gap: 18px; }
   .oben + .zweispaltig { margin-top: 48px; }
@@ -595,6 +640,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .seiten-links { display: flex; flex-wrap: wrap; gap: 0 6px; margin-top: 24px; }
 .seiten .seiten-links { margin-top: 0; }
 .seiten-links a, .seiten-links > span { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 10px; font-size: 15px; }
+.seiten .seiten-links a, .seiten .seiten-links .current { border-radius: var(--radius-klein); }
 .seiten .seiten-links a { border: 1px solid var(--linie); font-weight: 600; }
 .seiten .seiten-links a:hover { border-color: var(--tinte); background: var(--tinte); color: var(--hell); }
 .seiten .seiten-links .current { background: var(--titan); color: var(--hell); font-weight: 700; }
@@ -1004,7 +1050,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 @media (prefers-reduced-motion: reduce) { body .tz-hinweis:not([hidden]) { animation: none; } }
 
 
-.vz-bild .vz-symbolbild { top: 0; right: 0; bottom: auto; left: auto; border-radius: 0; }
+.vz-bild .vz-symbolbild { top: 0; right: 0; bottom: auto; left: auto; border-radius: 0 var(--radius) 0 0; }
 
 /* ---------- Anzeigen (Plätze aus dem Plugin, je Platz ein benannter Bereich <aside class="ad ad-…">): „Anzeige“ an
    der Kante. Größen kommen aus einer Quelle, tamil_site_werbung_formate(): Breite und Seitenverhältnis der Eigenanzeigen
@@ -1065,7 +1111,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .fuss__innen { display: grid; gap: 32px 24px; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-block: 40px 28px; }
 .fuss__marke { grid-column: 1 / -1; }
 /* das Logo ist dunkelrot: es steht auf einem weißen Feld */
-.fuss__logo { display: inline-block; padding: 8px 12px; background: var(--hell); }
+.fuss__logo { display: inline-block; padding: 8px 12px; border-radius: var(--radius-klein); background: var(--hell); }
 .fuss__logo img { display: block; width: auto; height: 40px; }
 .fuss__satz { margin-top: 14px; max-width: 30em; color: var(--hell-leise); }
 .fuss__spalte h2 { margin-bottom: 6px; font-size: 14px; font-weight: 700; color: var(--hell); }
@@ -1081,7 +1127,18 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .fuss__recht a, .fuss__recht li a { display: inline-flex; align-items: center; min-height: 44px; color: var(--hell); }
 .fuss__recht a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
 .fuss__recht li { display: inline-flex; list-style: none; }
+/* Punkt-Signet im Fuß (ab 1024 px): ein Streifen der Kuppel in Impact rechts neben den Links der letzten Zeile, nur
+   wenn dort genug freie Fläche ist (Container-Abfrage); so liegt er nie unter Schrift */
+.fuss__signet { display: none; }
+.signatur { display: block; pointer-events: none; background-repeat: no-repeat; }
+.signatur--band {
+  position: absolute; top: 0; right: 0; height: 100%; aspect-ratio: 760 / 221; display: none;
+  background-image: url("../img/signatur/band.svg?ver=3.5.0"); background-size: auto 100%; background-position: 0 50%;
+}
+@container signet (min-width: 300px) { .signatur--band { display: block; } }
 @media (min-width: 1024px) {
+  .fuss__signet { display: block; position: relative; flex: 1 1 0; min-width: 0; align-self: stretch; min-height: 44px; container: signet / inline-size; }
+  .fuss__recht > span:first-child { margin-right: 0; }
   .fuss { margin-top: 72px; }
   .fuss__innen { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); padding-block: 56px 36px; }
   .fuss__marke { grid-column: auto; }

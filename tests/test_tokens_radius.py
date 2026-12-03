@@ -26,4 +26,4 @@ def test_radien_in_tokens_und_theme_gleich():
 
 def test_radien_sind_die_abgenommenen_werte():
     werte = _werte(TOKENS)
-    assert [w.strip() for w in werte["--radius"]] == ["0"] and [w.strip() for w in werte["--radius-klein"]] == ["0"]
+    assert [w.strip() for w in werte["--radius"]] == ["10px"] and [w.strip() for w in werte["--radius-klein"]] == ["6px"]

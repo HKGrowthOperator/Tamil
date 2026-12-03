@@ -15,9 +15,10 @@
 // höchstens 64 px vom Bild entfernt (darunter, daneben oder, bei der einen Kartenart „imbild“, im Bild). Reine
 // Textzeilen (data-karte="text": Textspalten, „Empfohlen“) sind eine ausdrücklich gekennzeichnete Kartenart: Sie
 // brauchen kein Bild, müssen aber ebenfalls einen sichtbaren, verlinkten Titel haben, und werden getrennt gezählt.
-// Kleine quadratische Vorschaubilder unter 120 px Breite tragen keinen Punktbogen (er wäre nicht lesbar); sie werden
-// getrennt gezählt, und der Bogen muss dort wirklich ausgeblendet sein. Ausnahmen werden mit Namen gezählt, nicht still
-// weggelassen: Leerzustand, Verzeichnis, Seite, Tabelle (Spielorte der Kinotabelle) und der Artikel selbst.
+// Auch die kleinen quadratischen Vorschaubilder tragen den Punktbogen (mindestens 18 px breit); sie werden zusätzlich
+// gezählt („kleine Bilder“: Rahmen unter 120 px).
+//
+// Ausnahmen werden mit Namen gezählt, nicht still weggelassen: Leerzustand, Verzeichnis, Seite, Tabelle (Spielorte der Kinotabelle) und der Artikel selbst.
 //
 //   node wordpress/dev/bilder_pflicht.mjs <basis-url> [--out <ordner>] [--widths 390,820,1280] [weitere Pfade …]
 //
@@ -45,7 +46,7 @@ const WERBUNG = ".ad, .anzeige, .tz-anzeige, .wb-anzeige";
 const TEXTZEILE = '.karte[data-karte="text"]';
 // ohne Signet: Leerzustände, Verzeichnis (Plugin und Profil), Seiten
 const OHNE_SIGNET = '.karte[data-karte="leer"], .vz-eintrag, article.vz-artikel, article.seite';
-// unter dieser Rahmenbreite trägt ein Bild keinen Punktbogen (theme.css: @container (max-width: 119px))
+// Rahmen unter dieser Breite zählen als „kleine Bilder“ (sie tragen den Punktbogen wie alle anderen)
 const SIGNET_AB = 120;
 // Anreißer ohne Pflicht „Titel am Bild“, mit Namen (Reihenfolge = Vorrang)
 const AUSNAHMEN_KARTE = [
@@ -157,12 +158,7 @@ async function pruefen(page, sel) {
       if (!rahmen) { fehler("kein Rahmen mit Bild"); continue; }
       const sig = rahmen.querySelector(":scope > .signatur-ecke");
       const st = sig ? getComputedStyle(sig) : null, nach = sig ? getComputedStyle(sig, "::after") : null;
-      // kleine Vorschaubilder: kein Punktbogen, und er muss dort wirklich aus sein
-      if (rahmen.getBoundingClientRect().width < SIGNET_AB) {
-        kleinBild++;
-        if (sig && st.display !== "none") fehler(`Punktbogen in kleinem Bild sichtbar (${Math.round(rahmen.getBoundingClientRect().width)} px)`);
-        continue;
-      }
+      if (rahmen.getBoundingClientRect().width < SIGNET_AB) kleinBild++;
       signetSoll++;
       if (!sig) { fehler("kein Signet im Rahmen"); continue; }
       const r = sig.getBoundingClientRect();
@@ -278,7 +274,7 @@ async function main() {
       const zeichen = e.fehlend.length || e.signetFehler.length || e.kartenFehler.length ? "FEHLER" : "ok    ";
       const aus = Object.entries(e.ausnahmen).map(([k, n]) => `${k} ${n}`).join(", ");
       console.log(`${zeichen} ${String(w).padStart(4)}  ${pfad}  ${e.anreisser} Anreißer, ${e.fehlend.length} ohne Bild` +
-        `, Signet ${e.signetOk}/${e.signetSoll}` + (e.kleinBild ? ` (kleine Bilder ohne Bogen: ${e.kleinBild})` : "") + `, Titel am Bild ${e.kartenOk}/${e.kartenSoll}, Textzeilen ${e.textOk}/${e.textSoll}` + (aus ? ` (Ausnahmen: ${aus})` : "") +
+        `, Signet ${e.signetOk}/${e.signetSoll}` + (e.kleinBild ? ` (davon kleine Bilder: ${e.kleinBild})` : "") + `, Titel am Bild ${e.kartenOk}/${e.kartenSoll}, Textzeilen ${e.textOk}/${e.textSoll}` + (aus ? ` (Ausnahmen: ${aus})` : "") +
         (e.werbung ? `, Werbung ${e.werbung} (${e.werbungOhne.length} ohne Bild)` : "") +
         (e.doppelt.length ? `, Hinweis: ${e.doppelt.length} Bild(er) doppelt` : ""));
       for (const d of e.doppelt) console.log(`          doppelt (Hinweis): ${d.bild}  ${d.karten.map((t) => "„" + t + "“").join(", ")}`);
@@ -311,7 +307,7 @@ async function main() {
   const aus = {};
   for (const b of bericht) for (const [k, v] of Object.entries(b.ausnahmen || {})) aus[k] = (aus[k] || 0) + v;
   console.log(`\n${bericht.length} Aufnahmen, ${n} Anreißer geprüft, ${ohne} ohne Bild; Signet an ${ok} von ${soll} Bildern (${anteil} %); ` +
-    `Titel am Bild bei ${kOk} von ${kSoll} Beitrags-Anreißern (${kAnteil} %); Textzeilen mit verlinktem Titel ${tOk} von ${tSoll}; kleine Bilder ohne Bogen ${klein}` + (a.out ? ` → ${path.join(a.out, "bilder-pflicht.json")}` : ""));
+    `Titel am Bild bei ${kOk} von ${kSoll} Beitrags-Anreißern (${kAnteil} %); Textzeilen mit verlinktem Titel ${tOk} von ${tSoll}; davon kleine Bilder ${klein}` + (a.out ? ` → ${path.join(a.out, "bilder-pflicht.json")}` : ""));
   const dop = bericht.reduce((s, b) => s + ((b.doppelt || []).length), 0);
   const dopSeiten = bericht.filter((b) => (b.doppelt || []).length).length;
   console.log(`Hinweis (kein Fehler): doppelte Kartenbilder ${dop} in ${dopSeiten} von ${bericht.length} Aufnahmen`);
