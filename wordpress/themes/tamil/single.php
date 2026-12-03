@@ -1,10 +1,11 @@
 <?php
 /**
- * Beitrag in klar2: Dachzeile, Titel, Vorspann, Leiste mit Lesezeit und „Per WhatsApp teilen“; großes Bild (am Handy
- * randlos) mit Nachweis; Text in einer Spalte von höchstens 560 px (am Tablet eine gemeinsame Kante für Kopf, Bild und
- * Text, am Desktop in der Mitte); Termin, Quelle, Schlagworte, Teilen und Redaktion; Werbeplatz 02 ab 1280 px rechts
- * neben der Spalte, von 1024 bis 1279 px nach dem Bild; danach „Weiterlesen“. Ein Vorspann, der nur den Anfang des
- * Texts wiederholt (Altbestand), entfällt.
+ * Beitrag im Nachrichten-Layout (Theme 4.0.0): Rubrik-Schild, Titel, Vorspann und Metazeile (Datum, Lesezeit, „Per
+ * WhatsApp teilen“) über dem Bild; Bild mit Punktbogen und Nachweis; Text in der Lesespalte (höchstens etwa 70 Zeichen);
+ * Termin, Quelle, Schlagworte, Teilen und Redaktion. Rechts die Seitenspalte: Werbeplatz „Half Page“ (ab 1024 px,
+ * Festlegung F3), „Mehr aus der Rubrik“ als Bildzeilen, der Kasten zum WhatsApp-Kanal und „Folgen“. Werbeplatz „Im
+ * Artikel“ nach dem zweiten Absatz (inc/content-filters.php), Leaderboard unter dem Beitrag, danach „Weiterlesen“. Ein
+ * Vorspann, der nur den Anfang des Texts wiederholt (Altbestand), entfällt.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -29,7 +30,7 @@ while ( have_posts() ) :
 		array(
 			'eager'  => true,
 			'klasse' => 'artikel__bild',
-			'sizes'  => '(min-width: 1024px) 1040px, (min-width: 600px) 600px, 100vw',
+			'sizes'  => '(min-width: 1264px) 890px, (min-width: 1024px) calc(100vw - 374px), 100vw',
 		)
 	);
 	$tamil_teilen = array(
@@ -48,22 +49,25 @@ while ( have_posts() ) :
 		// Stand aus den Kinodaten (Kinowoche), nicht aus dem Änderungsdatum; vorbei ist vorbei.
 		$tamil_leiste[] = $tamil_film['stand'] . ( $tamil_film['bis'] < current_time( 'Y-m-d' ) ? ', ' . __( 'Spielzeit vorbei', 'tamil' ) : '' );
 	}
+	$tamil_related = tamil_related( $tamil_id, 7 );
+	$tamil_seite   = array_slice( $tamil_related, 3, 4 ); // Seitenspalte; die ersten drei stehen unter dem Beitrag
 	?>
-	<article <?php post_class( 'artikel' . ( '' !== $tamil_rand ? ' artikel--mit-rand' : '' ) ); ?> data-url="<?php echo esc_url( get_permalink() ); ?>">
+	<div class="innen zweispaltig artikel-seite">
+	<article <?php post_class( 'artikel hauptspalte' ); ?> data-url="<?php echo esc_url( get_permalink() ); ?>">
 		<header class="artikel__kopf">
-			<p class="meta">
-				<?php if ( $tamil_kat ) : ?>
-					<span class="meta__rubrik"><a href="<?php echo esc_url( get_category_link( $tamil_kat ) ); ?>"><?php echo esc_html( $tamil_kat->name ); ?></a></span>
-				<?php endif; ?>
-				<time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( get_the_date( 'j. F Y' ) ); ?></time>
-			</p>
+			<?php if ( $tamil_kat ) : ?>
+				<p class="artikel__rubrik"><span class="schild"><a href="<?php echo esc_url( get_category_link( $tamil_kat ) ); ?>"><?php echo esc_html( $tamil_kat->name ); ?></a></span></p>
+			<?php endif; ?>
 			<h1 class="artikel__titel"><?php echo tamil_text( $tamil_titel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
 			<?php $tamil_vorspann = tamil_vorspann_artikel( $tamil_id ); ?>
 			<?php if ( '' !== $tamil_vorspann && ! tamil_vorspann_wiederholt_text( $tamil_vorspann, $tamil_inhalt ) ) : ?>
 				<p class="artikel__vorspann"><?php echo tamil_text( $tamil_vorspann ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></p>
 			<?php endif; ?>
 			<div class="artikel__leiste">
-				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
+				<p class="meta">
+					<time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( get_the_date( 'j. F Y' ) ); ?></time>
+					<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
+				</p>
 				<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
 			</div>
 		</header>
@@ -131,18 +135,26 @@ while ( have_posts() ) :
 				</div>
 				<p class="autor"><strong><?php echo esc_html( tamil_opt( 'autor_name' ) ); ?></strong> <?php echo esc_html( tamil_opt( 'autor_text' ) ); ?></p>
 			</div>
-			<?php
-			if ( '' !== $tamil_rand ) :
-				?>
-				<div class="artikel__rand"><?php echo $tamil_rand; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Werbeplatz aus dem Plugin (benannter Bereich „Anzeige: Half Page“), dort escapt ?></div>
-			<?php endif; ?>
 		</div>
 	</article>
+	<?php
+	get_template_part(
+		'template-parts/seitenspalte',
+		null,
+		array(
+			'anzeige'     => $tamil_rand,
+			'minis'       => $tamil_seite,
+			/* translators: %s: Rubrik */
+			'minis_titel' => $tamil_kat ? sprintf( __( 'Mehr aus %s', 'tamil' ), $tamil_kat->name ) : __( 'Mehr lesen', 'tamil' ),
+		)
+	);
+	?>
+	</div>
 	<?php tamil_leaderboard( 'innen anzeige-zwischen' ); ?>
 
-	<?php $tamil_related = tamil_related( $tamil_id, 4 ); ?>
+	<?php $tamil_related = array_slice( $tamil_related, 0, 3 ); ?>
 	<?php if ( $tamil_related ) : ?>
-		<section class="weiterlesen innen" aria-labelledby="weiterlesen-titel">
+		<section class="abschnitt weiterlesen innen" aria-labelledby="weiterlesen-titel">
 			<div class="block-kopf">
 				<h2 class="block-titel" id="weiterlesen-titel"><?php esc_html_e( 'Weiterlesen', 'tamil' ); ?></h2>
 				<?php if ( $tamil_kat ) : ?>
@@ -150,13 +162,13 @@ while ( have_posts() ) :
 					<a class="textlink" href="<?php echo esc_url( get_category_link( $tamil_kat ) ); ?>"><?php echo esc_html( sprintf( __( 'Mehr aus %s', 'tamil' ), $tamil_kat->name ) ); ?></a>
 				<?php endif; ?>
 			</div>
-			<div class="neben karten karten--reihe">
+			<ul class="raster">
 				<?php
 				foreach ( $tamil_related as $tamil_r ) {
-					echo tamil_anr_stueck( $tamil_r ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_stueck()
+					echo tamil_anr_zeile( $tamil_r, array( 'vorspann' => true ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_karte()
 				}
 				?>
-			</div>
+			</ul>
 		</section>
 	<?php endif; ?>
 	<?php

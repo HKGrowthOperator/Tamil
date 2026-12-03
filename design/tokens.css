@@ -60,12 +60,12 @@
   --text-aufmacher: 30px;    /* Titel im Aufmacher; 34 px Tablet, 40 px Desktop */
 
   /* Raster und Form */
-  --breite: 1280px;
+  --breite: 1200px;
   --rand: 16px;              /* 24 px ab 600, 40 px ab 1024 */
   --band-hoehe: 46px;        /* 48 px ab 1024 */
   --spalte-artikel: 560px;   /* 600 px am Tablet */
-  --radius: 10px;           /* Karten und Bilder */
-  --radius-klein: 6px;       /* Rubrikkacheln, Bilder der Kinotabelle, Bedienelemente */
+  --radius: 0;                /* alles eckig (Nachrichten-Layout, Theme 4.0.0) */
+  --radius-klein: 0;
   --schatten: none;
   --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);   /* Überfahren: Maßstab 1,03 */
 

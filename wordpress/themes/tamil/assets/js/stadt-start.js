@@ -1,4 +1,4 @@
-/* „Tamil in meiner Stadt“ (Startseiten-Proben), Teil 1: steht direkt hinter dem Abschnitt im HTML und läuft vor dem
+/* „Tamil in meiner Stadt“ (Startseite), Teil 1: steht direkt hinter dem Abschnitt im HTML und läuft vor dem
    ersten Malen. Zeigt das Auswahlfeld, liest die gespeicherte Stadt (nur localStorage, Schlüssel tamil_stadt) und
    filtert die Karten über data-stadt. Teil 2 (stadt.js, defer) bedient das Auswahlfeld. Kein Cookie, keine Anfrage,
    keine Standortabfrage. */
@@ -9,7 +9,6 @@
   var alle = function (s, r) { return Array.prototype.slice.call((r || b).querySelectorAll(s)); };
   var eins = function (s, r) { return (r || b).querySelector(s); };
   var hat = function (el, slug) { return (" " + (el.getAttribute("data-stadt") || "") + " ").indexOf(" " + slug + " ") > -1; };
-  var GROSS = "(min-width: 1024px) 800px, (min-width: 600px) calc(66vw - 32px), calc(100vw - 32px)";
 
   // Zustand herstellen: slug leer = „Alle Städte“ (nur Karten mit data-alle). Hat die gewählte Stadt in einem Fach
   // nichts, zeigt das Fach den Bestand aus „Alle Städte“ und sagt es in der Zeile darüber ([data-ersatz]).
@@ -43,6 +42,7 @@
       sicht[art] = n;
       fach.hidden = n === 0;
       fach.style.setProperty("--n", String(Math.max(1, n)));
+      fach.setAttribute("data-n", String(Math.max(1, n)));
     });
     // Kino: mit Stadt je Kino dieser Stadt eine Zeile mit „Tickets und Zeiten“
     alle(".stadt__spielorte").forEach(function (liste) {
@@ -50,19 +50,6 @@
       alle("li", liste).forEach(function (z) { z.hidden = !slug || z.getAttribute("data-stadt") !== slug; if (!z.hidden) n++; });
       liste.hidden = n === 0;
     });
-    // Bühne „Aus der Stadt“: die erste sichtbare Karte groß (16:9), die übrigen klein (8:3)
-    var buehne = eins("[data-buehne]");
-    if (buehne) {
-      var i = 0;
-      alle("[data-stadt-karte]", buehne).forEach(function (k) {
-        if (k.hidden) return;
-        var gross = i++ === 0, rahmen = eins(".rahmen", k), bild = eins("img", k);
-        k.classList.toggle("kachel--gross", gross); k.classList.toggle("kachel--klein", !gross);
-        if (rahmen) { rahmen.classList.toggle("r169", gross); rahmen.classList.toggle("r83", !gross); }
-        if (gross && bild && bild.getAttribute("sizes") !== GROSS) bild.setAttribute("sizes", GROSS);
-      });
-      buehne.className = buehne.className.replace(/kueche__raster--\d/, "kueche__raster--" + Math.max(1, i));
-    }
     // Leerzustände als Satz, nur wenn das Fach auch mit dem Bestand aus allen Städten leer bleibt
     alle("[data-leer]").forEach(function (p) {
       var leer = !sicht[p.getAttribute("data-leer")], art = slug ? "data-text-stadt" : "data-text-alle", da = false;

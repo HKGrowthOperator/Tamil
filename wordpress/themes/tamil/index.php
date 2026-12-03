@@ -1,7 +1,7 @@
 <?php
 /**
- * Listen ohne eigene Vorlage (Schlagwort, Autor, Datum, Beitragsseite): Seitenkopf, Bildkarten mit Vorspann,
- * Seitennavigation.
+ * Listen ohne eigene Vorlage (Schlagwort, Autor, Datum, Beitragsseite): Seitenkopf, Liste (Bild links, Text rechts)
+ * mit Seitennavigation, rechts die Seitenspalte.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -13,8 +13,7 @@ $tamil_ids   = array_map( 'intval', wp_list_pluck( $GLOBALS['wp_query']->posts, 
 tamil_cache_fuellen( $tamil_ids );
 ?>
 <div class="innen">
-	<header class="seitenkopf seitenkopf--signet">
-		<?php tamil_signatur( 'kopf' ); ?>
+	<header class="seitenkopf">
 		<h1 class="seitenkopf__titel"><?php echo esc_html( $tamil_titel ); ?></h1>
 		<?php
 		if ( get_the_archive_description() ) :
@@ -22,20 +21,35 @@ tamil_cache_fuellen( $tamil_ids );
 			<div class="seitenkopf__zeile"><?php echo wp_kses_post( get_the_archive_description() ); ?></div><?php endif; ?>
 	</header>
 	<?php if ( $tamil_ids ) : ?>
-		<section class="block" aria-label="<?php esc_attr_e( 'Beiträge', 'tamil' ); ?>">
+		<div class="zweispaltig abschnitt">
+			<div class="hauptspalte">
+				<section aria-label="<?php esc_attr_e( 'Beiträge', 'tamil' ); ?>">
+					<?php
+					echo tamil_zeilen( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen()
+						$tamil_ids,
+						array(
+							'art'         => 'links',
+							'ebene'       => 'h2',
+							'erste_eager' => true,
+						)
+					);
+					?>
+				</section>
+				<?php get_template_part( 'template-parts/pagination' ); ?>
+			</div>
 			<?php
-			echo tamil_zeilen( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen()
-				$tamil_ids,
+			get_template_part(
+				'template-parts/seitenspalte',
+				null,
 				array(
-					'ebene'       => 'h2',
-					'erste_eager' => true,
+					'minis'       => tamil_seite_neueste( $tamil_ids ),
+					'minis_titel' => __( 'Neu bei tamil.de', 'tamil' ),
 				)
 			);
 			?>
-		</section>
-		<?php get_template_part( 'template-parts/pagination' ); ?>
+		</div>
 	<?php else : ?>
-		<section class="block leer">
+		<section class="abschnitt leer">
 			<h2 class="block-titel"><?php esc_html_e( 'Keine Beiträge gefunden', 'tamil' ); ?></h2>
 			<?php get_search_form(); ?>
 		</section>

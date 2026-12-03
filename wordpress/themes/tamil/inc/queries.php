@@ -16,7 +16,7 @@ const TAMIL_START_RUBRIKEN = array( 'community', 'kultur', 'entertainment', 'spo
 /**
  * Zahl der „Weiteren Meldungen“ auf der Startseite (Bildkarten 16:9 neben dem Aufmacher).
  */
-const TAMIL_START_MELDUNGEN = 3;
+const TAMIL_START_MELDUNGEN = 4;
 
 /**
  * So viele Tage bleibt ein Cover ohne eigenes Enddatum höchstens stehen (gesetzt oder markiert).
@@ -170,11 +170,11 @@ function tamil_cover_markierte(): array {
 }
 
 /**
- * Startseite klar2: Aufmacher, vier Nebenstücke, drei Meldungen, Rubrikkacheln, „Diese Woche“ (zwei Kino-Beiträge
- * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
+ * Startseite: Aufmacher, drei Bildzeilen daneben, vier Meldungen als Text, sechs Karten „Neu“, „Diese Woche“, „Küche“
+ * (bis neun mit Bild), Rubrikblöcke (je bis sechs) und „Empfohlen“ (vier). Ohne Dubletten; Ergebnis zehn Minuten im Transient,
  * höchstens aber bis zum Ablauf des Covers (frist).
  *
- * @return array{lead:int,frist:int,neben:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
+ * @return array{lead:int,frist:int,seite:int[],neben:int[],meldungen:int[],empfohlen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
  */
 function tamil_start_auswahl(): array {
 	$cached = get_transient( tamil_start_schluessel() );
@@ -214,17 +214,17 @@ function tamil_start_auswahl(): array {
 	$woche = tamil_woche_auswahl( $used );
 	$used  = array_merge( $used, $woche['bilder'], array_map( 'intval', wp_list_pluck( $woche['filme'], 'post' ) ), $woche['termine'] );
 
-	// Nebenstücke: vier mit Bild; Meldungen: drei Bildkarten 16:9 (so hoch wie der Aufmacher daneben), mit Bild
-	// bevorzugt, sonst die neuesten. Was hier nicht steht, rückt in die Rubrikblöcke.
-	$neben     = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, 4 );
+	// Neben dem Aufmacher: drei kleine Bildzeilen. Darunter vier Meldungen als reine Textspalten (die nächsten neuesten, mit
+	// oder ohne eigenes Foto). „Neu“: sechs Karten
+	// mit Bild im Dreierraster. Was hier nicht steht, rückt in die Rubrikblöcke.
+	$seite     = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, 3 );
+	$used      = array_merge( $used, $seite );
+	$meldungen = tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN ), $used );
+	$used      = array_merge( $used, $meldungen );
+	$neben     = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, 6 );
 	$used      = array_merge( $used, $neben );
-	$meldungen = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, TAMIL_START_MELDUNGEN );
-	if ( count( $meldungen ) < TAMIL_START_MELDUNGEN ) {
-		$meldungen = array_merge( $meldungen, tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN - count( $meldungen ) ), array_merge( $used, $meldungen ) ) );
-	}
-	$used = array_merge( $used, $meldungen );
 
-	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild.
+	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild (ein großes Bild, bis acht Zeilen).
 	$kueche = array();
 	$rezept = absint( tamil_opt( 'rezept_id' ) );
 	if ( $rezept && 'publish' === get_post_status( $rezept ) && tamil_bild_zeigbar( $rezept ) ) {
@@ -239,13 +239,13 @@ function tamil_start_auswahl(): array {
 					'category_name'  => 'kueche',
 				),
 				array_merge( $used, $kueche ),
-				4 - count( $kueche )
+				9 - count( $kueche )
 			)
 		);
 	}
 	$used = array_merge( $used, $kueche );
 
-	// Weitere Rubriken: je vier mit Bild, ein Block erst ab zwei Beiträgen.
+	// Weitere Rubriken: je bis zu sechs mit Bild (zwei Reihen im Dreierraster), ein Block erst ab drei Beiträgen.
 	$rubriken = array();
 	foreach ( TAMIL_START_RUBRIKEN as $slug ) {
 		if ( ! get_category_by_slug( $slug ) ) {
@@ -257,18 +257,24 @@ function tamil_start_auswahl(): array {
 				'category_name'  => $slug,
 			),
 			$used,
-			4
+			6
 		);
-		if ( count( $ids ) >= 2 ) {
+		if ( count( $ids ) >= 3 ) {
 			$rubriken[ $slug ] = $ids;
 			$used              = array_merge( $used, $ids );
 		}
 	}
 
+	// „Empfohlen“ (Seitenspalte, reine Textliste): die nächsten vier mit Bild, die sonst nirgends auf der Seite stehen.
+	// Zuletzt gewählt, damit die Liste keinem Rubrikblock etwas wegnimmt.
+	$empfohlen = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, 4 );
+
 	$auswahl = array(
 		'lead'      => (int) $lead,
 		'frist'     => (int) $frist,
+		'seite'     => $seite,
 		'neben'     => $neben,
+		'empfohlen' => $empfohlen,
 		'meldungen' => $meldungen,
 		'kacheln'   => tamil_kacheln_auswahl(),
 		'woche'     => $woche,
@@ -430,4 +436,14 @@ function tamil_related( int $post_id, int $anzahl = 3 ): array {
 		$ids = array_merge( $ids, tamil_ids( array( 'posts_per_page' => $anzahl - count( $ids ) ), array_merge( $ids, array( $post_id ) ) ) );
 	}
 	return $ids;
+}
+
+/**
+ * Seitenspalte von Listen (Suche, Archive, 404): die neuesten Beiträge mit Bild, ohne die, die die Seite schon zeigt.
+ *
+ * @param int[] $ohne Beiträge der Seite.
+ * @return int[]
+ */
+function tamil_seite_neueste( array $ohne = array(), int $anzahl = 4 ): array {
+	return tamil_ids_mit_bild( array( 'posts_per_page' => $anzahl + count( $ohne ) + 8 ), $ohne, $anzahl );
 }

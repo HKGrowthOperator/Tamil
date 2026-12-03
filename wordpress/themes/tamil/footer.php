@@ -1,9 +1,9 @@
 <?php
 /**
- * Fuß jeder Seite (weißer Grund mit Linie in Titan Red oben): Werbeplatz „Footer“, Logo mit Unterzeile, Rubriken,
- * Dienste, Social (nur mit Adresse), die Bildnachweise der Seite und die Zeile mit Rechtlichem (als Band in Titan Red,
- * nur per CSS). Am Handy danach der feste Werbeplatz. Jeder Werbeplatz ist schon ein benannter Bereich des
- * Plugins (<aside aria-label="Anzeige: …">); das Theme legt keinen zweiten darum.
+ * Fuß jeder Seite (dunkle Fläche über die volle Breite, oben eine Linie in Titan): Werbeplatz „Fuß“ darüber, Logo auf
+ * weißem Feld mit Unterzeile, Rubriken, Dienste, Kanäle (nur mit Adresse), die Bildnachweise der Seite und die Zeile
+ * mit Rechtlichem. Am Handy danach der feste Werbeplatz. Jeder Werbeplatz ist schon ein benannter Bereich des Plugins
+ * (<aside aria-label="Anzeige: …">); das Theme legt keinen zweiten darum.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -120,7 +120,6 @@ if ( '' !== $tamil_footer_ad ) :
 			 */
 			do_action( 'tamil_footer_legal' );
 			?>
-			<span class="fuss__signet" aria-hidden="true"><?php tamil_signatur( 'band' ); ?></span>
 		</p>
 	</div>
 </footer>
