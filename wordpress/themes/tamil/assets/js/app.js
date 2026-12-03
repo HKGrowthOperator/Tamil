@@ -43,6 +43,8 @@
     new IntersectionObserver(function (eintraege) {
       var e = eintraege[0];
       band.classList.toggle("band--steht", !e.isIntersecting && e.boundingClientRect.top < 0);
+      // die Rubriken rücken zur Seite: danach neu prüfen, ob die Reihe rechts ausläuft
+      if (typeof rand === "function") { setTimeout(rand, 260); }
     }).observe(kopf);
   }
 
@@ -465,7 +467,8 @@
     if (band) band.style.setProperty("--fortschritt", (weg > 0 ? klemme(y / weg) : 0).toFixed(4));
     if (aufRahmen && aufBild) {
       const r = aufRahmen.getBoundingClientRect();
-      const kante = band ? band.offsetHeight : 48;
+      // sichtbare Höhe des stehenden Bands (es rutscht beim Stehen ein Stück unter den Fensterrand)
+      const kante = parseFloat(getComputedStyle(html).getPropertyValue("--band-steht")) || (band ? band.offsetHeight : 48);
       aufBild.style.setProperty("--tiefe", (klemme((kante - r.top) / r.height) * TIEFE).toFixed(1) + "px");
     }
   }

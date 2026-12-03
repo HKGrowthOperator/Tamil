@@ -3,6 +3,43 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 03.12.2026
+
+- **Umbau nach Vorlage „Satellex“ begonnen und am selben Tag vollständig zurückgenommen.** · Luis · Der Umbau der
+  Website auf ein Nachrichten-Layout nach Vorlage (Theme 4.0.0) wurde am 3.12. begonnen und auf Ansage von Luis
+  („Wieder zurück zur alten Version“) noch am selben Tag ganz zurückgenommen. Der Stand ist wieder Theme 3.17.1; nichts
+  aus dem Umbau gilt. Die Sicherung des abgebrochenen Stands liegt auf dem Branch `claude/satellex-versuch` (Rohmaterial,
+  nicht geprüft, nicht zurückholen ohne neuen Auftrag).
+- **Logo auf der Website nur noch die Wortmarke „tamil.de“ (Theme 3.18.0).** · Luis, wörtlich: „Den unteren Teil können
+  wir wegtun, also dass nur noch tamil.de drauf steht.“ · Das ändert die Festlegung vom 20.11. („genau so übernehmen“)
+  **nur im Zuschnitt**: dasselbe Logo, oben auf die Wortmarke beschnitten (`design/inhalte/logo-wortmarke.png`,
+  1920 × 519), nicht nachgezeichnet, nicht umgefärbt, nicht verzerrt. Die Zeilen „portal • lifestyle • entertainment“
+  und „& KOMMUNITYPLATTFORM DER COMMUNITY“ entfallen in Kopf, stehender Leiste, Fuß, Schema (Herausgeber-Logo) und im
+  Standard-Teilenbild. Favicon „t.“ bleibt. Die alten Logodateien bleiben unter `design/inhalte/` liegen. Nicht
+  umgestellt (nicht Teil der Website): `screenshot.jpg` des Themes, Social-Muster, Cockpit.
+- **Kopf A „Groß und ruhig“ gewählt (Theme 3.18.0).** · Luis, wörtlich: „A, Groß und ruhig: wie heute, aber
+  aufgeräumt, mit größerem Logo und etwas höherem Rubrikband.“ · Gebaut vom Theme-Bauer nach den Maßen der Vorschau
+  `design/richtungen/klar2/kopf/` (Branch `claude/wow-referenzen`). Maße und Aufbau: `DESIGN.md`, Abschnitt
+  „Bausteine“. Kurz: Desktop eine weiße Kopffläche von 100 px (Wortmarke 68 px, daneben „Neu“ mit zwei Schlagzeilen
+  untereinander, rechts Datum über dem Suchfeld), Rubrikband 54 px, Kopf gesamt 154 px (vorher 179); Handy Zeile „Neu“,
+  Logozeile mit Wortmarke 40 px und Lupe, Band 48 px, gesamt 149 px (vorher 159); stehende Leiste 48 / 46 px mit der
+  Wortmarke auf weißer Fläche. Farben, Schrift und Radien unverändert, keine neue Farbe; alles unter dem Kopf bleibt
+  wie in 3.17.1.
+  - **Vom Bauer entschieden** (in der Vorschau nicht ausprobiert): Tablet (600 bis 1023 px) bekommt den Aufbau des
+    Handys mit Datum und „Suche“ in der Logozeile, weil neben dem Logo für Schlagzeilen kein Platz ist. Schlagzeilen
+    neben dem Logo stehen nie abgeschnitten: bis 1239 px die Fassung mit 44 Zeichen, darüber höchstens 72 Zeichen, am
+    Wortende gekürzt (nicht der ganze Titel, lange Titel liefen sonst in die Auslassung). Von 1024 bis 1239 px stehen
+    die Rubriken enger (10 px Innenabstand), sonst läge in der stehenden Leiste „Kontakt“ unter „Mehr“ (das tat es
+    schon in 3.17.1 bei 1024 px).
+  - **Harte Regel von Luis (3.12.): Nichts überlappt.** Kein Text über einem Bild, kein Bild über Text, kein Text
+    abgeschnitten, bei 390, 820, 1024, 1100, 1280 und 1440 px. Für den Kopf misst das `wordpress/dev/kopfmasse.mjs`
+    (Test `tests/wp/test_kopf.py`).
+- **„Diese Woche“: leere Kinokarte auf der Linie der Terminbilder (Theme 3.18.0).** · Korrektur, keine
+  Gestaltungsentscheidung. Läuft kein Film und gibt es keine Bildkachel, steht die leere Kinokarte neben den Terminen.
+  Ihr Bild endete 41 px unter dem Terminbild (1280 und 1440 px), weil die Regel für gleich hohe Bilder nur Karten mit
+  Titel im Bild erfasste. Die Zusammenstellung kam am 22.11. nicht vor (damals lief ein Film). Jetzt gilt die Regel für
+  jede Karte der Reihe; Test `tests/wp/test_woche_leere_kinokarte.py` für ein, zwei und drei Termine.
+
 ## 22.11.2026
 
 - **Unterlagen nachgezogen:** Übergabe an Nick bereinigt, Spalte „Stand“ im Leistungsverzeichnis aktualisiert (Ja von

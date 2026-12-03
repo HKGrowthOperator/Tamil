@@ -39,7 +39,9 @@ bleibt unverändert“ unten für dieses Logo auf (`docs/entscheidungen.md`, 20.
 
 - **Dateien:** `design/inhalte/logo.png` (1920 × 695, freigestellt, durchsichtiger Grund, ohne Rand) für Bildkarte und
   Social-Bilder; Quelle `design/inhalte/logo-2026-11.webp`, Freistellung `design/inhalte/logo_freistellen.py`. Im Theme
-  `assets/img/logo.webp`, `logo-2x.webp` und `logo.png` (398 × 144).
+  steht seit 3.12.2026 (Theme 3.18.0) nur noch die Wortmarke „tamil.de“ (`assets/img/wortmarke.webp`, `wortmarke-2x.webp`,
+  `wortmarke.png`; Quelle `design/inhalte/logo-wortmarke.png`, `docs/entscheidungen.md`, 3.12.). Für Cockpit, Bildkarte
+  und Social ist dazu nichts entschieden.
 - **Bitte umstellen:** Cockpit (Kopf, Vorschau), die Bildkarte des Radars und die Social-Bilder nutzen ab jetzt dieses
   Logo, nicht mehr das alte `logo.png` (300 × 121). Die Social-Vorlage `design/social/vorlagen/karte.html` und alle
   Muster in `design/social/muster/` zeigen es schon. Auf Foto oder Titan steht es weiter auf weißer Platte (eine weiße
