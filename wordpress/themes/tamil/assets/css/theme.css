@@ -2162,3 +2162,79 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .woche { background: none; color: var(--tinte); }
 }
 
+
+/* ---------- Hero (4.1.0): Bild über die ganze Breite, wechselt von selbst zur Seite, ohne Pfeile ----------
+   Der Text steht in einem schwarzen Band unter dem Bild, nichts liegt auf dem Foto. Alle Texte stehen in derselben
+   Rasterzelle, das Band ist deshalb so hoch wie der längste Titel und springt beim Wechsel nicht. Ohne JavaScript und
+   bei reduzierter Bewegung steht der erste Beitrag. */
+.hero { background: var(--schwarz); color: var(--hell); }
+.hero__buehne { overflow: hidden; touch-action: pan-y; background: var(--neutral-tief); }
+.hero__spur { display: flex; }
+.hero__bild.rahmen {
+  flex: 0 0 100%; display: block; position: relative; margin: 0; border-radius: 0;
+  aspect-ratio: 4 / 3; max-height: 62vh; overflow: hidden;
+}
+.hero__bild.rahmen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 0; }
+.hero__band { position: relative; background: var(--schwarz); overflow: hidden; }
+.hero__innen { position: relative; z-index: 1; padding-top: 18px; padding-bottom: 10px; }
+.hero__texte { display: grid; }
+.hero__text { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
+.hero__text.ist-aktiv { visibility: visible; opacity: 1; }
+.hero__dach { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.3; font-weight: 700; color: var(--hell); }
+.hero__dach::before { content: ""; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--rot); }
+.hero__titel { margin-top: 8px; font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; max-width: 22em; }
+.hero__titel.titel--mittel { font-size: 26px; }
+.hero__titel.titel--klein { font-size: 23px; }
+.hero__titel a { color: var(--hell); text-decoration: none; }
+.hero__titel a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.hero__datum { margin-top: 10px; font-size: 15px; line-height: 1.3; color: var(--hell-leise); }
+.hero :focus-visible { outline-color: var(--hell); }
+.hero__bedienung { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-right: 56px; }
+.hero__bedienung[hidden] { display: none; }
+.hero__striche { display: flex; flex: 1 1 auto; gap: 4px; max-width: 420px; min-width: 0; }
+.hero__strich {
+  position: relative; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.hero__strich::before, .hero__strich > span { content: ""; position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
+.hero__strich::before { right: 4px; background: rgb(255 255 255 / 0.34); }
+.hero__strich > span { width: calc(100% - 4px); background: var(--hell); transform: scaleX(0); transform-origin: 0 50%; }
+.hero__strich[aria-current="true"] > span { transform: scaleX(1); }
+.hero__strich:hover::before { background: rgb(255 255 255 / 0.6); }
+.hero__pause {
+  flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--hell); cursor: pointer;
+}
+.hero__pause[hidden] { display: none; }
+.hero__pause svg { width: 18px; height: 18px; }
+.hero__pause:hover { background: rgb(255 255 255 / 0.16); }
+.hero__pause .hero__pause-weiter, .hero__pause[aria-pressed="true"] .hero__pause-halt { display: none; }
+.hero__pause[aria-pressed="true"] .hero__pause-weiter { display: block; }
+.hero__bogen {
+  position: absolute; right: 0; bottom: 0; width: clamp(56px, 9vw, 120px); aspect-ratio: 1000 / 658; pointer-events: none;
+  background: url("../img/signatur/ecke.svg?ver=3.6.0") 0 0 / 100% 100% no-repeat;
+}
+.hero--einzeln .hero__innen { padding-bottom: 26px; }
+@keyframes hero-fuell { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero--bereit .hero__spur { transition: transform 0.62s cubic-bezier(0.22, 0.61, 0.36, 1); will-change: transform; }
+  .hero--bereit .hero__text { transition: opacity 0.36s ease-out, visibility 0s linear 0.36s; }
+  .hero--bereit .hero__text.ist-aktiv { transition: opacity 0.36s ease-out 0.12s, visibility 0s; }
+  .hero--bereit:not(.hero--ruhig) .hero__strich[aria-current="true"] > span { animation: hero-fuell 6s linear forwards; animation-play-state: paused; }
+  .hero--bereit.hero--laeuft .hero__strich[aria-current="true"] > span { animation-play-state: running; }
+}
+@media (min-width: 600px) {
+  .hero__bild.rahmen { aspect-ratio: 16 / 9; }
+  .hero__innen { padding-top: 22px; padding-bottom: 12px; }
+  .hero__titel { font-size: 34px; }
+  .hero__titel.titel--mittel { font-size: 31px; }
+  .hero__titel.titel--klein { font-size: 28px; }
+}
+@media (min-width: 1024px) {
+  .hero__bild.rahmen { aspect-ratio: 21 / 9; }
+  .hero__innen { padding-top: 26px; padding-bottom: 14px; }
+  .hero__dach { font-size: 16px; }
+  .hero__titel { font-size: 44px; line-height: 1.08; letter-spacing: -0.018em; max-width: 21em; }
+  .hero__titel.titel--mittel { font-size: 40px; }
+  .hero__titel.titel--klein { font-size: 35px; }
+  .hero__bedienung { padding-right: 140px; }
+}

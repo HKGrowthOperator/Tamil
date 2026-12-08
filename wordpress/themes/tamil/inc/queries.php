@@ -19,6 +19,17 @@ const TAMIL_START_RUBRIKEN = array( 'community', 'kultur', 'entertainment', 'spo
 const TAMIL_START_MELDUNGEN = 3;
 
 /**
+ * Hero der Startseite (Theme 4.1.0): höchstens so viele Beiträge, jeder mit eigenem Foto ab dieser Breite.
+ */
+const TAMIL_HERO_ANZAHL     = 5;
+const TAMIL_HERO_MIN_BREITE = 960;
+
+/**
+ * Zahl der Einträge in der nummerierten Liste „Neueste“ neben den Top-Meldungen (ohne Bilder).
+ */
+const TAMIL_START_LISTE = 6;
+
+/**
  * So viele Tage bleibt ein Cover ohne eigenes Enddatum höchstens stehen (gesetzt oder markiert).
  */
 const TAMIL_COVER_TAGE = 7;
@@ -170,15 +181,30 @@ function tamil_cover_markierte(): array {
 }
 
 /**
- * Startseite klar2: Aufmacher, vier Nebenstücke, drei Meldungen, Rubrikkacheln, „Diese Woche“ (zwei Kino-Beiträge
+ * Taugt der Beitrag für den Hero? Nur mit eigenem Foto (Beitragsbild oder Bild im Text), nie ein Symbolbild, ein
+ * Pool- oder Filmbild oder eine Titelkarte, kein beschnittenes Band, und das Original mindestens
+ * TAMIL_HERO_MIN_BREITE breit (das Bild steht über die ganze Seitenbreite).
+ */
+function tamil_hero_tauglich( int $post_id ): bool {
+	$w = tamil_bildwahl( $post_id );
+	if ( 'eigen' !== $w['art'] || ! empty( $w['symbol'] ) || ! empty( $w['breit'] ) ) {
+		return false;
+	}
+	$meta = wp_get_attachment_metadata( (int) $w['id'] );
+	return (int) ( $meta['width'] ?? 0 ) >= TAMIL_HERO_MIN_BREITE;
+}
+
+/**
+ * Startseite klar2 (seit 4.1.0): Hero mit bis zu fünf Beiträgen (der Aufmacher vorn), Top-Meldungen (ein großes
+ * Stück in „neben“[0], zwei mittlere in „neben“[1..2]), die nummerierte Liste „Neueste“ (liste), drei Meldungen, Rubrikkacheln, „Diese Woche“ (zwei Kino-Beiträge
  * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
  * höchstens aber bis zum Ablauf des Covers (frist).
  *
- * @return array{lead:int,frist:int,neben:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
+ * @return array{lead:int,frist:int,hero:int[],neben:int[],liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
  */
 function tamil_start_auswahl(): array {
 	$cached = get_transient( tamil_start_schluessel() );
-	if ( is_array( $cached ) && isset( $cached['lead'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
+	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
 		return $cached;
 	}
 	$used     = array();
@@ -209,6 +235,19 @@ function tamil_start_auswahl(): array {
 	}
 	$used[] = $lead;
 
+	// Hero: der Aufmacher vorn (er steht dort immer, auch wenn sein Bild kein eigenes Foto ist: ein gesetztes Cover
+	// gilt), dahinter die neuesten Beiträge mit eigenem Foto. Was im Hero steht, erscheint darunter nicht noch einmal.
+	$hero = $lead ? array( (int) $lead ) : array();
+	foreach ( $mit_bild as $id ) {
+		if ( count( $hero ) >= TAMIL_HERO_ANZAHL ) {
+			break;
+		}
+		if ( ! in_array( (int) $id, $hero, true ) && tamil_hero_tauglich( (int) $id ) ) {
+			$hero[] = (int) $id;
+		}
+	}
+	$used = array_merge( $used, $hero );
+
 	// Diese Woche zuerst (nur Aktuelles, tamil_woche_auswahl()): Filme und Termine stehen dort und nicht noch einmal
 	// unter den Nebenstücken oder Meldungen.
 	$woche = tamil_woche_auswahl( $used );
@@ -223,6 +262,11 @@ function tamil_start_auswahl(): array {
 		$meldungen = array_merge( $meldungen, tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN - count( $meldungen ) ), array_merge( $used, $meldungen ) ) );
 	}
 	$used = array_merge( $used, $meldungen );
+
+	// Nummerierte Liste „Neueste“ neben den Top-Meldungen: die neuesten Beiträge ohne Rücksicht aufs Bild (die Liste
+	// zeigt keine Bilder), ohne alles, was im Hero oder in den Top-Meldungen steht.
+	$liste = tamil_ids( array( 'posts_per_page' => TAMIL_START_LISTE ), $used );
+	$used  = array_merge( $used, $liste );
 
 	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild.
 	$kueche = array();
@@ -268,7 +312,9 @@ function tamil_start_auswahl(): array {
 	$auswahl = array(
 		'lead'      => (int) $lead,
 		'frist'     => (int) $frist,
+		'hero'      => $hero,
 		'neben'     => $neben,
+		'liste'     => $liste,
 		'meldungen' => $meldungen,
 		'kacheln'   => tamil_kacheln_auswahl(),
 		'woche'     => $woche,
