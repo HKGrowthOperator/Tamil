@@ -1,8 +1,10 @@
 <?php
 /**
- * Kopf A „Groß und ruhig“ (Luis, 3.12.2026; Maße aus design/richtungen/klar2/kopf/): eine weiße Kopffläche und das
- * Rubrikband in Titan Red als eigenes <nav>. Desktop: links die Wortmarke groß, daneben „Neu“ mit zwei Schlagzeilen
- * untereinander, rechts Datum über dem Suchfeld. Handy und Tablet: die Zeile „Neu“ über der Logozeile, rechts die Lupe.
+ * Kopf in Tamil-Rot (Theme 4.1.0; Luis, 8.12.2026: „Kopf: Tamil-Rot, Logo weiß“). Ein <header>, der beim Scrollen
+ * stehen bleibt, und darunter die schwarze Zeile „Neu“ mit den zwei neuesten Schlagzeilen.
+ * Desktop (ab 1024 px): eine Zeile mit weißer Wortmarke, Rubriken, „Mehr“, Datum und Suchfeld; sie bleibt ganz stehen.
+ * Handy und Tablet: oben Wortmarke und Lupe, darunter die Rubriken zum Wischen; stehen bleibt nur die Zeile mit den
+ * Rubriken, links erscheint dann die kleine weiße Wortmarke (app.js setzt .band--steht).
  * Im Band rechts „Mehr“ mit Suche, Diensten und Social.
  */
 
@@ -16,16 +18,67 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 ?>
 <header class="kopf">
 	<div class="innen kopf__zeile">
-		<?php get_template_part( 'template-parts/header/logo', null, array( 'class' => 'kopf__logo' ) ); ?>
-		<?php if ( $tamil_neu ) : ?>
-			<?php // drei Fassungen je Schlagzeile, am Wortende gekürzt: Handy 26 Zeichen, Tablet und schmaler Desktop 44, ab 1240 px 72 ?>
-			<nav class="kopf__neu" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
-				<strong><?php esc_html_e( 'Neu', 'tamil' ); ?></strong>
-				<?php foreach ( $tamil_neu as $tamil_n ) : ?>
-					<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__voll"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
-				<?php endforeach; ?>
-			</nav>
-		<?php endif; ?>
+		<?php
+		get_template_part(
+			'template-parts/header/logo',
+			null,
+			array(
+				'class' => 'kopf__logo',
+				'weiss' => true,
+			)
+		);
+		?>
+		<nav class="band" aria-label="<?php esc_attr_e( 'Rubriken', 'tamil' ); ?>">
+			<div class="band__innen">
+				<?php
+				// Kleine weiße Wortmarke in der stehenden Rubrikzeile (Handy und Tablet): erscheint erst, wenn die Zeile mit
+				// dem großen Logo aus dem Bild ist (app.js setzt .band--steht); vorher unsichtbar und nicht fokussierbar.
+				get_template_part(
+					'template-parts/header/logo',
+					null,
+					array(
+						'class' => 'band__logo',
+						'weiss' => true,
+					)
+				);
+				?>
+				<ul class="band__liste">
+					<?php foreach ( $tamil_items as $tamil_item ) : ?>
+						<li><a href="<?php echo esc_url( $tamil_item['url'] ); ?>"<?php echo $tamil_item['aktiv'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tamil_item['label'] ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
+				<details class="mehr">
+					<summary><?php esc_html_e( 'Mehr', 'tamil' ); ?></summary>
+					<div class="mehr__paneel">
+						<form class="suchfeld" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
+							<label class="nur-vorlesen" for="mehr-suche"><?php esc_html_e( 'Suchbegriff', 'tamil' ); ?></label>
+							<input id="mehr-suche" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Film, Stadt, Fest', 'tamil' ); ?>">
+							<button type="submit" class="knopf"><?php esc_html_e( 'Suchen', 'tamil' ); ?></button>
+						</form>
+						<div class="mehr__spalten">
+							<div>
+								<p class="mehr__titel" id="mehr-dienste"><?php esc_html_e( 'Dienste', 'tamil' ); ?></p>
+								<ul aria-labelledby="mehr-dienste">
+									<?php foreach ( $tamil_dienste as $tamil_d ) : ?>
+										<li><a href="<?php echo esc_url( $tamil_d['url'] ); ?>"<?php echo $tamil_d['aktiv'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tamil_d['label'] ); ?></a></li>
+									<?php endforeach; ?>
+								</ul>
+							</div>
+							<?php if ( $tamil_social ) : ?>
+								<div>
+									<p class="mehr__titel" id="mehr-folgen"><?php esc_html_e( 'Folgen', 'tamil' ); ?></p>
+									<ul aria-labelledby="mehr-folgen">
+										<?php foreach ( $tamil_social as $tamil_s ) : ?>
+											<li><a href="<?php echo esc_url( $tamil_s['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_s['name'] ); ?></a></li>
+										<?php endforeach; ?>
+									</ul>
+								</div>
+							<?php endif; ?>
+						</div>
+					</div>
+				</details>
+			</div>
+		</nav>
 		<div class="kopf__dienst">
 			<time class="kopf__datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time>
 			<?php // Handy und Tablet: Lupe als Verweis auf die Suchseite; Desktop: das Suchfeld selbst ?>
@@ -38,48 +91,15 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 		</div>
 	</div>
 </header>
-<nav class="band" aria-label="<?php esc_attr_e( 'Rubriken', 'tamil' ); ?>">
-	<div class="band__innen">
-		<?php
-		// Wortmarke im stehenden Band: erscheint erst, wenn der Kopf mit dem großen Logo aus dem Bild ist (app.js setzt
-		// .band--steht); vorher unsichtbar und nicht fokussierbar. Auf weißer Fläche, weil das Logo dunkelrot ist.
-		get_template_part( 'template-parts/header/logo', null, array( 'class' => 'band__logo' ) );
-		?>
-		<ul class="band__liste">
-			<?php foreach ( $tamil_items as $tamil_item ) : ?>
-				<li><a href="<?php echo esc_url( $tamil_item['url'] ); ?>"<?php echo $tamil_item['aktiv'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tamil_item['label'] ); ?></a></li>
+<?php if ( $tamil_neu ) : ?>
+	<?php // drei Fassungen je Schlagzeile, am Wortende gekürzt: Handy 26 Zeichen, Tablet und schmaler Desktop 44, ab 1240 px 72 ?>
+	<nav class="kopf__neu" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
+		<div class="innen kopf__neu-innen">
+			<strong><?php esc_html_e( 'Neu', 'tamil' ); ?></strong>
+			<?php foreach ( $tamil_neu as $tamil_n ) : ?>
+				<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__voll"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
 			<?php endforeach; ?>
-		</ul>
-		<span class="band__signet" aria-hidden="true"><?php tamil_signatur( 'band' ); ?></span>
-		<details class="mehr">
-			<summary><?php esc_html_e( 'Mehr', 'tamil' ); ?></summary>
-			<div class="mehr__paneel">
-				<form class="suchfeld" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
-					<label class="nur-vorlesen" for="mehr-suche"><?php esc_html_e( 'Suchbegriff', 'tamil' ); ?></label>
-					<input id="mehr-suche" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Film, Stadt, Fest', 'tamil' ); ?>">
-					<button type="submit" class="knopf"><?php esc_html_e( 'Suchen', 'tamil' ); ?></button>
-				</form>
-				<div class="mehr__spalten">
-					<div>
-						<p class="mehr__titel" id="mehr-dienste"><?php esc_html_e( 'Dienste', 'tamil' ); ?></p>
-						<ul aria-labelledby="mehr-dienste">
-							<?php foreach ( $tamil_dienste as $tamil_d ) : ?>
-								<li><a href="<?php echo esc_url( $tamil_d['url'] ); ?>"<?php echo $tamil_d['aktiv'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tamil_d['label'] ); ?></a></li>
-							<?php endforeach; ?>
-						</ul>
-					</div>
-					<?php if ( $tamil_social ) : ?>
-						<div>
-							<p class="mehr__titel" id="mehr-folgen"><?php esc_html_e( 'Folgen', 'tamil' ); ?></p>
-							<ul aria-labelledby="mehr-folgen">
-								<?php foreach ( $tamil_social as $tamil_s ) : ?>
-									<li><a href="<?php echo esc_url( $tamil_s['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_s['name'] ); ?></a></li>
-								<?php endforeach; ?>
-							</ul>
-						</div>
-					<?php endif; ?>
-				</div>
-			</div>
-		</details>
-	</div>
-</nav>
+			<time class="kopf__neu-datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time>
+		</div>
+	</nav>
+<?php endif; ?>

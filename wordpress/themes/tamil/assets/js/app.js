@@ -37,15 +37,17 @@
     window.addEventListener("resize", rand);
   }
 
-  // Logo im stehenden Band: sobald der Kopf mit dem großen Logo aus dem Bild ist, zeigt das Band links das Logo
-  var band = $(".band"), kopf = $(".kopf");
+  // Wortmarke in der stehenden Rubrikzeile (Handy und Tablet): sobald die Zeile mit dem großen Logo aus dem Bild
+  // ist, zeigt die Rubrikzeile links die kleine Wortmarke. Am Desktop steht der ganze Kopf, dort ändert sich nichts.
+  var band = $(".band"), kopf = $(".kopf__logo");
   if (band && kopf && "IntersectionObserver" in window) {
     new IntersectionObserver(function (eintraege) {
       var e = eintraege[0];
       band.classList.toggle("band--steht", !e.isIntersecting && e.boundingClientRect.top < 0);
       // die Rubriken rücken zur Seite: danach neu prüfen, ob die Reihe rechts ausläuft
       if (typeof rand === "function") { setTimeout(rand, 260); }
-    }).observe(kopf);
+      // 1 px Abzug oben: Das Logo liegt im stehenden Kopf genau an der Fensterkante und gälte sonst noch als sichtbar
+    }, { rootMargin: "-1px 0px 0px 0px" }).observe(kopf);
   }
 
   // Rubrikkacheln und wischbare Kartenreihen laden „lazy“; am Handy laufen sie seitlich, dort lädt der Browser Bilder
@@ -462,9 +464,8 @@
     geplant = false;
     if (kannSda || !aktiv || !kopf) return;
     const y = scrollY;
-    kopf.style.setProperty("--kopf", klemme(y / kopf.offsetHeight).toFixed(4));
     const weg = html.scrollHeight - innerHeight;
-    if (band) band.style.setProperty("--fortschritt", (weg > 0 ? klemme(y / weg) : 0).toFixed(4));
+    kopf.style.setProperty("--fortschritt", (weg > 0 ? klemme(y / weg) : 0).toFixed(4));
     if (aufRahmen && aufBild) {
       const r = aufRahmen.getBoundingClientRect();
       // sichtbare Höhe des stehenden Bands (es rutscht beim Stehen ein Stück unter den Fensterrand)

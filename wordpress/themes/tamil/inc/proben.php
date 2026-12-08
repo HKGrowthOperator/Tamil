@@ -96,16 +96,6 @@ function tamil_probe_body_class( array $klassen ): array {
 add_filter( 'body_class', 'tamil_probe_body_class' );
 
 /**
- * Der Wow-Aufmacher bleibt in Cover First, News First und Ausgabe aus (der erste Bildschirm bewegt sich dort nie von selbst).
- *
- * @param mixed $an Nach Einstellung und Foto.
- */
-function tamil_probe_ohne_wow( $an ): bool {
-	return (bool) $an && ! in_array( tamil_probe(), array( 'cover', 'news', 'ausgabe' ), true );
-}
-add_filter( 'tamil_wow_aufmacher', 'tamil_probe_ohne_wow' );
-
-/**
  * Skript der Stadtwahl, nur auf Probenseiten (klein, ohne Abhängigkeiten, defer).
  */
 function tamil_probe_skript(): void {

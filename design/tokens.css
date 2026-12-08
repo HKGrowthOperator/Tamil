@@ -1,51 +1,49 @@
 /*
  * tamil.de – verbindliche Tokens „klar2“ mit Bewegung D (Wahl von Luis am 16.11.2026,
- * docs/abnahme/2026-11-16-G2-klar2.md) und den Markenfarben vom 19.11.2026 (docs/abnahme/2026-11-19-signature.md,
- * Branding Master Handoff v1.1): Weiß als Grund, Titan Red dominant, Impact Red als Akzent, Schwarz für Schrift;
- * Richtwert 50 % Weiß, 35 % Titan, 10 % Impact, 5 % Schwarz. Keine weiteren Markenfarben; Grauwerte und Fehlerfarbe
- * sind neutral bzw. semantisch benannt. Quelle der Gestaltung: design/richtungen/klar2/klar2.css und
- * bewegung/bewegung.css, Regeln in design/brief.md §10. Das Theme (wordpress/themes/tamil/assets/css/theme.css) führt
- * dieselben Namen; theme.json trägt dieselben Hex-Werte. Das Cockpit folgt mit denselben Werten in ruhigerer Form.
+ * docs/abnahme/2026-11-16-G2-klar2.md). Farben seit Theme 4.1.0 (Luis, 8.12.2026,
+ * docs/abnahme/2026-12-08-neustart-frontend.md): Weiß als Grund, Tamil-Rot als einzige Markenfarbe (Kopf, Knöpfe,
+ * Dachzeilen, Links, Linien), Schwarz für Schrift und für die dunklen Flächen („Diese Woche“, Textband des Hero,
+ * Zeile „Neu“, Fußzeile). Die früheren Töne vom 19.11.2026 (zwei Rottöne und eine dunklere Ableitung) sind
+ * aufgehoben. Grauwerte und Fehlerfarbe sind neutral bzw. semantisch benannt. Das Theme
+ * (wordpress/themes/tamil/assets/css/theme.css) führt dieselben Namen; theme.json trägt dieselben Hex-Werte.
  */
 :root {
   /* Marke (exakt als Hex) */
   --tamil-color-background: #FFFFFF;   /* Reinweiß */
-  --tamil-color-primary: #660000;      /* Titan Red, oklch(0.3204 0.1315 29.23): Rubrikband, „Diese Woche“, Knöpfe, Linien über Blöcken; Weiß darauf 13,4 : 1 */
-  --tamil-color-accent: #B30000;       /* Impact Red, oklch(0.4815 0.1976 29.23): Dachzeile, Top-News, Links, Leselinie, Markierung im Band, Überfahren; auf Weiß 7,2 : 1 */
-  --tamil-color-text: #000000;         /* Schwarz: Fließtext und Überschriften auf Weiß */
-  /* Signet „Tamil Dots 04A“: kommt nach Vektordatei und Anleitung von Luis (--signatur-*), noch nicht eingebaut */
-
-  /* Ableitung aus Titan (nur dunkler) */
-  --titan-tief: #520000;               /* Bildkacheln auf Titan; Weiß darauf 15,5 : 1 */
+  --tamil-color-primary: #B52224;      /* Tamil-Rot: Kopf, Knöpfe, Dachzeile, Links, Linien über Blöcken; Weiß darauf 6,6 : 1, auf Weiß 6,6 : 1 */
+  --tamil-color-accent: #B52224;       /* derselbe Wert: es gibt nur ein Rot */
+  --tamil-color-text: #000000;         /* Schwarz: Fließtext und Überschriften auf Weiß; dunkle Flächen */
+  --schwarz: #000000;                  /* dunkle Flächen: „Diese Woche“, Textband des Hero, Zeile „Neu“, Fußzeile */
+  --tief: #000000;                     /* Kacheln auf den schwarzen Flächen; Weiß darauf 21 : 1 */
 
   /* neutral und semantisch */
   --neutral-flaeche: #F2F2F2;          /* Bildgrund, Hinweise */
   --neutral-linie: #D9D9D9;            /* Zeilenlinien */
   --neutral-leise: #555555;            /* Datum, Orte, Nachweise; auf Weiß 7,5 : 1 */
-  --neutral-hell-leise: #CCCCCC;       /* Nebeninfos auf Titan und im Bild; auf Titan 8,4 : 1 */
+  --neutral-tief: #1F1F1F;             /* Bildgrund auf Schwarz, solange ein Bild lädt */
+  --neutral-hell-leise: #CCCCCC;       /* Nebeninfos auf Schwarz und im Bild; auf Schwarz 13,1 : 1 */
   --status-fehler: var(--tamil-color-accent);
 
   /* Kurznamen (Theme, Plugin) */
   --grund: var(--tamil-color-background);
   --weiss: var(--tamil-color-background);
-  --hell: #FFFFFF;                     /* Schrift auf Titan, Impact und im Bild */
+  --hell: #FFFFFF;                     /* Schrift auf Rot, Schwarz und im Bild */
   --tinte: var(--tamil-color-text);
-  --titan: var(--tamil-color-primary);
   --rot: var(--tamil-color-accent);
   --flaeche: var(--neutral-flaeche);
   --leise: var(--neutral-leise);
   --linie: var(--neutral-linie);
   --hell-leise: var(--neutral-hell-leise);
-  --linie-stark: var(--titan);         /* Linien über Blöcken, Tabellenköpfe, Kästen */
-  --linie-titan: var(--rot);           /* feine Linien auf Titan */
-  --fokus: var(--titan);               /* Fokusrahmen auf Weiß; auf Titan und Impact weiß */
-  --symbolbild-grund: rgb(102 0 0 / 0.86);
+  --linie-stark: var(--rot);           /* Linien über Blöcken, Tabellenköpfe, Kästen */
+  --linie-dunkel: var(--rot);          /* feine Linien auf Schwarz (Rot nur als Linie, nie als kleine Schrift: 3,2 : 1) */
+  --fokus: var(--rot);                 /* Fokusrahmen auf Weiß; auf Rot und Schwarz weiß */
+  --symbolbild-grund: rgb(0 0 0 / 0.86);
 
-  /* der einzige Verlauf: unter Schrift im Bild, nach Schwarz; auf Titan-Flächen nach Titan */
+  /* der einzige Verlauf: unter Schrift im Bild, nach Schwarz */
   --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.72) 52px, rgb(0 0 0 / 0.88) 100%);
   --verlauf-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.78) 22px, rgb(0 0 0 / 0.9) 100%);
-  --verlauf-titan: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.8) 52px, rgb(102 0 0 / 0.94) 100%);
-  --verlauf-titan-kurz: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.84) 22px, rgb(102 0 0 / 0.95) 100%);
+  --verlauf-dunkel: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.8) 52px, rgb(0 0 0 / 0.94) 100%);
+  --verlauf-dunkel-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.84) 22px, rgb(0 0 0 / 0.95) 100%);
 
   /* Schrift: eine Familie, Tamil über unicode-range und :lang(ta) */
   --schrift: "Libre Franklin", Catamaran, "Noto Sans Tamil", system-ui, sans-serif;

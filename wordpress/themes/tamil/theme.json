@@ -17,18 +17,13 @@
 					"color": "#FFFFFF"
 				},
 				{
-					"slug": "titan",
-					"name": "Titan Red, Hauptfarbe (dominant)",
-					"color": "#660000"
-				},
-				{
 					"slug": "rot",
-					"name": "Impact Red, Akzent",
-					"color": "#B30000"
+					"name": "Tamil-Rot, Markenfarbe",
+					"color": "#B52224"
 				},
 				{
 					"slug": "tinte",
-					"name": "Schwarz, Schrift",
+					"name": "Schwarz, Schrift und dunkle Flächen",
 					"color": "#000000"
 				},
 				{
@@ -48,13 +43,8 @@
 				},
 				{
 					"slug": "hell-leise",
-					"name": "Neutral: Leise auf Titan",
+					"name": "Neutral: Leise auf Schwarz",
 					"color": "#CCCCCC"
-				},
-				{
-					"slug": "titan-tief",
-					"name": "Titan tief (Kacheln auf Titan)",
-					"color": "#520000"
 				}
 			]
 		},
@@ -236,7 +226,7 @@
 			},
 			"button": {
 				"color": {
-					"background": "var:preset|color|titan",
+					"background": "var:preset|color|rot",
 					"text": "var:preset|color|grund"
 				},
 				"border": {
@@ -252,7 +242,7 @@
 			"core/quote": {
 				"border": {
 					"left": {
-						"color": "var:preset|color|titan",
+						"color": "var:preset|color|rot",
 						"width": "2px"
 					}
 				},
@@ -263,7 +253,7 @@
 			"core/pullquote": {
 				"border": {
 					"top": {
-						"color": "var:preset|color|titan",
+						"color": "var:preset|color|rot",
 						"width": "1px"
 					},
 					"bottom": {
