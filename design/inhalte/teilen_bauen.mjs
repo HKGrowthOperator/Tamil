@@ -5,7 +5,8 @@
 //
 // Links bleibt das Foto des bisherigen Teilenbilds unverändert (die linken 630 px von teilen.jpg: Sri-Ganesha-
 // Hindutempel Berlin, Foto 18quirl08 / Wikimedia Commons, CC BY-SA 4.0, zugeschnitten). Rechts auf Weiß unter dem
-// Balken in Titan: die Wortmarke „tamil.de“ (design/inhalte/logo-wortmarke.png, seit 3.12.2026), der Satz zur Seite und der Nachweis des Fotos.
+// Balken in Tamil-Rot (seit 8.12.2026): die Wortmarke „tamil.de“ in Tamil-Rot (assets/img/wortmarke.png des Themes,
+// gebaut von wortmarke_bauen.py), der Satz zur Seite und der Nachweis des Fotos.
 // Schrift: Libre Franklin aus dem Theme. Rendern mit Playwright (Chromium), Ausgabe JPEG.
 
 import fs from "node:fs";
@@ -28,14 +29,14 @@ const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><style>
 body { width: 1200px; height: 630px; overflow: hidden; background: #FFFFFF; font-family: "LF", sans-serif; }
 .foto { position: absolute; left: 0; top: 0; width: 630px; height: 630px; background: url("${url(ziel)}") 0 0 / 1200px 630px no-repeat; }
 .feld { position: absolute; left: 630px; top: 0; width: 570px; height: 630px; padding: 0 56px; }
-.balken { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: #660000; }
+.balken { position: absolute; left: 0; right: 0; top: 0; height: 12px; background: #B52224; }
 .logo { position: absolute; left: 56px; top: 150px; width: 360px; height: auto; }
 .satz { position: absolute; left: 56px; right: 48px; top: 300px; font-size: 31px; line-height: 1.24; font-weight: 700; color: #000000; letter-spacing: -0.005em; }
 .nachweis { position: absolute; left: 56px; right: 48px; bottom: 30px; font-size: 15px; line-height: 1.4; color: #555555; }
 </style></head><body>
 <div class="foto"></div>
 <div class="feld"><div class="balken"></div>
-<img class="logo" src="${url(path.join(hier, "logo-wortmarke.png"))}" alt="">
+<img class="logo" src="${url(path.join(theme, "assets", "img", "wortmarke.png"))}" alt="">
 <p class="satz">Nachrichten, Kino und Community für Tamilen in Deutschland, Österreich und der Schweiz</p>
 <p class="nachweis">Foto links: 18quirl08 / Wikimedia Commons, CC BY-SA 4.0, zugeschnitten (Sri-Ganesha-Hindutempel, Berlin)</p>
 </div></body></html>`;
