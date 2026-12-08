@@ -179,7 +179,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    Handy und Tablet  Zeile 1 (56 / 64 px): Wortmarke links (34 / 40 px hoch), rechts die Lupe, ab 600 px mit Datum.
                      Zeile 2 (48 px): die Rubriken zum Wischen, rechts „Mehr“. Stehen bleibt nur Zeile 2 (der Kopf
                      rutscht um die Höhe von Zeile 1 unter den Fensterrand), links erscheint dann die kleine Wortmarke.
-   ab 1024 px        eine Zeile, 64 px hoch: Wortmarke (38 px), Rubriken, „Mehr“, Datum (ab 1360 px), Suchfeld. Sie
+   ab 1024 px        eine Zeile, 64 px hoch: Wortmarke (38 px), Rubriken, „Mehr“, Suchfeld; das Datum steht rechts in der Zeile „Neu“. Sie
                      bleibt beim Scrollen ganz stehen; ihre Höhe ändert sich nie (kein Layout-Sprung).
    Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
    Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
@@ -211,9 +211,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .kopf__neu a:hover, .kopf__neu a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
 .kopf__neu a + a { display: none; }
-/* bis 1239 px die längere, darüber die lange Fassung, jede am Wortende gekürzt (QA-06); die Zeile hat seit 4.1.0 die
-   ganze Breite, die kurze Fassung für das Handy entfällt (am Handy kürzt zusätzlich die Auslassung im CSS) */
-.kopf__neu .neu__kurz, .kopf__neu .neu__lang { display: none; }
+.kopf__neu-datum { display: none; }
+/* Handy die mittlere Fassung (44 Zeichen), Tablet und breiter Desktop die lange (72), schmaler Desktop mit zwei
+   Schlagzeilen die mittlere; jede am Wortende gekürzt (QA-06). Die Zeile hat seit 4.1.0 die ganze Breite, die kurze
+   Fassung (26 Zeichen) wird nicht mehr gezeigt. */
+.kopf__neu .neu__kurz, .kopf__neu .neu__voll { display: none; }
+@media (min-width: 600px) { .kopf__neu .neu__lang { display: none; } .kopf__neu .neu__voll { display: inline; } }
 @media (min-width: 1024px) and (max-width: 1239px) { .kopf__neu .neu__voll { display: none; } .kopf__neu .neu__lang { display: inline; } }
 
 /* Rubriken: weiß auf Tamil-Rot. Die aktive Rubrik steht auf Schwarz und trägt 3 px Weiß darunter, damit der Zustand
@@ -353,13 +356,20 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .kopf__neu-innen { gap: 14px; }
   .kopf__neu a, .kopf__neu a + a { display: block; font-size: 14px; }
   .kopf__neu a + a { padding-left: 18px; border-left: 1px solid rgb(255 255 255 / 0.4); line-height: 20px; margin-block: 12px; }
+  /* das Datum steht am Desktop rechts in der schwarzen Zeile: In der roten Zeile (höchstens 1200 px breit) ist neben
+     Wortmarke, neun Rubriken, „Mehr“ und Suchfeld kein Platz dafür (gemessen 1184 px belegt) */
+  .kopf__neu-datum { display: block; flex: none; margin-left: auto; padding-left: 16px; color: var(--hell-leise); }
+}
+/* schmaler Desktop: engere Rubriken und ein kürzeres Suchfeld, damit ab 1100 px alle Rubriken ohne Wischen passen */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  :root { --band-innen: 7px; }
+  .band__liste a, .mehr summary { font-size: 14px; }
+  .kopf__suchfeld { width: 140px; }
 }
 @media (min-width: 1240px) {
   :root { --band-innen: 12px; }
   .kopf__logo { margin-right: 18px; }
 }
-/* breite Fenster: das Datum steht rechts vor dem Suchfeld */
-@media (min-width: 1360px) { .kopf__datum { display: block; } .band__liste a, .mehr summary { font-size: 16px; } }
 
 /* ---------- Bausteine: Anreißer, Rahmen, Dachzeile, Titel, Bild mit Titel ---------- */
 .anr { display: block; }

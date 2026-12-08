@@ -46,7 +46,8 @@
       band.classList.toggle("band--steht", !e.isIntersecting && e.boundingClientRect.top < 0);
       // die Rubriken rücken zur Seite: danach neu prüfen, ob die Reihe rechts ausläuft
       if (typeof rand === "function") { setTimeout(rand, 260); }
-    }).observe(kopf);
+      // 1 px Abzug oben: Das Logo liegt im stehenden Kopf genau an der Fensterkante und gälte sonst noch als sichtbar
+    }, { rootMargin: "-1px 0px 0px 0px" }).observe(kopf);
   }
 
   // Rubrikkacheln und wischbare Kartenreihen laden „lazy“; am Handy laufen sie seitlich, dort lädt der Browser Bilder
