@@ -67,8 +67,18 @@ else :
 
 	<?php
 	get_template_part( 'template-parts/home/hero', null, array( 'ids' => $tamil_a['hero'] ) );
-	$tamil_top     = array_slice( $tamil_a['neben'], 0, 3 );
-	$tamil_weitere = array_merge( array_slice( $tamil_a['neben'], 3 ), $tamil_a['meldungen'] );
+	// Das große Feld bekommt ein Foto, das groß genug ist (wie im Hero); ein kleines Logo-Bild rückt nach hinten.
+	$tamil_pool = array_values( array_merge( $tamil_a['neben'], $tamil_a['meldungen'] ) );
+	foreach ( $tamil_pool as $tamil_i => $tamil_id ) {
+		if ( tamil_hero_tauglich( (int) $tamil_id ) ) {
+			unset( $tamil_pool[ $tamil_i ] );
+			array_unshift( $tamil_pool, $tamil_id );
+			break;
+		}
+	}
+	$tamil_pool    = array_values( $tamil_pool );
+	$tamil_top     = array_slice( $tamil_pool, 0, 3 );
+	$tamil_weitere = array_slice( $tamil_pool, 3 );
 	?>
 
 <div class="innen oben oben--top">
