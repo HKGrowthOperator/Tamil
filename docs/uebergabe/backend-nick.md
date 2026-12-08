@@ -23,6 +23,22 @@ lässt. Erst `CLAUDE.md`, `docs/architektur.md`, `docs/betrieb.md` und `docs/ent
   (`news_radar/web/`), Agenten, Publisher, Bilderzeugung, Social-Automatik und das Plugin `tamil-radar` (REST zum
   WordPress).
 
+## 0b. Neu seit 8.12.: Tamil-Rot `#B52224` und neue Logodateien (verbindlich, ersetzt die Farben aus 0 und 0a)
+
+- **Farbe:** Einzige Markenfarbe ist Tamil-Rot `#B52224`, dazu Schwarz `#000000` und Weiß. Titan Red `#660000`,
+  Impact Red `#B30000` und `#520000` gelten nicht mehr (Luis, 8.12.2026; `docs/entscheidungen.md`). Rot auf Schwarz nur
+  als Fläche, Punkt oder Linie, nie als kleine Schrift (3,2 : 1). Tokens: `design/tokens.css`.
+- **Logo:** Wortmarke in zwei Fassungen im Theme (`wordpress/themes/tamil/assets/img/`): `wortmarke.webp`,
+  `wortmarke-2x.webp`, `wortmarke.png` (Tamil-Rot, „.de“ dunkelgrau, für weißen Grund) und `wortmarke-weiss.webp`,
+  `wortmarke-weiss-2x.webp`, `wortmarke-weiss.png` (ganz weiß, für Rot und Schwarz). Gebaut von
+  `design/inhalte/wortmarke_bauen.py` aus `design/inhalte/logo-wortmarke.png`.
+- **Noch Weinrot, bitte umstellen (dein Bereich, im Theme-Umbau nicht angefasst):** Cockpit (`news_radar/web/`),
+  Social-Vorlagen und Bildkarten, Titelkarten aus dem Radar. Im Plugin `tamil-site` stehen noch alte Fallbackwerte
+  (`consent.css` `var(--titan, #600)`, `werbung.css` `#b30000`, Ansichten der Werbung `fill="#660000"`); das Theme
+  liefert `--titan` deshalb vorerst als Alias auf Tamil-Rot.
+- **Startseite:** Der Aufmacher ist jetzt ein Hero mit bis zu fünf Beiträgen. Hinein kommen nur Beiträge mit eigenem
+  Foto ab 960 px Breite (kein Symbolbild, keine Titelkarte); kleinere Bilder aus dem Radar erscheinen dort nicht.
+
 ## 0a. Neu seit 20.11.: neues Logo (verbindlich)
 
 **Luis, 20.11.:** Das neue Logo wird **genau so** übernommen, auch die Schreibweise der Zeilen „portal • lifestyle •

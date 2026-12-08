@@ -3,6 +3,48 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 08.12.2026
+
+- **Neustart des Frontends (Theme 4.1.0): Tamil-Rot `#B52224` ist die einzige Markenfarbe, das Weinrot ist raus.** ·
+  Luis, 8.12., sinngemäß im Chat: Das Weinrot muss raus (auch aus dem Logo), zurück zum normalen Tamil-Rot („weil der
+  Kunde das so will“). · Gemessen ist das Rot der heutigen tamil.de `#B52224` (Weiß darauf 6,6 : 1). Dazu nur Schwarz
+  `#000000` für dunkle Flächen („Diese Woche“, Textband des Hero, Zeile „Neu“, Zeile mit Rechtlichem im Fuß) und Weiß.
+  **Hebt die Markenfarben vom 19.11. auf** (Titan Red `#660000`, Impact Red `#B30000`, abgeleitet `#520000`): Diese
+  Werte kommen im Theme und in `design/tokens.css` nicht mehr vor (Test `tests/test_farben.py`). Kleine rote Schrift
+  auf Schwarz gibt es nicht; Rot steht auf Schwarz nur als Fläche, Punkt oder Linie. Wo früher zwischen Titan und
+  Impact gewechselt wurde (Überfahren von Knöpfen und Links), geht es jetzt nach Schwarz.
+- **Wortmarke umgefärbt: in Tamil-Rot und in Weiß.** · Luis (8.12., „auch aus dem Logo“) · **Ändert die Festlegung vom
+  20.11. („genau so übernehmen“) und vom 3.12. („nicht umgefärbt“) in der Farbe**, nicht in der Form: dieselbe
+  Wortmarke (`design/inhalte/logo-wortmarke.png`, 1920 × 519), nicht nachgezeichnet, nicht verzerrt.
+  `design/inhalte/wortmarke_bauen.py` färbt die weinroten Punkte auf `#B52224` (das dunkelgraue „.de“ bleibt) und baut
+  eine ganz weiße Fassung: `wortmarke.webp/-2x.webp/.png` (rot) und `wortmarke-weiss.webp/-2x.webp/.png`.
+- **Kopf in Tamil-Rot mit weißer Wortmarke.** · Luis (8.12.): „Kopf: Tamil-Rot, Logo weiß“; der weiße Kopf gefällt
+  nicht. · **Hebt den weißen Kopf A „Groß und ruhig“ vom 3.12. auf.** Desktop: eine rote Zeile von 64 px (Wortmarke
+  38 px, Rubriken, „Mehr“, Suchfeld), sie bleibt beim Scrollen stehen; darunter die schwarze Zeile „Neu“ (44 px) mit
+  den zwei neuesten Schlagzeilen. Handy und Tablet: Wortmarke und Suche, darunter die Rubriken zum Wischen; stehen
+  bleibt die Rubrikzeile mit kleiner weißer Wortmarke. Die Tamil Dots beim Überfahren bleiben (Punkte wachsen zu Weiß,
+  Schrift wird Tamil-Rot). **Abweichung vom Auftrag, eigene Entscheidung:** Das Datum steht am Desktop rechts in der
+  schwarzen Zeile statt in der roten; in der roten Zeile (höchstens 1200 px) sind 1184 px belegt. Rückweg: weniger
+  Rubriken im Band oder ein schmaleres Suchfeld. Der Fuß bleibt weiß mit roter Wortmarke, die Zeile mit Rechtlichem
+  ist schwarz.
+- **Hero: Bild über die ganze Breite, wechselt von selbst zur Seite, ohne Pfeile; Text im schwarzen Band darunter.** ·
+  Luis (8.12.): „Hero-Text: eigene Fläche unter dem Bild, nichts liegt auf dem Foto.“ · Bis zu fünf Beiträge (der
+  gesetzte Aufmacher zuerst, dann die neuesten mit eigenem Foto ab 960 px Breite, nie ein Symbolbild), Wechsel alle
+  6 Sekunden, mit dem Finger wischbar, Striche und ein Pausenknopf als Knöpfe. Hält beim Überfahren, bei Tastaturfokus,
+  Berührung und im unsichtbaren Tab; mit „Bewegung reduzieren“ und ohne JavaScript steht der erste Beitrag. Hero-Beiträge
+  stehen darunter nicht noch einmal. **Der Wow-Aufmacher (3.17.0) ist entfernt** (`inc/wow.php`, `wow.js`, Option im
+  Customizer). Am Hero-Bild liegt damit kein Titel im Bild; das ist die benannte Ausnahme „Hero“ in
+  `wordpress/dev/bilder_pflicht.mjs`, der Punktbogen sitzt unten rechts im Band.
+- **Startseite mit eigenem Magazin-Raster.** · Luis (8.12.): „Anordnung: ohne fremde Vorlage, eigenes Magazin-Raster.“ ·
+  Unter dem Hero „Top-Meldungen“: ein großes Feld, zwei mittlere und rechts die nummerierte Liste „Neueste“ (1–6, große
+  rote Ziffern, schwarze Titel, **ohne Bilder**: benannte Ausnahme von der Bilderpflicht vom 17.11., nur für diese
+  Liste). „Diese Woche“ ist ein schwarzes Band, am Handy liegen die Karten nebeneinander und lassen sich wischen.
+  Rubrikblöcke wechseln: großes Bild mit Stapel daneben, dann drei Karten. Stadtstreifen, Küche, alle anderen
+  Seitentypen und die Startseiten-Proben sind nur umgefärbt.
+- **Grenze:** `main` bleibt auf 3.18.0, bis Luis den Stand gesehen hat. Cockpit, Social-Vorlagen und das Plugin
+  `tamil-site` (Fallbackfarben in `consent.css`, `werbung.css`, Ansichten der Werbung) zeigen noch Weinrot; das Backend
+  gehört Nick (`docs/uebergabe/backend-nick.md`, Abschnitt 0b). Abnahme: `docs/abnahme/2026-12-08-neustart-frontend.md`.
+
 ## 03.12.2026
 
 - **Umbau nach Vorlage „Satellex“ begonnen und am selben Tag vollständig zurückgenommen.** · Luis · Der Umbau der

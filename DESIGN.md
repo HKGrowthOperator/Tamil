@@ -1,5 +1,10 @@
 # Design – Tamil.de: „klar2“ mit Bewegung D
 
+> **Stand 8.12.2026 (Theme 4.1.0):** Neustart des Frontends auf Ansage von Luis
+> (`docs/abnahme/2026-12-08-neustart-frontend.md`): Tamil-Rot `#B52224` statt Titan und Impact, Wortmarke in Rot und
+> Weiß, roter Kopf, Hero über die ganze Breite, Top-Meldungen im Magazin-Raster. Verbindlich sind der Abschnitt
+> „Farben“ und `docs/entscheidungen.md` (08.12.2026); ältere Stände unten sind dort überholt, wo sie widersprechen.
+>
 > **Stand 16.11.2026:** Richtung `klar2` und Bewegung D gewählt von Luis (`docs/abnahme/2026-11-16-G2-klar2.md`,
 > `docs/entscheidungen.md`). Eine Probeseite und Tor G3 entfallen; das Theme `wordpress/themes/tamil` (Version 3.0)
 > wird direkt umgebaut und auf dem Testsystem mit echten Beiträgen abgenommen. Quellen: `design/richtungen/klar2/`
@@ -41,32 +46,35 @@ Weiß und Titan Red, nicht aus Schriftgröße oder Effekten.
 
 ## Farben
 
-Markenfarben von Luis (19.11.2026). Richtwert der Gewichtung: **50 % Weiß, 35 % Titan Red, 10 % Impact Red, 5 %
-Schwarz**. Die vier Markenwerte stehen als Hex im CSS, damit sie exakt so erscheinen (oklch nur im Kommentar). Keine
-weiteren Markenfarben (kein Orange, Pink, Gold, Violett); Grauwerte und die Fehlerfarbe sind neutral bzw. semantisch
-benannt. Quelle: `theme.css` (Abschnitt Tokens), `design/tokens.css`; `theme.json` trägt dieselben Hex-Werte.
+**Seit 8.12.2026 (Theme 4.1.0, Luis):** einzige Markenfarbe ist **Tamil-Rot `#B52224`** (gemessen an der heutigen
+tamil.de), dazu Schwarz und Weiß. Titan Red `#660000`, Impact Red `#B30000` und `#520000` sind aufgehoben und kommen im
+Theme und in `design/tokens.css` nicht mehr vor (`tests/test_farben.py`). Keine weiteren Markenfarben (kein Orange,
+Pink, Gold, Violett); Grauwerte und die Fehlerfarbe sind neutral bzw. semantisch benannt. Quelle: `theme.css`
+(Abschnitt Tokens), `design/tokens.css`; `theme.json` trägt dieselben Hex-Werte.
 
 | Token | Wert | Rolle |
 |---|---|---|
-| `--tamil-color-background` (`grund`, `weiss`) | `#FFFFFF` | Seitengrund |
-| `--tamil-color-primary` (`titan`) | `#660000` | **dominant:** Rubrikband, „Diese Woche“, Kino „Im Programm“, Termine „Ab heute“, Knöpfe, aktive Filter und Seitenzahl, Linien über Blöcken (`linie-stark`), Fokusrahmen (`fokus`), Fuß (Linie oben, Zeile mit Rechtlichem), Schild „Symbolbild“, Icon und Browserleiste |
-| `--tamil-color-accent` (`rot`) | `#B30000` | **Akzent:** Rubrik in der Dachzeile, Top-News, Schild „Neu“, Links im Text, Leselinie, Markierung der aktiven Rubrik, Überfahren im Band und an Knöpfen, Linie unter Titeln auf Titan (`linie-titan`) |
-| `--tamil-color-text` (`tinte`) | `#000000` | Fließtext und Überschriften auf Weiß |
-| `titan-tief` | `#520000` | Ableitung (Titan mit 20 % Schwarz): Bildkacheln auf Titan |
-| `neutral-flaeche` (`flaeche`) | `#F2F2F2` | Bildgrund beim Laden, Hinweise, Meldungen der Formulare |
-| `neutral-linie` (`linie`) | `#D9D9D9` | Trennlinien zwischen Zeilen |
-| `neutral-leise` (`leise`) | `#555555` | Datum, Orte, Nachweise, Beschriftungen, „Anzeige“ |
-| `neutral-hell-leise` (`hell-leise`) | `#CCCCCC` | Nebeninfos auf Titan und im Bild |
-| `status-fehler` | = Impact | Formularfehler (Text, Rand) |
-| Signet | Titan, Impact, Weiß mit Deckkraft | „Tamil Dots 04A“ als Hintergrund (Abschnitt „Signet“); keine eigenen Farbwerte |
+| `--tamil-color-primary`, `--tamil-color-accent` (`rot`, `--rot`) | `#B52224` | **Markenfarbe:** Kopf, Knöpfe, aktive Filter, Linien über Blöcken, Rubrik in der Dachzeile auf Weiß, Schild „Neu“, Ziffern der Liste „Neueste“, Links im Text, Punkt vor der Dachzeile im Hero |
+| `--schwarz`, `--tief` | `#000000` | **dunkle Flächen:** Zeile „Neu“, Textband des Hero, „Diese Woche“, Kino „Im Programm“, Termine „Ab heute“, Stadtstreifen, Zeile mit Rechtlichem im Fuß; aktive Rubrik im Kopf |
+| `--neutral-tief` | `#1F1F1F` | Bildkacheln auf Schwarz, Grund hinter Hero-Bildern |
+| `neutral-hell-leise` (`hell-leise`) | `#CCCCCC` | Nebeninfos auf Schwarz und im Bild (auf Schwarz 13,1 : 1) |
+| Weiß, Schrift, Grau, Linien | unverändert | wie bisher (`design/tokens.css`) |
+| `status-fehler` | = Tamil-Rot | Formularfehler (Text, Rand) |
+| Signet | Tamil-Rot und Weiß mit Deckkraft | „Tamil Dots 04A“ (Abschnitt „Signet“); keine eigenen Farbwerte |
 
-Kontraste (WCAG 2.2 AA): Weiß auf Titan 13,4 : 1, Weiß auf Impact 7,2 : 1, Impact auf Weiß 7,2 : 1, Titan auf Weiß
-13,4 : 1, `#555` auf Weiß 7,5 : 1, `#CCC` auf Titan 8,4 : 1. Die aktive Rubrik ist in Impact markiert und trägt 3 px
-Weiß darunter, weil Impact gegen Titan nur 1,9 : 1 hat; der Zustand hängt so nicht am Rotton. Der einzige Verlauf liegt
-unter Schrift im Bild: durchsichtig nach Schwarz, auf Titan-Flächen nach Titan. Ecken seit 3.9.0 gerundet (10 px an
-Karten und Bildern, 6 px an kleinen Kacheln und Bedienelementen, Abschnitt „Ecken und Reihen“); keine Schatten, nichts
-gedreht. Rot als Schrift nie über 20 px; im Bild und auf Titan ist die Dachzeile weiß. Anzeigen bleiben neutral
-(Schwarz), damit sie sich vom redaktionellen Teil abheben.
+Kontraste (WCAG 2.2 AA): Weiß auf Tamil-Rot 6,6 : 1, Tamil-Rot auf Weiß 6,6 : 1, Weiß auf Schwarz 21 : 1, `#CCC` auf
+Schwarz 13,1 : 1. **Tamil-Rot auf Schwarz hat nur 3,2 : 1:** Rot steht auf Schwarz nie als kleine Schrift, nur als
+Fläche, Punkt oder Linie; Dachzeilen auf Schwarz und im Bild sind weiß. Die aktive Rubrik im Kopf steht auf Schwarz und
+trägt 3 px Weiß darunter, der Zustand hängt also nicht nur an der Farbe. Beim Überfahren wechseln Knöpfe und Links von
+Rot nach Schwarz (früher von Titan nach Impact). Der einzige Verlauf liegt unter Schrift im Bild: durchsichtig nach
+Schwarz. Ecken gerundet (10 px, klein 6 px), unverändert. Anzeigen bleiben neutral.
+
+> **Lesehilfe für den Rest dieses Dokuments:** Die Abschnitte unten sind noch nicht alle umgeschrieben. Wo „Titan“ steht,
+> gilt jetzt Tamil-Rot (Kopf, Knöpfe, Linien) oder Schwarz (dunkle Flächen wie „Diese Woche“); wo „Impact“ steht, gilt
+> Tamil-Rot. Der Abschnitt „Kopf“ beschreibt noch den weißen Kopf A vom 3.12.; es gilt der rote Kopf aus
+> `docs/entscheidungen.md` (08.12.2026): eine rote Zeile (64 px am Desktop) mit weißer Wortmarke, Rubriken, „Mehr“ und
+> Suchfeld, darunter die schwarze Zeile „Neu“ (44 px) mit Datum rechts. Der Wow-Aufmacher ist entfernt; an seiner
+> Stelle steht der Hero (Bild über die ganze Breite, Text im schwarzen Band darunter, Wechsel alle 6 s, keine Pfeile).
 
 ## Logo (Wortmarke „tamil.de“ seit 3.12.2026)
 
