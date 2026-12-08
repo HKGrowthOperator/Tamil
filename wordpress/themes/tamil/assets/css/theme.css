@@ -2238,3 +2238,73 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .hero__titel.titel--klein { font-size: 35px; }
   .hero__bedienung { padding-right: 140px; }
 }
+
+/* ---------- Top-Meldungen (4.1.0): ein großes Feld, zwei mittlere, rechts die Liste „Neueste“ ----------
+   Am Desktop zwölf Spalten: 6 + 3 + 3. Die zwei mittleren Bilder geben die Höhe vor, das große füllt sie; Ober- und
+   Unterkanten der Bilder liegen auf gemeinsamen Linien (wordpress/dev/kantenlinie.mjs). */
+.oben--top .top { padding-top: 20px; }
+.top__raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+.top__gross .titel { font-size: 24px; line-height: 1.15; }
+.top__liste { min-width: 0; }
+.top__liste-titel { font-size: 18px; line-height: 1.2; font-weight: 800; padding-bottom: 8px; border-bottom: 2px solid var(--tinte); }
+.top__liste ol { list-style: none; margin: 0; padding: 0; counter-reset: neueste; }
+.top__liste li { counter-increment: neueste; border-bottom: 1px solid var(--linie); }
+.top__liste li:last-child { border-bottom: 0; }
+.top__liste a {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; align-content: center;
+  min-height: 56px; padding: 9px 0; color: var(--tinte); text-decoration: none;
+}
+.top__liste a::before {
+  content: counter(neueste); grid-row: 1 / span 2; align-self: start;
+  font-size: 34px; line-height: 0.95; font-weight: 800; color: var(--rot); font-variant-numeric: tabular-nums;
+}
+.top__liste-text { grid-column: 2; font-size: 17px; line-height: 1.25; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.top__liste a:hover .top__liste-text { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.top__liste .meta { grid-column: 2; margin-top: 3px; font-size: 14px; color: var(--tinte-leise, var(--tinte)); }
+.oben--top .meldungen { margin-top: 36px; }
+@media (min-width: 600px) and (max-width: 1023px) {
+  .top__raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top__raster > .top__gross, .top__raster > .top__liste { grid-column: 1 / -1; }
+  .top__raster--2 > .top__mittel { grid-column: 1 / -1; }
+  .top__liste ol { columns: 2; column-gap: 24px; }
+  .top__liste li { break-inside: avoid; }
+}
+@media (min-width: 1024px) {
+  .oben.oben--top { display: block; padding-top: 8px; }
+  .oben--top .top { padding-top: 28px; }
+  .top__raster { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
+  .top__raster > .top__gross { grid-column: 1 / span 6; grid-row: 1 / span 2; }
+  .top__raster > .top__mittel { grid-column: 7 / span 3; }
+  .top__raster > .top__liste { grid-column: 10 / span 3; grid-row: 1 / span 2; }
+  .top__raster--ohne-liste > .top__gross { grid-column: 1 / span 8; }
+  .top__raster--ohne-liste > .top__mittel { grid-column: 9 / span 4; }
+  .top__raster--1 > .top__gross { grid-column: 1 / span 9; grid-row: auto; }
+  .top__raster--1 > .top__liste { grid-row: auto; }
+  .top__raster--2 > .top__mittel { grid-row: 1 / span 2; }
+  .top__raster--1 { grid-template-rows: auto; }
+  .top__raster:not(.top__raster--1) > :is(.top__gross, .top__mittel),
+  .top__raster:not(.top__raster--1) > :is(.top__gross, .top__mittel) > .anr { display: flex; flex-direction: column; min-width: 0; height: 100%; }
+  .top__raster:not(.top__raster--1) > :is(.top__gross, .top__mittel) .rahmen { flex: 1 1 auto; aspect-ratio: auto; min-height: 200px; }
+  .top__gross .titel { font-size: 32px; line-height: 1.1; letter-spacing: -0.012em; }
+  .top__gross .titel.titel--mittel { font-size: 29px; }
+  .top__gross .titel.titel--klein { font-size: 26px; }
+  .top__gross .imbild { padding: 90px 24px 20px; }
+  .top__mittel .titel { font-size: 18px; }
+  .top__liste a { min-height: 0; padding: 10px 0; }
+  .top__liste-text { font-size: 16px; -webkit-line-clamp: 2; line-clamp: 2; }
+  .top__liste a::before { font-size: 30px; }
+  .oben--top .meldungen { margin-top: 48px; }
+  .oben--top .top__weitere { margin-top: 16px; }
+  .karten--drei { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- „Diese Woche“ (4.1.0): schwarzes Band; am Handy liegen die Karten nebeneinander und lassen sich wischen ---------- */
+@media (max-width: 599px) {
+  #diese-woche .woche__raster {
+    display: flex; align-items: stretch; gap: 12px; overflow-x: auto; scrollbar-width: none;
+    scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--rand)); padding: 4px var(--rand) 6px; scroll-padding-inline: var(--rand);
+  }
+  #diese-woche .woche__raster::-webkit-scrollbar { display: none; }
+  #diese-woche .woche__raster > * { flex: 0 0 min(86%, 340px); scroll-snap-align: start; min-width: 0; }
+  #diese-woche .woche__raster > :only-child { flex-basis: 100%; }
+}
