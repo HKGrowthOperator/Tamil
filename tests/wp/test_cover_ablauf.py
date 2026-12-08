@@ -135,9 +135,10 @@ def test_hinweis_im_customizer_bei_abgelaufenem_cover(wp_cli, start):
 
 
 def _aufmacher(wp) -> str:
-    """Nur die Bildkarte des Aufmachers (der Beitrag darf weiter unten als gewöhnliche Karte stehen)."""
+    """Der Aufmacher ist seit Theme 4.1.0 der erste Beitrag im Hero (template-parts/home/hero.php); die weiteren
+    Hero-Beiträge und die Karten darunter zählen nicht."""
     seite = wp.get("/").text
-    karte = seite[seite.index('<article class="aufmacher'):]
+    karte = seite[seite.index('<article class="hero__text ist-aktiv"'):]
     return karte[:karte.index("</article>")]
 
 

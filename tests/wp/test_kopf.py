@@ -1,10 +1,12 @@
-"""Kopf A „Groß und ruhig“ mit der Wortmarke „tamil.de“ (Theme 3.18.0, Luis 3.12.2026).
+"""Roter Kopf mit weißer Wortmarke „tamil.de“ (Theme 4.1.0, Luis 8.12.2026; ersetzt den weißen Kopf A vom 3.12.2026).
 
-- Logo ist überall die Wortmarke (design/inhalte/logo-wortmarke.png, 1920 × 519): Kopf, stehende Leiste, Fuß, Schema.
-  Die alte Logodatei (mit den Zeilen unter der Wortmarke) kommt im HTML nicht mehr vor.
-- Im Browser bei 390, 820, 1024, 1100, 1280 und 1440 px (wordpress/dev/kopfmasse.mjs): Logo groß genug, nichts im Kopf
-  überschneidet sich („Nichts überlappt“), nichts ist abgeschnitten, die stehende Leiste zeigt die Wortmarke, die
-  Rubriken reagieren auf die Maus, und beim Laden und Scrollen springt nichts (CLS 0).
+- Logo ist überall die Wortmarke (design/inhalte/logo-wortmarke.png, 1920 × 519): im roten Kopf und in der stehenden
+  Rubrikzeile die weiße Fassung, im weißen Fuß die Fassung in Tamil-Rot. Die alte Logodatei (mit den Zeilen unter der
+  Wortmarke) kommt im HTML nicht mehr vor.
+- Aufbau: eine rote Zeile (Wortmarke, Rubriken, Datum/Suche), direkt darunter die schwarze Zeile „Neu“.
+- Im Browser bei 390, 820, 1024, 1100, 1280 und 1440 px (wordpress/dev/kopfmasse.mjs): Kopf Tamil-Rot, Zeile „Neu“
+  schwarz, Logo groß genug, nichts überschneidet sich („Nichts überlappt“), nichts ist abgeschnitten, der stehende
+  Kopf zeigt die Wortmarke, die Rubriken reagieren auf die Maus, und beim Laden und Scrollen springt nichts (CLS 0).
 """
 
 import json
@@ -39,7 +41,8 @@ def pfade():
 
 def test_wortmarke_dateien_im_theme():
     from PIL import Image
-    for name, hoehe in (("wortmarke.webp", 68), ("wortmarke-2x.webp", 136), ("wortmarke.png", 144)):
+    for name, hoehe in (("wortmarke.webp", 68), ("wortmarke-2x.webp", 136), ("wortmarke.png", 144),
+                        ("wortmarke-weiss.webp", 68), ("wortmarke-weiss-2x.webp", 136), ("wortmarke-weiss.png", 144)):
         with Image.open(BILDER / name) as bild:
             assert bild.height == hoehe and abs(bild.width / bild.height - VERHAELTNIS) < 0.02, (name, bild.size)
             assert bild.mode == "RGBA" and bild.getpixel((0, 0))[3] == 0, f"{name}: durchsichtiger Grund"
@@ -57,7 +60,8 @@ def test_html_zeigt_die_wortmarke_und_nie_die_alte_logodatei(wp, pfade):
         logos = re.findall(r'<a class="(kopf__logo|band__logo|fuss__logo)"[^>]*>\s*(<img[^>]*>)', seite)
         assert [k for k, _ in logos] == ["kopf__logo", "band__logo", "fuss__logo"], f"{pfad}: {logos}"
         for klasse, img in logos:
-            assert "/assets/img/wortmarke.webp" in img and "/assets/img/wortmarke-2x.webp 2x" in img and 'alt="tamil.de"' in img, (pfad, klasse, img)
+            datei = "wortmarke" if klasse == "fuss__logo" else "wortmarke-weiss"  # weiß auf Rot, Rot auf dem weißen Fuß
+            assert f"/assets/img/{datei}.webp" in img and f"/assets/img/{datei}-2x.webp 2x" in img and 'alt="tamil.de"' in img, (pfad, klasse, img)
             breite, hoehe = (int(re.search(rf'{a}="(\d+)"', img).group(1)) for a in ("width", "height"))
             assert abs(breite / hoehe - VERHAELTNIS) < 0.02, f"{pfad} {klasse}: {breite} × {hoehe} ist nicht 1920 : 519"
 
@@ -66,8 +70,12 @@ def test_kopf_aufbau_neu_datum_und_suche(wp, pfade):
     seite = wp.get("/").text
     kopf = seite[seite.index('<header class="kopf">'):seite.index("</header>")]
     assert 'class="kopfzeile' not in kopf, "die eigene schmale Zeile über dem Logo gibt es nicht mehr"
-    assert kopf.index("kopf__logo") < kopf.index("kopf__neu") < kopf.index("kopf__dienst")
-    neu = kopf[kopf.index("kopf__neu"):kopf.index("kopf__dienst")]
+    # eine Zeile: Wortmarke, Rubriken, Datum/Suche; die Zeile „Neu“ folgt direkt nach dem Kopf und vor dem Inhalt
+    assert kopf.index("kopf__logo") < kopf.index('class="band"') < kopf.index("kopf__dienst") and "kopf__neu" not in kopf
+    nach = seite[seite.index("</header>") + len("</header>"):]
+    assert re.match(r'\s*<nav class="kopf__neu"', nach), nach[:120]
+    neu = nach[:nach.index("</nav>")]
+    assert ">Neu</strong>" in neu and re.search(r'<time class="kopf__neu-datum" datetime="\d{4}-\d\d-\d\d">', neu)
     links = re.findall(r"<a href=[^>]*>(.*?)</a>", neu, re.S)
     assert 1 <= len(links) <= 2 and all(all(f"neu__{f}" in a for f in ("kurz", "lang", "voll")) for a in links), links
     for a in links:  # jede Fassung endet am Wortende: höchstens 26 / 44 / 72 Zeichen plus Auslassung
@@ -94,18 +102,18 @@ def test_kopf_im_browser_gross_ohne_ueberschneidung(wp, pfade):
     assert not verstoesse and lauf.returncode == 0, "\n".join(verstoesse) + lauf.stderr[-300:]
     for w in werte:
         desktop, handy = w["breite"] >= 1024, w["breite"] < 600
-        assert w["logo"] >= (60 if desktop else 38), w
+        assert w["logo"] >= (38 if desktop else 34), w
         assert w["cls"] <= 0.001, w
-        if desktop:  # Maße der Vorschau design/richtungen/klar2/kopf/: 100 + 54 = 154 px, stehend 48 px mit Logo 26 px
-            assert (w["logo"], w["weiss"], w["band"], w["gesamt"], w["leiste"], w["leisteLogo"]) == (68, 100, 54, 154, 48, 26), w
-            assert w["hover"] == {"farbe": "rgb(102, 0, 0)", "punkt": "1"}, w
-        if handy:  # 45 + 56 + 48 = 149 px, stehend 46 px mit Logo 20 px
-            assert (w["logo"], w["weiss"], w["band"], w["gesamt"], w["leiste"], w["leisteLogo"]) == (40, 101, 48, 149, 46, 20), w
+        if desktop:  # eine rote Zeile von 64 px mit Wortmarke 38 px, darunter „Neu“ 44 px = 108 px; stehend die ganze rote Zeile
+            assert (w["logo"], w["kopf"], w["band"], w["neu"], w["gesamt"], w["leiste"], w["leisteLogo"]) == (38, 64, 64, 44, 108, 64, 38), w
+            assert w["hover"] == {"farbe": "rgb(181, 34, 36)", "punkt": "1"}, w
+        if handy:  # 56 (Wortmarke 34) + 49 (Rubriken mit Linie) = 105 px rot, „Neu“ 44 px = 149 px; stehend 49 px mit Logo 20 px
+            assert (w["logo"], w["kopf"], w["band"], w["neu"], w["gesamt"], w["leiste"], w["leisteLogo"]) == (34, 105, 49, 44, 149, 49, 20), w
 
 
 def test_rubriken_in_ruhe_ohne_punktrest_bei_doppelter_pixeldichte(wp):
     """Die Punkte der Rubriken (Tamil Dots beim Überfahren) hinterlassen in Ruhe nichts: Das Band ist neben der Schrift
-    reines Titan, auch bei deviceScaleFactor 2."""
+    reines Tamil-Rot, auch bei deviceScaleFactor 2."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -120,11 +128,11 @@ def test_rubriken_in_ruhe_ohne_punktrest_bei_doppelter_pixeldichte(wp):
             pytest.skip(f"Chromium fehlt: {fehler}")
         seite = browser.new_page(viewport={"width": 1280, "height": 800}, device_scale_factor=2)
         seite.goto(wp.url + "/", wait_until="load")
-        seite.mouse.move(5, 500)
+        seite.mouse.move(5, 700)
         seite.wait_for_timeout(700)
         # Streifen unter der Schrift der ersten Rubrik: dort stünden die Punktreste (Raster 8 px, von unten)
         k = seite.evaluate("(() => { const b = document.querySelector('.band__liste a').getBoundingClientRect(); return [b.left, b.bottom - 10, b.width, 8]; })()")
         bild = Image.open(io.BytesIO(seite.screenshot(clip={"x": k[0], "y": k[1], "width": k[2], "height": k[3]}))).convert("RGB")
         browser.close()
     farben = {f for _, f in bild.getcolors(maxcolors=100000)}
-    assert farben == {(102, 0, 0)}, f"Punktreste im Band: {sorted(farben)[:8]}"
+    assert farben == {(181, 34, 36)}, f"Punktreste im Band: {sorted(farben)[:8]}"
