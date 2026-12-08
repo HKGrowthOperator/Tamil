@@ -74,8 +74,9 @@ def _stadt(html: str) -> str:
 
 
 def _karten(html: str) -> list[str]:
-    """Beitrags-Anreißer: <article> (tamil_anr_imbild) und Kino- bzw. Terminkarten (li.grafik--karte, bis zum Ende ihres Links)."""
-    return re.findall(r"<article\b.*?</article>", html, re.S) + re.findall(r'<li[^>]*class="grafik grafik--karte".*?</a>', html, re.S)
+    """Beitrags-Anreißer: <article> (tamil_anr_imbild) und Kino- bzw. Terminkarten (li.grafik--karte, bis zum Ende ihres Links).
+    Nicht die Texte des Hero (seit Theme 4.1.0: Bild oben, Text im schwarzen Band darunter, benannte Ausnahme; tests/wp/test_hero.py)."""
+    return re.findall(r"<article\b(?! class=\"hero__text).*?</article>", html, re.S) + re.findall(r'<li[^>]*class="grafik grafik--karte".*?</a>', html, re.S)
 
 
 def _plaetze(html: str) -> list[str]:
@@ -192,11 +193,11 @@ def test_werbeplaetze_nach_f3_bleiben_an_ihrem_ort(wp, proben, probe):
 def test_community_first_laesst_den_ersten_abschnitt_wie_er_ist(wp, proben):
     proben(True)
     ziele = r'class="anr imbild-anr" href="([^"]+)"'
-    normal = re.search(r'<div class="innen oben">.*?</nav>\s*</div>', _seite(wp, "/"), re.S).group(0)
+    normal = re.search(r'<div class="innen oben oben--top">.*?</nav>\s*</div>', _seite(wp, "/"), re.S).group(0)
     seite = _seite(wp, "/?probe=community")
-    probe = re.search(r'<div class="innen oben">.*?</nav>\s*</div>', seite, re.S).group(0)
+    probe = re.search(r'<div class="innen oben oben--top">.*?</nav>\s*</div>', seite, re.S).group(0)
     assert re.findall(ziele, probe) == re.findall(ziele, normal), "Aufmacher, Nebenstücke und Meldungen wie auf der Startseite"
-    assert seite.index('id="meine-stadt"') < seite.index('<div class="innen oben">'), "der Abschnitt steht ganz oben"
+    assert seite.index('id="meine-stadt"') < seite.index('<div class="innen oben oben--top">'), "der Abschnitt steht ganz oben"
     # die Beiträge des Abschnitts kommen nicht noch einmal im ersten Abschnitt darunter
     assert not set(re.findall(ziele, _stadt(seite))) & set(re.findall(ziele, probe))
     for p in ("cover", "news"):
@@ -945,7 +946,7 @@ def test_bildkanten_auf_gemeinsamen_linien(wp, proben):
     zeilen = lauf.stdout.splitlines()
     assert lauf.returncode == 0, "Bildkanten nicht auf Linie:\n" + "\n".join(z for z in zeilen if z.startswith(("SCHIEF", "fehlt"))) + lauf.stderr[-500:]
     # die Messung hat die Blöcke wirklich gesehen (sonst wäre „0 Abweichungen“ leer)
-    for pfad, block, breiten in (("/", "Aufmacher und Weitere Meldungen", (1280, 1440)), ("/", "Diese Woche", (1280, 1440)),
+    for pfad, block, breiten in (("/", "Top-Meldungen", (1280, 1440)), ("/", "Weitere Meldungen", (1280, 1440)), ("/", "Diese Woche", (1280, 1440)),
                                  ("/?probe=ausgabe", "Ausgabe: Beistücke", (1280, 1440)), ("/?probe=ausgabe", "Ausgabe: Weitere Meldungen", (1280, 1440))):
         for breite in breiten:
             treffer = [z for z in zeilen if re.match(rf"ok\s+{breite}\s+{re.escape(pfad)}\s+{re.escape(block)}:", z)]
