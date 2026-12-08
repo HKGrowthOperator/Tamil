@@ -12,10 +12,12 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
 // Block = Wurzel und die Bildrahmen, die zu ihm gehören. „einzelnFrei“: mit nur einer Karte gilt die rechte Kante nicht. „kanten“: Der Block reicht von der linken bis zur rechten
-// Inhaltskante (beim Stadtstreifen nur rechts: links steht dort der Kopf mit der Stadtwahl).
+// Inhaltskante (beim Stadtstreifen nur rechts: links steht dort der Kopf mit der Stadtwahl; bei den Top-Meldungen nur
+// links: rechts neben den Bildern steht die Liste „Neueste“ ohne Bilder).
 const BLOECKE = [
-  { name: "Aufmacher und Weitere Meldungen", wurzel: ".oben:not(.oben--probe)", rahmen: ":scope > .aufmacher .rahmen, :scope > .meldungen .rahmen", kanten: "beide" },
-  { name: "Nebenstücke", wurzel: ".oben:not(.oben--probe) > .neben", rahmen: ".rahmen", kanten: "beide" },
+  // seit Theme 4.1.0: Top-Meldungen (ein großes Feld, daneben zwei mittlere) und darunter „Weitere Meldungen“
+  { name: "Top-Meldungen", wurzel: ".top__raster", rahmen: ":scope > .top__gross .rahmen, :scope > .top__mittel .rahmen", kanten: "links" },
+  { name: "Weitere Meldungen", wurzel: ".top__weitere", rahmen: ".rahmen", kanten: "beide" },
   { name: "Diese Woche", wurzel: "#diese-woche .woche__raster", rahmen: ".rahmen", kanten: "beide" },
   { name: "Küche", wurzel: ".kueche > .kueche__raster", rahmen: ".rahmen", kanten: "beide" },
   { name: "Rubrik (Bühne)", wurzel: ".rubrikblock__buehne", rahmen: ".rahmen", kanten: "beide" },
@@ -79,7 +81,7 @@ async function messen(page) {
           links: b.kanten === "beide" && !rollt ? l - seite.l : 0,
           // Stadtstreifen mit nur einer Karte: Sie ist mit Absicht so breit wie bei zweien und nicht randvoll
           // (docs/entscheidungen.md, 22.11.2026, „Streifen mit weniger als drei Karten“); die rechte Kante zählt dann nicht
-          rechts: !rollt && !(b.einzelnFrei && rahmen.length === 1) ? r - seite.r : 0,
+          rechts: b.kanten !== "links" && !rollt && !(b.einzelnFrei && rahmen.length === 1) ? r - seite.r : 0,
         });
       }
     }
