@@ -122,13 +122,13 @@ add_action( 'wp_head', 'tamil_event_schema_ausgeben', 20 );
  * @return array{url:string,width:int,height:int}|null
  */
 function tamil_schema_logo( $logo ) {
-	$datei = TAMIL_THEME_DIR . '/assets/img/logo.png';
+	$datei = TAMIL_THEME_DIR . '/assets/img/wortmarke.png';
 	$masse = is_readable( $datei ) ? wp_getimagesize( $datei ) : false;
 	if ( ! $masse ) {
 		return $logo;
 	}
 	return array(
-		'url'    => get_theme_file_uri( 'assets/img/logo.png' ),
+		'url'    => get_theme_file_uri( 'assets/img/wortmarke.png' ),
 		'width'  => (int) $masse[0],
 		'height' => (int) $masse[1],
 	);

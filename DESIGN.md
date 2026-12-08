@@ -68,23 +68,25 @@ Karten und Bildern, 6 px an kleinen Kacheln und Bedienelementen, Abschnitt „Ec
 gedreht. Rot als Schrift nie über 20 px; im Bild und auf Titan ist die Dachzeile weiß. Anzeigen bleiben neutral
 (Schwarz), damit sie sich vom redaktionellen Teil abheben.
 
-## Logo (seit 20.11.2026)
+## Logo (Wortmarke „tamil.de“ seit 3.12.2026)
 
-Das neue Logo von Luis, **genau so übernommen**, auch die Schreibweise: „tamil“ in Rot, „.de“ in Dunkelgrau, darunter
-„portal • lifestyle • entertainment“ und „& KOMMUNITYPLATTFORM DER COMMUNITY“. Kein Neuzeichnen, kein Vektor-Nachbau,
-Farben aus der Vorlage.
+Auf der Website steht nur noch die **Wortmarke „tamil.de“** („tamil“ in Rot, „.de“ in Dunkelgrau). Luis, 3.12.2026:
+„Den unteren Teil können wir wegtun, also dass nur noch tamil.de drauf steht.“ Das ist das Logo vom 20.11.2026, nur
+beschnitten: kein Neuzeichnen, kein Vektor-Nachbau, keine Umfärbung, keine Verzerrung. Die Zeilen „portal • lifestyle •
+entertainment“ und „& KOMMUNITYPLATTFORM DER COMMUNITY“ entfallen auf der Website.
 
-- **Quelle:** `design/inhalte/logo-2026-11.webp` (1969 × 799, weißer Grund). `design/inhalte/logo_freistellen.py`
-  stellt den Grund je Bildpunkt frei (Lage zwischen Weiß und der Druckfarbe = Deckkraft; voll deckende Punkte behalten
-  ihre Farbe) und schneidet ohne Rand zu. Auf Weiß weicht das Ergebnis im Mittel um 1 von 255 von der Quelle ab.
-- **Dateien:** `design/inhalte/logo.png` (1920 × 695, Social und Druck), im Theme `assets/img/logo.webp` (199 × 72),
-  `logo-2x.webp` (398 × 144, unter 30 KB) per `srcset`, `logo.png` (398 × 144) für Schema und als Rückfall.
-- **Kopf:** 56 / 64 / 72 px hoch (Handy / Tablet / Desktop), damit „portal • lifestyle • entertainment“ lesbar bleibt
-  (die Zeile ist rund ein Sechstel der Logohöhe); die Zeile „& KOMMUNITYPLATTFORM …“ ist im Kopf nur angedeutet, so
-  ist sie in der Vorlage angelegt. **Fuß:** 56 px. `alt="tamil.de"`, Breite und Höhe aus der Datei.
-- **Teilenbild** `assets/img/teilen.jpg` (1200 × 630, `design/inhalte/teilen_bauen.mjs`) und `screenshot.jpg` zeigen
-  das neue Logo; die Social-Muster (`design/social/`) ebenso.
-- **Favicon und App-Icon „t.“** bleiben vorerst (offene Frage an Luis).
+- **Quelle:** `design/inhalte/logo-wortmarke.png` (1920 × 519, durchsichtiger Grund), der obere Teil von
+  `design/inhalte/logo.png` (1920 × 695, freigestellt aus `logo-2026-11.webp` mit `logo_freistellen.py`). Die alten
+  Dateien bleiben unter `design/inhalte/` liegen.
+- **Dateien im Theme** (`design/inhalte/wortmarke_bauen.py`, nur verkleinert): `assets/img/wortmarke.webp` (252 × 68),
+  `wortmarke-2x.webp` (503 × 136) per `srcset`, `wortmarke.png` (533 × 144) für das Schema (Herausgeber) und als
+  Rückfall. `logo.webp`, `logo-2x.webp` und `logo.png` gibt es im Theme nicht mehr.
+- **Größen:** Kopf 40 / 48 / 68 px hoch (Handy / Tablet / Desktop; 148 / 178 / 252 px breit), stehende Leiste 20 / 26 px,
+  Fuß 48 px. `alt="tamil.de"`, Breite und Höhe stehen am Bild (Seitenverhältnis 1920 : 519, kein Layout-Sprung).
+- **Teilenbild** `assets/img/teilen.jpg` (1200 × 630, `design/inhalte/teilen_bauen.mjs`) zeigt die Wortmarke.
+  `screenshot.jpg` (Theme-Vorschau im Backend), die Social-Muster (`design/social/`) und das Cockpit zeigen noch das
+  Logo mit den Zeilen (nicht Teil der Website; offen).
+- **Favicon und App-Icon „t.“** bleiben.
 - Signet und Logo bleiben getrennt: der Punktbogen steht nie am, im oder hinter dem Logo.
 
 ## Schrift
@@ -110,14 +112,41 @@ gemeinsamer Kante für Kopf, Bild und Text), höchstens 70 Zeichen je Zeile.
 
 ## Bausteine
 
-- **Kopf:** Kopfzeile (Datum, Top-News: Schild „Neu“ in Impact, die Überschriften der neuesten Beiträge in Impact, ab 1024 px zwei mit
-  feiner Linie, darunter einer, einzeilig mit Auslassung, am Handy ohne Datum; Suche), Logo 56/64/72 px auf
-  weißem Grund (Abschnitt „Logo“), Rubrikband in Titan mit weißer Schrift (`nav`, 46/48 px, steht beim Scrollen), aktive Rubrik in
-  Impact mit Gewicht 600 und 3 px Weiß darunter, beim Überfahren Impact, Fokusring weiß, am Handy seitlich mit
-  Einrasten; „Mehr“ am Ende mit Suche, Diensten und Social. Seit 3.9.0: Ist der Kopf aus dem Bild, zeigt das stehende
-  Band links das ganze Logo klein (30/34 px hoch) auf einer weißen Fläche bündig am Rand in voller Bandhöhe (104/120 px
-  breit), als Link zur Startseite; die Rubriken rücken zur Seite (transform, kein Springen), Einblenden 0,2 s nur ohne
-  reduzierte Bewegung; oben auf der Seite ist es weg und nicht fokussierbar.
+- **Kopf A „Groß und ruhig“ (seit 3.18.0, Wahl von Luis am 3.12.2026;** Maße aus `design/richtungen/klar2/kopf/`**):**
+  eine weiße Kopffläche und darunter das Rubrikband. Gemessen mit `wordpress/dev/kopfmasse.mjs`.
+
+  | | Handy (390) | Tablet (820) | Desktop (ab 1024) | bis 3.17.1 (Handy / Desktop) |
+  |---|---|---|---|---|
+  | Wortmarke | 40 px | 48 px | 68 px | 56 / 72 px mit Unterzeilen (Wortmarke allein rund 42 / 54 px) |
+  | weiße Kopffläche | 101 px | 109 px | 100 px | 113 / 131 px |
+  | Rubrikband | 48 px | 48 px | 54 px | 46 / 48 px |
+  | Kopf gesamt | 149 px | 157 px | 154 px | 159 / 179 px |
+  | stehende Leiste | 46 px, Wortmarke 20 px | 46 px, 20 px | 48 px, Wortmarke 26 px | 46 / 48 px |
+
+  - **Desktop:** drei Spalten mit 32 px Abstand, senkrecht mittig. Links die Wortmarke; daneben hinter einer feinen
+    Linie das Schild „Neu“ (Impact) und zwei Schlagzeilen untereinander (14 px, 600, Impact, beim Überfahren Titan mit
+    Unterstreichung); rechts rechtsbündig das Datum (13 px, leise) über dem Suchfeld (200 × 38 px, Rahmen 1 px, Radius
+    6 px, beim Schreiben Titan, Lupe als Knopf, Platzhalter „Film, Stadt, Fest“). Die eigene schmale Zeile über dem Logo
+    gibt es nicht mehr.
+  - **Handy und Tablet:** oben die Zeile „Neu“ mit einer Schlagzeile (44 px + 1 px Linie), darunter die Logozeile mit
+    der Wortmarke links und der Suche rechts (am Handy die Lupe als Tippfläche 44 × 44 px, ab 600 px „Suche“ mit Wort
+    und davor das Datum).
+  - **Schlagzeilen** in drei Fassungen, jede am Wortende gekürzt: 26 Zeichen (Handy), 44 (600 bis 1239 px), 72 (ab
+    1240 px). Die Auslassung im CSS ist nur Sicherung; abgeschnitten wird nichts.
+  - **Rubrikband** in Titan mit weißer Schrift (`nav`), Rubriken 15 px (Handy, Tablet) und 16 px (Desktop), aktive
+    Rubrik in Impact mit Gewicht 600 und 3 px Weiß darunter, am Handy seitlich wischbar mit Auslauf; „Mehr“ am Ende mit
+    Suche, Diensten und Social; ab 1024 px das Punktmuster `band.svg` in voller Bandhöhe rechts vor „Mehr“. Von 1024
+    bis 1239 px stehen die Rubriken enger (10 statt 14 px Innenabstand), damit auch in der stehenden Leiste alle neben
+    Wortmarke und „Mehr“ passen.
+  - **Maus und Tastatur:** Tamil Dots wachsen im 8-px-Raster zur weißen Fläche, die Schrift wird Titan. In Ruhe bleibt
+    kein Punktrest (seit 3.18.0 auch bei doppelter Pixeldichte).
+  - **Stehende Leiste:** Ist der Kopf aus dem Bild, bleibt das Band stehen und ist dabei niedriger (46 / 48 px). Es
+    rutscht dafür um die Differenz unter den Fensterrand (`top` negativ, `--band-steht`); die Höhe im Fluss ändert sich
+    nicht, es springt nichts (CLS 0). Links die Wortmarke klein auf weißer Fläche bündig am Rand (92 / 136 px breit,
+    unten 2 px Impact), als Link zur Startseite; die Rubriken rücken per `transform` zur Seite und beginnen am Desktop
+    12 px dahinter. Oben auf der Seite ist sie weg und nicht fokussierbar.
+  - **Regel (Luis, 3.12.2026): Nichts überlappt.** Im Kopf liegen Logo, „Neu“, Datum, Suche, Rubriken, Punktmuster und
+    „Mehr“ nebeneinander, nichts ist abgeschnitten; geprüft bei 390, 820, 1024, 1100, 1280 und 1440 px.
 - **Anreißer:** ein Link um Bild und Text; Dachzeile „Rubrik | Datum“; Bild füllt seinen Rahmen. Formate: 4:3
   (Aufmacher, große Kachel in „Diese Woche“, Viererreihen am Desktop), 16:9 (Bildkarten, Rubrikkacheln, Küche groß),
   8:3 (kleine Kacheln). Beim Überfahren Zoom 1,03 in 0,35 s, Titel unterstrichen.
@@ -314,7 +343,7 @@ nie von selbst; was einmal erschienen ist, bleibt.
 
 | Teil | Bewegung | Dauer |
 |---|---|---|
-| Kopf | Kopfzeile verblasst, Logo wird 0,8 und schiebt sich unter das Band (am Scrollweg) | Weg = Kopfhöhe |
+| Kopf | „Neu“, Datum und Suche verblassen, Logo wird 0,8 und schiebt sich unter das Band (am Scrollweg) | Weg = Kopfhöhe |
 | Band | Leselinie 2 px in Impact an der Unterkante des Bands in Titan wächst mit dem Lesefortschritt | ganze Seite |
 | Aufmacherbild | bis 40 px langsamer als die Seite | beim Hinausscrollen |
 | „Diese Woche“ | Titan-Fläche zieht von links auf, danach steigt der Inhalt | 800 ms, Inhalt ab 55 % |

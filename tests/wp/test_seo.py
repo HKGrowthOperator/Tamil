@@ -362,7 +362,7 @@ def test_herausgeber_mit_logo_und_kennung(wp, admin_beitraege):
     p = a["publisher"]
     assert p["@type"] == "NewsMediaOrganization" and p["@id"] == URL + "/#organization" and p["name"]
     logo = p["logo"]
-    assert logo["width"] >= 112 and logo["height"] >= 112  # Theme-Logo 300 × 121
+    assert logo["width"] >= 112 and logo["height"] >= 112  # Wortmarke des Themes 533 × 144
     r = requests.get(logo["url"], timeout=30)
     assert r.status_code == 200 and r.headers["Content-Type"].startswith("image/")
 

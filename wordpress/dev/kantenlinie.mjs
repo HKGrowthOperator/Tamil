@@ -11,7 +11,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-// Block = Wurzel und die Bildrahmen, die zu ihm gehören. „kanten“: Der Block reicht von der linken bis zur rechten
+// Block = Wurzel und die Bildrahmen, die zu ihm gehören. „einzelnFrei“: mit nur einer Karte gilt die rechte Kante nicht. „kanten“: Der Block reicht von der linken bis zur rechten
 // Inhaltskante (beim Stadtstreifen nur rechts: links steht dort der Kopf mit der Stadtwahl).
 const BLOECKE = [
   { name: "Aufmacher und Weitere Meldungen", wurzel: ".oben:not(.oben--probe)", rahmen: ":scope > .aufmacher .rahmen, :scope > .meldungen .rahmen", kanten: "beide" },
@@ -21,7 +21,7 @@ const BLOECKE = [
   { name: "Rubrik (Bühne)", wurzel: ".rubrikblock__buehne", rahmen: ".rahmen", kanten: "beide" },
   { name: "Rubrik (Reihe)", wurzel: ".rubrikblock > .neben", rahmen: ".rahmen", kanten: "beide" },
   { name: "Ausgabe: Cover", wurzel: ".ausgabe__kopf", rahmen: ".rahmen", kanten: "beide" },
-  { name: "Ausgabe: Stadtstreifen", wurzel: ".streifen__bahn", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "rechts" },
+  { name: "Ausgabe: Stadtstreifen", wurzel: ".streifen__bahn", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "rechts", einzelnFrei: true },
   { name: "Ausgabe: Beistücke", wurzel: ".ausgabe__rest > .ausgabe__stuecke", rahmen: ".rahmen", kanten: "beide" },
   { name: "Ausgabe: Weitere Meldungen", wurzel: ".ausgabe__weitere > .ausgabe__stuecke", rahmen: ".rahmen", kanten: "beide" },
   { name: "Rubrikkacheln", wurzel: ".kacheln ul", rahmen: ".rahmen", kanten: "beide" },
@@ -77,7 +77,9 @@ async function messen(page) {
         bloecke.push({
           name: b.name, zeilen, rollt, l, r,
           links: b.kanten === "beide" && !rollt ? l - seite.l : 0,
-          rechts: !rollt ? r - seite.r : 0,
+          // Stadtstreifen mit nur einer Karte: Sie ist mit Absicht so breit wie bei zweien und nicht randvoll
+          // (docs/entscheidungen.md, 22.11.2026, „Streifen mit weniger als drei Karten“); die rechte Kante zählt dann nicht
+          rechts: !rollt && !(b.einzelnFrei && rahmen.length === 1) ? r - seite.r : 0,
         });
       }
     }
