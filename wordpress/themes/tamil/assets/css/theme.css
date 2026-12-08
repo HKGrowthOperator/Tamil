@@ -71,7 +71,7 @@
   --rand: 16px;
   --breite: 1280px;
   --band-hoehe: 48px;
-  --band-steht: 46px;   /* sichtbare Höhe des stehenden Bands: es rutscht um die Differenz unter den Fensterrand */
+  --band-steht: 49px;   /* sichtbare Höhe des stehenden Kopfs: am Handy und Tablet die Rubrikzeile mit ihrer Linie, ab 1024 px die ganze Zeile */
   /* Abgerundete Ecken an Karten und Bildern (Luis 21.11.2026: „bilder nicht alle eckig“); kleine Kacheln kleiner.
      Nur Ecken, keine runden Bildformen (Verbotsliste); Bänder, Kopf und Fuß bleiben gerade. */
   --radius: 10px;
@@ -174,77 +174,69 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .suchfeld { display: flex; gap: 8px; max-width: 640px; }
 .suchfeld input { flex: 1 1 auto; min-width: 0; }
 
-/* ---------- Kopf: Logozeile mit „Neu“, Datum und Suche; Rubrikband ---------- */
-/* Kopf A „Groß und ruhig“ (Luis, 3.12.2026; Maße aus design/richtungen/klar2/kopf/). Eine weiße Fläche:
-   Handy und Tablet  oben die Zeile „Neu“ (44 px + 1 px Linie, eine gekürzte Schlagzeile), darunter die Logozeile
-                     (56 / 64 px) mit der Wortmarke links (40 / 48 px hoch) und rechts der Suche; ab 600 px mit Datum.
-   ab 1024 px        100 px hoch, drei Spalten mit 32 px Abstand, senkrecht mittig: Wortmarke 68 px hoch, „Neu“ mit
-                     zwei Schlagzeilen untereinander hinter einer feinen Linie, rechts Datum über dem Suchfeld.
-   Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild (kein Layout-Sprung). */
+/* ---------- Kopf: rote Zeile mit Wortmarke, Rubriken, Datum und Suche; darunter die schwarze Zeile „Neu“ ---------- */
+/* Kopf in Tamil-Rot mit weißer Wortmarke (Theme 4.1.0; Luis, 8.12.2026). Weiß auf Tamil-Rot 6,6 : 1.
+   Handy und Tablet  Zeile 1 (56 / 64 px): Wortmarke links (34 / 40 px hoch), rechts die Lupe, ab 600 px mit Datum.
+                     Zeile 2 (48 px): die Rubriken zum Wischen, rechts „Mehr“. Stehen bleibt nur Zeile 2 (der Kopf
+                     rutscht um die Höhe von Zeile 1 unter den Fensterrand), links erscheint dann die kleine Wortmarke.
+   ab 1024 px        eine Zeile, 64 px hoch: Wortmarke (38 px), Rubriken, „Mehr“, Datum (ab 1360 px), Suchfeld. Sie
+                     bleibt beim Scrollen ganz stehen; ihre Höhe ändert sich nie (kein Layout-Sprung).
+   Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
+   Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
+:root { --kopf-oben: 56px; --band-logo-breite: 88px; --band-logo-platz: 0px; }
+.kopf { position: sticky; top: calc(-1 * var(--kopf-oben)); z-index: 20; background: var(--rot); color: var(--hell); }
+.kopf :focus-visible { outline-color: var(--hell); }
 .kopf__zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.kopf__logo { display: block; width: max-content; padding: 8px 0; }
-.kopf__logo img { display: block; height: 40px; width: auto; }
-/* Top-News „Neu“ (Luis, 17.11.): Überschriften der neuesten Beiträge in Impact Red (7,2 : 1 auf Weiß), beim Überfahren
-   Titan; einzeilig, am Wortende gekürzt (die Auslassung im CSS ist nur Sicherung). „Neu“ als kleines Schild in Impact
-   mit weißer Schrift. */
-.kopf__neu {
-  grid-column: 1 / -1; order: -1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px;
-  margin-inline: calc(-1 * var(--rand)); padding-inline: var(--rand); border-bottom: 1px solid var(--linie);
-  overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.3;
-}
-.kopf__neu strong { flex: none; padding: 1px 6px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
-.kopf__neu a {
-  display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; padding-inline: 4px; margin-inline: -4px;
-  overflow: hidden; text-overflow: ellipsis; color: var(--rot); font-weight: 600;
-}
-.kopf__neu a:hover, .kopf__neu a:focus-visible {
-  color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-}
-.kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
-.kopf__neu a + a { display: none; }
-/* bis 599 px die kurze, bis 1239 px die längere, darüber die lange Fassung, jede am Wortende gekürzt (QA-06) */
-.kopf__neu .neu__lang, .kopf__neu .neu__voll { display: none; }
-@media (min-width: 600px) { .kopf__neu .neu__kurz { display: none; } .kopf__neu .neu__lang { display: inline; } }
-.kopf__dienst { display: flex; align-items: center; gap: 16px; font-size: 13px; line-height: 1.3; color: var(--leise); }
+.kopf__logo { grid-area: 1 / 1; display: flex; align-items: center; width: max-content; height: var(--kopf-oben); }
+.kopf__logo img { display: block; height: 34px; width: auto; }
+.kopf__dienst { grid-area: 1 / 2; display: flex; align-items: center; gap: 16px; font-size: 13px; line-height: 1.3; color: var(--hell); }
 .kopf__datum { display: none; white-space: nowrap; }
 /* Lupe: am Handy eine Tippfläche von 44 × 44 px, das Wort „Suche“ nur für Vorleser; ab 600 px mit Wort */
-.kopf__suche { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin-right: -13px; color: var(--tinte); font-size: 14px; font-weight: 600; }
-.kopf__suche:hover { color: var(--rot); }
+.kopf__suche { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin-right: -13px; color: var(--hell); font-size: 14px; font-weight: 600; }
+.kopf__suche:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .kopf__suche svg { width: 18px; height: 18px; flex: none; }
 .kopf__suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kopf__suchfeld { display: none; }
 
-/* Rubrikband in Titan Red mit weißer Schrift (Luis, 19.11.2026): weiß auf Titan 13,4 : 1. Beim Überfahren und bei
-   offenem „Mehr“ Impact Red (weiß darauf 7,2 : 1); die aktive Rubrik ist in Impact markiert und trägt 3 px Weiß darunter
-   (weiß auf Titan 13,4 : 1, auf Impact 7,2 : 1), damit der Zustand nicht nur am Rotton hängt. */
-.band { position: sticky; top: calc(var(--band-steht) - var(--band-hoehe)); z-index: 20; background: var(--rot); color: var(--hell); }
-.band__innen { position: relative; display: flex; align-items: stretch; max-width: var(--breite); margin: 0 auto; padding: 0 4px; }
-/* Logo im stehenden Band (Luis 21.11.2026): weiße Fläche bündig am linken Rand, volle Bandhöhe, das ganze Logo klein
-   (dunkelrot, darum auf Weiß; nicht umgefärbt). Die Rubriken rücken per transform zur Seite (kein Layout-Sprung, CLS 0)
-   und bekommen rechts gleich viel Innenabstand, damit alle erreichbar bleiben. */
-:root { --band-logo-breite: 92px; --band-logo-platz: 0px; } /* K-08: am Handy schmaler */
-/* Stehendes Band (Kopf A): Es ist beim Stehen niedriger (46 / 48 px statt 48 / 54 px). Die Höhe des Bands im Fluss
-   bleibt dabei gleich, es rutscht nur um die Differenz unter den oberen Fensterrand (top negativ); Wortmarke und
-   Rubriken stehen dann im sichtbaren Teil. So springt beim Scrollen nichts (CLS 0). */
+/* Zeile „Neu“: schwarz, Schlagzeilen weiß (21 : 1), einzeilig und am Wortende gekürzt (die Auslassung im CSS ist nur
+   Sicherung). „Neu“ als kleines rotes Schild mit weißer Schrift (Rot hier nur als Fläche, nie als Schrift auf Schwarz). */
+.kopf__neu { background: var(--schwarz); color: var(--hell); }
+.kopf__neu :focus-visible { outline-color: var(--hell); }
+.kopf__neu-innen { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.3; }
+.kopf__neu strong { flex: none; padding: 2px 7px; border-radius: 3px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
+.kopf__neu a {
+  display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; padding-inline: 4px; margin-inline: -4px;
+  overflow: hidden; text-overflow: ellipsis; color: var(--hell); font-weight: 600;
+}
+.kopf__neu a:hover, .kopf__neu a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
+.kopf__neu a + a { display: none; }
+/* bis 1239 px die längere, darüber die lange Fassung, jede am Wortende gekürzt (QA-06); die Zeile hat seit 4.1.0 die
+   ganze Breite, die kurze Fassung für das Handy entfällt (am Handy kürzt zusätzlich die Auslassung im CSS) */
+.kopf__neu .neu__kurz, .kopf__neu .neu__lang { display: none; }
+@media (min-width: 1024px) and (max-width: 1239px) { .kopf__neu .neu__voll { display: none; } .kopf__neu .neu__lang { display: inline; } }
+
+/* Rubriken: weiß auf Tamil-Rot. Die aktive Rubrik steht auf Schwarz und trägt 3 px Weiß darunter, damit der Zustand
+   nicht nur an der Farbe hängt. Am Handy und Tablet ist die Reihe die zweite Zeile des Kopfs über die volle Breite. */
+.band { grid-area: 2 / 1 / 3 / -1; min-width: 0; margin-inline: calc(-1 * var(--rand)); color: var(--hell); }
+.band__innen { position: relative; display: flex; align-items: stretch; padding: 0 4px; border-top: 1px solid rgb(255 255 255 / 0.28); }
+/* Kleine weiße Wortmarke in der stehenden Rubrikzeile (Handy und Tablet): bündig links, die Rubriken rücken per
+   transform zur Seite (kein Layout-Sprung, CLS 0) und bekommen rechts gleich viel Innenabstand. */
 .band__logo {
-  position: absolute; left: 0; top: calc(var(--band-hoehe) - var(--band-steht)); bottom: 0; z-index: 2;
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
-  background: var(--hell); opacity: 0; visibility: hidden; transform: translateX(-12px);
+  background: var(--rot); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
 .band__logo img { height: 20px; width: auto; }
-/* unten 3 px Impact wie unter der aktiven Rubrik: die weiße Fläche gehört sichtbar zum Band und steht für „Start“ */
-.band__logo { box-shadow: inset 0 -2px 0 var(--rot); } /* K-10: 2 px wie die Leselinie */
-.band__logo:focus-visible { outline: 3px solid var(--fokus); outline-offset: -3px; }
+.band__logo:focus-visible { outline: 3px solid var(--hell); outline-offset: -3px; }
 .band--steht { --band-logo-platz: var(--band-logo-breite); }
 .band--steht .band__logo { opacity: 1; visibility: visible; transform: none; }
-.band--steht .band__liste, .band--steht .band__signet { transform: translateX(var(--band-logo-platz)); }
-.band--steht .band__liste { padding-right: var(--band-logo-platz); }
-.band--steht .band__liste a, .band--steht .mehr summary { margin-top: calc(var(--band-hoehe) - var(--band-steht)); line-height: var(--band-steht); }
+.band--steht .band__liste { transform: translateX(var(--band-logo-platz)); padding-right: var(--band-logo-platz); }
 @media (prefers-reduced-motion: no-preference) {
   .band__logo { transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s; }
   .band--steht .band__logo { transition: opacity 0.16s ease-out 0.12s, transform 0.16s ease-out 0.12s, visibility 0s; } /* K-09: erst rücken die Rubriken */
-  .band__liste, .band__signet { transition: transform 0.2s ease-out; }
-  .band__liste a, .mehr summary { transition: color 0.12s linear 0.13s, margin-top 0.2s ease-out, line-height 0.2s ease-out; }
+  .band__liste { transition: transform 0.2s ease-out; }
+  .band__liste a, .mehr summary { transition: color 0.12s linear 0.13s; }
 }
 .band__liste {
   display: flex; flex: 1 1 auto; min-width: 0;
@@ -264,10 +256,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .band__liste a, .mehr summary {
   position: relative; display: block;
   padding: 0 12px; line-height: var(--band-hoehe);
-  font-size: 15px; font-weight: 500; color: var(--hell); white-space: nowrap;
+  font-size: 15px; font-weight: 600; color: var(--hell); white-space: nowrap;
 }
-/* Rubriken im Band (Luis 21.11.2026): beim Überfahren und im Tastaturfokus wachsen Tamil Dots aus dem Raster, bis
-   die Fläche weiß ist; die Schrift wechselt von Weiß auf Titan (auf Weiß 12,6 : 1). Ein Verlauf im Punktraster,
+/* Rubriken (Luis 21.11.2026, bleibt): beim Überfahren und im Tastaturfokus wachsen Tamil Dots aus dem Raster, bis
+   die Fläche weiß ist; die Schrift wechselt von Weiß auf Tamil-Rot (auf Weiß 6,6 : 1). Ein Verlauf im Punktraster,
    der Radius läuft über die angemeldete Eigenschaft --punkt. Ohne @property und mit „Bewegung reduzieren“ steht die
    weiße Fläche sofort. Nur der Hintergrund wird gezeichnet, kein Layout bewegt sich. In Ruhe (--punkt 0) endet der
    Verlauf bei 0 px: kein Punktrest, auch nicht bei doppelter Pixeldichte (seit 3.18.0). */
@@ -280,26 +272,26 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--rot); }
 .band__liste a:hover::before, .mehr summary:hover::before, .band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
-.band__liste a:focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); }
 @media (prefers-reduced-motion: no-preference) {
   .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
 }
-.band__liste a[aria-current] { background: var(--schwarz); color: var(--hell); font-weight: 600; }
+.band__liste a[aria-current] { background: var(--schwarz); color: var(--hell); }
 .band__liste a[aria-current]::after {
   content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--hell);
 }
+.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible { color: var(--rot); }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
-.admin-bar .band { top: calc(var(--band-steht) - var(--band-hoehe)); }
-@media (min-width: 601px) { .admin-bar .band { top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--band-steht) - var(--band-hoehe)); } }
+@media (min-width: 601px) { .admin-bar .kopf { top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--kopf-oben)); } }
 
 /* „Mehr“: Dienste, Suche und Social; ohne Skript ein einfaches <details> */
-.mehr { flex: none; border-left: 1px solid var(--linie-dunkel); }
+.mehr { flex: none; border-left: 1px solid rgb(255 255 255 / 0.28); }
 .mehr summary { position: relative; z-index: 1; background: var(--rot); } /* die zur Seite gerückten Rubriken laufen darunter */
 .mehr summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
 .mehr summary::-webkit-details-marker { display: none; }
 .mehr summary::after { content: "+"; font-weight: 400; font-size: 18px; line-height: 1; }
 .mehr[open] summary { background: var(--schwarz); color: var(--hell); }
+.mehr[open] summary::before { display: none; }
 .mehr[open] summary::after { content: "\2212"; }
 .mehr:not([open]) .mehr__paneel { display: none; }
 .mehr__paneel {
@@ -315,8 +307,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .mehr li a[aria-current] { font-weight: 600; }
 
 @media (min-width: 600px) {
-  :root { --rand: 24px; }
-  .kopf__logo img { height: 48px; }
+  :root { --rand: 24px; --kopf-oben: 64px; --band-logo-breite: 104px; }
+  .kopf__logo img { height: 40px; }
+  .band__logo img { height: 24px; }
   .kopf__datum { display: block; }
   .kopf__suche { margin-right: 0; padding-left: 4px; }
   .kopf__suche svg { width: 16px; height: 16px; }
@@ -328,44 +321,45 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band__liste a[aria-current]::after { left: 10px; right: 10px; }
 }
 @media (min-width: 1024px) {
-  :root { --rand: 40px; --band-hoehe: 54px; --band-steht: 48px; --band-logo-breite: 136px; --band-innen: 14px; }
-  .band__logo img { height: 26px; }
-  /* die Rubriken beginnen 12 px hinter der weißen Fläche (das Band hat links schon --rand − --band-innen Abstand) */
-  .band--steht { --band-logo-platz: calc(var(--band-logo-breite) + 12px - (var(--rand) - var(--band-innen))); }
-  .kopf__zeile { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 32px; min-height: 100px; }
-  .kopf__logo { padding: 0; }
-  .kopf__logo img { height: 68px; }
-  .kopf__neu {
-    grid-column: auto; order: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: baseline;
-    min-height: 0; margin: 0; padding: 2px 0 2px 24px; border-bottom: 0; border-left: 1px solid var(--linie); overflow: visible;
-  }
-  .kopf__neu a, .kopf__neu a + a { display: block; grid-column: 2; justify-self: start; max-width: 100%; font-size: 14px; line-height: 1.35; padding-block: 4px; }
-  .kopf__dienst { grid-column: 3; flex-direction: column; align-items: flex-end; gap: 8px; } /* auch ohne „Neu“ rechts */
-  .kopf__datum { line-height: 1.35; }
+  :root { --rand: 40px; --kopf-oben: 0px; --band-hoehe: 64px; --band-steht: 64px; --band-innen: 9px; }
+  .kopf { top: 0; }
+  .admin-bar .kopf { top: var(--wp-admin--admin-bar--height, 32px); }
+  .kopf__zeile { position: relative; display: flex; align-items: stretch; gap: 0; height: var(--band-hoehe); }
+  .kopf__logo { flex: none; height: auto; margin-right: 14px; }
+  .kopf__logo img { height: 38px; }
+  .band { flex: 1 1 auto; margin: 0; }
+  .band__innen { position: static; height: 100%; padding: 0; border-top: 0; }
+  .band__logo { display: none; }
+  .band--steht .band__liste { transform: none; padding-right: 0; }
+  .band__liste { flex: 0 1 auto; }
+  .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 15px; }
+  .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
+  .mehr { border-left: 0; }
+  .mehr__paneel { left: auto; right: 0; width: 420px; padding: 16px 24px 20px; border: 1px solid var(--linie-stark); border-top: 0; }
+  .kopf__dienst { flex: none; gap: 14px; margin-left: 12px; }
+  .kopf__datum { display: none; }
   .kopf__suche { display: none; }
-  /* Suchfeld 200 × 38 px: Rahmen 1 px, beim Schreiben Titan; die Lupe ist der Knopf im Feld */
-  .kopf__suchfeld { display: flex; align-items: center; width: 200px; height: 38px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--grund); }
-  .kopf__suchfeld:focus-within { border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }
+  /* Suchfeld 176 × 38 px: weiß auf dem roten Kopf, Schrift schwarz; die Lupe ist der Knopf im Feld */
+  .kopf__suchfeld { display: flex; align-items: center; width: 176px; height: 38px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--grund); }
+  .kopf__suchfeld:focus-within { box-shadow: 0 0 0 2px var(--rot), 0 0 0 4px var(--hell); }
   .kopf__suchfeld input { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; line-height: 1.3; color: var(--tinte); }
   .kopf__suchfeld input::placeholder { color: var(--leise); opacity: 1; }
   .kopf__suchfeld input:focus, .kopf__suchfeld input:focus-visible { outline: none; }
   .kopf__suchfeld button { display: grid; place-items: center; flex: none; width: 40px; height: 100%; padding: 0; border: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: none; color: var(--tinte); cursor: pointer; }
   .kopf__suchfeld button:hover { color: var(--rot); }
-  .kopf__suchfeld button:focus-visible { outline-offset: -3px; }
+  .kopf__suchfeld button:focus-visible { outline: 3px solid var(--rot); outline-offset: -3px; }
   .kopf__suchfeld button svg { width: 16px; height: 16px; }
-  .band__innen { position: relative; padding: 0 calc(var(--rand) - var(--band-innen)); }
-  .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 16px; }
-  .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
-  .mehr { margin-left: auto; border-left: 0; }
-  .mehr__paneel { left: auto; right: var(--rand); width: 420px; padding: 16px 24px 20px; border: 1px solid var(--linie-stark); border-top: 0; }
+  /* „Neu“: beide Schlagzeilen nebeneinander, die zweite hinter einer feinen Linie */
+  .kopf__neu-innen { gap: 14px; }
+  .kopf__neu a, .kopf__neu a + a { display: block; font-size: 14px; }
+  .kopf__neu a + a { padding-left: 18px; border-left: 1px solid rgb(255 255 255 / 0.4); line-height: 20px; margin-block: 12px; }
 }
-/* schmaler Desktop: neben dem Logo ist für die lange Fassung der Schlagzeilen kein Platz (dort die mittlere), und im
-   Band stehen die Rubriken enger (10 statt 14 px Innenabstand), damit auch im stehenden Band alle neben Wortmarke und
-   „Mehr“ passen; dauerhaft und nicht erst beim Stehen, sonst spränge die Reihe (CLS) */
-@media (min-width: 1024px) and (max-width: 1239px) {
-  :root { --band-innen: 10px; }
+@media (min-width: 1240px) {
+  :root { --band-innen: 12px; }
+  .kopf__logo { margin-right: 18px; }
 }
-@media (min-width: 1240px) { .kopf__neu .neu__lang { display: none; } .kopf__neu .neu__voll { display: inline; } }
+/* breite Fenster: das Datum steht rechts vor dem Suchfeld */
+@media (min-width: 1360px) { .kopf__datum { display: block; } .band__liste a, .mehr summary { font-size: 16px; } }
 
 /* ---------- Bausteine: Anreißer, Rahmen, Dachzeile, Titel, Bild mit Titel ---------- */
 .anr { display: block; }
@@ -1562,22 +1556,15 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .bewegt .laeuft .zeilenteil__in { will-change: translate; }
 
   /* Kopf und Band: an den Scrollweg gebunden, nicht an die Zeit */
-  html.bewegt .kopf__logo { transform-origin: 0 100%; }
-  /* Leselinie in Impact Red, 2 px, an der Unterkante des Rubrikbands in Titan; sie steht auch gegen den weißen Grund
-     darunter (7,2 : 1) und braucht deshalb keine Spur */
-  html.bewegt .band::after {
+  /* Leselinie in Weiß, 2 px, an der Unterkante des roten Kopfs (Weiß auf Tamil-Rot 6,6 : 1) */
+  html.bewegt .kopf::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-    background: var(--rot); transform-origin: 0 50%; scale: 0 1; pointer-events: none;
+    background: var(--hell); transform-origin: 0 50%; scale: 0 1; pointer-events: none;
   }
 
   /* Weg 1: CSS-Scroll-Timelines (html.sda setzt das Skript, wenn der Browser sie kann) */
   @supports (animation-timeline: scroll()) {
-    html.sda.bewegt .kopf { view-timeline: --kopf block; view-timeline-inset: 0px; }
-    /* „Neu“, Datum und Suche verblassen auf den ersten 45 % des Wegs, bis das Band oben steht */
-    html.sda.bewegt .kopf__neu, html.sda.bewegt .kopf__dienst { animation: k2-kopfzeile linear both; animation-timeline: --kopf; animation-range: exit 0% exit 45%; }
-    /* Logo wird kleiner, bleibt etwas zurück und schiebt sich unter das Band */
-    html.sda.bewegt .kopf__logo { animation: k2-logo linear both; animation-timeline: --kopf; animation-range: exit 0% exit 100%; }
-    html.sda.bewegt .band::after { animation: k2-fortschritt linear both; animation-timeline: scroll(root block); }
+    html.sda.bewegt .kopf::after { animation: k2-fortschritt linear both; animation-timeline: scroll(root block); }
     /* Aufmacherbild: läuft beim Hinausscrollen bis zu 40 px langsamer als die Seite; der Weg beginnt, wenn die
        Bildoberkante unter dem Band ist, der freie Streifen oben bleibt verdeckt */
     html.sda.bewegt .aufmacher:not(.wow) .rahmen { view-timeline: --aufmacher block; view-timeline-inset: var(--band-steht) 0px; }
@@ -1585,13 +1572,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   }
 
   /* Weg 2: ohne Scroll-Timelines rechnet ein passiver Scroll-Handler (rAF) dieselben Werte als Variablen */
-  html.bewegt:not(.sda) .kopf__neu, html.bewegt:not(.sda) .kopf__dienst { opacity: clamp(0, 1 - var(--kopf, 0) / 0.45, 1); }
-  html.bewegt:not(.sda) .kopf__logo {
-    translate: 0 calc(var(--kopf, 0) * 40px);
-    scale: calc(1 - var(--kopf, 0) * 0.2);
-    opacity: clamp(0, (0.9 - var(--kopf, 0)) / 0.4, 1);
-  }
-  html.bewegt:not(.sda) .band::after { scale: var(--fortschritt, 0) 1; }
+  html.bewegt:not(.sda) .kopf::after { scale: var(--fortschritt, 0) 1; }
   html.bewegt:not(.sda) .aufmacher:not(.wow) .rahmen img { translate: 0 var(--tiefe, 0px); }
 }
 @keyframes k2-kopfzeile { to { opacity: 0; } }
@@ -2089,28 +2070,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    eine für den Text darunter; die Karte mit Text reicht über beide (subgrid), die Bilder daneben stehen nur in der
    Bildzeile. Geprüft von wordpress/dev/kantenlinie.mjs. */
 @media (min-width: 1024px) {
-  /* Startseite: Aufmacher neben „Weitere Meldungen“. Zeilen: Überschrift, Bilder, Vorspann. Die drei Karten rechts
-     teilen sich genau die Höhe des Aufmacherbilds. Nicht beim Wow-Aufmacher (eigene Bahn mit festem Bild). */
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) {
-    grid-template-areas: ". mel" "auf mel" "auf ." "neb neb" "kach kach"; grid-template-rows: repeat(5, auto); align-items: stretch;
-  }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > :is(.aufmacher, .meldungen),
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher > .anr,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen > .meldungen__halter {
-    display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0;
-  }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher > .anr,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen > .meldungen__halter { grid-row: 1 / -1; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher .rahmen { grid-row: 1; align-self: stretch; justify-self: stretch; } /* beide Richtungen ausdrücklich: Mit Seitenverhältnis rechnete der Browser sonst die Breite aus der Höhe */
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher .vorspann { grid-row: 2; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .block-titel { grid-row: 1; margin-bottom: 12px; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karten--reihe { grid-row: 2; margin-top: 0; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karten--reihe > li { align-self: stretch; height: auto; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karten--reihe > li,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karte--meldung,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karte--meldung > .anr { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karte--meldung .rahmen { flex: 1 1 auto; aspect-ratio: auto; min-height: 150px; }
-
   /* Ausgabe, Beistücke: das große Stück hat Text unter dem Bild; der Stapel daneben endet mit dem Bild, nicht mit dem Text */
   .ausgabe__rest > .ausgabe__stuecke { grid-template-rows: auto auto; row-gap: 0; }
   .ausgabe__rest > .ausgabe__stuecke > .beistueck--gross { grid-row: 1 / span 2; }

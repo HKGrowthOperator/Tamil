@@ -37,8 +37,9 @@
     window.addEventListener("resize", rand);
   }
 
-  // Logo im stehenden Band: sobald der Kopf mit dem großen Logo aus dem Bild ist, zeigt das Band links das Logo
-  var band = $(".band"), kopf = $(".kopf");
+  // Wortmarke in der stehenden Rubrikzeile (Handy und Tablet): sobald die Zeile mit dem großen Logo aus dem Bild
+  // ist, zeigt die Rubrikzeile links die kleine Wortmarke. Am Desktop steht der ganze Kopf, dort ändert sich nichts.
+  var band = $(".band"), kopf = $(".kopf__logo");
   if (band && kopf && "IntersectionObserver" in window) {
     new IntersectionObserver(function (eintraege) {
       var e = eintraege[0];
@@ -462,9 +463,8 @@
     geplant = false;
     if (kannSda || !aktiv || !kopf) return;
     const y = scrollY;
-    kopf.style.setProperty("--kopf", klemme(y / kopf.offsetHeight).toFixed(4));
     const weg = html.scrollHeight - innerHeight;
-    if (band) band.style.setProperty("--fortschritt", (weg > 0 ? klemme(y / weg) : 0).toFixed(4));
+    kopf.style.setProperty("--fortschritt", (weg > 0 ? klemme(y / weg) : 0).toFixed(4));
     if (aufRahmen && aufBild) {
       const r = aufRahmen.getBoundingClientRect();
       // sichtbare Höhe des stehenden Bands (es rutscht beim Stehen ein Stück unter den Fensterrand)
