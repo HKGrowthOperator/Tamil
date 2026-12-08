@@ -24,18 +24,20 @@
 :root {
   /* Marke */
   --tamil-color-background: #FFFFFF;   /* Reinweiß, oklch(1 0 0) */
-  --tamil-color-primary: #660000;      /* Titan Red, oklch(0.3204 0.1315 29.23); Weiß darauf 13,4 : 1 */
-  --tamil-color-accent: #B30000;       /* Impact Red, oklch(0.4815 0.1976 29.23); auf Weiß 7,2 : 1 */
+  --tamil-color-primary: #B52224;      /* Tamil-Rot, die einzige Markenfarbe; Weiß darauf 6,6 : 1, auf Weiß 6,6 : 1 */
+  --tamil-color-accent: #B52224;       /* derselbe Wert: seit 4.1.0 gibt es nur ein Rot */
   --tamil-color-text: #000000;         /* Schwarz: Fließtext und Überschriften auf Weiß, 21 : 1 */
   /* Signet „Tamil Dots 04A“: Form freigegeben am 19.11.2026; Einbau im Abschnitt „Signet“ (nur diese Farben mit Deckkraft). */
 
   /* Ableitungen aus Titan (nur dunkler, kein neuer Ton) */
-  --titan-tief: #520000;               /* Titan mit 20 % Schwarz: Bildkacheln auf Titan; Weiß darauf 15,5 : 1 */
+  --tief: #000000;                     /* Kacheln auf den schwarzen Flächen; Weiß darauf 21 : 1 */
+  --schwarz: #000000;                  /* dunkle Flächen: „Diese Woche“, Textband des Hero, Zeile „Neu“, Fuß */
 
   /* neutral und semantisch (keine Markenfarben) */
   --neutral-flaeche: #F2F2F2;          /* Bildgrund beim Laden, Hinweise, Meldungen der Formulare */
   --neutral-linie: #D9D9D9;            /* Trennlinien zwischen Zeilen */
   --neutral-leise: #555555;            /* Datum, Orte, Nachweise; auf Weiß 7,5 : 1 */
+  --neutral-tief: #1F1F1F;             /* Bildgrund auf Schwarz, solange ein Bild lädt */
   --neutral-hell-leise: #CCCCCC;       /* Nebeninfos auf Titan und im Bild; auf Titan 8,4 : 1, auf Titan-tief 9,6 : 1 */
   --status-fehler: var(--tamil-color-accent);   /* Formularfehler: Text und Rand */
 
@@ -44,25 +46,25 @@
   --weiss: var(--tamil-color-background);
   --hell: #FFFFFF;                     /* Schrift auf Titan, Impact und im Bild */
   --tinte: var(--tamil-color-text);
-  --titan: var(--tamil-color-primary);
+  --titan: var(--tamil-color-primary);   /* Altname, nur noch für consent.css des Plugins tamil-site */
   --rot: var(--tamil-color-accent);
   --flaeche: var(--neutral-flaeche);
   --leise: var(--neutral-leise);
   --linie: var(--neutral-linie);
   --hell-leise: var(--neutral-hell-leise);
-  --linie-stark: var(--titan);         /* Linien über Blöcken, Tabellenköpfe, Kästen: Titan statt Schwarz */
-  --linie-titan: var(--rot);           /* feine Linien auf Titan (Band, „Diese Woche“) */
-  --fokus: var(--titan);               /* Fokusrahmen auf Weiß; auf Titan und Impact weiß */
+  --linie-stark: var(--rot);         /* Linien über Blöcken, Tabellenköpfe, Kästen: Titan statt Schwarz */
+  --linie-dunkel: var(--rot);           /* feine Linien auf Titan (Band, „Diese Woche“) */
+  --fokus: var(--rot);               /* Fokusrahmen auf Weiß; auf Titan und Impact weiß */
   /* Schrift im Bild: der einzige Verlauf, von durchsichtig nach Schwarz; auf Titan-Flächen nach Titan (.woche).
      N-12: wo die Schrift beginnt 66 % Schwarz – auf reinem Weiß 7,2 : 1 für weiße Schrift (vorher 72–88 %, mindestens
      10,5 : 1 gemessen); helle Fotos bleiben sichtbar */
   --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.66) 52px, rgb(0 0 0 / 0.74) 100%);
   --verlauf-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.68) 22px, rgb(0 0 0 / 0.76) 100%);
   --verlauf-karte: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.66) 40px, rgb(0 0 0 / 0.72) 100%);
-  --verlauf-karte-titan: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.86) 40px, rgb(102 0 0 / 0.95) 100%);
-  --verlauf-titan: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.8) 52px, rgb(102 0 0 / 0.94) 100%);
-  --verlauf-titan-kurz: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.84) 22px, rgb(102 0 0 / 0.95) 100%);
-  --symbolbild-grund: rgb(102 0 0 / 0.86);   /* Schild „Symbolbild“: Titan, Weiß darauf mindestens 9,5 : 1 */
+  --verlauf-karte-dunkel: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.86) 40px, rgb(0 0 0 / 0.95) 100%);
+  --verlauf-dunkel: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.8) 52px, rgb(0 0 0 / 0.94) 100%);
+  --verlauf-dunkel-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.84) 22px, rgb(0 0 0 / 0.95) 100%);
+  --symbolbild-grund: rgb(0 0 0 / 0.86);   /* Schild „Symbolbild“: Titan, Weiß darauf mindestens 9,5 : 1 */
 
   --schrift: var(--wp--preset--font-family--libre-franklin, "Libre Franklin", Catamaran, "Noto Sans Tamil", system-ui, sans-serif);
   --schrift-tamil: var(--wp--preset--font-family--tamil, Catamaran, "Noto Sans Tamil", "Tamil Sangam MN", sans-serif);
@@ -133,7 +135,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip {
   position: absolute; left: var(--rand); top: -96px; z-index: 400;
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
-  background: var(--titan); color: var(--hell); font-weight: 600;
+  background: var(--rot); color: var(--hell); font-weight: 600;
 }
 .skip:focus-visible { top: 8px; outline-color: var(--hell); outline-offset: -4px; }
 
@@ -151,14 +153,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; padding: 0 20px;
-  border: 1px solid var(--titan); border-radius: var(--radius-klein);
-  background: var(--titan); color: var(--hell);
+  border: 1px solid var(--rot); border-radius: var(--radius-klein);
+  background: var(--rot); color: var(--hell);
   font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap;
   cursor: pointer;
 }
-.knopf:hover { background: var(--rot); border-color: var(--rot); color: var(--hell); }
-.knopf-leise { background: transparent; color: var(--titan); }
-.knopf-leise:hover { background: var(--flaeche); border-color: var(--titan); color: var(--titan); }
+.knopf:hover { background: var(--tinte); border-color: var(--tinte); color: var(--hell); }
+.knopf-leise { background: transparent; color: var(--rot); }
+.knopf-leise:hover { background: var(--flaeche); border-color: var(--rot); color: var(--rot); }
 input[type="search"], input[type="text"], input[type="email"], input[type="tel"], input[type="url"],
 input[type="number"], input[type="date"], input[type="password"], textarea, select {
   min-height: 48px; padding: 8px 14px;
@@ -168,7 +170,7 @@ input[type="number"], input[type="date"], input[type="password"], textarea, sele
 }
 textarea { min-height: 160px; resize: vertical; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
-input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--titan); }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--rot); }
 .suchfeld { display: flex; gap: 8px; max-width: 640px; }
 .suchfeld input { flex: 1 1 auto; min-width: 0; }
 
@@ -196,7 +198,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   overflow: hidden; text-overflow: ellipsis; color: var(--rot); font-weight: 600;
 }
 .kopf__neu a:hover, .kopf__neu a:focus-visible {
-  color: var(--titan); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
+  color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
 }
 .kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
 .kopf__neu a + a { display: none; }
@@ -215,7 +217,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Rubrikband in Titan Red mit weißer Schrift (Luis, 19.11.2026): weiß auf Titan 13,4 : 1. Beim Überfahren und bei
    offenem „Mehr“ Impact Red (weiß darauf 7,2 : 1); die aktive Rubrik ist in Impact markiert und trägt 3 px Weiß darunter
    (weiß auf Titan 13,4 : 1, auf Impact 7,2 : 1), damit der Zustand nicht nur am Rotton hängt. */
-.band { position: sticky; top: calc(var(--band-steht) - var(--band-hoehe)); z-index: 20; background: var(--titan); color: var(--hell); }
+.band { position: sticky; top: calc(var(--band-steht) - var(--band-hoehe)); z-index: 20; background: var(--rot); color: var(--hell); }
 .band__innen { position: relative; display: flex; align-items: stretch; max-width: var(--breite); margin: 0 auto; padding: 0 4px; }
 /* Logo im stehenden Band (Luis 21.11.2026): weiße Fläche bündig am linken Rand, volle Bandhöhe, das ganze Logo klein
    (dunkelrot, darum auf Weiß; nicht umgefärbt). Die Rubriken rücken per transform zur Seite (kein Layout-Sprung, CLS 0)
@@ -276,28 +278,28 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   background-image: radial-gradient(circle at 50% 50%, var(--hell) calc(var(--punkt) * 6.4px - 0.6px), transparent calc(var(--punkt) * 6.4px));
   background-size: 8px 8px; background-position: 50% 100%;
 }
-.band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--titan); }
+.band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--rot); }
 .band__liste a:hover::before, .mehr summary:hover::before, .band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
-.band__liste a:focus-visible, .mehr summary:focus-visible { outline-color: var(--titan); }
+.band__liste a:focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); }
 @media (prefers-reduced-motion: no-preference) {
   .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
 }
-.band__liste a[aria-current] { background: var(--rot); color: var(--hell); font-weight: 600; }
+.band__liste a[aria-current] { background: var(--schwarz); color: var(--hell); font-weight: 600; }
 .band__liste a[aria-current]::after {
   content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--hell);
 }
-.band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--titan); outline-offset: -4px; }
+.band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
 .admin-bar .band { top: calc(var(--band-steht) - var(--band-hoehe)); }
 @media (min-width: 601px) { .admin-bar .band { top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--band-steht) - var(--band-hoehe)); } }
 
 /* „Mehr“: Dienste, Suche und Social; ohne Skript ein einfaches <details> */
-.mehr { flex: none; border-left: 1px solid var(--linie-titan); }
-.mehr summary { position: relative; z-index: 1; background: var(--titan); } /* die zur Seite gerückten Rubriken laufen darunter */
+.mehr { flex: none; border-left: 1px solid var(--linie-dunkel); }
+.mehr summary { position: relative; z-index: 1; background: var(--rot); } /* die zur Seite gerückten Rubriken laufen darunter */
 .mehr summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
 .mehr summary::-webkit-details-marker { display: none; }
 .mehr summary::after { content: "+"; font-weight: 400; font-size: 18px; line-height: 1; }
-.mehr[open] summary { background: var(--rot); color: var(--hell); }
+.mehr[open] summary { background: var(--schwarz); color: var(--hell); }
 .mehr[open] summary::after { content: "\2212"; }
 .mehr:not([open]) .mehr__paneel { display: none; }
 .mehr__paneel {
@@ -343,7 +345,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .kopf__suche { display: none; }
   /* Suchfeld 200 × 38 px: Rahmen 1 px, beim Schreiben Titan; die Lupe ist der Knopf im Feld */
   .kopf__suchfeld { display: flex; align-items: center; width: 200px; height: 38px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--grund); }
-  .kopf__suchfeld:focus-within { border-color: var(--titan); box-shadow: 0 0 0 1px var(--titan); }
+  .kopf__suchfeld:focus-within { border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }
   .kopf__suchfeld input { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; line-height: 1.3; color: var(--tinte); }
   .kopf__suchfeld input::placeholder { color: var(--leise); opacity: 1; }
   .kopf__suchfeld input:focus, .kopf__suchfeld input:focus-visible { outline: none; }
@@ -483,13 +485,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    Weiß darauf 13,4 : 1, Nebeninfos 8,4 : 1. Schrift im Bild läuft hier auf einem Verlauf nach Titan, die Linie unter
    dem Titel ist Impact. */
 .woche {
-  --verlauf: var(--verlauf-titan); --verlauf-kurz: var(--verlauf-titan-kurz);
-  margin-top: 48px; padding: 28px 0 40px; background: var(--titan); color: var(--hell);
+  --verlauf: var(--verlauf-dunkel); --verlauf-kurz: var(--verlauf-dunkel-kurz);
+  margin-top: 48px; padding: 28px 0 40px; background: var(--schwarz); color: var(--hell);
 }
 .woche :focus-visible { outline-color: var(--hell); }
 .woche__titel {
   font-size: 22px; line-height: 1.2; font-weight: 700;
-  padding-bottom: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--linie-titan);
+  padding-bottom: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--linie-dunkel);
 }
 .woche__raster { display: grid; gap: 16px; }
 .woche .kachel--gross .rahmen { aspect-ratio: 4 / 3; }
@@ -500,9 +502,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Bildkacheln auf Titan (Kino, Termine, Leerzustand), eine Stufe dunkler als die Fläche: Bild oben, Text darunter;
    Kino quer mit Bild links. Die Kacheln wachsen nicht in die Höhe des Nachbarn (keine leere Fläche unter einem
    einzelnen Film) */
-.grafik { background: var(--titan-tief); }
+.grafik { background: var(--tief); }
 .grafik .anr { height: 100%; }
-.grafik .rahmen { background: var(--titan); }
+.grafik .rahmen { background: var(--neutral-tief); }
 .grafik__inhalt { padding: 14px 16px 18px; }
 .grafik .titel { font-size: 20px; line-height: 1.2; }
 .grafik__zahl { margin-top: 6px; font-size: 18px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -696,11 +698,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .rubrikblock .karten--reihe { padding-top: 14px; }
 /* „Diese Woche“: Kino und Termine als Karten mit Titel im Bild, darunter Städte bzw. Ort und Eintritt auf Titan */
-.woche { --verlauf-karte: var(--verlauf-karte-titan); }
+.woche { --verlauf-karte: var(--verlauf-karte-dunkel); }
 .grafik--karte .titel { font-size: 20px; line-height: 1.2; }
 .grafik--karte .grafik__inhalt { padding: 10px 14px 14px; }
 .grafik--karte .grafik__orte { margin-top: 0; }
-.woche .kachel--klein .imbild { padding: 30px 14px 10px; background-image: var(--verlauf-titan-kurz); }
+.woche .kachel--klein .imbild { padding: 30px 14px 10px; background-image: var(--verlauf-dunkel-kurz); }
 .woche .kachel--klein .titel { font-size: 19px; }
 @media (min-width: 600px) {
   .karten--raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
@@ -756,7 +758,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .seiten .seiten-links a, .seiten .seiten-links > span { padding: 0 8px; border-radius: var(--radius-klein); }
 .seiten .seiten-links a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .seiten .seiten-links a:hover { color: var(--rot); }
-.seiten .seiten-links .current { background: var(--titan); color: var(--hell); font-weight: 700; }
+.seiten .seiten-links .current { background: var(--rot); color: var(--hell); font-weight: 700; }
 .seiten .seiten-links .prev, .seiten .seiten-links .next { font-weight: 600; }
 
 /* Tabellen (Kino nach Stadt, Werbeplätze): Linien statt Kästen */
@@ -836,13 +838,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   min-height: 44px; padding: 0 14px; border: 1px solid var(--leise); border-radius: var(--radius-klein);
   background: var(--grund); color: var(--tinte); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
 }
-.chip:hover { border-color: var(--titan); background: var(--flaeche); color: var(--titan); box-shadow: inset 0 0 0 1px var(--titan); } /* Q2-14: Fläche und doppelte Kante */
-.chip[aria-pressed="true"] { background: var(--titan); border-color: var(--titan); color: var(--hell); font-weight: 600; }
+.chip:hover { border-color: var(--rot); background: var(--flaeche); color: var(--rot); box-shadow: inset 0 0 0 1px var(--rot); } /* Q2-14: Fläche und doppelte Kante */
+.chip[aria-pressed="true"] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
 /* Filter in „Ab heute“ auf Titan (N-05): weiß umrandet, gewählt weiß gefüllt */
 .woche--seite .filter { margin: 4px 0 16px; }
 .woche--seite .chip { border-color: var(--hell-leise); background: transparent; color: var(--hell); }
-.woche--seite .chip:hover { border-color: var(--hell); background: var(--titan-tief); color: var(--hell); box-shadow: inset 0 0 0 1px var(--hell); }
-.woche--seite .chip[aria-pressed="true"] { background: var(--hell); border-color: var(--hell); color: var(--titan); }
+.woche--seite .chip:hover { border-color: var(--hell); background: var(--tief); color: var(--hell); box-shadow: inset 0 0 0 1px var(--hell); }
+.woche--seite .chip[aria-pressed="true"] { background: var(--hell); border-color: var(--hell); color: var(--rot); }
 .woche--seite .leer__satz { color: var(--hell); }
 .woche--seite .leer__satz .textlink { color: var(--hell); }
 .kalender__titel { margin-top: 28px; padding-bottom: 8px; border-bottom: 1px solid var(--linie); font-size: 19px; line-height: 1.25; font-weight: 650; }
@@ -925,7 +927,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Links im Text (ohne Klasse, wie sie der Editor setzt): Impact Red (7,2 : 1 auf Weiß), beim Überfahren Titan.
    Links von Bausteinen (Anreißer, Verzeichnisnamen, Anzeigen) tragen eine Klasse und bleiben schwarz. */
 .inhalt a:not([class]) { color: var(--rot); }
-.inhalt a:not([class]):hover { color: var(--titan); }
+.inhalt a:not([class]):hover { color: var(--tinte); }
 .inhalt ul, .inhalt ol { padding-left: 1.3em; }
 .inhalt ul { list-style: disc; }
 .inhalt li + li { margin-top: 0.4em; }
@@ -998,9 +1000,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .tamil-zitat { font-weight: 650 !important; font-size: 21px !important; line-height: 1.35; }
 .video-embed {
   aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 12px;
-  padding: 24px; text-align: center; background: var(--titan); color: var(--hell);
+  padding: 24px; text-align: center; background: var(--rot); color: var(--hell);
 }
-.video-embed .video-load { min-height: 48px; padding: 0 20px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--hell); color: var(--titan); font-weight: 600; cursor: pointer; }
+.video-embed .video-load { min-height: 48px; padding: 0 20px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--hell); color: var(--rot); font-weight: 600; cursor: pointer; }
 .video-embed .video-load:hover { background: var(--hell-leise); }
 .video-embed .video-hint { font-size: 14px; color: var(--hell-leise); }
 .video-embed .video-hint a { display: inline-flex; min-height: 44px; align-items: center; color: var(--hell); }
@@ -1017,7 +1019,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .angaben dt { color: var(--leise); font-size: 15px; padding-top: 2px; }
 .angaben dd { margin: 0; overflow-wrap: anywhere; }
 .angaben dd a { color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.quelle a:hover, .angaben dd a:hover { color: var(--titan); }
+.quelle a:hover, .angaben dd a:hover { color: var(--tinte); }
 .inhalt .kino-orte { margin: 2em 0; }
 .kino-orte h2 { margin-top: 0; }
 .kino-orte__stand, .kino-orte__notiz { font-size: 14px; color: var(--leise); }
@@ -1112,9 +1114,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .seite .inhalt > p, .seite .inhalt > ul, .seite .inhalt > ol, .seite .inhalt > h2, .seite .inhalt > h3, .seite .inhalt > h4, .seite .inhalt > blockquote { max-width: 34em; }
 
 .sender { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 24px 32px; border-top: 1px solid var(--linie-stark); padding-top: 16px; }
-.player { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--titan); }
-.player .knopf { background: var(--hell); color: var(--titan); border-color: var(--hell); }
-.player .knopf:hover { background: var(--hell-leise); }
+.player { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--schwarz); }
+.player .knopf { background: var(--hell); color: var(--rot); border-color: var(--hell); }
+.player .knopf:hover { background: var(--hell-leise); color: var(--tinte); border-color: var(--hell-leise); }
 .player video { width: 100%; height: 100%; }
 .sender__name { margin-top: 10px; font-size: 19px; }
 .sender__zeile { font-size: 15px; color: var(--leise); }
@@ -1174,10 +1176,10 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 .tf-einwilligung label { font-size: 14px; line-height: 1.45; }
 .tf-senden, .vz-aktion button, .vz-suche button, .vz-form button[type="submit"], .wb-formular button, .wb-knopf, .wb-buchen a, .wb-aktion button, .wb-aktion a {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px;
-  border: 1px solid var(--titan); border-radius: var(--radius-klein); background: var(--titan); color: var(--hell);
+  border: 1px solid var(--rot); border-radius: var(--radius-klein); background: var(--rot); color: var(--hell);
   font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
 }
-.tf-senden:hover, .vz-aktion button:hover, .vz-suche button:hover, .vz-form button[type="submit"]:hover, .wb-formular button:hover, .wb-knopf:hover, .wb-buchen a:hover, .wb-aktion button:hover, .wb-aktion a:hover { background: var(--rot); border-color: var(--rot); color: var(--hell); }
+.tf-senden:hover, .vz-aktion button:hover, .vz-suche button:hover, .vz-form button[type="submit"]:hover, .wb-formular button:hover, .wb-knopf:hover, .wb-buchen a:hover, .wb-aktion button:hover, .wb-aktion a:hover { background: var(--tinte); border-color: var(--tinte); color: var(--hell); }
 .tf-aktion, .vz-aktion { margin: 4px 0 0; }
 /* Rückmeldungen: Danke mit Vorgangsnummer, Fehler, ausgeschaltet */
 .tf-danke, .vz-danke, .tf-meldung, .vz-meldung, .wb-fehler, .tf-aus, .vz-aus {
@@ -1246,10 +1248,10 @@ body .tz-hinweis, body .tz-dialog {
 }
 body .tz-hinweis { border-top-width: 3px; }
 body .tz-titel { font-size: 19px; font-weight: 700; line-height: 1.25; }
-body .tz-knopf { border-radius: var(--radius-klein); border-color: var(--titan); background: var(--grund); color: var(--titan); font-weight: 600; }
+body .tz-knopf { border-radius: var(--radius-klein); border-color: var(--rot); background: var(--grund); color: var(--rot); font-weight: 600; }
 body .tz-knopf:hover { background: var(--flaeche); }
-body .tz-knopf-haupt { background: var(--titan); color: var(--hell); }
-body .tz-knopf-haupt:hover { background: var(--rot); border-color: var(--rot); }
+body .tz-knopf-haupt { background: var(--rot); color: var(--hell); }
+body .tz-knopf-haupt:hover { background: var(--tinte); border-color: var(--tinte); }
 body .tz-knopf-leise { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
 body .tz-knopf:focus-visible, body .tz-link:focus-visible, body .tz-kategorie input:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
 body .tz-kategorie { border-top-color: var(--linie); }
@@ -1346,8 +1348,8 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .fuss__recht {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px;
   margin-top: 32px; padding: 6px 0 max(6px, env(safe-area-inset-bottom));
-  background: var(--titan); color: var(--hell);
-  box-shadow: 0 0 0 100vmax var(--titan); clip-path: inset(0 -100vmax);
+  background: var(--schwarz); color: var(--hell);
+  box-shadow: 0 0 0 100vmax var(--schwarz); clip-path: inset(0 -100vmax);
   font-size: 14px;
 }
 .fuss__recht a { display: inline-flex; align-items: center; min-height: 44px; color: var(--hell); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
@@ -1654,50 +1656,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .aufmacher .titel.titel--klein { font-size: 29px; }
 }
 
-/* ---------- Wow-Aufmacher „Punkt für Punkt zum Bild“ (Theme 3.10.0, inc/wow.php, assets/js/wow.js) ----------
-   Der Rahmen ist so hoch, dass Bild und Titel in den ersten Bildschirm passen (am Handy hochkant). Nur mit wow-an
-   (Skript im Kopf, Canvas, keine reduzierte Bewegung): Das Bild steht unter dem Band, solange der Leser 70 % einer
-   Bildschirmhöhe scrollt (mindestens 420 px); die Decke in Titan liegt darüber, Dachzeile und Titel unten auf ihr.
-   Ohne wow-an ist es der normale Aufmacher in dieser Höhe. Am Desktop die Rundung des Aufmachers (der Rahmen
-   schneidet die Decke), am Handy von Rand zu Rand. */
-.aufmacher.wow { --wow-hoch: 116vw; --wow-weg: max(35vh, 260px); } /* K-16: Vorspann über der festen Handy-Anzeige (Unterkante 751 px, Anzeige ab 769 px bei 390 × 844) */ /* K-05: halber Weg, Punkte und Titelfeld zugleich */
-.aufmacher.wow .rahmen.wow-rahmen { aspect-ratio: auto; height: min(var(--wow-hoch), calc(100vh - var(--band-steht) - 20px)); }
-@supports (height: 100svh) {
-  .aufmacher.wow .rahmen.wow-rahmen { height: min(var(--wow-hoch), calc(100svh - var(--band-steht) - 20px)); }
-}
-.aufmacher.wow .rahmen.wow-rahmen img { object-position: 50% 42%; }
-.wow-decke { display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
-.aufmacher.wow .imbild, .aufmacher.wow .symbolbild { z-index: 3; }
-.aufmacher.wow .rahmen > .signatur-ecke { z-index: 4; } /* über dem Titelblock, wie bei jeder Bildkarte */
-@media (min-width: 600px) { .aufmacher.wow { --wow-hoch: 60vw; } }
-@media (min-width: 1024px) { .aufmacher.wow { --wow-hoch: clamp(420px, calc(100vh - 250px), 620px); } }
-.wow-an .aufmacher.wow .wow-bahn::after { content: ""; display: block; height: var(--wow-weg); }
-/* K-15: die leere Fläche des Wegs ist nicht Teil des Links; klickbar bleiben Bild, Titel und Vorspann */
-.wow-an .aufmacher.wow .anr { pointer-events: none; }
-.wow-an .aufmacher.wow .wow-halter { pointer-events: auto; }
-.wow-an .aufmacher.wow .wow-halter { position: sticky; top: var(--band-steht); }
-/* Tablet (K-04): das Bild steht nicht fest; der Weg hängt an der Rahmenhöhe (assets/js/wow.js), keine Leere darunter */
-@media (min-width: 600px) and (max-width: 1023px) {
-  .wow-an .aufmacher.wow .wow-bahn::after { content: none; }
-  .wow-an .aufmacher.wow .wow-halter { position: static; }
-}
-/* Desktop (K-03): „Weitere Meldungen“ steht mit dem Aufmacher unter dem Band, rechts bleibt kein Loch */
-@media (min-width: 1024px) {
-  /* N-01: Die Haftung endet mit der des Aufmachers. Der Abschnitt füllt die Höhe der Zeile neben dem Aufmacher (samt
-     Weg); nur sein Inhalt steht fest, und zwar höchstens bis zur Unterkante dieser Zeile, nie über der Reihe darunter. */
-  .wow-an .oben:has(.aufmacher.wow) .meldungen { align-self: stretch; }
-  .wow-an .oben:has(.aufmacher.wow) .meldungen__halter { position: sticky; top: var(--band-steht); }
-}
-.admin-bar.wow-an .aufmacher.wow .wow-halter, .wow-an .admin-bar .aufmacher.wow .wow-halter { top: calc(var(--band-steht) + var(--wp-admin--admin-bar--height, 0px)); }
-.wow-an .wow-decke { display: block; background: var(--titan); }
-.wow-an .wow-decke.gezeichnet { background: none; }
-.wow-an .aufmacher.wow .imbild { background-image: none; }
-.wow-an .aufmacher.wow .wow-verlauf { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; background-image: var(--verlauf); }
-.wow-an .aufmacher.wow .wow-verlauf > * { visibility: hidden; }
-.wow-an .aufmacher.wow .rahmen > .signatur-ecke { opacity: var(--titel, 0); }
-/* Fokus auf dem Aufmacher-Link: der Rahmen nach innen (wie bei jeder Bildkarte) liegt über der Decke */
-.aufmacher.wow .anr:focus-visible .rahmen::after { z-index: 4; }
-
 /* ---------- Startseiten-Proben (Theme 3.16.0, inc/proben.php, template-parts/home/probe-*.php und stadt.php) ----------
    Drei Entwürfe für den ersten Bildschirm zum Vergleichen (Masterplan von Luis, 21.11.2026, TML-W06), Bauvorgabe
    design/richtungen/klar2/proben-start/entwurf.md. Es gibt sie nur mit dem Schalter im Customizer und ?probe=cover,
@@ -1802,7 +1760,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .zeitfolge__hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--leise); }
 .zeitfolge__eintrag { padding: 12px 0 18px; border-top: 1px solid var(--linie); }
 .zeitfolge__eintrag:first-child { border-top-color: transparent; padding-top: 8px; }
-.zeitfolge__eintrag:not(:first-child):hover { border-top-color: var(--titan); }
+.zeitfolge__eintrag:not(:first-child):hover { border-top-color: var(--rot); }
 .zeitfolge__zeit { margin-bottom: 6px; font-size: 15px; line-height: 1.35; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tinte); }
 .zeitfolge__rubrik { font-size: 13px; color: var(--rot); }
 .zeitfolge__rubrik::before {
@@ -1946,7 +1904,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .ausgabe__unter .kontext__satz { margin-top: 6px; }
 /* Rubrik der Titelgeschichte auf Tamil und Deutsch (nur der gepflegte Rubrikname, lang="ta", Catamaran) */
 .rubrik-ta { display: flex; align-items: baseline; gap: 10px; }
-.rubrik-ta__ta { font-size: 24px; line-height: 1.35; font-weight: 700; color: var(--titan); }
+.rubrik-ta__ta { font-size: 24px; line-height: 1.35; font-weight: 700; color: var(--rot); }
 .rubrik-ta__de { font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--leise); }
 @media (max-width: 599px) {
   .aufmacher--langwort { --cover-titel: 28px; }
@@ -1980,7 +1938,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    auf dem Verlauf nach Titan, Orte darunter). Kino und Termine stehen in einer Reihe; die Zeile über jedem Fach und die
    Karten teilen sich zwei Rasterzeilen (subgrid), damit alle Bilder auf einer Höhe beginnen und alle Karten gleich hoch
    sind. Die Reihe ist wischbar, sobald sie breiter ist als ihr Platz (assets/js/streifen.js zeigt dann Balken und Pfeile). */
-.streifen { --verlauf-karte: var(--verlauf-karte-titan); margin-top: 22px; padding: 18px 0 20px; background: var(--titan); color: var(--hell); }
+.streifen { --verlauf-karte: var(--verlauf-karte-dunkel); margin-top: 22px; padding: 18px 0 20px; background: var(--schwarz); color: var(--hell); }
 .streifen :focus-visible { outline-color: var(--hell); }
 /* Signet auf der Fläche wie in „Diese Woche“: nur ab 1024 px, unten rechts angeschnitten, unter Karten und Text */
 .streifen { position: relative; isolation: isolate; overflow: hidden; }
@@ -2034,7 +1992,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   border: 1px solid var(--hell-leise); border-radius: var(--radius-klein); background: transparent; color: var(--hell); cursor: pointer;
 }
 .streifen__pfeil--zurueck svg { rotate: 180deg; }
-.streifen__pfeil:hover:not(:disabled) { background: var(--titan-tief); border-color: var(--hell); }
+.streifen__pfeil:hover:not(:disabled) { background: var(--tief); border-color: var(--hell); }
 .streifen__pfeil:disabled { opacity: 0.45; cursor: default; }
 .streifen__weiter { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) {

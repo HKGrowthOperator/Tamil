@@ -109,12 +109,12 @@ function tamil_title_separator(): string {
 add_filter( 'document_title_separator', 'tamil_title_separator' );
 
 /**
- * Icons aus dem Theme (weißes „t.“ auf Titan Red, der Farbe des Rubrikbands), solange kein Website-Icon im Customizer
+ * Icons aus dem Theme (weißes „t.“ auf Tamil-Rot, der Farbe des Kopfs), solange kein Website-Icon im Customizer
  * gesetzt ist: SVG, PNG 32 als Rückfall, 180 für iOS, Manifest mit 192 und 512. Die Farbe der Browserleiste
- * (theme-color) ist immer Titan Red wie das Band.
+ * (theme-color) ist immer Tamil-Rot wie der Kopf.
  */
 function tamil_favicon(): void {
-	echo '<meta name="theme-color" content="#660000">' . "\n";
+	echo '<meta name="theme-color" content="#B52224">' . "\n";
 	if ( has_site_icon() ) {
 		return; // WordPress gibt das Website-Icon selbst aus
 	}

@@ -5,7 +5,8 @@ Quelle ist die Form, die Luis am 19.11.2026 freigegeben hat: `design/signature/d
 Masters), gebaut mit dem Generator `design/signature/tamil_dots.py` (dieselbe Geometrie wie `master.svg`). Dieses
 Skript ändert die Form nicht; es wählt nur Ausschnitt und Farbe und schreibt die Dateien für den Einbau.
 
-Farben: nur die Markenwerte Titan Red #660000, Impact Red #B30000 und Weiß #FFFFFF. Abstufungen entstehen allein über
+Farben seit Theme 4.1.0: nur Tamil-Rot #B52224 und Weiß #FFFFFF (die Namen TITAN und IMPACT unten tragen beide
+diesen einen Wert; früher waren es zwei Rottöne). Abstufungen entstehen allein über
 die Deckkraft (`fill-opacity`) auf der jeweiligen Fläche, nicht über neue Farbwerte. Der Ton jedes Punkts folgt dem
 Master (dunkel am großen linken Fuß, hell zum Auslauf).
 
@@ -37,8 +38,8 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 WURZEL = os.path.abspath(os.path.join(HIER, *[".."] * 6))
 GENERATOR = os.path.join(WURZEL, "design", "signature", "tamil_dots.py")
 
-TITAN = "#660000"
-IMPACT = "#B30000"
+TITAN = "#B52224"
+IMPACT = "#B52224"
 WEISS = "#FFFFFF"
 ECKE_AUSSCHNITT = (0.0, 0.0, 0.90, 0.95)   # Anteile der Formbox: links, oben, rechts, unten
 
