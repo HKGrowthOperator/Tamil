@@ -2,8 +2,8 @@
    Das Bild wechselt alle sechs Sekunden von selbst mit einer Wischbewegung zur Seite; es gibt keine Pfeile. Der Takt
    ist die Füllung des aktiven Strichs (eine CSS-Animation): Ist sie zu Ende, kommt der nächste Beitrag. Anhalten
    heißt, diese Animation anzuhalten; so laufen Anzeige und Wechsel nie auseinander.
-   Angehalten wird beim Überfahren mit der Maus, bei Tastaturfokus im Hero, bei Berührung, bei unsichtbarem Tab und
-   über den Knopf (der bleibt, bis er wieder gedrückt wird). Mit „Bewegung reduzieren“ gibt es keinen Wechsel von
+   Angehalten wird beim Überfahren mit der Maus, bei Tastaturfokus im Hero, bei Berührung und bei unsichtbarem Tab;
+   einen Knopf zum Anhalten gibt es seit 4.1.1 nicht mehr (Luis, 11.12.2026). Mit „Bewegung reduzieren“ gibt es keinen Wechsel von
    selbst und keine Wischbewegung; die Striche schalten dann sofort um. Ohne Skript steht der erste Beitrag. */
 (function () {
   "use strict";
@@ -13,7 +13,6 @@
   var texte = Array.prototype.slice.call(hero.querySelectorAll("[data-hero-text]"));
   var striche = Array.prototype.slice.call(hero.querySelectorAll("[data-hero-strich]"));
   var bedienung = hero.querySelector("[data-hero-bedienung]");
-  var knopf = hero.querySelector("[data-hero-pause]");
   var spur = hero.querySelector(".hero__spur");
   var buehne = hero.querySelector(".hero__buehne");
   var textfeld = hero.querySelector("[data-hero-texte]");
@@ -23,10 +22,10 @@
   var ruhig = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
   var aktiv = 0;
   // Gründe fürs Anhalten; läuft nur, wenn keiner gilt
-  var halt = { knopf: false, maus: false, fokus: false, finger: false, tab: document.hidden, ruhig: ruhig.matches };
+  var halt = { maus: false, fokus: false, finger: false, tab: document.hidden, ruhig: ruhig.matches };
 
   function laeuft() {
-    return !(halt.knopf || halt.maus || halt.fokus || halt.finger || halt.tab || halt.ruhig);
+    return !(halt.maus || halt.fokus || halt.finger || halt.tab || halt.ruhig);
   }
 
   function zustand() {
@@ -35,12 +34,6 @@
     hero.classList.toggle("hero--ruhig", halt.ruhig);
     // Vorleser: solange es von selbst wechselt, wird nichts angesagt; steht es, wird der gewählte Beitrag angesagt
     if (textfeld) textfeld.setAttribute("aria-live", an ? "off" : "polite");
-    if (knopf) {
-      // gedrückt = angehalten; mit „Bewegung reduzieren“ gibt es keinen Wechsel, der Knopf entfällt
-      knopf.hidden = halt.ruhig;
-      knopf.setAttribute("aria-pressed", halt.knopf ? "true" : "false");
-      knopf.setAttribute("aria-label", halt.knopf ? knopf.getAttribute("data-aus") : knopf.getAttribute("data-an"));
-    }
   }
 
   function zeige(i, vonHand) {
@@ -73,8 +66,6 @@
     if (f) f.addEventListener("animationend", function () { if (n === aktiv && laeuft()) zeige(aktiv + 1); });
     s.addEventListener("click", function () { zeige(n, true); });
   });
-
-  if (knopf) knopf.addEventListener("click", function () { halt.knopf = !halt.knopf; zustand(); });
 
   // Maus (nicht Finger): Überfahren hält an
   hero.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") { halt.maus = true; zustand(); } });

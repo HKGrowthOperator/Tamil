@@ -14,6 +14,16 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
   `shots.mjs`. Unverändert: nie force, nie `--no-verify`, keine Geheimnisse. Backend-Code schiebt dieser Chat nicht
   nach `main`. **Offen:** Die Coolify-App „tamil-web“ baut von `claude/radar-multiagent`; sichtbar wird `main` erst,
   wenn sie auf `main` umgestellt und neu deployt wird (nur Luis).
+- **Hero-Band ohne Schwarz, Schrift rot, nur Balken, kein Pause-Knopf (Theme 4.1.1).** · Luis, 11.12., zum
+  Bildausschnitt des Bands: „das raus, also nur Balken; der schwarze weg, soll transparent mit roter Schrift sein,
+  und ohne Pause.“ · **Ändert „Text im schwarzen Band“ vom 8.12.** Dachzeile und Titel stehen unter dem Bild auf dem
+  weißen Seitengrund in Tamil-Rot (6,6 : 1), das Datum in Grau; Balken rot auf Grau (Spur 3,0 : 1), der Punktbogen in
+  der roten Fassung. Weiter gilt: nichts liegt auf dem Foto. **Bewusste Abweichung auf Anweisung:** Ohne Pause-Knopf
+  ist WCAG 2.2.2 nur eingeschränkt erfüllt; es bleibt das Anhalten bei Überfahren, Tastaturfokus und Berührung und
+  der Stillstand bei „Bewegung reduzieren“. Rückweg: Knopf rechts neben den Balken wieder einsetzen.
+- **Geöffnete Rubrik im roten Kopf: weißes Feld mit roter Schrift.** · Luis, 11.12.: „einfach der Header zum
+  Auswählen, was man lesen will, rot machen; wenn man drauf klickt, wird der weiß, mehr nicht.“ · Bisher schwarz mit
+  weißer Schrift. Derselbe Zustand beim Drücken. Kopf und Zeile „Neu“ sonst unverändert.
 - **Backend-Übergabe heißt jetzt `docs/uebergabe/backend-start.md`.** · Luis, 8.12.: Die Zusammenarbeit mit dem
   bisherigen Backend-Entwickler ist beendet, Luis führt das Backend in einem eigenen Chat. Die Datei ist die
   Start-Anleitung für diesen Chat.
