@@ -1090,3 +1090,9 @@ def test_paket_mit_ungueltigen_bildern_wird_aussortiert(app, store, settings):
     assert client.get("/social").status_code == 200
     assert client.get(f"/social/{ig['id']}/datei/{gut['datei']}").status_code == 404
 
+
+def test_paket_datei_ohne_anmeldung_leitet_um(app, store):
+    ig = zeilen(store, wp_post_id=80, kanal="instagram")[0]
+    datei = json.loads(ig["paket"])["bilder"][0]["datei"]
+    antwort = app.test_client().get(f"/social/{ig['id']}/datei/{datei}")
+    assert antwort.status_code == 302 and "/login" in antwort.headers["Location"]
