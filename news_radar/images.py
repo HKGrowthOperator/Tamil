@@ -46,7 +46,8 @@ TITELKARTE = {"rand": 56, "marke_oben": 44, "marke_breite": 236, "flaeche_oben":
 def branded_card(title: str, category_label: str, slug: str, rubrik: str = "") -> FeaturedImage:
     """Titelkarte für Beiträge ohne Foto (1200 × 675, letzte Stufe der Bildreihenfolge): weißer Grund, rote Wortmarke
     oben links, darunter eine Fläche in Tamil-Rot (Radius 10) mit Rubrik-Etikett (weiß, Radius 6, rote Schrift) und
-    weißem Titel in Libre Franklin. Der Titel wird nie gekürzt; bei langen Titeln eine Schriftstufe kleiner.
+    weißem Titel in Libre Franklin. Der Titel wird nie gekürzt; bei langen Titeln eine Schriftstufe kleiner, passt keine,
+    eine Notstufe, die in der Fläche bleibt (Warnung im Log).
     `rubrik` bleibt für die Aufrufer erhalten, färbt aber nichts mehr (eine Markenfarbe)."""
     from . import gestaltung as g
 
@@ -60,7 +61,12 @@ def branded_card(title: str, category_label: str, slug: str, rubrik: str = "") -
     # Etikett und Titel stehen unten in der Fläche (wie die Dachzeile über der Überschrift der Social-Karten)
     x = links + m["innen"]
     textbreite = rechts - links - 2 * m["innen"]
-    titel_font, zeilen, groesse, _ = g.passend(title or "", m["titel"], 760, textbreite, m["titel_zeilen"])
+    platz = (unten - m["innen"]) - (oben + m["innen"] + m["etikett_hoehe"] + 28)
+    titel_font, zeilen, groesse, ueberlauf = g.passend(title or "", m["titel"], 760, textbreite, m["titel_zeilen"],
+                                                       hoehe=platz)
+    if ueberlauf:
+        log.warning("Titelkarte: Titel passt nicht in %s Zeilen, Notstufe %s px: %s", m["titel_zeilen"], groesse,
+                    (title or "")[:80])
     zeilenhoehe = groesse * 1.07
     y_titel = unten - m["innen"] - len(zeilen) * zeilenhoehe
     y = max(oben + m["innen"], y_titel - 28 - m["etikett_hoehe"])

@@ -129,14 +129,28 @@ def umbrechen(text: str, font, breite: int, *, ausgleichen: bool = True) -> list
     return _gierig(woerter, font, oben)
 
 
-def passend(text: str, groessen: tuple[int, ...], gewicht: int, breite: int, max_zeilen: int):
+def _passt(zeilen: list[str], font, breite: int) -> bool:
+    return all(_messen(z, font) <= breite for z in zeilen)
+
+
+def passend(text: str, groessen: tuple[int, ...], gewicht: int, breite: int, max_zeilen: int, *,
+            hoehe: float | None = None, zeilenhoehe: float = 1.07, mindest: int = 28):
     """Erste Schriftstufe, in der der Text in höchstens `max_zeilen` Zeilen und in die Breite passt. Der Text wird nie
-    gekürzt; passt keine Stufe, gilt die kleinste (`ueberlauf` = True, der Aufrufer meldet es)."""
+    gekürzt. Passt keine Stufe, ist `ueberlauf` True (der Aufrufer meldet es); mit `hoehe` (verfügbarer Platz in
+    Bildpunkten) wird dann in Notstufen bis `mindest` verkleinert, bis die Zeilen in die Höhe passen – sonst gilt die
+    kleinste Stufe."""
     for groesse in groessen:
         font = schrift(groesse, gewicht, text)
         zeilen = umbrechen(text, font, breite)
-        if len(zeilen) <= max_zeilen and all(_messen(z, font) <= breite for z in zeilen):
+        if len(zeilen) <= max_zeilen and _passt(zeilen, font, breite):
             return font, zeilen, groesse, False
+    if hoehe is not None:
+        for not_groesse in range(groessen[-1] - 2, mindest - 1, -2):
+            not_font = schrift(not_groesse, gewicht, text)
+            not_zeilen = umbrechen(text, not_font, breite)
+            font, zeilen, groesse = not_font, not_zeilen, not_groesse
+            if len(zeilen) * groesse * zeilenhoehe <= hoehe and _passt(zeilen, font, breite):
+                break
     return font, zeilen, groesse, True
 
 

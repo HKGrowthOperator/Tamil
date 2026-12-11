@@ -53,3 +53,16 @@ def test_titelkarte_und_social_bild_setzen_tamil_nicht_als_kaestchen():
     k1, k2 = bild.Karte(titel=TAMIL, rubrik="சமூகம்"), bild.Karte(titel=TAMIL_ANDERS, rubrik="சமூகம்")
     f1, f2 = bild.feed(k1), bild.feed(k2)
     assert ImageChops.difference(_flaeche(f1, (56, 600, 1024, 1250)), _flaeche(f2, (56, 600, 1024, 1250))).getbbox()
+
+
+UEBERLANG = ("Deepavali 2026 in Deutschland: Tausende Tamilinnen und Tamilen feiern das Lichterfest in Berlin, Hamm, "
+             "Düsseldorf, Stuttgart und München mit Prozessionen, Tänzen, Musik und einem großen Festessen")
+
+
+def test_titelkarte_ueberlange_ueberschrift_bleibt_in_der_roten_flaeche(caplog):
+    with caplog.at_level("WARNING"):
+        daten = images.branded_card(UEBERLANG + " " + UEBERLANG, "Community", "x").data
+    with Image.open(io.BytesIO(daten)) as im:
+        unten = im.convert("RGB").crop((104, 575, 1096, 617))    # innerer Rand unten in der Fläche (bis y 619)
+        assert sum(1 for px in unten.get_flattened_data() if min(px) > 200) == 0
+    assert "passt nicht" in caplog.text

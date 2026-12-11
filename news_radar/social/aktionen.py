@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from .. import schalter
 from ..store import now_iso
 from . import ERLEDIGT, META_KANAELE, OFFEN, regelwerk
-from .ablauf import TEXT_MAX, _iso, _protokoll
+from .ablauf import TEXT_MAX, UEBERLAUF_GRUND, _iso, _protokoll
 
 GRUND_MAX = 300
 STOPPBAR = ("karenz", "geplant", "pausiert")
@@ -169,6 +169,8 @@ def ansicht(store, *, historie: int = 100) -> dict:
             d = dict(r)
             d["pruefung"] = json.loads(d.get("regelpruefung") or "{}")
             d["gruende"] = regelwerk.gruende(d["pruefung"])
+            if UEBERLAUF_GRUND in (d.get("fehler") or "") and d["status"] == "von_hand":
+                d["gruende"].append(UEBERLAUF_GRUND)   # kein Regelverstoß, aber der Grund für „von Hand“
             d["hashtags_liste"] = json.loads(d.get("hashtags") or "[]")
             d["status_text"] = STATUS_TEXT.get(d["status"], d["status"])
             out.append(d)

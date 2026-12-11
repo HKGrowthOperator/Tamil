@@ -1017,3 +1017,25 @@ def test_cockpit_post_paket_mit_kopieren_und_bild_sichern(app, store, settings):
     fremd = json.loads(wa["paket"])["bilder"][0]["datei"]
     assert client.get(f"/social/{ig['id']}/datei/{fremd}").status_code == 404
     assert client.get(f"/social/{ig['id']}/datei/..%2Fsocial.sqlite").status_code == 404
+
+
+UEBERLANG = ("Deepavali 2026 in Deutschland: Tausende Tamilinnen und Tamilen feiern das Lichterfest in Berlin, Hamm, "
+             "Düsseldorf, Stuttgart und München mit Prozessionen, Tänzen, Musik und einem großen Festessen")
+
+
+def test_ueberlange_ueberschrift_geht_nicht_automatisch(store, settings):
+    """Passt die Überschrift auch in der kleinsten Stufe nicht ins Bild, entscheidet ein Mensch (Status „von Hand“);
+    die Regeln selbst ändern sich nicht."""
+    mit_startmarke(store, settings, [post(95, titel=UEBERLANG), post(96)])
+    for kanal in ablauf.META_KANAELE:
+        z = zeilen(store, wp_post_id=95, kanal=kanal)[0]
+        assert z["status"] == "von_hand" and ablauf.UEBERLAUF_GRUND in z["fehler"]
+        assert z["karenz_bis"] is None
+        assert zeilen(store, wp_post_id=96, kanal=kanal)[0]["status"] == "karenz"
+    wa = zeilen(store, wp_post_id=95, kanal="whatsapp")[0]
+    assert wa["status"] == "entwurf"
+    assert json.loads(zeilen(store, wp_post_id=95, kanal="instagram")[0]["paket"])["ueberlauf"]
+    notiz = [a["notiz"] for a in repo.aktionen_liste(store, aktion="social_erkannt") if a["wp_post_id"] == 95]
+    assert any(ablauf.UEBERLAUF_GRUND in n for n in notiz)
+    ansicht = aktionen.ansicht(store)
+    assert any(ablauf.UEBERLAUF_GRUND in z["gruende"] for z in ansicht["von_hand"] if z["wp_post_id"] == 95)

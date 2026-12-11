@@ -150,6 +150,8 @@ def _rendern(store, b: quelle.Beitrag, k: bild.Karte, fn):
     return fn(k)
 
 
+UEBERLAUF_GRUND = "Bild: Überschrift passt in keine Schriftstufe – Bild prüfen, sonst Titel kürzen"
+
 PAKET_HINWEIS = ("Karussell und Story gehen nach dem Regelwerk nie automatisch hinaus (Storys, Karussells: nur von "
                  "Hand). Automatisch geht nur das Einzelbild.")
 
@@ -180,9 +182,9 @@ def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
     ig.append(_eintrag(bild.ablegen(_rendern(store, b, k, bild.story), ordner), "story", (1080, 1920), False))
     wa = bild.ablegen(_rendern(store, b, k, bild.whatsapp), ordner)
     return {
-        "feed": feed, "whatsapp": wa, "art": "foto" if foto else "karte",
+        "feed": feed, "whatsapp": wa, "art": "foto" if foto else "karte", "ueberlauf": sorted(k.ueberlauf),
         "asset_id": (b.asset or {}).get("id") if foto else None, "ki": bool(foto and k.ki_hinweis),
-        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS},
+        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS, "ueberlauf": sorted(k.ueberlauf)},
         "whatsapp_paket": {"form": "einzelbild", "bilder": [_eintrag(wa, "whatsapp", (1080, 1080), False)],
                            "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten."},
     }
@@ -227,10 +229,12 @@ def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwer
 
 def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt: datetime, whatsapp_url: str) -> None:
     pruefung = regelwerk.pruefen(b, rw, jetzt)
-    auto = regelwerk.automatisch(pruefung)
-    gruende = "; ".join(regelwerk.gruende(pruefung))
     rubrik = regelwerk.rubrik(b, rw)
     p = _paket(store, settings, b, rw, rubrik)
+    # Regeln unverändert; passt die Überschrift nicht ins Bild, entscheidet zusätzlich ein Mensch („von Hand“)
+    auto = regelwerk.automatisch(pruefung) and not p["ueberlauf"]
+    gruende = "; ".join([*regelwerk.gruende(pruefung),
+                         *([f"{UEBERLAUF_GRUND} ({', '.join(p['ueberlauf'])})"] if p["ueberlauf"] else [])])
     art, asset_id, ki = p["art"], p["asset_id"], p["ki"]
     text, tags = text_bauen(b, rw, rubrik, ki)
     wa_text, _ = text_bauen(b, rw, rubrik, ki, hashtags=False, whatsapp_url=whatsapp_url)

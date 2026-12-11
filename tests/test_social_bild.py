@@ -9,6 +9,7 @@ import pathlib
 import pytest
 from PIL import Image
 
+from news_radar import gestaltung as g
 from news_radar.social import bild
 
 FIXTURE = pathlib.Path(__file__).parent / "fixtures" / "social_langer_beitrag.json"
@@ -139,3 +140,36 @@ def test_kurzer_beitrag_bleibt_einzelbild():
     assert bild.form("<p>Kurze Meldung.</p><h2>A</h2><p>Eins.</p><h2>B</h2><p>Zwei.</p>") == ("einzelbild", [])
     ohne_abschnitte = "<p>" + "Langer Text ohne Zwischenüberschrift. " * 120 + "</p>"
     assert bild.form(ohne_abschnitte) == ("einzelbild", [])
+
+
+UEBERLANG = ("Deepavali 2026 in Deutschland: Tausende Tamilinnen und Tamilen feiern das Lichterfest in Berlin, Hamm, "
+             "Düsseldorf, Stuttgart und München mit Prozessionen, Tänzen, Musik und einem großen Festessen")
+
+
+def _weiss(b):
+    return sum(1 for px in b.get_flattened_data() if min(px) > 200)
+
+
+def test_ueberlange_ueberschrift_meldet_ueberlauf_und_bleibt_ueber_der_fusszeile():
+    """~200 Zeichen passen in keine Stufe: die Karte meldet den Überlauf (der Ablauf setzt „von Hand“), die Überschrift
+    wird in Notstufen kleiner gesetzt und läuft weder in die Fußzeile noch über die Wortmarke."""
+    assert 180 <= len(UEBERLANG) <= 220
+    k = _karte(titel=UEBERLANG)
+    img = _bild(bild.feed(k))
+    assert "feed" in k.ueberlauf
+    assert _weiss(img.crop((56, 1240, 1024, 1278))) == 0                   # Luft über der Fußzeile (ab y 1281)
+    for fn, h in ((bild.feed, 1350), (bild.whatsapp, 1080), (bild.story, 1920)):
+        k = _karte(titel=UEBERLANG, foto=None, nachweis="")
+        img = _bild(fn(k))
+        assert k.ueberlauf, fn.__name__
+        marke_unten = bild.FORMATE[fn.__name__]["logo_oben" if fn is bild.story else "rand"] + g.wortmarke(
+            "weiss", bild.FORMATE[fn.__name__]["logo_b"] + 40).height
+        assert _weiss(img.crop((56, marke_unten + 4, 1024, marke_unten + 30))) == 0, fn.__name__   # nicht über der Marke
+        fuss = bild.FORMATE[fn.__name__].get("fuss_oben", h - 40 - 24 * 1.2)
+        assert _weiss(img.crop((56, int(fuss) - 40, 1024, int(fuss) - 2))) == 0, fn.__name__        # nicht in den Fuß
+
+
+def test_normale_ueberschrift_ohne_ueberlauf():
+    k = _karte()
+    bild.feed(k), bild.story(k), bild.whatsapp(k)
+    assert not k.ueberlauf

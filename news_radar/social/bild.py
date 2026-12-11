@@ -88,6 +88,7 @@ class Karte:
     kurztitel: str = ""               # Story: höchstens 60 Zeichen, sonst der Titel
     link_text: str = "tamil.de"
     folien: list[dict] = field(default_factory=list)   # Karussell: {titel, text[]} aus dem Beitrag
+    ueberlauf: set[str] = field(default_factory=set)    # Formate, in denen die Überschrift in keine Stufe passte
 
 
 # ---- Hilfen ---------------------------------------------------------------------------------------
@@ -162,10 +163,22 @@ def _dachzeile(draw: ImageDraw.ImageDraw, x: int, y: float, rubrik: str, groesse
     return y + groesse + 22
 
 
-def _ueberschrift(draw, text: str, f: dict, x: int, y: float, breite: int, max_zeilen: int = 3) -> float:
-    font, zeilen, groesse, ueberlauf = g.passend(text, f["titel"], 760, breite, max_zeilen)
+LUFT_FUSS = 48            # Mindestabstand der Überschrift zur Fußzeile (Notstufen)
+LUFT_MARKE = 48           # Bildkarte: Mindestabstand der Dachzeile zur Wortmarke
+
+
+def _melden(k: Karte, f: dict, ueberlauf: bool, groesse: int, text: str) -> None:
+    """Überlauf an der Karte vermerken (der Ablauf setzt die Zeile dann auf „von Hand“) und ins Log schreiben."""
     if ueberlauf:
-        log.warning("Social-Bild: Überschrift passt nicht in %s Zeilen (%s px): %s", max_zeilen, groesse, text[:80])
+        name = next(n for n, v in FORMATE.items() if v is f)
+        k.ueberlauf.add(name)
+        log.warning("Social-Bild %s: Überschrift passt in keine Stufe, Notstufe %s px: %s", name, groesse, text[:80])
+
+
+def _ueberschrift(draw, k: Karte, text: str, f: dict, x: int, y: float, breite: int, unten: float,
+                  max_zeilen: int = 3) -> float:
+    font, zeilen, groesse, ueberlauf = g.passend(text, f["titel"], 760, breite, max_zeilen, hoehe=unten - y)
+    _melden(k, f, ueberlauf, groesse, text)
     return g.zeilen_setzen(draw, zeilen, font, x, y, groesse * 1.07, g.WEISS)
 
 
@@ -224,9 +237,10 @@ def _titelkarte(k: Karte, f: dict, fuss_rechts: str) -> bytes:
     if SIGNET:
         signet(bild, 448 * b // 1080, foto_h + 326, 840 * b // 1080, g.ROT, g.WEISS)
     y = _dachzeile(draw, rand, foto_h + f["text_oben"], k.rubrik, f["dach"], g.WEISS, WEISS_90)
-    _ueberschrift(draw, k.titel, f, rand, y, b - 2 * rand)
+    fuss_oben = h - 40 - 24 * 1.2
+    _ueberschrift(draw, k, k.titel, f, rand, y, b - 2 * rand, fuss_oben - LUFT_FUSS)
     _logo_platte(bild, rand, rand, f["logo_b"])
-    _fuss(draw, rand, h - 40 - 24 * 1.2, k.link_text, fuss_rechts)
+    _fuss(draw, rand, fuss_oben, k.link_text, fuss_rechts)
     return _jpeg(bild)
 
 
@@ -236,13 +250,15 @@ def _bildkarte(k: Karte, f: dict, fuss_rechts: str) -> bytes:
     bild = Image.new("RGB", (b, h), g.ROT)
     draw = ImageDraw.Draw(bild)
     oben = f.get("logo_oben", rand)
-    g.wortmarke_setzen(bild, "weiss", rand, oben, f["logo_b"] + 40)
-    stufen = {"titel": tuple(round(s * 1.15) for s in f["titel"])}
-    font, zeilen, groesse, _ = g.passend(k.kurztitel or k.titel if f is FORMATE["story"] else k.titel,
-                                         stufen["titel"], 760, b - 2 * rand, 5)
-    zh = groesse * 1.07
+    _, marke_h = g.wortmarke_setzen(bild, "weiss", rand, oben, f["logo_b"] + 40)
+    stufen = tuple(round(s * 1.15) for s in f["titel"])
     fuss_oben = f.get("fuss_oben", h - 40 - 24 * 1.2)
     unten = fuss_oben - 72
+    platz = unten - (oben + marke_h + LUFT_MARKE + f["dach"] + 22)
+    text = (k.kurztitel or k.titel) if f is FORMATE["story"] else k.titel
+    font, zeilen, groesse, ueberlauf = g.passend(text, stufen, 760, b - 2 * rand, 5, hoehe=platz)
+    _melden(k, f, ueberlauf, groesse, text)
+    zh = groesse * 1.07
     y_titel = unten - len(zeilen) * zh
     y = y_titel - f["dach"] - 22
     _dachzeile(draw, rand, y, k.rubrik, f["dach"], g.WEISS, WEISS_90)
@@ -278,7 +294,7 @@ def story(k: Karte) -> bytes:
     _nachweis(bild, draw, k, b - round(rand * 0.6), unten_foto - 18)
     g.wortmarke_setzen(bild, "weiss", rand, f["logo_oben"], f["logo_b"])
     y = _dachzeile(draw, rand, f["text_oben"], k.rubrik, f["dach"], g.WEISS, WEISS_90)
-    _ueberschrift(draw, k.kurztitel or k.titel, f, rand, y, b - 2 * rand)
+    _ueberschrift(draw, k, k.kurztitel or k.titel, f, rand, y, b - 2 * rand, f["fuss_oben"] - LUFT_FUSS)
     _fuss(draw, rand, f["fuss_oben"], k.link_text, f["fuss"], abstand=28)
     return _jpeg(bild)
 
