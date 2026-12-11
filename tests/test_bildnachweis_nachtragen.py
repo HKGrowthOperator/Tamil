@@ -181,3 +181,32 @@ def test_bild_in_wp_geaendert_nichts_gesendet(store, bild_url):
 ])
 def test_bild_gleich(datei, url, gleich):
     assert bildnachweis.bild_gleich(datei, url) is gleich
+
+
+def test_protokollfehler_bricht_nicht_ab_und_sendet_nichts_unprotokolliert(store, monkeypatch):
+    """Scheitert die Protokollzeile, geht für diesen Beitrag nichts hinaus; der Lauf geht mit dem nächsten weiter."""
+    echt = repo.aktion
+
+    def aktion(s, **kw):
+        if kw.get("draft_id") == store.db.execute("SELECT id FROM drafts WHERE uid = 'rb'").fetchone()[0]:
+            raise RuntimeError("Datenbank gesperrt")
+        return echt(s, **kw)
+
+    monkeypatch.setattr(repo, "aktion", aktion)
+    client = FakeClient({"rb": {}, "ln": {}})
+    ergebnis = bildnachweis.nachtragen(store, client=client, schreiben=True)
+    status = {e["uid"]: e["ergebnis"] for e in ergebnis["beitraege"]}
+    assert status["rb"] == "fehler" and status["ln"] == "gesendet"
+    assert [a[1] for a in client.aufrufe if a[0] == "update"] == ["ln"]
+    assert ergebnis["gesendet"] == 1 and ergebnis["fehler"] == 1
+
+
+def test_sendefehler_hinterlaesst_keine_protokollzeile(store):
+    class Kaputt(FakeClient):
+        def update(self, uid, payload):
+            raise RuntimeError("HTTP 500")
+
+    ergebnis = bildnachweis.nachtragen(store, client=Kaputt({"rb": {}}), schreiben=True)
+    assert ergebnis["fehler"] == 1 and ergebnis["gesendet"] == 0
+    assert store.db.execute(
+        "SELECT COUNT(*) FROM editorial_actions WHERE aktion = 'bildnachweis_nachgetragen'").fetchone()[0] == 0

@@ -163,7 +163,13 @@ def nachtragen(store: Store, *, client=None, schreiben: bool = False, von: str =
                 e["ergebnis"] = "schon vollständig"
                 continue
             schalter.pruefen(store, KANAL)  # unmittelbar vor dem Schreiben
-            client.update(e["uid"], {"meta": fehlend})
+            # Protokollzeile und Senden als eine Einheit: scheitert die Zeile, geht nichts hinaus; scheitert das
+            # Senden, wird die Zeile zurückgerollt
+            with store.transaktion():
+                repo.aktion(store, wer=von, aktion="bildnachweis_nachgetragen", draft_id=e["id"],
+                            story_id=e["story_id"], wp_post_id=e["wp_post_id"], kanal=KANAL, ausloeser="person",
+                            notiz=f"Felder: {', '.join(sorted(fehlend))} ({e['herkunft']})")
+                client.update(e["uid"], {"meta": fehlend})
         except schalter.Gestoppt:
             e["ergebnis"] = "angehalten"
             raise
@@ -175,7 +181,4 @@ def nachtragen(store: Store, *, client=None, schreiben: bool = False, von: str =
         e["ergebnis"] = "gesendet"
         e["gesendet"] = sorted(fehlend)
         ergebnis["gesendet"] += 1
-        repo.aktion(store, wer=von, aktion="bildnachweis_nachgetragen", draft_id=e["id"], story_id=e["story_id"],
-                    wp_post_id=e["wp_post_id"], kanal=KANAL, ausloeser="person",
-                    notiz=f"Felder: {', '.join(sorted(fehlend))} ({e['herkunft']})")
     return ergebnis
