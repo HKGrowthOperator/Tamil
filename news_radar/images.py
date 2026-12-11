@@ -65,7 +65,7 @@ def branded_card(title: str, category_label: str, slug: str, rubrik: str = "") -
     y_titel = unten - m["innen"] - len(zeilen) * zeilenhoehe
     y = max(oben + m["innen"], y_titel - 28 - m["etikett_hoehe"])
     etikett = (category_label or "Tamil.de").strip()
-    font = g.schrift(24, 640)
+    font = g.schrift(24, 640, etikett)
     breite = int(draw.textlength(etikett, font=font)) + 2 * 16
     draw.rounded_rectangle([x, y, x + breite, y + m["etikett_hoehe"]], radius=g.RADIUS_KLEIN, fill=g.WEISS)
     draw.text((x + 16, y + m["etikett_hoehe"] / 2), etikett, font=font, fill=g.ROT, anchor="lm")

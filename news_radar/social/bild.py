@@ -22,8 +22,8 @@ Entscheidungen (Abweichungen von `design/social/` wegen der Farbe, Übergabe Abs
 - Der Bildnachweis steht auf jeder Karte mit Foto rechts unten im Foto auf dem einzigen Verlauf (wie die Vorlage);
   ein Bild aus der KI trägt davor den Hinweis wie auf der Website (R8). Ist er zu lang, bricht er auf zwei Zeilen um,
   erst danach wird gekürzt.
-- Laufweite −0,012 em kann Pillow nicht setzen; sonst gelten Schrift (Libre Franklin), Gewichte, Zeilenhöhen und die
-  Schriftstufen der Vorlage. Passt eine Überschrift auch in der kleineren Stufe nicht, gibt es weitere Stufen statt
+- Laufweite −0,012 em kann Pillow nicht setzen; sonst gelten Schrift (Libre Franklin; Texte mit Tamil ganz in
+  Catamaran, `gestaltung.schrift`), Gewichte, Zeilenhöhen und die Schriftstufen der Vorlage. Passt eine Überschrift auch in der kleineren Stufe nicht, gibt es weitere Stufen statt
   eines Fehlers (die Automatik soll nicht hängen); gekürzt wird nie, der Überlauf steht im Log.
 
 Ohne Foto mit Social-Recht (R4) entsteht die Bildkarte „Grafik: Tamil.de“ im selben Format. Fremde Bilder lädt dieses
@@ -109,7 +109,7 @@ def hinweis_passend(text: str, breite: int = HINWEIS_MAX) -> tuple[str, float]:
     text = " ".join((text or "").split())
     if not text:
         return "", 0.0
-    font = _nachweis_font()
+    font = _nachweis_font(text)
     if g._messen(text, font) <= breite:
         return text, g._messen(text, font)
     while text and g._messen(text + "…", font) > breite:
@@ -118,8 +118,8 @@ def hinweis_passend(text: str, breite: int = HINWEIS_MAX) -> tuple[str, float]:
     return text, g._messen(text, font)
 
 
-def _nachweis_font():
-    return g.schrift(NACHWEIS_PX, 450)
+def _nachweis_font(text: str = ""):
+    return g.schrift(NACHWEIS_PX, 450, text)
 
 
 def nachweis_zeilen(text: str, breite: int = HINWEIS_MAX) -> list[str]:
@@ -127,7 +127,7 @@ def nachweis_zeilen(text: str, breite: int = HINWEIS_MAX) -> list[str]:
     text = " ".join((text or "").split())
     if not text:
         return []
-    zeilen = g.umbrechen(text, _nachweis_font(), breite, ausgleichen=False)
+    zeilen = g.umbrechen(text, _nachweis_font(text), breite, ausgleichen=False)
     if len(zeilen) <= 2:
         return zeilen
     return [zeilen[0], hinweis_passend(" ".join(zeilen[1:]), breite)[0]]
@@ -136,7 +136,7 @@ def nachweis_zeilen(text: str, breite: int = HINWEIS_MAX) -> list[str]:
 def _nachweis(bild: Image.Image, draw: ImageDraw.ImageDraw, k: Karte, rechts: int, unten: int) -> None:
     text = " · ".join(t for t in (k.ki_hinweis, k.nachweis) if t)
     zeilen = nachweis_zeilen(text)
-    font = _nachweis_font()
+    font = _nachweis_font(text)
     zh = NACHWEIS_PX * 1.25
     farbe = (235, 235, 235)   # Weiß 92 % auf dem dunklen Verlauf
     for i, zeile in enumerate(reversed(zeilen)):
@@ -157,7 +157,8 @@ def _dachzeile(draw: ImageDraw.ImageDraw, x: int, y: float, rubrik: str, groesse
     """Strich 56 × 8 und Rubrik (Gewicht 600); gibt die Oberkante der Überschrift zurück (Abstand 22 px)."""
     mitte = y + groesse / 2
     draw.rectangle([x, mitte - 4, x + 55, mitte + 3], fill=strich)
-    draw.text((x + 56 + 16, mitte), rubrik or "Tamil.de", font=g.schrift(groesse, 600), fill=schrift, anchor="lm")
+    rubrik = rubrik or "Tamil.de"
+    draw.text((x + 56 + 16, mitte), rubrik, font=g.schrift(groesse, 600, rubrik), fill=schrift, anchor="lm")
     return y + groesse + 22
 
 
@@ -299,15 +300,16 @@ def inhaltsfolie(folie: dict, n: int, gesamt: int) -> bytes:
     breite = 940
     font, zeilen, groesse, _ = g.passend(folie.get("titel", ""), (66, 60, 54), 760, breite, 3)
     y = g.zeilen_setzen(draw, zeilen, font, 56, 236 + 8 + 30, groesse * 1.06, g.ROT)
-    text_font = g.schrift(42, 420)
     for absatz in folie.get("text") or []:
+        text_font = g.schrift(42, 420, absatz)
         y = g.zeilen_setzen(draw, g.umbrechen(absatz, text_font, breite, ausgleichen=False), text_font, 56, y + 34,
                             42 * 1.32, g.SCHWARZ)
     if folie.get("liste"):
         y += 34
         for ort, zeile in folie["liste"]:
             draw.line([56, y, GROESSE[0] - 56, y], fill=LINIE_ROT, width=2)
-            draw.text((56, y + 26), ort, font=g.schrift(32, 720), fill=g.ROT, anchor="la")
+            draw.text((56, y + 26), ort, font=g.schrift(32, 720, ort), fill=g.ROT, anchor="la")
+            text_font = g.schrift(42, 420, zeile)
             y = g.zeilen_setzen(draw, g.umbrechen(zeile, text_font, breite, ausgleichen=False), text_font, 56,
                                 y + 26 + 40, 40 * 1.28, g.SCHWARZ) + 26
         draw.line([56, y, GROESSE[0] - 56, y], fill=LINIE_ROT, width=2)
@@ -401,8 +403,8 @@ def _passt_auf_folie(titel: str, text: list[str]) -> bool:
     if ueberlauf:
         return False
     hoehe = 236 + 38 + len(zeilen) * groesse * 1.06
-    text_font = g.schrift(42, 420)
     for absatz in text:
+        text_font = g.schrift(42, 420, absatz)
         hoehe += 34 + len(g.umbrechen(absatz, text_font, 940, ausgleichen=False)) * 42 * 1.32
     return hoehe <= GROESSE[1] - 96
 

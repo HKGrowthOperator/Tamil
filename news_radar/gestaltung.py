@@ -2,7 +2,9 @@
 
 Farben seit 8.12.2026 (Luis, `docs/entscheidungen.md`, Übergabe Abschnitt 0b): einzige Markenfarbe Tamil-Rot
 #B52224, dazu Schwarz und Weiß (`design/tokens.css`). Rot auf Schwarz nur als Fläche, nie als kleine Schrift.
-Schrift: Libre Franklin (variabel, OFL, `fonts/`, dieselbe Datei wie `design/social/schriften/`).
+Schrift: Libre Franklin (variabel, OFL, `fonts/`, dieselbe Datei wie `design/social/schriften/`). Die Datei deckt nur
+Latin ab; Texte mit anderen Zeichen (Tamil) setzt `schrift(..., text=…)` ganz in Catamaran (OFL, `fonts/`, die frühere
+Schrift der Karte, wie `catamaran-tamil` im Theme) – sonst stünden dort Kästchen.
 Wortmarke: die Dateien des Themes (`marke/wortmarke.png` rot für weißen Grund, `marke/wortmarke-weiss.png` für Rot,
 Schwarz und Foto-Platten), nur skaliert, nie nachgezeichnet oder umgefärbt.
 """
@@ -24,15 +26,50 @@ RADIUS_KLEIN = 6             # --radius-klein (Etiketten, Bedienelemente)
 
 _ORDNER = Path(__file__).parent
 SCHRIFT = _ORDNER / "fonts" / "libre-franklin-latin-wght-normal.woff2"
+TAMIL_SCHRIFT = {"Bold": _ORDNER / "fonts" / "Catamaran-Bold.ttf",
+                 "ExtraBold": _ORDNER / "fonts" / "Catamaran-ExtraBold.ttf"}
+_NOTDEF = "\U0010fffd"     # sicher ohne Glyphe: zeigt das Kästchen der Schrift
 WORTMARKE = {"rot": _ORDNER / "marke" / "wortmarke.png", "weiss": _ORDNER / "marke" / "wortmarke-weiss.png"}
 
 
+def schrift(groesse: int, gewicht: int = 400, text: str = "") -> ImageFont.FreeTypeFont:
+    """Libre Franklin in Größe und Gewicht (Achse wght 100–900). Jede Kombination ist ein eigenes Objekt. Mit `text`:
+    enthält er Zeichen außerhalb von Libre Franklin (Tamil), gilt für den ganzen Text Catamaran."""
+    if text and not abgedeckt(text):
+        return _catamaran(groesse, gewicht)
+    return _franklin(groesse, gewicht)
+
+
 @lru_cache(maxsize=64)
-def schrift(groesse: int, gewicht: int = 400) -> ImageFont.FreeTypeFont:
-    """Libre Franklin in Größe und Gewicht (Achse wght 100–900). Jede Kombination ist ein eigenes Objekt."""
+def _franklin(groesse: int, gewicht: int) -> ImageFont.FreeTypeFont:
     font = ImageFont.truetype(str(SCHRIFT), groesse)
     font.set_variation_by_axes([max(100, min(900, gewicht))])
     return font
+
+
+@lru_cache(maxsize=32)
+def _catamaran(groesse: int, gewicht: int) -> ImageFont.FreeTypeFont:
+    """Catamaran hat nur die Schnitte Bold und ExtraBold: ab Gewicht 750 ExtraBold."""
+    return ImageFont.truetype(str(TAMIL_SCHRIFT["ExtraBold" if gewicht >= 750 else "Bold"]), groesse)
+
+
+def _maske(font, zeichen: str) -> tuple:
+    m = font.getmask(zeichen)
+    return m.size, bytes(m)
+
+
+@lru_cache(maxsize=4096)
+def _hat_glyphe(zeichen: str) -> bool:
+    """Ob Libre Franklin das Zeichen hat: ohne Glyphe zeichnet FreeType das Notdef-Kästchen."""
+    if zeichen.isspace():
+        return True
+    font = _franklin(40, 400)
+    return _maske(font, zeichen) != _maske(font, _NOTDEF)
+
+
+def abgedeckt(text: str) -> bool:
+    """Alle Zeichen des Texts stehen in Libre Franklin (latin)."""
+    return all(_hat_glyphe(z) for z in set(text or ""))
 
 
 @lru_cache(maxsize=4)
@@ -96,7 +133,7 @@ def passend(text: str, groessen: tuple[int, ...], gewicht: int, breite: int, max
     """Erste Schriftstufe, in der der Text in höchstens `max_zeilen` Zeilen und in die Breite passt. Der Text wird nie
     gekürzt; passt keine Stufe, gilt die kleinste (`ueberlauf` = True, der Aufrufer meldet es)."""
     for groesse in groessen:
-        font = schrift(groesse, gewicht)
+        font = schrift(groesse, gewicht, text)
         zeilen = umbrechen(text, font, breite)
         if len(zeilen) <= max_zeilen and all(_messen(z, font) <= breite for z in zeilen):
             return font, zeilen, groesse, False
