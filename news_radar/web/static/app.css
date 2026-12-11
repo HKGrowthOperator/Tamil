@@ -1,13 +1,15 @@
-/* Tamil.de News-Radar – Redaktions-Cockpit. Hell und ruhig, gleiche Farben und Schriften wie die Website (DESIGN.md). */
+/* Tamil.de News-Radar – Redaktions-Cockpit. Hell und ruhig, Farben wie die Website (Tamil-Rot, Schwarz, Weiß). */
 @font-face { font-family: "Catamaran"; src: url("fonts/catamaran-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Catamaran"; src: url("fonts/catamaran-latin-ext.woff2") format("woff2"); font-weight: 100 900; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF; }
 @font-face { font-family: "Literata"; src: url("fonts/literata-latin.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
 
 :root {
-  --papier: #FDF9F5; --weiss: #FFFDFB; --sand: #F8EFE4; --sand-2: #F2E6D9; --linie: #E5DCD5;
-  --tinte: #332924; --tinte-2: #655851; --tinte-3: #72665F;
-  --rot: #B5282A; --rot-tief: #921A1D; --rot-hell: #FFEAE8; --safran: #F8AC3D;
-  --gruen: #1F7A47; --gruen-hell: #E3F2E8; --gelb-hell: #FFF3DC; --lila: #8A57AE; --lila-hell: #F1E8F7;
+  /* Farben seit 8.12.2026 (Luis, docs/entscheidungen.md): Tamil-Rot #B52224 als einzige Markenfarbe, Schwarz und Weiß,
+     Grautöne aus design/tokens.css. Hover geht von Rot nach Schwarz. Grün und Gelb bleiben nur als Statussignal. */
+  --papier: #FFFFFF; --weiss: #FFFFFF; --sand: #F2F2F2; --sand-2: #D9D9D9; --linie: #D9D9D9;
+  --tinte: #000000; --tinte-2: #1F1F1F; --tinte-3: #555555;
+  --rot: #B52224; --rot-tief: #000000; --rot-hell: rgb(181 34 36 / .1); --safran: #F8AC3D;
+  --gruen: #1F7A47; --gruen-hell: #E3F2E8; --gelb-hell: #FFF3DC; --lila: var(--tinte); --lila-hell: var(--sand);
   --titel: Catamaran, "Segoe UI", system-ui, sans-serif;
   --text: Literata, Georgia, serif;
   --rail: 248px; --r: 12px; --ease: cubic-bezier(.22, 1, .36, 1);
@@ -29,12 +31,12 @@ h2 small, h1 small { font-weight: 500; font-size: 14px; letter-spacing: 0; margi
 .rail { position: sticky; top: 0; height: 100vh; background: var(--sand); border-right: 1px solid var(--sand-2); display: flex; flex-direction: column; gap: 22px; padding: 22px 16px calc(16px + env(safe-area-inset-bottom)); }
 .logo { display: flex; align-items: baseline; gap: 8px; color: var(--tinte); text-decoration: none; font-weight: 800; font-size: 26px; letter-spacing: -0.03em; padding: 0 10px; line-height: 1; }
 .logo:hover { color: var(--tinte); }
-.logo b { color: var(--rot); font-weight: 800; }
+.logo img { display: block; height: 30px; width: auto; }  /* Wortmarke der Website, rote Fassung für hellen Grund */
 .logo em { font-style: normal; font-weight: 700; font-size: 14px; letter-spacing: 0; color: var(--tinte-3); }
 .rail nav { display: grid; gap: 2px; }
 .rail nav a { display: flex; justify-content: space-between; align-items: center; min-height: 42px; padding: 0 12px; border-radius: 10px; color: var(--tinte-2); text-decoration: none; font-weight: 700; font-size: 16px; }
 .rail nav a:hover { background: var(--sand-2); color: var(--tinte); }
-.rail nav a.aktiv { background: var(--weiss); color: var(--tinte); box-shadow: 0 1px 2px rgba(51, 41, 36, .08); }
+.rail nav a.aktiv { background: var(--weiss); color: var(--tinte); box-shadow: 0 1px 2px rgba(0, 0, 0, .08); }
 .rail .count { background: var(--rot); color: var(--weiss); border-radius: 999px; font-size: 13px; padding: 1px 9px; font-weight: 800; }
 .rail .status { margin-top: auto; display: grid; gap: 4px; font-size: 13px; color: var(--tinte-2); padding: 14px; border-radius: var(--r); background: var(--weiss); border: 1px solid var(--linie); line-height: 1.4; }
 .live { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--tinte); font-size: 14px; }
@@ -55,7 +57,7 @@ h2 small, h1 small { font-weight: 500; font-size: 14px; letter-spacing: 0; margi
 .tabs::-webkit-scrollbar { display: none; }
 .tabs a { white-space: nowrap; text-decoration: none; color: var(--tinte-2); padding: 7px 14px; border-radius: 999px; font-size: 15px; font-weight: 700; }
 .tabs a:hover { color: var(--tinte); }
-.tabs a.aktiv { background: var(--weiss); color: var(--tinte); box-shadow: 0 1px 2px rgba(51, 41, 36, .1); }
+.tabs a.aktiv { background: var(--weiss); color: var(--tinte); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); }
 .tabs b { font-weight: 800; margin-left: 4px; color: var(--tinte-3); }
 .tabs a.aktiv b { color: var(--rot); }
 
@@ -76,12 +78,11 @@ h2 small, h1 small { font-weight: 500; font-size: 14px; letter-spacing: 0; margi
 .entwurf-karte .teaser { margin: 0 0 10px; color: var(--tinte-2); font-family: var(--text); font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 14px; }
 .badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 999px; background: var(--sand); color: var(--tinte); font-size: 13px; font-weight: 700; line-height: 1.6; }
-.thumb .badge { background: rgba(255, 253, 251, .94); }
+.thumb .badge { background: rgb(255 255 255 / .94); }
 .rubrik { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; color: var(--tinte); }
 .rubrik::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--punkt, var(--rot)); flex: none; }
-.r-kino { --punkt: #8A57AE; } .r-events { --punkt: #DA8A11; } .r-community { --punkt: #3D8E53; } .r-kueche { --punkt: #C96736; }
-.r-kultur { --punkt: #346AAC; } .r-sport { --punkt: #0D9298; } .r-entertainment { --punkt: #C65085; }
-.badge.typ { background: var(--lila-hell); color: #5E3680; }
+/* Rubrikpunkte: seit 8.12.2026 alle in Tamil-Rot (keine Rubrikfarben mehr) */
+.badge.typ { background: var(--lila-hell); color: var(--tinte); }
 .badge.ort { background: transparent; color: var(--tinte-2); padding: 0; }
 .badge.hinweis { background: var(--gelb-hell); color: #7A4A00; }
 .badge.roh { background: transparent; box-shadow: inset 0 0 0 1.5px var(--safran); color: #7A4A00; }
@@ -90,7 +91,7 @@ h2 small, h1 small { font-weight: 500; font-size: 14px; letter-spacing: 0; margi
 .badge.s-freigegeben { background: var(--gruen-hell); color: #164E2F; }
 .badge.s-veroeffentlicht, .badge.s-in_wordpress { background: var(--gruen); color: var(--weiss); }
 .badge.s-abgelehnt, .badge.s-fehler { background: var(--rot-hell); color: var(--rot-tief); }
-.badge.ki { background: var(--lila-hell); color: #5E3680; }
+.badge.ki { background: var(--lila-hell); color: var(--tinte); }
 .relevanz { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 13px; color: var(--tinte-3); }
 .relevanz i { width: 52px; height: 6px; border-radius: 999px; background: var(--sand-2); position: relative; overflow: hidden; }
 .relevanz i::after { content: ""; position: absolute; inset: 0; width: calc(var(--r, 5) * 10%); background: var(--tinte-3); border-radius: 999px; }
@@ -142,7 +143,7 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 700; font-s
 .zurueck a:hover { color: var(--tinte); }
 
 /* Entwurf bearbeiten: Kopf mit Aktionen, darunter zwei Spalten */
-.aktionsleiste { position: sticky; top: 0; z-index: 5; box-shadow: 0 12px 24px -20px rgba(51, 41, 36, .35); }
+.aktionsleiste { position: sticky; top: 0; z-index: 5; box-shadow: 0 12px 24px -20px rgba(0, 0, 0, .35); }
 .aktionsleiste > .leise { margin: 8px 0 0; font-family: var(--text); font-size: 15px; }
 .editor-grid { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); align-items: start; }
 .editor-haupt, .editor-seite { display: grid; gap: 16px; align-content: start; min-width: 0; }
@@ -275,8 +276,8 @@ tr.aus td { color: var(--tinte-3); }
     /* Schatten am Rand zeigt: hier geht es seitlich weiter (verschwindet am Ende des Scrollbereichs) */
     background: linear-gradient(to right, var(--weiss) 30%, transparent) left / 40px 100% no-repeat local,
       linear-gradient(to left, var(--weiss) 30%, transparent) right / 40px 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, rgba(51, 41, 36, .22), transparent) left / 14px 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, rgba(51, 41, 36, .22), transparent) right / 14px 100% no-repeat scroll; }
+      radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, .22), transparent) left / 14px 100% no-repeat scroll,
+      radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, .22), transparent) right / 14px 100% no-repeat scroll; }
   .entwurf-karte { grid-template-columns: 112px minmax(0, 1fr); gap: 10px 14px; }
   .entwurf-karte .inhalt { display: contents; }
   .entwurf-karte .inhalt > * { grid-column: 1 / -1; }
