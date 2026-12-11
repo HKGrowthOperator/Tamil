@@ -1,35 +1,150 @@
-# Übergabe Backend an Nick: tamil.de
+# Start-Anleitung für den Backend-Chat: tamil.de
 
-Stand: 22.11.2026 (Theme 3.16.1). Am 22.11. bereinigt (Ja von Luis): Abschnitte 1, 5 und 7 an die Abschnitte 0, 0a
-und 6d angeglichen, neuer Abschnitt 6e, offene Fragen ergänzt. Kommen weitere Punkte von Luis, wird diese Datei
-ergänzt.
+Stand: 11.12.2026. Diese Datei reicht als Einstieg für einen neuen Chat, der das Backend von tamil.de übernimmt:
+News-Radar, Redaktions-Cockpit, Agenten, Veröffentlichen, Social, Plugin `tamil-radar`. Teil A ist die Anleitung,
+Teil B sind die Einzelheiten aus der bisherigen Übergabe (Abschnitte 0b bis 8; bei Widerspruch gilt der neuere Abschnitt).
 
-**Was gilt bei Widerspruch:** der neuere Abschnitt. Für Logo, Farben, Signet, Radius und Social-Bilder sind das 0a
-(20.11.), 0 (19.11.) und 6d (21.11.). Wo ältere Abschnitte noch „klar2-Look“ sagen, ist damit nur noch Schrift und
-Aufbau gemeint, nicht Farbe, Logo oder Radius.
+Was mit „ungeprüft“ markiert ist, hat der Website-Chat nicht selbst nachgemessen; es stammt aus der Doku im Repo.
 
-**Website heute:** Testsystem `https://tamil-web.167.233.76.202.sslip.io`, gebaut aus `claude/radar-multiagent`.
-- Design klar2 mit rotem Rubrikband und Bewegung D; seit 19. bis 21.11. mit Markenfarben Titan und Impact Red, neuem
-  Logo, Signet Tamil Dots und Radius 10 px / 6 px (Abschnitte 0, 0a, 6d).
-- Startseite: drei Proben zum Vergleichen hinter einem Schalter, dazu „Tamil in meiner Stadt“ (Abschnitt 6e). Welche
-  Probe gilt, entscheidet Luis.
-- Bilderpflicht mit Bildkette (`inc/bildkette.php`, `inc/filmbilder.php`) und Rubrik-Pool.
-- Eigenanzeigen als Bildbanner.
-- Module auf dem Testsystem an: Einreichungen, Verzeichnis, Werbung.
-- Regeln in `DESIGN.md` und `docs/entscheidungen.md` (16. bis 22.11.).
-- Die Live-Domain tamil.de ist nicht umgestellt (Tor B3 offen).
-- Auf `main` kommen von der Website-Seite nur Website-Dateien.
+# Teil A: Anleitung
 
-**Für wen:** Nick und seine Claude-Sitzung. Die Datei ist so geschrieben, dass sie sich direkt als Auftrag verwenden
-lässt. Erst `CLAUDE.md`, `docs/architektur.md`, `docs/betrieb.md` und `docs/entscheidungen.md` im Repo
-`HKGrowthOperator/Tamil` lesen.
+## A1. Start-Prompt für den neuen Chat
 
-**Aufteilung seit 17.11. (Luis):**
-- **Luis und dessen Sitzung:** Website, Design und Fulfillment. Das umfasst das Theme `wordpress/themes/tamil`, das
-  Plugin `tamil-site` (Frontend-Teile) und das Testsystem der Website.
-- **Nick:** das Backend. Das umfasst den News-Radar (`news_radar/`, `sources.toml`), das Redaktions-Cockpit
-  (`news_radar/web/`), Agenten, Publisher, Bilderzeugung, Social-Automatik und das Plugin `tamil-radar` (REST zum
-  WordPress).
+Zum Einfügen als erste Nachricht:
+
+```text
+Du übernimmst das Backend von tamil.de (Repo HKGrowthOperator/Tamil, Branch claude/radar-multiagent).
+Lies zuerst, in dieser Reihenfolge: CLAUDE.md, docs/uebergabe/backend-start.md, docs/architektur.md,
+docs/betrieb.md, docs/ablaeufe.md, docs/entscheidungen.md (die neuesten Einträge), .claude/rules/vertrag.md.
+
+Dein Bereich: news_radar/ (Scan, Storys, Agenten, Publisher, Social, Cockpit unter news_radar/web/),
+sources.toml, wordpress/plugins/tamil-radar, tools/, die Coolify-App des Radars.
+Nicht dein Bereich: wordpress/themes/tamil, das Aussehen in wordpress/plugins/tamil-site, design/.
+Das macht ein anderer Chat (Website, Design, Fulfilment).
+
+Arbeite auf Deutsch. Geheimnisse nur über Coolify-Variablen oder eine lokale .env, nie im Chat, nie in
+Docs oder Commits. Nie force, nie --no-verify. Die echte tamil.de wird nur gelesen. Kein Mailversand.
+Neue automatische Funktionen bleiben im Echtbetrieb aus, bis Auftragsverarbeitung und Rechtstexte vorliegen.
+
+Erster Schritt: /status ausführen und berichten (Gesundheit beider Apps, Warteschlange, Budget, offene Tore).
+Zweiter Schritt: die Liste „A4. Was als Nächstes ansteht“ in docs/uebergabe/backend-start.md abarbeiten,
+oben beginnend, und vor jedem Push pytest und `python -m news_radar abnahme` grün haben.
+```
+
+## A2. Systeme und Zugänge
+
+Alle Einzelheiten stehen in `docs/betrieb.md`; hier nur das Nötige zum Loslegen.
+
+| System | Code | Coolify-App | Adresse |
+|---|---|---|---|
+| News-Radar und Cockpit | `news_radar/`, `sources.toml`, `Dockerfile` | „tamil.de“ | `https://tamil.hk-growthoperator.de` |
+| Website (WordPress) | `wordpress/` | „tamil-web“ | `https://tamil-web.167.233.76.202.sslip.io` |
+
+- **Deploy:** Beide Apps bauen aus `claude/radar-multiagent`; jeder Push dorthin soll beide neu bauen. Von Hand:
+  `python tools/coolify.py deploy <uuid>` (UUIDs in `docs/betrieb.md`), Stand: `python tools/coolify.py status`.
+  Der Token kommt nur aus `COOLIFY_TOKEN`.
+- **Bekannte Störung:** Der automatische Deploy der Website hängt. Theme 4.1.0 (Commit `d718731`, gepusht am 8.12.)
+  war am 11.12. noch nicht ausgeliefert, das Testsystem zeigte 3.18.0. Am 4.12. hing ein Deploy rund acht Stunden.
+  Bitte als Erstes in Coolify nachsehen, warum der Webhook nicht greift, und den Deploy anstoßen.
+- **`main`:** Seit 11.12. schiebt der Website-Chat geprüfte Website-Stände direkt nach `main`
+  (`docs/entscheidungen.md`). Backend-Code kommt dort nur durch den Backend-Chat hin. Soll die Website von `main`
+  gebaut werden, muss die App „tamil-web“ in Coolify auf den Branch `main` umgestellt werden (Entscheidung Luis).
+- **Variablen:** Namen und Bedeutung in `docs/betrieb.md`. Offen ist `ANTHROPIC_API_KEY` (Tor B1, ungeprüft ob
+  inzwischen gesetzt). Ohne Schlüssel schreibt nur der Agent-Modus (A3, Nr. 3).
+- **Offen aus der Einrichtung (ungeprüft):** Zwei im Chat gezeigte Coolify-Tokens gelten als offengelegt und sind
+  zu widerrufen (Tor B2).
+
+## A3. Die Automationen
+
+Jede automatische Ausführung prüft den Stopp-Schalter und schreibt Protokoll (`.claude/rules/vertrag.md`).
+Stopp von Hand: `python -m news_radar stopp an [kanal] --grund "…"`, wieder los: `stopp aus`, Stand: `stopp status`.
+
+| Nr. | Automation | Auslöser | Was passiert | Schalter und Stand |
+|---|---|---|---|---|
+| 1 | Scan der Quellen | Dienst, alle 3 Min. (`python -m news_radar dienst`) | Quellen aus `sources.toml` abrufen, Relevanz und DACH-Bezug prüfen, Ausland verwerfen, zu Storys bündeln, Jobs anlegen | läuft im Radar-Container. **Auffällig:** Auf dem Testsystem ist seit dem 8.12. kein neuer Beitrag erschienen (83 Beiträge, unverändert); Ursache ungeprüft (Budget, Stopp, fehlender Schlüssel oder keine Freigaben) |
+| 2 | Redaktion mit Agenten | Worker im Dienst | Jobs je Story: research → gate → write → factcheck → copydesk → seo → media; Entwurf mit Claims und Belegen je Absatz | braucht `ANTHROPIC_API_KEY`; Budget `RADAR_BUDGET_TAG_USD`/`RADAR_BUDGET_MONAT_USD`, Deckel je Story `RADAR_KOSTEN_STORY_USD`. Im Pilot 2 $ pro Tag und Monat, 5 Entwürfe pro Tag |
+| 3 | Agent-Modus | Command `/research` in einer Claude-Sitzung | `GET /api/agent/export` holt wartende Storys, die Sitzung schreibt, `POST /api/agent/import` prüft mit denselben Gates | Token `RADAR_AGENT_TOKEN`; kostet kein API-Budget |
+| 4 | Freigabe | Mensch im Cockpit | prüfen, bearbeiten, „Freigeben“ | kein Automatismus, bleibt Handarbeit |
+| 5 | Veröffentlichen | nächster Lauf nach der Freigabe | `publisher.py` schreibt per REST (Nutzer `ki-agent`) über das Plugin `tamil-radar` einen Beitrag, `story_id` als Meta, idempotent | `WP_URL`, `WP_USER`, `WP_APP_PASSWORD`, `WP_POST_STATUS=publish` |
+| 6 | Bilder | Rolle `media` | Reihenfolge Archiv → Quelle → Stock → Pool → KI → Karte, Lizenz je Bild | `RADAR_KI_BILDER_JE_ARTIKEL`; Pflichtfelder für den Nachweis in Teil B, 6b |
+| 7 | Social (Instagram, Paket für WhatsApp) | Veröffentlichung eines Beitrags, `social lauf` alle 3 Min. | Bild oder Karussell und Text bauen, über die Meta Graph API veröffentlichen; WhatsApp nur als Paket zum Kopieren | `RADAR_SOCIAL` (Standard aus), `RADAR_SOCIAL_LIVE`; ohne Meta-Angaben Trockenmodus. Stand: `python -m news_radar social status`. Wartet auf Konten und Freigabe des Regelwerks durch KBS |
+| 8 | Eingang (Einreichungen von der Website) | alle 3 Min., wenn an | Einsendungen aus WordPress abholen | `RADAR_EINGANG` (Standard aus), Stopp-Kanal `eingang` |
+| 9 | Verzeichnis | alle 3 Min., Löschfrist 03:40 | Einsendungen holen und prüfen, Kategorie vorschlagen | `RADAR_VERZEICHNIS` (Standard aus), Stopp-Kanal `verzeichnis` |
+| 10 | Digest und Sicherung | täglich 08:00 und 03:00 | Tagesbericht; Sicherung nach `/app/data/backup` | Wiederherstellen: `python -m news_radar sicherung wiederherstellen <stand>` |
+| 11 | Bilder-Lauf (Symbolbilder) | geplante Aufgabe, täglich 6:44 und 16:44 Uhr, **an den Website-Chat gebunden** | Testsystem lesen, Beiträge mit Ersatzbild finden, höchstens 6 Symbolbilder je Lauf erzeugen, Ablage auf Branch `claude/bilder-lauf` unter `design/inhalte/bilder-lauf/`, Merkliste `erledigt.md` | setzt nichts auf der Website ein. Eingesetzt wird über Radar oder WordPress, immer mit Schild „Symbolbild“ und Nachweis „Symbolbild: KI-generiert · Tamil.de“. Seit dem 5.12. ohne Befund |
+
+Was noch keine Automation ist, aber gewünscht: jeder Beitrag automatisch nach Instagram im Stil großer
+Nachrichtenmarken (Teil B, 1), Instagram-Inhalte des eigenen Kontos auf die Website (Teil B, 3).
+
+## A4. Was als Nächstes ansteht
+
+In dieser Reihenfolge; Einzelheiten jeweils in Teil B.
+
+1. **Deploy der Website reparieren** (A2), damit Theme 4.1.0 auf dem Testsystem läuft.
+2. **Klären, warum keine neuen Beiträge ankommen** (A3, Nr. 1): `/status`, `python tools/radar_bericht.py`, Budget,
+   Stopp-Schalter, Warteschlange.
+3. **Roter Test:** `tests/test_redaktion.py::test_source_document_keeps_real_publication_date_of_event_report`.
+4. **Termin- und Kinodaten vollständig schreiben** (6 und 6d): Datum im ISO-Format, Stadt, Land, Ort,
+   Veranstalter, Eintritt, Ende; bei Kino Spieltage je Kino. Ohne diese Felder bleibt „Diese Woche“ lückenhaft und
+   der Länderfilter leer.
+5. **Slugs an Wortgrenzen kürzen** (6a), bestehende nur mit 301.
+6. **Bildnachweise vollständig mitschreiben** und für den Altbestand nachtragen (6b); keine Logos von Kinoketten als
+   Beitragsbild (6c).
+7. **Farbe und Logo umstellen** (0b): Cockpit, Social-Bildgenerator (`news_radar/social/bild.py`), Bildkarten und
+   `wordpress/plugins/tamil-radar/assets/admin.css` zeigen noch Weinrot oder ältere Farben. Verbindlich ist
+   Tamil-Rot `#B52224` mit Schwarz und Weiß, Wortmarke rot oder weiß.
+8. **Social-Bildgenerator an `design/social/` anbinden** (6d), danach Instagram im Trockenmodus (1) und das
+   WhatsApp-Paket im Cockpit (2).
+9. **Cockpit im Look der Website** (7), Vorschau `/vorschau/<id>` wie der Artikel im Theme.
+
+## A5. Schnittstelle zur Website
+
+Das Theme liest, was der Radar als Meta schreibt. Fehlt etwas, zeigt die Website den Beitrag an der Stelle nicht.
+
+- **Hero der Startseite (Theme 4.1.0):** bis zu fünf Beiträge, nur mit eigenem Foto ab 960 px Breite. Symbolbilder,
+  Titelkarten und Poolbilder kommen dort nie hinein. Fotos ohne eingebrannte Schrift liefern; ein Filmplakat mit
+  Schrift steht sonst groß im Hero.
+- **Bildnachweis:** `bild_credit`, `bild_quelle_url`, `bild_lizenz`, `bild_lizenz_url`, `bild_origin`
+  (`karte` = Titelkarte), `bild_symbolbild` (1 = Symbolbild), dazu Originalbreite und -höhe.
+- **Termine und Kino:** `event_datum`, Ende, Stadt, Land, Ort, Veranstalter, Eintritt; `kino_fakten` mit `termine`
+  oder `von`/`bis` je Kino. Die genauen Namen stehen in `wordpress/themes/tamil/inc/queries.php`,
+  `page-events.php` und `news_radar/render.py`.
+- **Filmbezug:** derselbe Filmtitel wie im Feld `film` der Kinoliste, im Beitragstitel in Anführungszeichen.
+
+Braucht das Backend eine Änderung am Theme oder am Aussehen von `tamil-site`, geht das als Bitte an den
+Website-Chat, nicht als eigener Commit.
+
+## A6. Feste Grenzen
+
+- **Vertrag ist der Maßstab** (`docs/vertrag/leistungen.md`): erst festlegen, dann bauen
+  (`docs/vertrag/festlegung-<baustein>.md`, Ja von Luis in `docs/abnahme/`). Bestätigte Festlegungen nicht umkehren.
+- Kein Mailversand, kein Newsletter. Kein Scraping von Instagram, Facebook, TikTok oder X.
+- Die echte tamil.de wird nur gelesen. Keine erfundenen Fakten, Kontakte, Preise oder Bildnachweise.
+- KI-Bilder nur als gekennzeichnete Symbolbilder; heikle Themen (Asyl, Abschiebung, Gericht, Polizei, Tod, Krieg,
+  Personen der Politik) bekommen kein KI-Bild.
+- Geheimnisse nur in Coolify-Variablen oder lokaler `.env`. Die Vertrags-IBAN wird nie veröffentlicht.
+- Nie force, nie `--no-verify`. Keine Modellnamen in Commits oder PR-Texten.
+
+## A7. Prüfen
+
+```bash
+pip install -r requirements.txt
+python -m pytest -q                  # alle Tests, ohne Netz
+python -m news_radar abnahme         # alle Szenarien müssen bestehen
+python -m news_radar web             # Cockpit lokal auf :8787
+python tools/coolify.py status       # Stand beider Apps (Token aus $COOLIFY_TOKEN)
+python tools/radar_bericht.py        # Bericht des Live-Radars (Lese- oder Agent-Token)
+node tools/shots.mjs <url> --out <ordner> --login <url>   # Cockpit bei 390/820/1280 (SHOTS_USER / SHOTS_PASSWORD)
+```
+
+Fertig heißt: pytest grün, `abnahme` mit allen Szenarien, bei Oberflächen zusätzlich `tools/shots.mjs` ohne
+seitliches Scrollen und ohne Konsolenfehler. Vor dem Push `git fetch` und die Änderungen des Website-Chats normal
+mergen.
+
+# Teil B: Einzelheiten aus der bisherigen Übergabe
+
+Aufteilung seit 17.11.: Website, Design und Fulfilment liegen beim Website-Chat (Theme `wordpress/themes/tamil`,
+Frontend-Teile von `tamil-site`, Testsystem der Website). Das Backend liegt seit 8.12. bei Luis im Backend-Chat.
 
 ## 0b. Neu seit 8.12.: Tamil-Rot `#B52224` und neue Logodateien (verbindlich, ersetzt die Farben aus 0 und 0a)
 
@@ -40,7 +155,7 @@ lässt. Erst `CLAUDE.md`, `docs/architektur.md`, `docs/betrieb.md` und `docs/ent
   `wortmarke-2x.webp`, `wortmarke.png` (Tamil-Rot, „.de“ dunkelgrau, für weißen Grund) und `wortmarke-weiss.webp`,
   `wortmarke-weiss-2x.webp`, `wortmarke-weiss.png` (ganz weiß, für Rot und Schwarz). Gebaut von
   `design/inhalte/wortmarke_bauen.py` aus `design/inhalte/logo-wortmarke.png`.
-- **Noch Weinrot, bitte umstellen (dein Bereich, im Theme-Umbau nicht angefasst):** Cockpit (`news_radar/web/`),
+- **Noch Weinrot, bitte umstellen (Bereich Backend, im Theme-Umbau nicht angefasst):** Cockpit (`news_radar/web/`),
   Social-Vorlagen und Bildkarten, Titelkarten aus dem Radar. Im Plugin `tamil-site` stehen noch alte Fallbackwerte
   (`consent.css` `var(--titan, #600)`, `werbung.css` `#b30000`, Ansichten der Werbung `fill="#660000"`); das Theme
   liefert `--titan` deshalb vorerst als Alias auf Tamil-Rot.
@@ -126,7 +241,7 @@ Bild.de seine Instagram-Posts aus der Website baut.
 - Vorlage `design/social/vorlagen/karte.html?format=…`, Muster in `design/social/muster/`, Schriften in
   `design/social/schriften/`.
 - Formate: Feed 1080×1350, Karussell-Folien, Story 1080×1920.
-- Die Bilderzeugung baut die Vorlage nach. Abweichungen nur mit Luis. Zuständig: Nick.
+- Die Bilderzeugung baut die Vorlage nach. Abweichungen nur mit Luis. Zuständig: Backend.
 - Die Richtung ist freigegeben, pixelgenaue Exportstandards noch nicht (Abschnitt 0).
 - Storys und Karussells gehen nach dem heutigen Regelwerk nie automatisch hinaus; dafür braucht es eine neue Fassung
   mit Freigabe durch KBS (Abschnitt 0, offene Fragen).
@@ -172,7 +287,7 @@ Bild.de seine Instagram-Posts aus der Website baut.
   - Ein Block „Auf Instagram“ mit den offiziellen Einbettungen von Instagram.
   - Lädt erst nach Zustimmung im Cookie-Hinweis.
   - Ausgewählt im Cockpit oder als Liste von Post-Links.
-- **Backend (Nick), nur falls automatisch:**
+- **Backend, nur falls automatisch:**
   - Die neuesten Posts des eigenen Kontos über die Graph API lesen (Business-Konto von KBS).
   - Als Liste von Links und Metadaten an WordPress geben, z. B. über REST des Plugins `tamil-radar`.
   - Kein Scraping.
@@ -206,7 +321,7 @@ Foto.
   Archiv → Quelle → Stock → Pool. Dazu den vollständigen Lizenz-Datensatz mit Urheber, Lizenz, Link zur Lizenz, Link
   zur Dateiseite und „zugeschnitten“. Die Titelkarte ist nur der letzte Ausweg.
 - **Social-Bilder** (`news_radar/social/bild.py`): auf das Social-Kartensystem umstellen (Abschnitt 0, 1 und 6d).
-  Zuständig: Nick.
+  Zuständig: Backend.
 - **Bildkarte** (`news_radar/images.py`, `branded_card`, 1200×675). Ihre Rolle heute, im Code am 22.11. so vorgefunden:
   - Sie ist die letzte Stufe „karte“ der Bildreihenfolge (`BILD_REIHENFOLGE` in `news_radar/config.py`) und wird in
     `news_radar/bilder.py`, `news_radar/agents/media.py` und im Cockpit (`news_radar/web/views.py`) erzeugt.
@@ -218,7 +333,7 @@ Foto.
     `branded_card`.
 - **Gestaltung, falls die Bildkarte bleibt:** Schrift Libre Franklin und der Verlauf unten für Text im Bild gelten
   weiter. Ersetzt sind: die Farben (Weiß, Titan #660000, Impact Red #B30000, Schwarz, Abschnitt 0), das Logo (0a) und
-  der Radius (nicht mehr 0, sondern 10 px und 6 px, Abschnitt 6d). Zuständig: Nick, Vorgabe von Luis.
+  der Radius (nicht mehr 0, sondern 10 px und 6 px, Abschnitt 6d). Zuständig: Backend, Vorgabe von Luis.
 - **Offen:** ob die Bildkarte überhaupt weiter erzeugt und umgestaltet werden soll (offene Fragen am Ende).
 
 ## 6. Daten für „Diese Woche“ und den Kalender
@@ -330,7 +445,7 @@ Nur Hinweise, auf der Website-Seite wurde dafür kein Backend-Code geändert.
 ## 6e. Neu seit 22.11.: was die Website vom Backend braucht (Startseiten-Proben, „Tamil in meiner Stadt“)
 
 Die Proben (Theme 3.16.0 und 3.16.1) zeigen Kino, Termine und Geschichten je Stadt. Dabei sind fünf Lücken in den
-Daten sichtbar geworden. Zuständig für alle fünf: Nick, soweit nicht anders vermerkt. Hinter jedem Punkt steht, was am
+Daten sichtbar geworden. Zuständig für alle fünf: Backend, soweit nicht anders vermerkt. Hinter jedem Punkt steht, was am
 22.11. im Code nachgelesen wurde.
 
 - **(a) Eigene Felder für Stadt und Land an Beiträgen und Terminen.**
@@ -371,7 +486,7 @@ Daten sichtbar geworden. Zuständig für alle fünf: Nick, soweit nicht anders v
 ## 7. Cockpit im klar2-Look
 
 **Ursprünglich geplant:** Website und Cockpit bekommen dasselbe Design (Entscheidung vom 16.11.). Seit 17.11. liegt das
-Cockpit bei Nick.
+Cockpit beim Backend.
 
 **Seit 19. bis 21.11.:** Farben und Signet nach Abschnitt 0, Logo nach 0a, Radius 10 px und 6 px nach 6d. „klar2“ meint
 hier nur noch Schrift und Aufbau.
@@ -392,8 +507,8 @@ hier nur noch Schrift und Aufbau.
   Website `tamil-web`. Jeder Push dorthin baut beide neu.
   - Vor dem Push `git fetch` und die Änderungen der anderen Seite normal mergen.
   - Nie force, nie `--no-verify`.
-  - Bereiche nicht überschneiden. Nick ändert nicht `wordpress/themes/tamil` und nicht die Frontend-Teile von
-    `tamil-site`; Luis' Sitzung ändert nicht `news_radar/` und nicht `tamil-radar`.
+  - Bereiche nicht überschneiden. Der Backend-Chat ändert nicht `wordpress/themes/tamil` und nicht die Frontend-Teile von
+    `tamil-site`; der Website-Chat ändert nicht `news_radar/` und nicht `tamil-radar`.
 - **Geheimnisse** gehören nur in Coolify-Variablen bzw. eine lokale `.env`, nie in Chat, Docs oder Commits.
 - **Fertig heißt:**
   - `python -m pytest -q` grün

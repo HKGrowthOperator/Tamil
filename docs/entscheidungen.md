@@ -3,6 +3,21 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 11.12.2026
+
+- **Website-Stände gehen direkt auf `main`.** · Luis, 11.12., im Chat: „pushe immer direkt auf main, um uns das
+  zusammen anzuschauen“. · **Hebt für die Website auf:** „gemergt wird nur per PR und nach dem jeweiligen Tor“ und
+  „auf `main` nur live Geprüftes“. Ablauf: bauen auf `claude/klar2-ausbau`, merge nach `claude/radar-multiagent`,
+  sofort Abgleich der Website-Pfade nach `main` (`wordpress/themes/tamil`, `wordpress/plugins/tamil-site`,
+  `wordpress/dev`, `wordpress/docker`, `wordpress/Dockerfile`, `design/`-Teile, `DESIGN.md`, `tests/wp`,
+  `docs/branding`, `docs/uebergabe`, `docs/entscheidungen.md`). Vor jedem Push lokal: Lint, betroffene Tests,
+  `shots.mjs`. Unverändert: nie force, nie `--no-verify`, keine Geheimnisse. Backend-Code schiebt dieser Chat nicht
+  nach `main`. **Offen:** Die Coolify-App „tamil-web“ baut von `claude/radar-multiagent`; sichtbar wird `main` erst,
+  wenn sie auf `main` umgestellt und neu deployt wird (nur Luis).
+- **Backend-Übergabe heißt jetzt `docs/uebergabe/backend-start.md`.** · Luis, 8.12.: Die Zusammenarbeit mit dem
+  bisherigen Backend-Entwickler ist beendet, Luis führt das Backend in einem eigenen Chat. Die Datei ist die
+  Start-Anleitung für diesen Chat.
+
 ## 08.12.2026
 
 - **Neustart des Frontends (Theme 4.1.0): Tamil-Rot `#B52224` ist die einzige Markenfarbe, das Weinrot ist raus.** ·
@@ -43,7 +58,7 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
   Seitentypen und die Startseiten-Proben sind nur umgefärbt.
 - **Grenze:** `main` bleibt auf 3.18.0, bis Luis den Stand gesehen hat. Cockpit, Social-Vorlagen und das Plugin
   `tamil-site` (Fallbackfarben in `consent.css`, `werbung.css`, Ansichten der Werbung) zeigen noch Weinrot; das Backend
-  gehört Nick (`docs/uebergabe/backend-nick.md`, Abschnitt 0b). Abnahme: `docs/abnahme/2026-12-08-neustart-frontend.md`.
+  gehört dem Backend-Chat (`docs/uebergabe/backend-start.md`, Abschnitt 0b). Abnahme: `docs/abnahme/2026-12-08-neustart-frontend.md`.
 
 ## 03.12.2026
 
