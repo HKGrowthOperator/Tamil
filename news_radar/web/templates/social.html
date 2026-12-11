@@ -80,12 +80,12 @@
   <h3>{{ z.titel }}</h3>
   {% if z.gruende %}<p class="leise">Achtung, Regel nicht erfüllt: {{ z.gruende|join('; ') }}</p>{% endif %}
   <div class="zwei-spalten">
-    <img class="thumb" src="/social/{{ z.id }}/bild" alt="Bild zum Entwurf" width="216" height="270" loading="lazy">
+    <img class="thumb" src="/social/{{ z.id }}/bild" alt="Bild zum Entwurf" width="216" height="216" loading="lazy">
     <textarea id="wa-{{ z.id }}" rows="8" readonly>{{ z.text }}</textarea>
   </div>
   <div class="aktionen">
     <button type="button" class="knopf" data-kopieren="#wa-{{ z.id }}">Kopieren</button>
-    <a class="knopf" href="/social/{{ z.id }}/bild?download=1" download>Bild herunterladen</a>
+    <a class="knopf" href="/social/{{ z.id }}/bild?download=1" download>Bild sichern</a>
     {% if darf('social') %}
     <form method="post" action="/social/{{ z.id }}/gepostet" class="inline" data-confirm="Im WhatsApp-Kanal gepostet?">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="primaer">Als gepostet markieren</button>
@@ -94,6 +94,44 @@
   </div>
 </section>
 {% else %}{% if not a.whatsapp_aus %}<p class="leise">Keine offenen Entwürfe.</p>{% endif %}{% endfor %}
+
+<h2>Post-Pakete</h2>
+<p class="leise">Je Beitrag der Website die Bilder nach dem Kartensystem und der Text zum Kopieren. Automatisch geht nach dem Regelwerk nur das Einzelbild auf Instagram und Facebook{% if not live %} – im Trockenmodus auch das nicht: nichts geht an Meta{% endif %}. Karussell, Story und WhatsApp postet ihr von Hand.</p>
+{% macro bilder(z, d) %}
+  <ul class="paket-bilder">
+  {% for b in d.bilder %}{% set w, h = (b.groesse or '1080x1350').split('x') %}
+    <li>
+      <img src="/social/{{ z.id }}/datei/{{ b.datei }}" alt="{{ b.text }}" width="160" height="{{ (160 * h|int / w|int)|int }}" loading="lazy">
+      <span>{{ b.text }}{% if not b.automatisch %} · von Hand{% endif %}</span>
+      <a class="knopf" href="/social/{{ z.id }}/datei/{{ b.datei }}?download=1" download>Bild sichern</a>
+    </li>
+  {% endfor %}
+  </ul>
+{% endmacro %}
+{% for p in a.pakete %}
+<section class="karte paket">
+  <div class="meta">
+    {% if p.instagram %}<span class="badge status">Instagram: {{ p.instagram.status_text }}</span>{% endif %}
+    {% if p.whatsapp %}<span class="badge status">WhatsApp: {{ p.whatsapp.status_text }}</span>{% endif %}
+    <span class="leise">erkannt {{ fmt_dt(p.erkannt_at) }}</span>
+  </div>
+  <h3><a href="{{ p.link|safe_url }}" target="_blank" rel="noopener">{{ p.titel }}</a></h3>
+  {% if p.instagram %}{% set z = p.instagram %}{% set d = z.paket_daten %}
+  <p><b>Instagram und Facebook</b> – {{ 'Karussell mit %d Folien'|format(d.bilder|selectattr('rolle', 'equalto', 'karussell')|list|length) if d.form == 'karussell' else 'Einzelbild' }}{% if d.hinweis %}<br><span class="leise">{{ d.hinweis }}</span>{% endif %}</p>
+  {{ bilder(z, d) }}
+  <label for="paket-{{ z.id }}">Text</label>
+  <textarea id="paket-{{ z.id }}" rows="6" readonly>{{ z.text }}</textarea>
+  <div class="aktionen"><button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button></div>
+  {% endif %}
+  {% if p.whatsapp and not a.whatsapp_aus %}{% set z = p.whatsapp %}{% set d = z.paket_daten %}
+  <p><b>WhatsApp-Kanal</b> – Kanalbild und Text mit Link{% if d.hinweis %}<br><span class="leise">{{ d.hinweis }}</span>{% endif %}</p>
+  {{ bilder(z, d) }}
+  <label for="paket-{{ z.id }}">Text</label>
+  <textarea id="paket-{{ z.id }}" rows="5" readonly>{{ z.text }}</textarea>
+  <div class="aktionen"><button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button></div>
+  {% endif %}
+</section>
+{% else %}<p class="leise">Noch keine Post-Pakete: sie entstehen, sobald ein neuer Beitrag auf der Website erkannt ist.</p>{% endfor %}
 
 <h2>Historie</h2>
 <section class="karte">

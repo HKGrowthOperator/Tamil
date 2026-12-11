@@ -812,7 +812,12 @@ def test_p3_langer_bildnachweis_wird_gekuerzt_und_haelt_abstand():
     text, breite = bild.hinweis_passend(lang)
     assert text.endswith("…") and breite <= bild.HINWEIS_MAX
     assert bild.hinweis_passend("Foto: Tempelverein")[0] == "Foto: Tempelverein"
-    daten = bild.foto(_jpeg(), nachweis=lang, ki_hinweis="Symbolbild: KI-generiert")
+    # erst zwei Zeilen, dann gekürzt; der KI-Hinweis steht vorn und bleibt sichtbar
+    zeilen = bild.nachweis_zeilen("Symbolbild: KI-generiert · " + lang)
+    assert len(zeilen) == 2 and zeilen[0].startswith("Symbolbild: KI-generiert") and zeilen[1].endswith("…")
+    assert bild.nachweis_zeilen("Foto: Tempelverein") == ["Foto: Tempelverein"]
+    daten = bild.feed(bild.Karte(titel="Lichterfest", rubrik="Events", foto=_jpeg(), nachweis=lang,
+                                 ki_hinweis="Symbolbild: KI-generiert"))
     assert Image.open(io.BytesIO(daten)).size == (1080, 1350)
 
 
@@ -946,3 +951,148 @@ def test_graph_ablauf_und_token_nur_im_aufruf(store, settings):
     gespeichert = " ".join(str(v) for z in zeilen(store) for v in z.values())
     protokoll = " ".join(str(v) for z in repo.aktionen_liste(store) for v in z.values())
     assert "GEHEIMES-TOKEN-123" not in gespeichert + protokoll
+
+
+# ---- Post-Paket (Übergabe Abschnitt 1 und 2) ------------------------------------------------------
+
+LANG = json.loads((__import__("pathlib").Path(__file__).parent / "fixtures" / "social_langer_beitrag.json")
+                  .read_text(encoding="utf-8"))
+
+
+def _groesse(settings, datei):
+    with Image.open(settings.data_dir / "social" / datei) as im:
+        return im.size
+
+
+def test_migration_15_paket_spalte(store):
+    assert schema.LATEST >= 15 and 15 in schema.MIGRATIONS
+    assert "paket" in {r[1] for r in store.db.execute("PRAGMA table_info(social_beitraege)")}
+
+
+def test_post_paket_kurzer_beitrag_einzelbild_story_und_whatsapp_bild(store, settings):
+    mit_startmarke(store, settings, [post(90)])
+    ig, fb = zeilen(store, kanal="instagram")[0], zeilen(store, kanal="facebook")[0]
+    wa = zeilen(store, kanal="whatsapp")[0]
+    paket = json.loads(ig["paket"])
+    assert paket["form"] == "einzelbild" and "nie automatisch" in paket["hinweis"]
+    assert [(b["rolle"], b["automatisch"]) for b in paket["bilder"]] == [("feed", True), ("story", False)]
+    assert paket["bilder"][0]["datei"] == ig["bild_datei"] == fb["bild_datei"] and fb["paket"] is None
+    assert _groesse(settings, ig["bild_datei"]) == (1080, 1350)
+    assert _groesse(settings, paket["bilder"][1]["datei"]) == (1080, 1920)
+    wa_paket = json.loads(wa["paket"])
+    assert wa_paket["bilder"][0]["datei"] == wa["bild_datei"] and _groesse(settings, wa["bild_datei"]) == (1080, 1080)
+    assert "https://www.tamil.de/beitrag-90/" in wa["text"]
+
+
+def test_post_paket_langer_beitrag_karussell_nur_von_hand(store, settings):
+    """Ab ~2 500 Zeichen mit Abschnitten: Karussell-Folien im Paket; automatisch geht weiter nur das Einzelbild."""
+    lang = {**post(91, titel=LANG["title"]["rendered"], rubrik="kultur"), "content": LANG["content"]}
+    mit_startmarke(store, settings, [lang])
+    ig = zeilen(store, kanal="instagram")[0]
+    paket = json.loads(ig["paket"])
+    folien = [b for b in paket["bilder"] if b["rolle"] == "karussell"]
+    assert paket["form"] == "karussell" and 4 <= len(folien) <= 5 and [b["nr"] for b in folien] == list(
+        range(1, len(folien) + 1))
+    assert not any(b["automatisch"] for b in paket["bilder"] if b["rolle"] != "feed")
+    assert all(_groesse(settings, b["datei"]) == (1080, 1350) for b in folien)
+    stats = ablauf.senden(store, settings, TrockenTransport(), START + timedelta(minutes=11))
+    assert stats["trocken"] == 2
+    nutzlast = json.loads(zeilen(store, kanal="instagram")[0]["nutzlast"])
+    assert "CAROUSEL" not in json.dumps(nutzlast) and nutzlast["bild_datei"] == ig["bild_datei"]
+
+
+def test_cockpit_post_paket_mit_kopieren_und_bild_sichern(app, store, settings):
+    client, _token = login(app, "lena")
+    seite = client.get("/social").get_data(as_text=True)
+    ig = zeilen(store, wp_post_id=80, kanal="instagram")[0]
+    wa = zeilen(store, wp_post_id=80, kanal="whatsapp")[0]
+    assert "Post-Pakete" in seite and "Bild sichern" in seite and f'data-kopieren="#paket-{ig["id"]}"' in seite
+    for b in json.loads(ig["paket"])["bilder"] + json.loads(wa["paket"])["bilder"]:
+        pfad = f"/social/{ig['id'] if b['rolle'] != 'whatsapp' else wa['id']}/datei/{b['datei']}"
+        assert pfad in seite
+        antwort = client.get(pfad + "?download=1")
+        assert antwort.status_code == 200 and antwort.mimetype == "image/jpeg"
+        assert "attachment" in antwort.headers["Content-Disposition"]
+    # nur Dateien aus dem Paket dieser Zeile
+    fremd = json.loads(wa["paket"])["bilder"][0]["datei"]
+    assert client.get(f"/social/{ig['id']}/datei/{fremd}").status_code == 404
+    assert client.get(f"/social/{ig['id']}/datei/..%2Fsocial.sqlite").status_code == 404
+
+
+UEBERLANG = ("Deepavali 2026 in Deutschland: Tausende Tamilinnen und Tamilen feiern das Lichterfest in Berlin, Hamm, "
+             "Düsseldorf, Stuttgart und München mit Prozessionen, Tänzen, Musik und einem großen Festessen")
+
+
+def test_ueberlange_ueberschrift_geht_nicht_automatisch(store, settings):
+    """Passt die Überschrift auch in der kleinsten Stufe nicht ins Bild, entscheidet ein Mensch (Status „von Hand“);
+    die Regeln selbst ändern sich nicht."""
+    mit_startmarke(store, settings, [post(95, titel=UEBERLANG), post(96)])
+    for kanal in ablauf.META_KANAELE:
+        z = zeilen(store, wp_post_id=95, kanal=kanal)[0]
+        assert z["status"] == "von_hand" and ablauf.UEBERLAUF_GRUND in z["fehler"]
+        assert z["karenz_bis"] is None
+        assert zeilen(store, wp_post_id=96, kanal=kanal)[0]["status"] == "karenz"
+    wa = zeilen(store, wp_post_id=95, kanal="whatsapp")[0]
+    assert wa["status"] == "entwurf"
+    assert json.loads(zeilen(store, wp_post_id=95, kanal="instagram")[0]["paket"])["ueberlauf"]
+    notiz = [a["notiz"] for a in repo.aktionen_liste(store, aktion="social_erkannt") if a["wp_post_id"] == 95]
+    assert any(ablauf.UEBERLAUF_GRUND in n for n in notiz)
+    ansicht = aktionen.ansicht(store)
+    assert any(ablauf.UEBERLAUF_GRUND in z["gruende"] for z in ansicht["von_hand"] if z["wp_post_id"] == 95)
+
+
+def test_dekompressionsbombe_ergibt_die_bildkarte(store, settings, monkeypatch):
+    """Ein riesiges Foto (PIL.Image.DecompressionBombError, keine OSError) bricht nichts ab: Bildkarte, Ereignis."""
+    entwurf_mit_bild(store, settings, "website,social")
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 300_000)   # Foto 1600 × 900 über dem Doppelten, Wortmarke nicht
+    stats, _wp = mit_startmarke(store, settings, [post(12)])
+    assert stats["neu"] == 1
+    ig = zeilen(store, kanal="instagram")[0]
+    assert ig["bild_art"] == "karte" and ig["status"] == "karenz"
+    fehler = list(store.iter_log(event="social_bild_fehler"))
+    assert fehler and "decompression" in json.dumps(fehler).lower()
+
+
+def test_ein_fehler_beim_anlegen_bricht_die_liste_nicht_ab(store, settings, monkeypatch):
+    """Scheitert ein Beitrag beim Vorbereiten, kommen die übrigen trotzdem an; der Fehler steht als Ereignis im Log."""
+    echt = ablauf._anlegen
+
+    def anlegen(store_, settings_, b, *a, **kw):
+        if b.wp_post_id == 111:
+            raise RuntimeError("kaputt beim Rendern")
+        return echt(store_, settings_, b, *a, **kw)
+
+    monkeypatch.setattr(ablauf, "_anlegen", anlegen)
+    stats, _wp = mit_startmarke(store, settings, [post(110), post(111), post(112)])
+    assert stats["neu"] == 2 and stats["fehler"] == 1
+    assert {z["wp_post_id"] for z in zeilen(store)} == {110, 112}
+    ereignis = list(store.iter_log(event="social_erkennen_fehler"))
+    assert len(ereignis) == 1 and "111" in json.dumps(ereignis) and "kaputt beim Rendern" in json.dumps(ereignis)
+
+
+def test_paket_mit_ungueltigen_bildern_wird_aussortiert(app, store, settings):
+    """Kaputte Einträge im Paket (kein dict, ohne Datei, Größe ohne „x“ oder mit 0) fallen weg – kein 500."""
+    ig = zeilen(store, wp_post_id=80, kanal="instagram")[0]
+    gut = json.loads(ig["paket"])["bilder"][0]
+    kaputt = [None, "social-x.jpg", 7, [], {"rolle": "feed"}, {"datei": ""}, {"datei": 5, "groesse": "1x1"},
+              {**gut, "groesse": "1080"}, {**gut, "groesse": "0x1350"}, {**gut, "groesse": "1080x0"},
+              {**gut, "groesse": "axb"}, {**gut, "groesse": 1080}, {**gut, "nr": "x"}]
+    store._write("UPDATE social_beitraege SET paket = ? WHERE id = ?",
+                 (json.dumps({"form": "einzelbild", "hinweis": "", "bilder": [*kaputt, gut]}), ig["id"]))
+    p = aktionen.paket(zeilen(store, id=ig["id"])[0])
+    assert [b["datei"] for b in p["bilder"]] == [gut["datei"]] and p["bilder"][0]["groesse"] == "1080x1350"
+    client, _token = login(app, "lena")
+    assert client.get("/social").status_code == 200
+    assert client.get(f"/social/{ig['id']}/datei/{gut['datei']}").status_code == 200
+    store._write("UPDATE social_beitraege SET paket = ? WHERE id = ?", (json.dumps({"bilder": "kaputt"}), ig["id"]))
+    assert client.get("/social").status_code == 200
+    store._write("UPDATE social_beitraege SET paket = ? WHERE id = ?", (json.dumps({"bilder": [None, 3]}), ig["id"]))
+    assert client.get("/social").status_code == 200
+    assert client.get(f"/social/{ig['id']}/datei/{gut['datei']}").status_code == 404
+
+
+def test_paket_datei_ohne_anmeldung_leitet_um(app, store):
+    ig = zeilen(store, wp_post_id=80, kanal="instagram")[0]
+    datei = json.loads(ig["paket"])["bilder"][0]["datei"]
+    antwort = app.test_client().get(f"/social/{ig['id']}/datei/{datei}")
+    assert antwort.status_code == 302 and "/login" in antwort.headers["Location"]

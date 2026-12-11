@@ -179,6 +179,12 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 700; font-s
 .kachel.gruen b { color: var(--gruen); }
 .kachel.rot b { color: var(--rot); }
 .kachel span { font-size: 14px; color: var(--tinte-2); }
+/* Social: Post-Pakete (Bilder mit „Bild sichern“, Text mit „Kopieren“) */
+.paket-bilder { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; align-items: start; }
+.paket-bilder li { min-width: 0; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.paket-bilder img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--linie); background: var(--sand); }
+.paket-bilder span { font-size: 14px; color: var(--tinte-3); }
+.paket textarea { width: 100%; }
 .zwei-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .zwei-spalten.vier { grid-template-columns: repeat(4, 1fr); }
 table { border-collapse: collapse; font-size: 15px; }

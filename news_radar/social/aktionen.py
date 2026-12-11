@@ -7,12 +7,13 @@ eines Beitrags. WhatsApp ist ein Entwurf, den ein Mensch postet und danach als g
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from .. import schalter
 from ..store import now_iso
 from . import ERLEDIGT, META_KANAELE, OFFEN, regelwerk
-from .ablauf import TEXT_MAX, _iso, _protokoll
+from .ablauf import TEXT_MAX, UEBERLAUF_GRUND, _iso, _protokoll
 
 GRUND_MAX = 300
 STOPPBAR = ("karenz", "geplant", "pausiert")
@@ -138,6 +139,46 @@ def gepostet(store, zeile_id: int, *, wer: str) -> None:
     _protokoll(store, z, "whatsapp_gepostet", f"von Hand gepostet am {jetzt}", wer=wer, ausloeser="person")
 
 
+ROLLE_TEXT = {"feed": "Einzelbild 1080 × 1350", "karussell": "Karussell", "story": "Story 1080 × 1920",
+              "whatsapp": "Kanalbild 1080 × 1080"}
+
+
+_GROESSE = re.compile(r"([1-9][0-9]{0,4})x([1-9][0-9]{0,4})")
+
+
+def _bild_eintrag(b) -> dict | None:
+    """Ein Bild des Pakets, wenn es brauchbar ist: dict mit Dateiname und Größe „BxH“ (beide > 0), Folie als Zahl."""
+    if not isinstance(b, dict) or not isinstance(b.get("datei"), str) or not b["datei"]:
+        return None
+    groesse = b.get("groesse") or "1080x1350"
+    if not isinstance(groesse, str) or not _GROESSE.fullmatch(groesse):
+        return None
+    nr = b.get("nr")
+    if nr is not None and (isinstance(nr, bool) or not isinstance(nr, int)):
+        return None
+    rolle = b.get("rolle") if isinstance(b.get("rolle"), str) else ""
+    return {**b, "rolle": rolle, "groesse": groesse}
+
+
+def paket(z: dict) -> dict:
+    """Post-Paket einer Zeile (JSON aus V15); ältere Zeilen ohne Paket haben nur ihr eines Bild. Unbrauchbare Einträge
+    in `bilder` fallen weg (die Seite /social und die Datei-Route dürfen daran nicht scheitern)."""
+    import json
+
+    try:
+        p = json.loads(z.get("paket") or "null")
+    except ValueError:
+        p = None
+    if not isinstance(p, dict) or not isinstance(p.get("bilder"), list):
+        rolle = "whatsapp" if z.get("kanal") == "whatsapp" else "feed"
+        p = {"form": "einzelbild", "hinweis": "", "bilder": [] if not z.get("bild_datei") else [
+            {"rolle": rolle, "datei": z["bild_datei"], "groesse": "1080x1350", "automatisch": rolle == "feed"}]}
+    p["bilder"] = [e for e in map(_bild_eintrag, p["bilder"]) if e is not None]
+    for b in p["bilder"]:
+        b["text"] = ROLLE_TEXT.get(b.get("rolle"), b.get("rolle", "")) + (f", Folie {b['nr']}" if b.get("nr") else "")
+    return p
+
+
 def ansicht(store, *, historie: int = 100) -> dict:
     """Daten für /social: Warteschlange, von Hand entscheiden, WhatsApp-Entwürfe, Historie."""
     import json
@@ -148,6 +189,8 @@ def ansicht(store, *, historie: int = 100) -> dict:
             d = dict(r)
             d["pruefung"] = json.loads(d.get("regelpruefung") or "{}")
             d["gruende"] = regelwerk.gruende(d["pruefung"])
+            if UEBERLAUF_GRUND in (d.get("fehler") or "") and d["status"] == "von_hand":
+                d["gruende"].append(UEBERLAUF_GRUND)   # kein Regelverstoß, aber der Grund für „von Hand“
             d["hashtags_liste"] = json.loads(d.get("hashtags") or "[]")
             d["status_text"] = STATUS_TEXT.get(d["status"], d["status"])
             out.append(d)
@@ -166,4 +209,18 @@ def ansicht(store, *, historie: int = 100) -> dict:
         "historie": liste("SELECT * FROM social_beitraege WHERE status NOT IN ('entwurf', 'von_hand') AND "
                           f"status NOT IN ({marks}) ORDER BY aktualisiert DESC, id DESC LIMIT ?", (*OFFEN, historie)),
         "erledigt": ERLEDIGT,
+        # Post-Pakete: je Beitrag die Instagram-Zeile (Bilder und Text) und der WhatsApp-Entwurf, neueste zuerst
+        "pakete": _pakete(liste("SELECT * FROM social_beitraege WHERE kanal IN ('instagram', 'whatsapp') AND "
+                                "status != 'verworfen' AND wp_post_id IN (SELECT wp_post_id FROM social_beitraege "
+                                "GROUP BY wp_post_id ORDER BY MAX(id) DESC LIMIT 20) ORDER BY id DESC")),
     }
+
+
+def _pakete(zeilen: list[dict]) -> list[dict]:
+    beitraege: dict[int, dict] = {}
+    for z in zeilen:
+        b = beitraege.setdefault(z["wp_post_id"], {"wp_post_id": z["wp_post_id"], "titel": z["titel"],
+                                                   "link": z["link"], "erkannt_at": z["erkannt_at"]})
+        z["paket_daten"] = paket(z)
+        b[z["kanal"]] = z
+    return list(beitraege.values())

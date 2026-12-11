@@ -4,7 +4,8 @@ Ablauf (docs/regeln-social.md, Festlegung F4, Spezifikation datenmodell.md §15)
 
   quelle.py      neue Beiträge und Termine auf der Website erkennen (nur lesend über /wp/v2/posts); Altbestand nie
   regelwerk.py   Regeln R1–R9 je Beitrag mit Grund; Fassung 1 aus regelwerk.toml, neuere Fassungen in der Datenbank
-  bild.py        Bild 1080 × 1350: Beitragsbild mit Logo-Leiste (nur mit Umfang „social“) oder Bildkarte
+  bild.py        Kartensystem design/social in Tamil-Rot: Feed, Karussell, Story, WhatsApp (Foto nur mit „social“)
+  ablauf._paket  Post-Paket je Beitrag (Bilder + Text, V15 `paket`); automatisch nur das Einzelbild
   ablauf.py      erkennen → vorbereiten → Karenz → senden (zuerst Instagram, dann Facebook), Abgleich nach Abbruch
   transport.py   austauschbarer Weg zu Meta: Trocken (Standard, kein Aufruf) oder Graph API (live); fake.py für Tests
   aktionen.py    was die Redaktion im Cockpit tut (stoppen, Text ändern, freigeben, verwerfen, WhatsApp gepostet)

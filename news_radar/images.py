@@ -1,4 +1,4 @@
-"""Beitragsbild: lizenzfreies Stockfoto (Unsplash/Pexels) oder Tamil.de-Bildkarte.
+"""Beitragsbild: lizenzfreies Stockfoto (Unsplash/Pexels) oder Tamil.de-Titelkarte (Bildkarte).
 
 Bilder der Nachrichtenquelle werden bewusst NICHT übernommen (Urheberrecht).
 """
@@ -10,36 +10,17 @@ import logging
 import os
 import re
 import tempfile
-import textwrap
 from dataclasses import dataclass
 from pathlib import Path
 
 import requests
-from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageOps
 
 from .config import Settings
 
 log = logging.getLogger(__name__)
 
-# Farben aus DESIGN.md („modernes Community-Magazin“): Sand, Tinte, Rot aus dem Logo, Rubrikpunkte
-ROT = (181, 40, 42)
-SAND = (248, 239, 228)
-SAND_2 = (242, 230, 217)
-TINTE = (51, 41, 36)
-TINTE_2 = (101, 88, 81)
-RUBRIK_FARBEN = {
-    "news": ROT, "kino": (138, 87, 174), "events": (218, 138, 17), "community": (61, 142, 83),
-    "kueche": (201, 103, 54), "kultur": (52, 106, 172), "sport": (13, 146, 152), "entertainment": (198, 80, 133),
-}
-
 SIZE = (1200, 675)
-_FONT_DIR = Path(__file__).with_name("fonts")
-_FONT_CANDIDATES = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-    "/Library/Fonts/Arial Bold.ttf",
-    "C:/Windows/Fonts/arialbd.ttf",
-]
 
 
 @dataclass
@@ -59,74 +40,47 @@ class FeaturedImage:
     hoehe: int = 0
 
 
-def _font(size: int, schnitt: str = "ExtraBold") -> ImageFont.ImageFont:
-    for path in [str(_FONT_DIR / f"Catamaran-{schnitt}.ttf"), *_FONT_CANDIDATES]:
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default(size)
-
-
-def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[str]:
-    for width in range(40, 10, -2):
-        lines = textwrap.wrap(text, width=width)
-        if all(draw.textlength(line, font=font) <= max_width for line in lines):
-            return lines
-    return textwrap.wrap(text, width=12)
-
-
-def _kolam(draw: ImageDraw.ImageDraw, cx: float, cy: float, r: float, farbe: tuple[int, int, int], breite: int) -> None:
-    """Kolam wie im Theme (assets/icons.svg): vier Blätter aus einer Linie, acht Punkte."""
-    def p(x: float, y: float) -> tuple[float, float]:
-        return cx + (x - 50) / 50 * r, cy + (y - 50) / 50 * r
-
-    def bezier(a, b, c, d, n=24):
-        return [
-            (
-                (1 - t) ** 3 * a[0] + 3 * (1 - t) ** 2 * t * b[0] + 3 * (1 - t) * t * t * c[0] + t**3 * d[0],
-                (1 - t) ** 3 * a[1] + 3 * (1 - t) ** 2 * t * b[1] + 3 * (1 - t) * t * t * c[1] + t**3 * d[1],
-            )
-            for t in (i / n for i in range(n + 1))
-        ]
-
-    kurven = [
-        ((50, 50), (38, 38), (38, 20), (50, 10)), ((50, 10), (62, 20), (62, 38), (50, 50)),
-        ((50, 50), (62, 38), (80, 38), (90, 50)), ((90, 50), (80, 62), (62, 62), (50, 50)),
-        ((50, 50), (62, 62), (62, 80), (50, 90)), ((50, 90), (38, 80), (38, 62), (50, 50)),
-        ((50, 50), (38, 62), (20, 62), (10, 50)), ((10, 50), (20, 38), (38, 38), (50, 50)),
-    ]
-    for k in kurven:
-        draw.line(bezier(*[p(*q) for q in k]), fill=farbe, width=breite, joint="curve")
-    for x, y in ((50, 30), (70, 50), (50, 70), (30, 50), (24, 24), (76, 24), (24, 76), (76, 76)):
-        px, py = p(x, y)
-        d = r * 0.07
-        draw.ellipse([px - d, py - d, px + d, py + d], fill=farbe)
+# Titelkarte (Übergabe Abschnitt 5): Maße in Bildpunkten, damit Tests und Vorschau dieselben Werte lesen
+TITELKARTE = {"rand": 56, "marke_oben": 44, "marke_breite": 236, "flaeche_oben": 136, "innen": 48,
+              "etikett_hoehe": 44, "titel": (60, 54, 48, 42), "titel_zeilen": 4}
 
 
 def branded_card(title: str, category_label: str, slug: str, rubrik: str = "") -> FeaturedImage:
-    """Tamil.de-Bildkarte für Beiträge ohne Foto: Sand, Rubrikpunkt, Titel, Kolam in der Rubrikfarbe, Wortmarke."""
-    schluessel = rubrik or {"nachrichten": "news", "küche": "kueche"}.get(category_label.lower(), category_label.lower())
-    farbe = RUBRIK_FARBEN.get(schluessel, ROT)
-    img = Image.new("RGB", SIZE, SAND)
+    """Titelkarte für Beiträge ohne Foto (1200 × 675, letzte Stufe der Bildreihenfolge): weißer Grund, rote Wortmarke
+    oben links, darunter eine Fläche in Tamil-Rot (Radius 10) mit Rubrik-Etikett (weiß, Radius 6, rote Schrift) und
+    weißem Titel in Libre Franklin. Der Titel wird nie gekürzt; bei langen Titeln eine Schriftstufe kleiner, passt keine,
+    eine Notstufe, die in der Fläche bleibt (Warnung im Log).
+    `rubrik` bleibt für die Aufrufer erhalten, färbt aber nichts mehr (eine Markenfarbe)."""
+    from . import gestaltung as g
+
+    m = TITELKARTE
+    img = Image.new("RGB", SIZE, g.WEISS)
+    g.wortmarke_setzen(img, "rot", m["rand"], m["marke_oben"], m["marke_breite"])
     draw = ImageDraw.Draw(img)
-    hell = tuple(int(c + (s - c) * 0.72) for c, s in zip(farbe, SAND))
-    _kolam(draw, SIZE[0] - 120, SIZE[1] - 80, 290, hell, 14)
+    links, rechts, oben, unten = m["rand"], SIZE[0] - m["rand"], m["flaeche_oben"], SIZE[1] - m["rand"]
+    draw.rounded_rectangle([links, oben, rechts - 1, unten - 1], radius=g.RADIUS, fill=g.ROT)
 
-    draw.ellipse([72, 92, 72 + 22, 92 + 22], fill=farbe)
-    draw.text((108, 80), category_label, font=_font(36, "Bold"), fill=TINTE)
-
-    font = _font(66)
-    lines = _wrap(draw, title, font, SIZE[0] - 340)[:4]
-    y = 168
-    for line in lines:
-        draw.text((72, y), line, font=font, fill=TINTE)
-        y += 76
-
-    logo = _font(42)
-    draw.text((72, SIZE[1] - 104), "tamil", font=logo, fill=TINTE)
-    draw.text((72 + draw.textlength("tamil", font=logo), SIZE[1] - 104), ".de", font=logo, fill=ROT)
+    # Etikett und Titel stehen unten in der Fläche (wie die Dachzeile über der Überschrift der Social-Karten)
+    x = links + m["innen"]
+    textbreite = rechts - links - 2 * m["innen"]
+    platz = (unten - m["innen"]) - (oben + m["innen"] + m["etikett_hoehe"] + 28)
+    titel_font, zeilen, groesse, ueberlauf = g.passend(title or "", m["titel"], 760, textbreite, m["titel_zeilen"],
+                                                       hoehe=platz)
+    if ueberlauf:
+        log.warning("Titelkarte: Titel passt nicht in %s Zeilen, Notstufe %s px: %s", m["titel_zeilen"], groesse,
+                    (title or "")[:80])
+    zeilenhoehe = groesse * 1.07
+    y_titel = unten - m["innen"] - len(zeilen) * zeilenhoehe
+    y = max(oben + m["innen"], y_titel - 28 - m["etikett_hoehe"])
+    etikett = (category_label or "Tamil.de").strip()
+    font = g.schrift(24, 640, etikett)
+    breite = int(draw.textlength(etikett, font=font)) + 2 * 16
+    draw.rounded_rectangle([x, y, x + breite, y + m["etikett_hoehe"]], radius=g.RADIUS_KLEIN, fill=g.WEISS)
+    draw.text((x + 16, y + m["etikett_hoehe"] / 2), etikett, font=font, fill=g.ROT, anchor="lm")
+    g.zeilen_setzen(draw, zeilen, titel_font, x, y + m["etikett_hoehe"] + 28, zeilenhoehe, g.WEISS)
 
     buf = io.BytesIO()
-    img.save(buf, "JPEG", quality=88, optimize=True, progressive=True)
+    img.save(buf, "JPEG", quality=90, optimize=True, progressive=True)
     return FeaturedImage(buf.getvalue(), f"{slug}.jpg", "image/jpeg", "Grafik: Tamil.de", "karte", breite=SIZE[0],
                          hoehe=SIZE[1])
 

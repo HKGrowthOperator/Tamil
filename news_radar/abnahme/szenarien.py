@@ -421,6 +421,29 @@ SZENARIEN += [
                                                "nach_freigabe_live": 2}}),
 ]
 
+# Social: Post-Paket im Trockenmodus (Übergabe Abschnitt 1 und 2), Nummern 100–104
+SZENARIEN += [
+    Szenario(100, "Social-Paket: kurzer Beitrag – Einzelbild automatisch, Story von Hand, Text; nichts an Meta",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "paket_kurz"},
+             erwartet={"aufrufe": 0, "stats": {"form_einzelbild": 1, "feed_automatisch": 1, "story_von_hand": 1,
+                                               "groessen_stimmen": 2, "text": 1, "trocken": 2}}),
+    Szenario(101, "Social-Paket: langer Beitrag – Karussell nur von Hand, automatisch nur das Einzelbild", "Social",
+             [], nachher="social", einstellungen={**SOCIAL, "_social": "paket_lang"},
+             erwartet={"aufrufe": 0, "stats": {"form_karussell": 1, "folien": 5, "folien_von_hand": 5,
+                                               "folien_1080x1350": 5, "nutzlast_einzelbild": 1, "trocken": 1}}),
+    Szenario(102, "Social-Paket: WhatsApp-Entwurf mit Kanalbild 1080 × 1080 und Text mit Link", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "whatsapp_paket"},
+             erwartet={"aufrufe": 0, "stats": {"entwurf": 1, "kanalbild_1080": 1, "text_mit_link": 1,
+                                               "protokoll": 1}}),
+    Szenario(103, "Social-Paket im Cockpit unter /social mit „Kopieren“ und „Bild sichern“", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "cockpit_paket"},
+             erwartet={"aufrufe": 0, "stats": {"abschnitt": 1, "kopieren": 2, "bild_sichern": 1,
+                                               "bilder_geladen": 1}}),
+    Szenario(104, "Social: RADAR_SOCIAL_LIVE ohne alle Meta-Angaben bleibt trocken, das Paket entsteht trotzdem",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "live_ohne_schluessel"},
+             erwartet={"aufrufe": 0, "stats": {"modus_trocken": 1, "trocken": 2, "ohne_kennung": 2, "paket": 1}}),
+]
+
 # Nummer 90 (darunter vergeben parallele Spuren): Gedenk-Sperre gilt seit 13.11.2026 für alle Terminquellen
 # (Entscheidung Luis), nicht nur für Kalender-Schnittstellen. Ein Termin aus einem Feed wird nie automatisch Story.
 GEDENKEN = event("Maaveerar-Gedenken in Bern", "https://swisstamilinfo.ch/bern-gedenken", "Swiss Tamil Info · Events",

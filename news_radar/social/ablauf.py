@@ -22,6 +22,8 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
+from PIL import Image
+
 from .. import schalter
 from ..store import now_iso
 from ..workflow import repo
@@ -110,20 +112,85 @@ def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool
     return "\n\n".join(t for t in (kopf, vorspann, verweis, schluss) if t)[:TEXT_MAX], tags
 
 
-def _bild(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> tuple[str, str, int | None, bool]:
-    """(Dateiname, foto|karte, asset_id, ki_hinweis). Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
-    ordner = settings.data_dir / "social"
+def _fokus(wert) -> tuple[float, float]:
+    """Bildausschnitt aus dem Lizenz-Datensatz („x,y“ in Prozent); Vorgabe der Vorlage 50 % / 45 %."""
+    try:
+        x, y = (float(t) for t in str(wert or "").replace("%", "").split(","))
+        return max(0.0, min(1.0, x / 100)), max(0.0, min(1.0, y / 100))
+    except ValueError:
+        return 0.5, 0.45
+
+
+def _rubrik_label(settings, rubrik: str) -> str:
+    return next((c.label for c in settings.categories if c.slug == rubrik), rubrik.title() or "Tamil.de")
+
+
+def _karte(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> bild.Karte:
+    """Daten der Karte; das Foto nur mit Umfang „social“ (R4), sonst bleibt es leer und es entsteht die Bildkarte."""
+    k = bild.Karte(titel=b.titel, rubrik=_rubrik_label(settings, rubrik))
     erlaubt, _grund = regelwerk.bild_social(b)
     if erlaubt:
         try:
-            ki = b.bild_ki
-            daten = bild.foto(b.bild_pfad.read_bytes(), nachweis=(b.asset or {}).get("attribution") or "",
-                              ki_hinweis=rw.ki_hinweis if ki else "")
-            return bild.ablegen(daten, ordner), "foto", (b.asset or {}).get("id"), ki
-        except (OSError, ValueError) as exc:  # Datei kaputt: lieber die Karte als nichts
+            k.foto = b.bild_pfad.read_bytes()
+        except OSError as exc:
             store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=str(exc)[:200])
-    label = next((c.label for c in settings.categories if c.slug == rubrik), rubrik.title() or "Tamil.de")
-    return bild.ablegen(bild.karte(b.titel, label, rubrik), ordner), "karte", None, False
+            return k
+        k.nachweis = (b.asset or {}).get("attribution") or ""
+        k.ki_hinweis = rw.ki_hinweis if b.bild_ki else ""
+        k.fokus = _fokus((b.asset or {}).get("fokus"))
+    return k
+
+
+def _rendern(store, b: quelle.Beitrag, k: bild.Karte, fn):
+    """Bild(er) rendern; ist das Foto kaputt oder riesig (Dekompressionsbombe), lieber die Bildkarte als nichts
+    (Ereignis im Log)."""
+    if k.foto is not None:
+        try:
+            return fn(k)
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:200])
+            k.foto, k.nachweis, k.ki_hinweis = None, "", ""
+    return fn(k)
+
+
+UEBERLAUF_GRUND = "Bild: Überschrift passt in keine Schriftstufe – Bild prüfen, sonst Titel kürzen"
+
+PAKET_HINWEIS = ("Karussell und Story gehen nach dem Regelwerk nie automatisch hinaus (Storys, Karussells: nur von "
+                 "Hand). Automatisch geht nur das Einzelbild.")
+
+
+def _eintrag(datei: str, rolle: str, groesse: tuple[int, int], automatisch: bool, nr: int | None = None) -> dict:
+    e = {"rolle": rolle, "datei": datei, "groesse": f"{groesse[0]}x{groesse[1]}", "automatisch": automatisch}
+    if nr is not None:
+        e["nr"] = nr
+    return e
+
+
+def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> dict:
+    """Post-Paket des Beitrags (Übergabe Abschnitt 1 und 2): Bilder je Kanal nach `design/social/`.
+
+    Instagram und Facebook: das Einzelbild 1080 × 1350 geht nach Regelwerk automatisch (`bild_datei`). Im Paket der
+    Instagram-Zeile liegen dazu – nur zum Posten von Hand – die Story 1080 × 1920 und bei langen Beiträgen die Folien
+    des Karussells. WhatsApp bekommt das Kanalbild 1080 × 1080. Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
+    ordner = settings.data_dir / "social"
+    k = _karte(store, settings, b, rw, rubrik)
+    feed = bild.ablegen(_rendern(store, b, k, bild.feed), ordner)
+    foto = k.foto is not None
+    form, folien = bild.form(b.inhalt_html)
+    ig = [_eintrag(feed, "feed", bild.GROESSE, True)]
+    if form == "karussell":
+        k.folien = folien
+        for nr, daten in enumerate(_rendern(store, b, k, bild.karussell), 1):
+            ig.append(_eintrag(bild.ablegen(daten, ordner), "karussell", bild.GROESSE, False, nr))
+    ig.append(_eintrag(bild.ablegen(_rendern(store, b, k, bild.story), ordner), "story", (1080, 1920), False))
+    wa = bild.ablegen(_rendern(store, b, k, bild.whatsapp), ordner)
+    return {
+        "feed": feed, "whatsapp": wa, "art": "foto" if foto else "karte", "ueberlauf": sorted(k.ueberlauf),
+        "asset_id": (b.asset or {}).get("id") if foto else None, "ki": bool(foto and k.ki_hinweis),
+        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS, "ueberlauf": sorted(k.ueberlauf)},
+        "whatsapp_paket": {"form": "einzelbild", "bilder": [_eintrag(wa, "whatsapp", (1080, 1080), False)],
+                           "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten."},
+    }
 
 
 def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwerk.Regelwerk | None = None,
@@ -158,34 +225,44 @@ def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwer
         if store.db.execute("SELECT 1 FROM social_beitraege WHERE wp_post_id = ? LIMIT 1", (b.wp_post_id,)).fetchone():
             stats["bekannt"] += 1  # R7: Korrekturen lösen nichts erneut aus
             continue
-        _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url)
+        try:
+            _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url)
+        except Exception as exc:  # noqa: BLE001 – ein kaputter Beitrag hält die übrigen nicht auf
+            store.event("social_erkennen_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:300])
+            stats["fehler"] += 1
+            continue
         stats["neu"] += 1
     return stats
 
 
 def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt: datetime, whatsapp_url: str) -> None:
     pruefung = regelwerk.pruefen(b, rw, jetzt)
-    auto = regelwerk.automatisch(pruefung)
-    gruende = "; ".join(regelwerk.gruende(pruefung))
     rubrik = regelwerk.rubrik(b, rw)
-    datei, art, asset_id, ki = _bild(store, settings, b, rw, rubrik)
+    p = _paket(store, settings, b, rw, rubrik)
+    # Regeln unverändert; passt die Überschrift nicht ins Bild, entscheidet zusätzlich ein Mensch („von Hand“)
+    auto = regelwerk.automatisch(pruefung) and not p["ueberlauf"]
+    gruende = "; ".join([*regelwerk.gruende(pruefung),
+                         *([f"{UEBERLAUF_GRUND} ({', '.join(p['ueberlauf'])})"] if p["ueberlauf"] else [])])
+    art, asset_id, ki = p["art"], p["asset_id"], p["ki"]
     text, tags = text_bauen(b, rw, rubrik, ki)
     wa_text, _ = text_bauen(b, rw, rubrik, ki, hashtags=False, whatsapp_url=whatsapp_url)
     karenz = _iso(jetzt + timedelta(minutes=rw.karenz_min))
     for kanal in KANAELE:
         if kanal == "whatsapp":
-            status, t, h = "entwurf", wa_text, []
+            status, t, h, datei, paket = "entwurf", wa_text, [], p["whatsapp"], p["whatsapp_paket"]
         else:
-            status, t, h = ("karenz" if auto else "von_hand"), text, tags
+            status, t, h, datei = ("karenz" if auto else "von_hand"), text, tags, p["feed"]
+            paket = p["instagram"] if kanal == "instagram" else None
         cur = store._write(
             "INSERT OR IGNORE INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, "
             "regelpruefung, titel, rubrik, quelle_datum, event_datum, text, hashtags, link, bild_datei, bild_art, "
-            "asset_id, ki_hinweis, karenz_bis, fehler, erkannt_at, aktualisiert) VALUES "
-            "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "asset_id, ki_hinweis, karenz_bis, fehler, erkannt_at, aktualisiert, paket) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (b.wp_post_id, b.quelle_typ, kanal, status, rw.fassung, json.dumps(pruefung, ensure_ascii=False),
              b.titel, rubrik, _iso(b.datum) if b.datum else None, b.event_datum or None, t,
              json.dumps(h, ensure_ascii=False), b.link, datei, art, asset_id, 1 if ki else 0,
-             karenz if status == "karenz" else None, gruende if status == "von_hand" else None, now_iso(), now_iso()))
+             karenz if status == "karenz" else None, gruende if status == "von_hand" else None, now_iso(), now_iso(),
+             json.dumps(paket, ensure_ascii=False) if paket else None))
         if cur.rowcount != 1:
             continue
         zeile = _zeile(store, cur.lastrowid)
