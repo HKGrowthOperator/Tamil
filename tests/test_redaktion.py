@@ -405,7 +405,11 @@ def test_run_note_counts_events_abroad(settings):
 def test_source_document_keeps_real_publication_date_of_event_report(settings):
     """Bei Termin-Quellen ist `published` der Abrufzeitpunkt; in source_documents gehört das Datum der Quelle."""
     echt = (NOW - timedelta(days=3)).replace(second=0, microsecond=0)
-    termin = meldung("Tamil Fest in Basel am 28. November", "Kulturabend der Gemeinde", url="https://swisstamilinfo.ch/30001/",
+    # Termindatum relativ zu heute: ein fest eingetragenes Datum fällt nach Ablauf im Vorfilter heraus (vergangener Termin).
+    tag = NOW + timedelta(days=14)
+    monate = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober",
+              "November", "Dezember")
+    termin = meldung(f"Tamil Fest in Basel am {tag.day}. {monate[tag.month - 1]}", "Kulturabend der Gemeinde", url="https://swisstamilinfo.ch/30001/",
                      source="Swiss Tamil Info · Events", kind="event", hours_old=0, source_published=echt)
     with Store(settings.db_path) as store:
         ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: "", suche=lambda q: [])
