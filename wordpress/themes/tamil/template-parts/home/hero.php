@@ -1,9 +1,9 @@
 <?php
 /**
  * Hero der Startseite (Theme 4.1.0; Luis, 8.12.2026): ein Bild über die ganze Seitenbreite, das von selbst zur Seite
- * weiterwischt, ohne Pfeile. Direkt darunter ein schwarzes Textband mit Dachzeile, Titel und Datum; auf dem Foto liegt
- * keine Schrift. Im Band die Fortschrittsstriche (je Beitrag einer, anklickbar), der Knopf zum Anhalten und rechts
- * unten der Punktbogen (Tamil Dots).
+ * weiterwischt, ohne Pfeile. Direkt darunter auf dem weißen Seitengrund Dachzeile und Titel in Tamil-Rot und das
+ * Datum; auf dem Foto liegt keine Schrift. Darunter die Fortschrittsstriche (je Beitrag einer, anklickbar) und rechts
+ * unten der Punktbogen (Tamil Dots). Seit 4.1.1 (Luis, 11.12.2026) ohne schwarzes Band und ohne Knopf zum Anhalten.
  *
  * Bis zu fünf Beiträge aus tamil_start_auswahl()['hero']: der Aufmacher vorn, dahinter die neuesten mit eigenem Foto.
  * Mit nur einem Beitrag steht ein Bild ohne Wechsel und ohne Striche. Ohne Skript und mit „Bewegung reduzieren“
@@ -77,10 +77,6 @@ $tamil_mehrer = $tamil_zahl > 1;
 							<button type="button" class="hero__strich" data-hero-strich="<?php echo (int) $tamil_i; ?>" aria-label="<?php echo esc_attr( $tamil_label ); ?>"<?php echo 0 === $tamil_i ? ' aria-current="true"' : ''; ?>><span></span></button>
 						<?php endforeach; ?>
 					</div>
-					<button type="button" class="hero__pause" data-hero-pause aria-pressed="false" aria-label="<?php esc_attr_e( 'Wechsel anhalten', 'tamil' ); ?>" data-an="<?php esc_attr_e( 'Wechsel anhalten', 'tamil' ); ?>" data-aus="<?php esc_attr_e( 'Wechsel fortsetzen', 'tamil' ); ?>">
-						<svg class="hero__pause-halt" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 3h3v10H4zM9 3h3v10H9z" fill="currentColor"/></svg>
-						<svg class="hero__pause-weiter" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 2.5v11l9-5.5z" fill="currentColor"/></svg>
-					</button>
 				</div>
 			<?php endif; ?>
 		</div>
