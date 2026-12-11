@@ -600,11 +600,13 @@ def main(argv: list[str] | None = None) -> int:
                 print("WordPress ist nicht eingerichtet (WP_URL, WP_USER, WP_APP_PASSWORD) – nichts gesendet.")
                 return 1
             client = TamilRadarClient(settings.wp_url, settings.wp_user, settings.wp_app_password)
-            if client.status() is None:
-                print("Plugin tamil-radar antwortet nicht – nichts gesendet.")
-                return 1
         with Store(settings.db_path) as store:
             try:
+                if client is not None:
+                    schalter.pruefen(store, "website")  # vor dem ersten Aufruf nach außen (auch dem Status)
+                    if client.status() is None:
+                        print("Plugin tamil-radar antwortet nicht – nichts gesendet.")
+                        return 1
                 ergebnis = nachtragen(store, client=client, schreiben=args.schreiben)
             except schalter.Gestoppt as exc:
                 print(f"Angehalten: {exc}")

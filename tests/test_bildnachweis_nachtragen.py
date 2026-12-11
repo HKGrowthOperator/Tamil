@@ -210,3 +210,20 @@ def test_sendefehler_hinterlaesst_keine_protokollzeile(store):
     assert ergebnis["fehler"] == 1 and ergebnis["gesendet"] == 0
     assert store.db.execute(
         "SELECT COUNT(*) FROM editorial_actions WHERE aktion = 'bildnachweis_nachgetragen'").fetchone()[0] == 0
+
+
+def test_cli_stopp_schalter_vor_dem_ersten_aufruf(tmp_path, monkeypatch, capsys):
+    """Mit gesetztem Stopp-Schalter „website“ fragt --schreiben auch den Status des Plugins nicht ab."""
+    from news_radar import wordpress
+    from news_radar.__main__ import main
+
+    monkeypatch.setenv("WP_URL", "https://tamil-web.example")
+    monkeypatch.setenv("WP_USER", "radar")
+    monkeypatch.setenv("WP_APP_PASSWORD", "x")
+    monkeypatch.setenv("RADAR_DATA_DIR", str(tmp_path))
+    aufrufe = []
+    monkeypatch.setattr(wordpress.TamilRadarClient, "status", lambda self: aufrufe.append("status") or {})
+    with Store(load_settings().db_path) as s:
+        schalter.setzen(s, "website", True, wer="luis", grund="Test")
+    assert main(["bildnachweis", "nachtragen", "--schreiben"]) == 1
+    assert aufrufe == [] and "Angehalten" in capsys.readouterr().out
