@@ -232,16 +232,26 @@ def fassungen(store, *, story_id: int | None = None, draft_id: int | None = None
 ASSET_FELDER = ("rechteinhaber", "lizenz", "umfang", "attribution", "ablauf", "quelle_url", "urheber", "lizenz_kuerzel",
                 "lizenz_url", "bild_url", "bearbeitung", "beleg", "geprueft_von", "geprueft_am", "ki_modell",
                 "prompt_hash", "alt", "fokus")
+ASSET_ZAHLEN = ("original_breite", "original_hoehe")  # Originalmaße in Pixeln (V14); leer = unbekannt
+
+
+def _pixel(wert) -> int | None:
+    try:
+        zahl = int(wert)
+    except (TypeError, ValueError):
+        return None
+    return zahl if zahl > 0 else None
 
 
 def asset_werte(*, datei: str, herkunft: str, ki: bool = False, story_id: int | None = None,
                 draft_id: int | None = None, daten: bytes | None = None, sha256: str = "", **felder) -> dict:
     """Spalten eines Lizenz-Datensatzes (Spezifikation Bilder 3.1). Unbekannte Felder sind ein Programmierfehler."""
-    fremd = set(felder) - set(ASSET_FELDER)
+    fremd = set(felder) - set(ASSET_FELDER) - set(ASSET_ZAHLEN)
     if fremd:
         raise TypeError(f"unbekannte Felder im Lizenz-Datensatz: {sorted(fremd)}")
     werte = {"datei": datei, "sha256": hashlib.sha256(daten).hexdigest() if daten else sha256, "herkunft": herkunft,
-             **{k: str(felder.get(k) or "") for k in ASSET_FELDER}, "ki": 1 if ki else 0, "story_id": story_id,
+             **{k: str(felder.get(k) or "") for k in ASSET_FELDER},
+             **{k: _pixel(felder.get(k)) for k in ASSET_ZAHLEN}, "ki": 1 if ki else 0, "story_id": story_id,
              "draft_id": draft_id, "erstellt": now_iso()}
     return werte
 

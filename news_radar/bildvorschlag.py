@@ -282,6 +282,7 @@ def _bild_lesen(daten: bytes, *, streng: bool) -> Image.Image:
             img.thumbnail(ziel, Image.Resampling.LANCZOS)
     except (OSError, ValueError, Image.DecompressionBombError):
         raise Abgelehnt("Bild nicht lesbar") from None
+    img.info["original_groesse"] = (breite, hoehe)  # Originalmaße nach EXIF-Drehung, vor dem Verkleinern
     return img
 
 
@@ -429,7 +430,9 @@ def _commons(eintrag: dict, abrufen: Callable) -> dict:
             "urheber": artist, "lizenz_kuerzel": kuerzel, "lizenz_url": lizenz_kanonisch(lizenz_url),
             "umfang": "website" if hinweis else lizenz_mod.umfang_fuer(kuerzel),
             "beleg": f"commons-api {now_iso()}" + (f"; Hinweis von Commons: {hinweis}" if hinweis else ""),
-            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url}
+            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url,
+            # Originalmaße der Datei auf Commons (nicht des abgerufenen Vorschaubilds)
+            "original_breite": int(info.get("width") or 0), "original_hoehe": int(info.get("height") or 0)}
 
 
 # ---- Weg „quelle“ -------------------------------------------------------------------------------------
@@ -591,7 +594,8 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     return {"img": img, "nachweis": quelle.nachweis, "rechteinhaber": rechteinhaber, "lizenz": lizenz,
             "lizenz_kuerzel": "presse-redaktionell", "umfang": "website",
             "beleg": f"Bildquellen-Register {quelle.host} (sources.toml {settings.register_fassung()}) {now_iso()}",
-            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url}
+            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url,
+            "original_breite": img.info["original_groesse"][0], "original_hoehe": img.info["original_groesse"][1]}
 
 
 # ---- Entwurf und Ablauf -------------------------------------------------------------------------------
@@ -615,7 +619,10 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
     basis = re.sub(r"(?:-e\d+)?-(?:\d+|[0-9a-f]{8})$", "", basis.removesuffix(".jpg"))
     # Entwurfsnummer fest im Namen: zwei Entwürfe teilen nie eine Datei (und nie einen Lizenz-Datensatz)
     stem = f"{basis}-e{entwurf['id']}-{hashlib.sha256(data).hexdigest()[:8]}"
-    fi = FeaturedImage(data, f"{stem}.jpg", "image/jpeg", bild["nachweis"], weg)
+    original = bild.get("original_breite") or 0, bild.get("original_hoehe") or 0
+    if not all(original):  # ohne Angabe der Quelle: Maße der geprüften Datei
+        original = bild["img"].info.get("original_groesse") or (0, 0)
+    fi = FeaturedImage(data, f"{stem}.jpg", "image/jpeg", bild["nachweis"], weg, breite=original[0], hoehe=original[1])
     name, thumb = images.save_pair(fi, settings.bilder_dir, stem)
     felder = {"bild_datei": name, "bild_credit": bild["nachweis"], "bild_origin": weg}
     if alt is not None:
@@ -638,7 +645,8 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
                 attribution=bild["nachweis"], quelle_url=bild["quelle_url"], urheber=bild.get("urheber") or "",
                 lizenz_kuerzel=bild.get("lizenz_kuerzel") or "", lizenz_url=bild.get("lizenz_url") or "",
                 bild_url=bild.get("bild_url") or "", bearbeitung="zugeschnitten", beleg=bild.get("beleg") or "",
-                geprueft_von=f"agent:{von}", geprueft_am=now_iso(),
+                geprueft_von=f"agent:{von}", geprueft_am=now_iso(), original_breite=fi.breite,
+                original_hoehe=fi.hoehe,
                 alt=alt if alt is not None else entwurf.get("bild_alt") or ""))
             cur = db.execute(
                 f"UPDATE drafts SET {sets}, updated_at = ?, bearbeitet_von = ? "

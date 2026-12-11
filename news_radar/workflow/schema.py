@@ -265,7 +265,15 @@ V13 = [
     "CREATE INDEX IF NOT EXISTS vz_einsendungen_status ON verzeichnis_einsendungen(status, eingang_at)",
     "CREATE TABLE IF NOT EXISTS verzeichnis_stand (schluessel TEXT PRIMARY KEY, wert TEXT)",  # Cursor der Abholung
 ]
-MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13}
+# V14: Originalmaße des Bildes im Lizenz-Datensatz (Übergabe 6b, 6e e): Breite und Höhe der Datei, wie der Radar sie
+# abgerufen bzw. erzeugt hat (nach EXIF-Drehung), vor dem Zuschnitt auf 1200×675. Daran erkennt das Theme
+# „zugeschnitten“. Leer, wo der Radar die Maße nicht kennt (Altbestand). V15 und V16 sind für andere Zweige reserviert.
+V14 = [
+    "ALTER TABLE assets ADD COLUMN original_breite INTEGER",
+    "ALTER TABLE assets ADD COLUMN original_hoehe INTEGER",
+]
+MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
+                                    14: V14}
 LATEST = max(MIGRATIONS)
 
 

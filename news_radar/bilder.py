@@ -108,12 +108,13 @@ def from_gemini(prompt: str, settings: Settings, slug: str, transport: Transport
     try:
         raw = base64.b64decode(block["data"])
         with Image.open(io.BytesIO(raw)) as img:
+            original = img.size
             fitted = ImageOps.fit(img.convert("RGB"), SIZE, Image.Resampling.LANCZOS)
     except (OSError, ValueError, TypeError) as exc:
         log.warning("Bild-KI-Bild unbrauchbar: %s", exc)
         return None
     return FeaturedImage(images._encode(fitted, ki=True), f"{slug}.jpg", "image/jpeg", KI_CREDIT, "ki", prompt=prompt,
-                         modell=settings.bild_modell)
+                         modell=settings.bild_modell, breite=original[0], hoehe=original[1])
 
 
 def gueltiges_thema(thema: str, kategorie: str = "", titel: str = "") -> str:
@@ -173,8 +174,10 @@ class BildPool:
         entry["genutzt"] = entry.get("genutzt", 0) + 1
         self._save()
         data = (self.folder / thema / entry["datei"]).read_bytes()
+        breite, hoehe = images.masse(data)
         return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", entry.get("credit") or KI_CREDIT, "pool",
-                             prompt=entry.get("prompt") or "", modell=entry.get("modell") or "")
+                             prompt=entry.get("prompt") or "", modell=entry.get("modell") or "", breite=breite,
+                             hoehe=hoehe)
 
     def fuellen(self, settings: Settings, thema: str | None = None, anzahl: int = 3,
                 transport: Transport | None = None, store=None, budget=None) -> dict[str, int]:

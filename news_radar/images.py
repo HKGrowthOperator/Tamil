@@ -55,6 +55,8 @@ class FeaturedImage:
     bild_url: str = ""     # Adresse der abgerufenen Bilddatei
     prompt: str = ""       # KI: endgültiger Prompt (nur als Hash im Datensatz)
     modell: str = ""       # KI: Modell-ID
+    breite: int = 0        # Originalmaße in Pixeln vor dem Zuschnitt (nach EXIF-Drehung); 0 = unbekannt
+    hoehe: int = 0
 
 
 def _font(size: int, schnitt: str = "ExtraBold") -> ImageFont.ImageFont:
@@ -125,7 +127,27 @@ def branded_card(title: str, category_label: str, slug: str, rubrik: str = "") -
 
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88, optimize=True, progressive=True)
-    return FeaturedImage(buf.getvalue(), f"{slug}.jpg", "image/jpeg", "Grafik: Tamil.de", "karte")
+    return FeaturedImage(buf.getvalue(), f"{slug}.jpg", "image/jpeg", "Grafik: Tamil.de", "karte", breite=SIZE[0],
+                         hoehe=SIZE[1])
+
+
+def _zahl(wert) -> int:
+    try:
+        return max(0, int(wert))
+    except (TypeError, ValueError):
+        return 0
+
+
+def masse(data: bytes) -> tuple[int, int]:
+    """Breite und Höhe einer Bilddatei nach EXIF-Drehung (ohne zu dekodieren); (0, 0), wenn unlesbar."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            breite, hoehe = img.size
+            if img.getexif().get(0x0112) in (5, 6, 7, 8):
+                breite, hoehe = hoehe, breite
+            return breite, hoehe
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return 0, 0
 
 
 def _download(url: str) -> bytes:
@@ -151,7 +173,8 @@ def from_unsplash(query: str, key: str, slug: str) -> FeaturedImage | None:
     data = _download(photo["urls"]["regular"])
     credit = f"Foto: {photo['user']['name']} / Unsplash"
     return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", credit, "unsplash", urheber=photo["user"]["name"],
-                         quelle_url=(photo.get("links") or {}).get("html", ""), bild_url=photo["urls"]["regular"])
+                         quelle_url=(photo.get("links") or {}).get("html", ""), bild_url=photo["urls"]["regular"],
+                         breite=_zahl(photo.get("width")), hoehe=_zahl(photo.get("height")))
 
 
 def from_pexels(query: str, key: str, slug: str) -> FeaturedImage | None:
@@ -169,7 +192,8 @@ def from_pexels(query: str, key: str, slug: str) -> FeaturedImage | None:
     data = _download(photo["src"]["large2x"])
     return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", f"Foto: {photo['photographer']} / Pexels", "pexels",
                          urheber=photo["photographer"], quelle_url=photo.get("url") or "",
-                         bild_url=photo["src"]["large2x"])
+                         bild_url=photo["src"]["large2x"], breite=_zahl(photo.get("width")),
+                         hoehe=_zahl(photo.get("height")))
 
 
 def featured_image(settings: Settings, query: str, title: str, category_label: str, slug: str) -> FeaturedImage:
@@ -209,7 +233,8 @@ def from_upload(data: bytes, slug: str, credit: str = "") -> FeaturedImage:
     und Nachweis trägt die Redaktion im Formular „Lizenz eintragen“ ein (Spezifikation Bilder 3.4)."""
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
     fitted = ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS)
-    return FeaturedImage(_encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "upload")
+    return FeaturedImage(_encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "upload", breite=img.size[0],
+                         hoehe=img.size[1])
 
 
 def save_pair(image: FeaturedImage, folder: Path, stem: str) -> tuple[str, str]:
