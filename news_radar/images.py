@@ -176,7 +176,8 @@ def _norm(text: str) -> str:
 
 
 def markenclaim(text: str, marken) -> bool:
-    """Text ist nur der Markenname oder „Marke – Claim“ (z. B. „KINOPOLIS – Mehr Kino geht nicht“)."""
+    """Text ist nur der Markenname oder „Marke – Claim“ (z. B. „KINOPOLIS – Mehr Kino geht nicht“). Nur ein Hinweis:
+    „WDR - Tamilen feiern Pongal in Köln“ hat dieselbe Form; als Logo zählt das Bild erst mit Pixelbefund."""
     t = _norm(text)
     for marke in {_norm(m) for m in marken if m and len(_norm(m)) >= 3}:
         if t == marke:
@@ -199,8 +200,8 @@ def logo_grund(texte, marken=(), datei: str = "") -> str:
         treffer = LOGO_WOERTER.search(text or "")
         if treffer:
             return f"„{treffer.group(1)}“ im Namen oder Bildtext"
-        if markenclaim(text, marken):
-            return "Bildtext ist nur Marke bzw. Werbeslogan"
+        if marken and _norm(text) in {_norm(m) for m in marken if m and len(_norm(m)) >= 3}:
+            return "Bildtext ist nur der Markenname"
     return ""
 
 

@@ -237,3 +237,32 @@ def test_brand_im_og_alt_ist_kein_logo(settings):  # noqa: F811
                  {SEITE: kino_seite(og=og, og_alt="Großbrand in Lagerhalle in Bonn"), og: jpeg(1600, 900)})
         assert e["ergebnis"] == "gesetzt", e
 
+
+
+# ---- „Marke – Text“ allein ist kein Logo, nur mit Pixelbefund (Review P2) --------------------------------
+
+def test_markenclaim_allein_kein_logo():
+    assert not images.logo_grund(["WDR - Tamilen feiern Pongal in Köln"], ["WDR"], datei="pongal.jpg")
+    assert not images.logo_grund(["Kinopolis: Premiere von Leo mit Vijay in Bad Godesberg"], ["Kinopolis"])
+    assert images.markenclaim("KINOPOLIS – Mehr Kino geht nicht", ["Kinopolis"])
+
+
+def test_marke_mit_alt_text_und_foto_geht_durch_kino(settings):  # noqa: F811
+    settings.bildquellen = [KINO]
+    with Store(settings.db_path) as store:
+        sid, _ = story(store)
+        og = "https://www.kinopolis.de/media/leo-premiere.jpg"
+        e = eins(store, settings, {"story_id": sid, "weg": "quelle", "seite_url": SEITE},
+                 {SEITE: kino_seite(og=og, og_alt="Kinopolis: Premiere von Leo mit Vijay in Bad Godesberg"),
+                  og: jpeg(1600, 900)})
+        assert e["ergebnis"] == "gesetzt", e
+
+
+def test_markenclaim_mit_flaechigem_logo_abgelehnt_mit_grund(settings):  # noqa: F811
+    """Der Kinopolis-Fall bleibt abgelehnt: Claim im og:image:alt und flächiges Logo-Bild."""
+    settings.bildquellen = [KINO]
+    with Store(settings.db_path) as store:
+        sid, _ = story(store)
+        e = eins(store, settings, {"story_id": sid, "weg": "quelle", "seite_url": SEITE, "bild_url": LOGO_OG},
+                 {SEITE: kino_seite(), LOGO_OG: logo_bild()})
+        assert e["ergebnis"] == "abgelehnt" and "Logo" in e["grund"] and "Werbeslogan" in e["grund"], e

@@ -108,6 +108,10 @@ class Abgelehnt(ValueError):
     pass
 
 
+class LogoPixel(Abgelehnt):
+    """Pixelprüfung: das Bild ist ein Logo oder eine Grafik (wenige, flächige Farben)."""
+
+
 class Zeitlimit(Exception):
     """Die Gesamtfrist des Aufrufs ist abgelaufen."""
 
@@ -591,21 +595,31 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
         bild_url = eintrag["bild_url"].strip()
         if not any(_gleich(bild_url, k) for k, _ in kandidaten):
             raise Abgelehnt("bild_url steht nicht auf der Seite (img, srcset, og:image, twitter:image)")
-        logo = images.logo_grund(_logo_texte(seite.text, basis, bild_url, og, tw), marken,
-                                 datei=_dateiname(bild_url))
+        reihe = [bild_url]
     else:
         # Teilbild der Seite: og:image, sonst twitter:image – ein Logo oder Standardbild wird übersprungen
-        bild_url, logo = "", ""
-        for kandidat in dict.fromkeys(u for u in (og, tw) if u):
-            logo = images.logo_grund(_logo_texte(seite.text, basis, kandidat, og, tw), marken,
-                                     datei=_dateiname(kandidat))
-            bild_url = kandidat
-            if not logo:
-                break
-        if not bild_url:
+        reihe = list(dict.fromkeys(u for u in (og, tw) if u))
+        if not reihe:
             raise Abgelehnt("kein Bild auf der Seite (og:image, twitter:image)")
-    if logo:
-        raise Abgelehnt(f"Logo oder Markenbild ({logo}) – kein Beitragsbild")
+    fehler: Abgelehnt | None = None
+    for bild_url in reihe:
+        texte = _logo_texte(seite.text, basis, bild_url, og, tw)
+        logo = images.logo_grund(texte, marken, datei=_dateiname(bild_url))
+        if logo:
+            fehler = Abgelehnt(f"Logo oder Markenbild ({logo}) – kein Beitragsbild")
+            continue
+        # „Marke – Text“ ist oft ein normaler Bildtext („WDR - Tamilen feiern Pongal in Köln“): nur ein Hinweis,
+        # abgelehnt wird erst, wenn auch die Pixelprüfung ein Logo findet
+        claim = any(images.markenclaim(t, marken) for t in texte)
+        try:
+            return _quelle_bild(settings, eintrag, quelle, seite, kandidaten, og, bild_url, claim, abrufen)
+        except LogoPixel as exc:  # nächster Kandidat (twitter:image), sonst diese Ablehnung
+            fehler = exc
+    raise fehler
+
+
+def _quelle_bild(settings: Settings, eintrag: dict, quelle: Bildquelle, seite, kandidaten, og: str, bild_url: str,
+                 claim: bool, abrufen: Callable) -> dict:
     bild_host = _host(bild_url)
     if gesperrt(bild_host):
         raise Abgelehnt(f"Bild-Host gesperrt (soziales Netzwerk oder Bildagentur): {bild_host}")
@@ -634,8 +648,9 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
         raise Abgelehnt(f"Bild leitet auf einen anderen Host um: {ziel}")
     img = _bild_lesen(got.content, streng=True)
     if images.wenige_farben(img):
-        raise Abgelehnt(f"Logo oder Grafik (wenige Farben decken {images.farbanteil(img):.0%} der Fläche) – kein "
-                        "Beitragsbild")
+        hinweis = "Bildtext ist nur Marke bzw. Werbeslogan; " if claim else ""
+        raise LogoPixel(f"Logo oder Grafik ({hinweis}wenige Farben decken {images.farbanteil(img):.0%} der Fläche) – "
+                        "kein Beitragsbild")
     # „Bildquelle öffnen“ im Cockpit zeigt auf die Seite, auf der das Bild steht (dort prüft der Mensch die Herkunft)
     if quelle.art in ("kino", "festival"):  # Plakate und Filmbilder gehören dem Verleih bzw. der Produktion
         rechteinhaber = f"Verleih bzw. Produktion (über {quelle.betreiber})"
