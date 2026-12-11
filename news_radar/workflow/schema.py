@@ -265,7 +265,14 @@ V13 = [
     "CREATE INDEX IF NOT EXISTS vz_einsendungen_status ON verzeichnis_einsendungen(status, eingang_at)",
     "CREATE TABLE IF NOT EXISTS verzeichnis_stand (schluessel TEXT PRIMARY KEY, wert TEXT)",  # Cursor der Abholung
 ]
-MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13}
+# V15: Post-Paket je Social-Zeile (Übergabe Abschnitt 1 und 2): JSON {form, bilder[{rolle, nr, datei, groesse,
+# automatisch}], hinweis}. Instagram trägt Feed, bei langen Beiträgen die Karussell-Folien und die Story (beide nur von
+# Hand, Regelwerk Fassung 1), WhatsApp das Kanalbild. 14 und 16 sind für parallele Zweige reserviert.
+V15 = [
+    "ALTER TABLE social_beitraege ADD COLUMN paket TEXT",
+]
+MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
+                                    15: V15}
 LATEST = max(MIGRATIONS)
 
 

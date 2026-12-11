@@ -951,3 +951,69 @@ def test_graph_ablauf_und_token_nur_im_aufruf(store, settings):
     gespeichert = " ".join(str(v) for z in zeilen(store) for v in z.values())
     protokoll = " ".join(str(v) for z in repo.aktionen_liste(store) for v in z.values())
     assert "GEHEIMES-TOKEN-123" not in gespeichert + protokoll
+
+
+# ---- Post-Paket (Übergabe Abschnitt 1 und 2) ------------------------------------------------------
+
+LANG = json.loads((__import__("pathlib").Path(__file__).parent / "fixtures" / "social_langer_beitrag.json")
+                  .read_text(encoding="utf-8"))
+
+
+def _groesse(settings, datei):
+    with Image.open(settings.data_dir / "social" / datei) as im:
+        return im.size
+
+
+def test_migration_15_paket_spalte(store):
+    assert schema.LATEST >= 15 and 15 in schema.MIGRATIONS
+    assert "paket" in {r[1] for r in store.db.execute("PRAGMA table_info(social_beitraege)")}
+
+
+def test_post_paket_kurzer_beitrag_einzelbild_story_und_whatsapp_bild(store, settings):
+    mit_startmarke(store, settings, [post(90)])
+    ig, fb = zeilen(store, kanal="instagram")[0], zeilen(store, kanal="facebook")[0]
+    wa = zeilen(store, kanal="whatsapp")[0]
+    paket = json.loads(ig["paket"])
+    assert paket["form"] == "einzelbild" and "nie automatisch" in paket["hinweis"]
+    assert [(b["rolle"], b["automatisch"]) for b in paket["bilder"]] == [("feed", True), ("story", False)]
+    assert paket["bilder"][0]["datei"] == ig["bild_datei"] == fb["bild_datei"] and fb["paket"] is None
+    assert _groesse(settings, ig["bild_datei"]) == (1080, 1350)
+    assert _groesse(settings, paket["bilder"][1]["datei"]) == (1080, 1920)
+    wa_paket = json.loads(wa["paket"])
+    assert wa_paket["bilder"][0]["datei"] == wa["bild_datei"] and _groesse(settings, wa["bild_datei"]) == (1080, 1080)
+    assert "https://www.tamil.de/beitrag-90/" in wa["text"]
+
+
+def test_post_paket_langer_beitrag_karussell_nur_von_hand(store, settings):
+    """Ab ~2 500 Zeichen mit Abschnitten: Karussell-Folien im Paket; automatisch geht weiter nur das Einzelbild."""
+    lang = {**post(91, titel=LANG["title"]["rendered"], rubrik="kultur"), "content": LANG["content"]}
+    mit_startmarke(store, settings, [lang])
+    ig = zeilen(store, kanal="instagram")[0]
+    paket = json.loads(ig["paket"])
+    folien = [b for b in paket["bilder"] if b["rolle"] == "karussell"]
+    assert paket["form"] == "karussell" and 4 <= len(folien) <= 5 and [b["nr"] for b in folien] == list(
+        range(1, len(folien) + 1))
+    assert not any(b["automatisch"] for b in paket["bilder"] if b["rolle"] != "feed")
+    assert all(_groesse(settings, b["datei"]) == (1080, 1350) for b in folien)
+    stats = ablauf.senden(store, settings, TrockenTransport(), START + timedelta(minutes=11))
+    assert stats["trocken"] == 2
+    nutzlast = json.loads(zeilen(store, kanal="instagram")[0]["nutzlast"])
+    assert "CAROUSEL" not in json.dumps(nutzlast) and nutzlast["bild_datei"] == ig["bild_datei"]
+
+
+def test_cockpit_post_paket_mit_kopieren_und_bild_sichern(app, store, settings):
+    client, _token = login(app, "lena")
+    seite = client.get("/social").get_data(as_text=True)
+    ig = zeilen(store, wp_post_id=80, kanal="instagram")[0]
+    wa = zeilen(store, wp_post_id=80, kanal="whatsapp")[0]
+    assert "Post-Pakete" in seite and "Bild sichern" in seite and f'data-kopieren="#paket-{ig["id"]}"' in seite
+    for b in json.loads(ig["paket"])["bilder"] + json.loads(wa["paket"])["bilder"]:
+        pfad = f"/social/{ig['id'] if b['rolle'] != 'whatsapp' else wa['id']}/datei/{b['datei']}"
+        assert pfad in seite
+        antwort = client.get(pfad + "?download=1")
+        assert antwort.status_code == 200 and antwort.mimetype == "image/jpeg"
+        assert "attachment" in antwort.headers["Content-Disposition"]
+    # nur Dateien aus dem Paket dieser Zeile
+    fremd = json.loads(wa["paket"])["bilder"][0]["datei"]
+    assert client.get(f"/social/{ig['id']}/datei/{fremd}").status_code == 404
+    assert client.get(f"/social/{ig['id']}/datei/..%2Fsocial.sqlite").status_code == 404

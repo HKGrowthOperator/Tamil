@@ -138,6 +138,27 @@ def gepostet(store, zeile_id: int, *, wer: str) -> None:
     _protokoll(store, z, "whatsapp_gepostet", f"von Hand gepostet am {jetzt}", wer=wer, ausloeser="person")
 
 
+ROLLE_TEXT = {"feed": "Einzelbild 1080 × 1350", "karussell": "Karussell", "story": "Story 1080 × 1920",
+              "whatsapp": "Kanalbild 1080 × 1080"}
+
+
+def paket(z: dict) -> dict:
+    """Post-Paket einer Zeile (JSON aus V15); ältere Zeilen ohne Paket haben nur ihr eines Bild."""
+    import json
+
+    try:
+        p = json.loads(z.get("paket") or "null")
+    except ValueError:
+        p = None
+    if not isinstance(p, dict) or not isinstance(p.get("bilder"), list):
+        rolle = "whatsapp" if z.get("kanal") == "whatsapp" else "feed"
+        p = {"form": "einzelbild", "hinweis": "", "bilder": [] if not z.get("bild_datei") else [
+            {"rolle": rolle, "datei": z["bild_datei"], "groesse": "1080x1350", "automatisch": rolle == "feed"}]}
+    for b in p["bilder"]:
+        b["text"] = ROLLE_TEXT.get(b.get("rolle"), b.get("rolle", "")) + (f", Folie {b['nr']}" if b.get("nr") else "")
+    return p
+
+
 def ansicht(store, *, historie: int = 100) -> dict:
     """Daten für /social: Warteschlange, von Hand entscheiden, WhatsApp-Entwürfe, Historie."""
     import json
@@ -166,4 +187,18 @@ def ansicht(store, *, historie: int = 100) -> dict:
         "historie": liste("SELECT * FROM social_beitraege WHERE status NOT IN ('entwurf', 'von_hand') AND "
                           f"status NOT IN ({marks}) ORDER BY aktualisiert DESC, id DESC LIMIT ?", (*OFFEN, historie)),
         "erledigt": ERLEDIGT,
+        # Post-Pakete: je Beitrag die Instagram-Zeile (Bilder und Text) und der WhatsApp-Entwurf, neueste zuerst
+        "pakete": _pakete(liste("SELECT * FROM social_beitraege WHERE kanal IN ('instagram', 'whatsapp') AND "
+                                "status != 'verworfen' AND wp_post_id IN (SELECT wp_post_id FROM social_beitraege "
+                                "GROUP BY wp_post_id ORDER BY MAX(id) DESC LIMIT 20) ORDER BY id DESC")),
     }
+
+
+def _pakete(zeilen: list[dict]) -> list[dict]:
+    beitraege: dict[int, dict] = {}
+    for z in zeilen:
+        b = beitraege.setdefault(z["wp_post_id"], {"wp_post_id": z["wp_post_id"], "titel": z["titel"],
+                                                   "link": z["link"], "erkannt_at": z["erkannt_at"]})
+        z["paket_daten"] = paket(z)
+        b[z["kanal"]] = z
+    return list(beitraege.values())

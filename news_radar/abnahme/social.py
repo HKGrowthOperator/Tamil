@@ -156,8 +156,116 @@ def ohne_freigabe(ctx) -> dict:
             "wartend": wartend, "nach_freigabe_live": sum(z["status"] == "veroeffentlicht" for z in zeilen)}
 
 
+# ---- Post-Paket (Übergabe Abschnitt 1 und 2), Szenarien 100–104 -------------------------------------
+
+_LANG_HTML = "".join(
+    f"<h2>{t}</h2><p>{s1} {s2}</p><p>{'Weiterer Text aus dem Beitrag für die Länge. ' * 20}</p>"
+    for t, s1, s2 in (
+        ("Das Fest", "Am Sonntag feiert die Gemeinde in Hamm das Lichterfest.", "Der Tempel öffnet um 9 Uhr."),
+        ("Das Programm", "Am Nachmittag tanzen Kinder der Tanzschule.", "Danach gibt es Essen für alle."),
+        ("Anreise", "Der Tempel liegt am Stadtrand von Hamm.", "Busse fahren ab dem Hauptbahnhof."),
+    ))
+
+
+def _groesse(ctx, datei: str) -> str:
+    from PIL import Image
+
+    with Image.open(ctx.settings.data_dir / "social" / datei) as im:
+        return f"{im.width}x{im.height}"
+
+
+def _paket(zeile: dict) -> dict:
+    return json.loads(zeile["paket"] or "{}")
+
+
+def paket_kurz(ctx) -> dict:
+    """Kurzer Beitrag im Trockenmodus: Einzelbild (automatisch) und Story (von Hand), Text, nichts an Meta."""
+    _start(ctx, [_post(1001, "Tamilische Schule in Hamm feiert zehn Jahre")])
+    ablauf.senden(ctx.store, ctx.settings, TrockenTransport(), NACH_KARENZ)  # wirft bei jedem Aufruf nach außen
+    ig = _zeilen(ctx, kanal="instagram")[0]
+    p = _paket(ig)
+    return {"form_einzelbild": int(p.get("form") == "einzelbild"),
+            "feed_automatisch": sum(b["rolle"] == "feed" and b["automatisch"] for b in p["bilder"]),
+            "story_von_hand": sum(b["rolle"] == "story" and not b["automatisch"] for b in p["bilder"]),
+            "groessen_stimmen": sum(_groesse(ctx, b["datei"]) == b["groesse"] for b in p["bilder"]),
+            "text": int("https://www.tamil.de/abnahme-1001/" in ig["text"]),
+            "trocken": sum(z["status"] == "trocken" for z in _zeilen(ctx) if z["kanal"] != "whatsapp")}
+
+
+def paket_lang(ctx) -> dict:
+    """Langer Beitrag: Karussell-Folien im Paket, nur von Hand; automatisch (trocken) geht nur das Einzelbild."""
+    post = {**_post(1011, "Lichterfest im Tempel Hamm: das ganze Programm", rubrik="kultur"),
+            "content": {"rendered": _LANG_HTML}}
+    _start(ctx, [post])
+    ablauf.senden(ctx.store, ctx.settings, TrockenTransport(), NACH_KARENZ)
+    ig = _zeilen(ctx, kanal="instagram")[0]
+    p = _paket(ig)
+    folien = [b for b in p["bilder"] if b["rolle"] == "karussell"]
+    nutzlast = json.loads(ig["nutzlast"] or "{}")
+    return {"form_karussell": int(p.get("form") == "karussell"), "folien": len(folien),
+            "folien_von_hand": sum(not b["automatisch"] for b in folien),
+            "folien_1080x1350": sum(_groesse(ctx, b["datei"]) == "1080x1350" for b in folien),
+            "nutzlast_einzelbild": int(nutzlast.get("bild_datei") == ig["bild_datei"]
+                                       and "CAROUSEL" not in json.dumps(nutzlast)),
+            "trocken": int(ig["status"] == "trocken")}
+
+
+def whatsapp_paket(ctx) -> dict:
+    _start(ctx, [_post(1021, "Kochabend im Tempel Hamm", rubrik="kueche")])
+    wa = _zeilen(ctx, kanal="whatsapp")[0]
+    p = _paket(wa)
+    erkannt = repo.aktionen_liste(ctx.store, aktion="social_erkannt", kanal="whatsapp")
+    return {"entwurf": int(wa["status"] == "entwurf"),
+            "kanalbild_1080": int(_groesse(ctx, wa["bild_datei"]) == "1080x1080"
+                                  and p["bilder"][0]["datei"] == wa["bild_datei"]),
+            "text_mit_link": int("https://www.tamil.de/abnahme-1021/" in wa["text"]),
+            "protokoll": len(erkannt)}
+
+
+def cockpit_paket(ctx) -> dict:
+    """Das Paket erscheint im Cockpit unter /social mit „Kopieren“ und „Bild sichern“; die Bilder lassen sich laden."""
+    from ..web import create_app
+
+    _start(ctx, [_post(1031, "Tamil-Kulturtag in Hamburg", rubrik="kultur")])
+    repo.nutzer_anlegen(ctx.store, "abnahme-leser", "abnahme-passwort-1", "leser")
+    app = create_app(ctx.settings, testing=True)
+    client = app.test_client()
+    client.get("/login")
+    with client.session_transaction() as sitzung:
+        token = sitzung["csrf"]
+    client.post("/login", data={"user": "abnahme-leser", "password": "abnahme-passwort-1", "_csrf": token})
+    seite = client.get("/social").get_data(as_text=True)
+    ig, wa = _zeilen(ctx, kanal="instagram")[0], _zeilen(ctx, kanal="whatsapp")[0]
+    bilder = [(z, b) for z in (ig, wa) for b in _paket(z)["bilder"]]
+    geladen = 0
+    for z, b in bilder:
+        antwort = client.get(f"/social/{z['id']}/datei/{b['datei']}?download=1")
+        geladen += int(antwort.status_code == 200 and antwort.mimetype == "image/jpeg")
+    return {"abschnitt": int("Post-Pakete" in seite),
+            "kopieren": sum(f'data-kopieren="#paket-{z["id"]}"' in seite for z in (ig, wa)),
+            "bild_sichern": int(seite.count("Bild sichern") >= len(bilder)),
+            "bilder_geladen": int(geladen == len(bilder))}
+
+
+def live_ohne_schluessel(ctx) -> dict:
+    """RADAR_SOCIAL_LIVE ohne alle Meta-Angaben bleibt trocken: Paket entsteht, nichts geht an Meta."""
+    from ..social import konfig
+
+    konf = konfig.laden({"RADAR_SOCIAL": "an", "RADAR_SOCIAL_LIVE": "an", "META_IG_USER_ID": "1"})
+    transport = ablauf.transport_fuer(konf)
+    _start(ctx, [_post(1041, "Bharatanatyam-Abend in Köln", rubrik="kultur")])
+    ablauf.senden(ctx.store, ctx.settings, transport, NACH_KARENZ)
+    zeilen = [z for z in _zeilen(ctx) if z["kanal"] != "whatsapp"]
+    return {"modus_trocken": int(konf.modus == "trocken" and isinstance(transport, TrockenTransport)),
+            "trocken": sum(z["status"] == "trocken" for z in zeilen),
+            "ohne_kennung": sum(not z["meta_id"] for z in zeilen),
+            "paket": int(bool(_paket(_zeilen(ctx, kanal="instagram")[0]).get("bilder")))}
+
+
 FAELLE = {"ohne_freigabe": ohne_freigabe, "t1": t1_artikel, "t2": t2_termine, "t3": t3_heikel, "stopp_instagram": stopp_instagram,
-          "whatsapp": whatsapp, "altbestand": altbestand, "abbruch": abbruch, "trocken": trocken}
+          "whatsapp": whatsapp, "altbestand": altbestand, "abbruch": abbruch, "trocken": trocken,
+          "paket_kurz": paket_kurz, "paket_lang": paket_lang, "whatsapp_paket": whatsapp_paket,
+          "cockpit_paket": cockpit_paket, "live_ohne_schluessel": live_ohne_schluessel}
 
 
 def ausfuehren(ctx, sz, now) -> dict:

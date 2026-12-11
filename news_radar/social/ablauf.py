@@ -150,13 +150,42 @@ def _rendern(store, b: quelle.Beitrag, k: bild.Karte, fn):
     return fn(k)
 
 
-def _bild(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> tuple[str, str, int | None, bool]:
-    """(Dateiname, foto|karte, asset_id, ki_hinweis). Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
+PAKET_HINWEIS = ("Karussell und Story gehen nach dem Regelwerk nie automatisch hinaus (Storys, Karussells: nur von "
+                 "Hand). Automatisch geht nur das Einzelbild.")
+
+
+def _eintrag(datei: str, rolle: str, groesse: tuple[int, int], automatisch: bool, nr: int | None = None) -> dict:
+    e = {"rolle": rolle, "datei": datei, "groesse": f"{groesse[0]}x{groesse[1]}", "automatisch": automatisch}
+    if nr is not None:
+        e["nr"] = nr
+    return e
+
+
+def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> dict:
+    """Post-Paket des Beitrags (Übergabe Abschnitt 1 und 2): Bilder je Kanal nach `design/social/`.
+
+    Instagram und Facebook: das Einzelbild 1080 × 1350 geht nach Regelwerk automatisch (`bild_datei`). Im Paket der
+    Instagram-Zeile liegen dazu – nur zum Posten von Hand – die Story 1080 × 1920 und bei langen Beiträgen die Folien
+    des Karussells. WhatsApp bekommt das Kanalbild 1080 × 1080. Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
+    ordner = settings.data_dir / "social"
     k = _karte(store, settings, b, rw, rubrik)
-    datei = bild.ablegen(_rendern(store, b, k, bild.feed), settings.data_dir / "social")
-    if k.foto is None:
-        return datei, "karte", None, False
-    return datei, "foto", (b.asset or {}).get("id"), bool(k.ki_hinweis)
+    feed = bild.ablegen(_rendern(store, b, k, bild.feed), ordner)
+    foto = k.foto is not None
+    form, folien = bild.form(b.inhalt_html)
+    ig = [_eintrag(feed, "feed", bild.GROESSE, True)]
+    if form == "karussell":
+        k.folien = folien
+        for nr, daten in enumerate(_rendern(store, b, k, bild.karussell), 1):
+            ig.append(_eintrag(bild.ablegen(daten, ordner), "karussell", bild.GROESSE, False, nr))
+    ig.append(_eintrag(bild.ablegen(_rendern(store, b, k, bild.story), ordner), "story", (1080, 1920), False))
+    wa = bild.ablegen(_rendern(store, b, k, bild.whatsapp), ordner)
+    return {
+        "feed": feed, "whatsapp": wa, "art": "foto" if foto else "karte",
+        "asset_id": (b.asset or {}).get("id") if foto else None, "ki": bool(foto and k.ki_hinweis),
+        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS},
+        "whatsapp_paket": {"form": "einzelbild", "bilder": [_eintrag(wa, "whatsapp", (1080, 1080), False)],
+                           "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten."},
+    }
 
 
 def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwerk.Regelwerk | None = None,
@@ -201,24 +230,27 @@ def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt:
     auto = regelwerk.automatisch(pruefung)
     gruende = "; ".join(regelwerk.gruende(pruefung))
     rubrik = regelwerk.rubrik(b, rw)
-    datei, art, asset_id, ki = _bild(store, settings, b, rw, rubrik)
+    p = _paket(store, settings, b, rw, rubrik)
+    art, asset_id, ki = p["art"], p["asset_id"], p["ki"]
     text, tags = text_bauen(b, rw, rubrik, ki)
     wa_text, _ = text_bauen(b, rw, rubrik, ki, hashtags=False, whatsapp_url=whatsapp_url)
     karenz = _iso(jetzt + timedelta(minutes=rw.karenz_min))
     for kanal in KANAELE:
         if kanal == "whatsapp":
-            status, t, h = "entwurf", wa_text, []
+            status, t, h, datei, paket = "entwurf", wa_text, [], p["whatsapp"], p["whatsapp_paket"]
         else:
-            status, t, h = ("karenz" if auto else "von_hand"), text, tags
+            status, t, h, datei = ("karenz" if auto else "von_hand"), text, tags, p["feed"]
+            paket = p["instagram"] if kanal == "instagram" else None
         cur = store._write(
             "INSERT OR IGNORE INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, "
             "regelpruefung, titel, rubrik, quelle_datum, event_datum, text, hashtags, link, bild_datei, bild_art, "
-            "asset_id, ki_hinweis, karenz_bis, fehler, erkannt_at, aktualisiert) VALUES "
-            "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "asset_id, ki_hinweis, karenz_bis, fehler, erkannt_at, aktualisiert, paket) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (b.wp_post_id, b.quelle_typ, kanal, status, rw.fassung, json.dumps(pruefung, ensure_ascii=False),
              b.titel, rubrik, _iso(b.datum) if b.datum else None, b.event_datum or None, t,
              json.dumps(h, ensure_ascii=False), b.link, datei, art, asset_id, 1 if ki else 0,
-             karenz if status == "karenz" else None, gruende if status == "von_hand" else None, now_iso(), now_iso()))
+             karenz if status == "karenz" else None, gruende if status == "von_hand" else None, now_iso(), now_iso(),
+             json.dumps(paket, ensure_ascii=False) if paket else None))
         if cur.rowcount != 1:
             continue
         zeile = _zeile(store, cur.lastrowid)
