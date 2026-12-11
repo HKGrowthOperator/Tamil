@@ -24,18 +24,20 @@
 :root {
   /* Marke */
   --tamil-color-background: #FFFFFF;   /* Reinweiß, oklch(1 0 0) */
-  --tamil-color-primary: #660000;      /* Titan Red, oklch(0.3204 0.1315 29.23); Weiß darauf 13,4 : 1 */
-  --tamil-color-accent: #B30000;       /* Impact Red, oklch(0.4815 0.1976 29.23); auf Weiß 7,2 : 1 */
+  --tamil-color-primary: #B52224;      /* Tamil-Rot, die einzige Markenfarbe; Weiß darauf 6,6 : 1, auf Weiß 6,6 : 1 */
+  --tamil-color-accent: #B52224;       /* derselbe Wert: seit 4.1.0 gibt es nur ein Rot */
   --tamil-color-text: #000000;         /* Schwarz: Fließtext und Überschriften auf Weiß, 21 : 1 */
   /* Signet „Tamil Dots 04A“: Form freigegeben am 19.11.2026; Einbau im Abschnitt „Signet“ (nur diese Farben mit Deckkraft). */
 
   /* Ableitungen aus Titan (nur dunkler, kein neuer Ton) */
-  --titan-tief: #520000;               /* Titan mit 20 % Schwarz: Bildkacheln auf Titan; Weiß darauf 15,5 : 1 */
+  --tief: #000000;                     /* Kacheln auf den schwarzen Flächen; Weiß darauf 21 : 1 */
+  --schwarz: #000000;                  /* dunkle Flächen: „Diese Woche“, Textband des Hero, Zeile „Neu“, Fuß */
 
   /* neutral und semantisch (keine Markenfarben) */
   --neutral-flaeche: #F2F2F2;          /* Bildgrund beim Laden, Hinweise, Meldungen der Formulare */
   --neutral-linie: #D9D9D9;            /* Trennlinien zwischen Zeilen */
   --neutral-leise: #555555;            /* Datum, Orte, Nachweise; auf Weiß 7,5 : 1 */
+  --neutral-tief: #1F1F1F;             /* Bildgrund auf Schwarz, solange ein Bild lädt */
   --neutral-hell-leise: #CCCCCC;       /* Nebeninfos auf Titan und im Bild; auf Titan 8,4 : 1, auf Titan-tief 9,6 : 1 */
   --status-fehler: var(--tamil-color-accent);   /* Formularfehler: Text und Rand */
 
@@ -44,32 +46,32 @@
   --weiss: var(--tamil-color-background);
   --hell: #FFFFFF;                     /* Schrift auf Titan, Impact und im Bild */
   --tinte: var(--tamil-color-text);
-  --titan: var(--tamil-color-primary);
+  --titan: var(--tamil-color-primary);   /* Altname, nur noch für consent.css des Plugins tamil-site */
   --rot: var(--tamil-color-accent);
   --flaeche: var(--neutral-flaeche);
   --leise: var(--neutral-leise);
   --linie: var(--neutral-linie);
   --hell-leise: var(--neutral-hell-leise);
-  --linie-stark: var(--titan);         /* Linien über Blöcken, Tabellenköpfe, Kästen: Titan statt Schwarz */
-  --linie-titan: var(--rot);           /* feine Linien auf Titan (Band, „Diese Woche“) */
-  --fokus: var(--titan);               /* Fokusrahmen auf Weiß; auf Titan und Impact weiß */
+  --linie-stark: var(--rot);         /* Linien über Blöcken, Tabellenköpfe, Kästen: Titan statt Schwarz */
+  --linie-dunkel: var(--rot);           /* feine Linien auf Titan (Band, „Diese Woche“) */
+  --fokus: var(--rot);               /* Fokusrahmen auf Weiß; auf Titan und Impact weiß */
   /* Schrift im Bild: der einzige Verlauf, von durchsichtig nach Schwarz; auf Titan-Flächen nach Titan (.woche).
      N-12: wo die Schrift beginnt 66 % Schwarz – auf reinem Weiß 7,2 : 1 für weiße Schrift (vorher 72–88 %, mindestens
      10,5 : 1 gemessen); helle Fotos bleiben sichtbar */
   --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.66) 52px, rgb(0 0 0 / 0.74) 100%);
   --verlauf-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.68) 22px, rgb(0 0 0 / 0.76) 100%);
   --verlauf-karte: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.66) 40px, rgb(0 0 0 / 0.72) 100%);
-  --verlauf-karte-titan: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.86) 40px, rgb(102 0 0 / 0.95) 100%);
-  --verlauf-titan: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.8) 52px, rgb(102 0 0 / 0.94) 100%);
-  --verlauf-titan-kurz: linear-gradient(to bottom, rgb(102 0 0 / 0) 0, rgb(102 0 0 / 0.84) 22px, rgb(102 0 0 / 0.95) 100%);
-  --symbolbild-grund: rgb(102 0 0 / 0.86);   /* Schild „Symbolbild“: Titan, Weiß darauf mindestens 9,5 : 1 */
+  --verlauf-karte-dunkel: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.86) 40px, rgb(0 0 0 / 0.95) 100%);
+  --verlauf-dunkel: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.8) 52px, rgb(0 0 0 / 0.94) 100%);
+  --verlauf-dunkel-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.84) 22px, rgb(0 0 0 / 0.95) 100%);
+  --symbolbild-grund: rgb(0 0 0 / 0.86);   /* Schild „Symbolbild“: Titan, Weiß darauf mindestens 9,5 : 1 */
 
   --schrift: var(--wp--preset--font-family--libre-franklin, "Libre Franklin", Catamaran, "Noto Sans Tamil", system-ui, sans-serif);
   --schrift-tamil: var(--wp--preset--font-family--tamil, Catamaran, "Noto Sans Tamil", "Tamil Sangam MN", sans-serif);
   --rand: 16px;
   --breite: 1280px;
   --band-hoehe: 48px;
-  --band-steht: 46px;   /* sichtbare Höhe des stehenden Bands: es rutscht um die Differenz unter den Fensterrand */
+  --band-steht: 49px;   /* sichtbare Höhe des stehenden Kopfs: am Handy und Tablet die Rubrikzeile mit ihrer Linie, ab 1024 px die ganze Zeile */
   /* Abgerundete Ecken an Karten und Bildern (Luis 21.11.2026: „bilder nicht alle eckig“); kleine Kacheln kleiner.
      Nur Ecken, keine runden Bildformen (Verbotsliste); Bänder, Kopf und Fuß bleiben gerade. */
   --radius: 10px;
@@ -133,7 +135,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .skip {
   position: absolute; left: var(--rand); top: -96px; z-index: 400;
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px;
-  background: var(--titan); color: var(--hell); font-weight: 600;
+  background: var(--rot); color: var(--hell); font-weight: 600;
 }
 .skip:focus-visible { top: 8px; outline-color: var(--hell); outline-offset: -4px; }
 
@@ -151,14 +153,14 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .knopf {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 48px; padding: 0 20px;
-  border: 1px solid var(--titan); border-radius: var(--radius-klein);
-  background: var(--titan); color: var(--hell);
+  border: 1px solid var(--rot); border-radius: var(--radius-klein);
+  background: var(--rot); color: var(--hell);
   font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap;
   cursor: pointer;
 }
-.knopf:hover { background: var(--rot); border-color: var(--rot); color: var(--hell); }
-.knopf-leise { background: transparent; color: var(--titan); }
-.knopf-leise:hover { background: var(--flaeche); border-color: var(--titan); color: var(--titan); }
+.knopf:hover { background: var(--tinte); border-color: var(--tinte); color: var(--hell); }
+.knopf-leise { background: transparent; color: var(--rot); }
+.knopf-leise:hover { background: var(--flaeche); border-color: var(--rot); color: var(--rot); }
 input[type="search"], input[type="text"], input[type="email"], input[type="tel"], input[type="url"],
 input[type="number"], input[type="date"], input[type="password"], textarea, select {
   min-height: 48px; padding: 8px 14px;
@@ -168,81 +170,76 @@ input[type="number"], input[type="date"], input[type="password"], textarea, sele
 }
 textarea { min-height: 160px; resize: vertical; }
 input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offset: 0; }
-input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--titan); }
+input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--rot); }
 .suchfeld { display: flex; gap: 8px; max-width: 640px; }
 .suchfeld input { flex: 1 1 auto; min-width: 0; }
 
-/* ---------- Kopf: Logozeile mit „Neu“, Datum und Suche; Rubrikband ---------- */
-/* Kopf A „Groß und ruhig“ (Luis, 3.12.2026; Maße aus design/richtungen/klar2/kopf/). Eine weiße Fläche:
-   Handy und Tablet  oben die Zeile „Neu“ (44 px + 1 px Linie, eine gekürzte Schlagzeile), darunter die Logozeile
-                     (56 / 64 px) mit der Wortmarke links (40 / 48 px hoch) und rechts der Suche; ab 600 px mit Datum.
-   ab 1024 px        100 px hoch, drei Spalten mit 32 px Abstand, senkrecht mittig: Wortmarke 68 px hoch, „Neu“ mit
-                     zwei Schlagzeilen untereinander hinter einer feinen Linie, rechts Datum über dem Suchfeld.
-   Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild (kein Layout-Sprung). */
+/* ---------- Kopf: rote Zeile mit Wortmarke, Rubriken, Datum und Suche; darunter die schwarze Zeile „Neu“ ---------- */
+/* Kopf in Tamil-Rot mit weißer Wortmarke (Theme 4.1.0; Luis, 8.12.2026). Weiß auf Tamil-Rot 6,6 : 1.
+   Handy und Tablet  Zeile 1 (56 / 64 px): Wortmarke links (34 / 40 px hoch), rechts die Lupe, ab 600 px mit Datum.
+                     Zeile 2 (48 px): die Rubriken zum Wischen, rechts „Mehr“. Stehen bleibt nur Zeile 2 (der Kopf
+                     rutscht um die Höhe von Zeile 1 unter den Fensterrand), links erscheint dann die kleine Wortmarke.
+   ab 1024 px        eine Zeile, 64 px hoch: Wortmarke (38 px), Rubriken, „Mehr“, Suchfeld; das Datum steht rechts in der Zeile „Neu“. Sie
+                     bleibt beim Scrollen ganz stehen; ihre Höhe ändert sich nie (kein Layout-Sprung).
+   Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
+   Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
+:root { --kopf-oben: 56px; --band-logo-breite: 88px; --band-logo-platz: 0px; }
+.kopf { position: sticky; top: calc(-1 * var(--kopf-oben)); z-index: 20; background: var(--rot); color: var(--hell); }
+.kopf :focus-visible { outline-color: var(--hell); }
 .kopf__zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-.kopf__logo { display: block; width: max-content; padding: 8px 0; }
-.kopf__logo img { display: block; height: 40px; width: auto; }
-/* Top-News „Neu“ (Luis, 17.11.): Überschriften der neuesten Beiträge in Impact Red (7,2 : 1 auf Weiß), beim Überfahren
-   Titan; einzeilig, am Wortende gekürzt (die Auslassung im CSS ist nur Sicherung). „Neu“ als kleines Schild in Impact
-   mit weißer Schrift. */
-.kopf__neu {
-  grid-column: 1 / -1; order: -1; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px;
-  margin-inline: calc(-1 * var(--rand)); padding-inline: var(--rand); border-bottom: 1px solid var(--linie);
-  overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.3;
-}
-.kopf__neu strong { flex: none; padding: 1px 6px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
-.kopf__neu a {
-  display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; padding-inline: 4px; margin-inline: -4px;
-  overflow: hidden; text-overflow: ellipsis; color: var(--rot); font-weight: 600;
-}
-.kopf__neu a:hover, .kopf__neu a:focus-visible {
-  color: var(--titan); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em;
-}
-.kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
-.kopf__neu a + a { display: none; }
-/* bis 599 px die kurze, bis 1239 px die längere, darüber die lange Fassung, jede am Wortende gekürzt (QA-06) */
-.kopf__neu .neu__lang, .kopf__neu .neu__voll { display: none; }
-@media (min-width: 600px) { .kopf__neu .neu__kurz { display: none; } .kopf__neu .neu__lang { display: inline; } }
-.kopf__dienst { display: flex; align-items: center; gap: 16px; font-size: 13px; line-height: 1.3; color: var(--leise); }
+.kopf__logo { grid-area: 1 / 1; display: flex; align-items: center; width: max-content; height: var(--kopf-oben); }
+.kopf__logo img { display: block; height: 34px; width: auto; }
+.kopf__dienst { grid-area: 1 / 2; display: flex; align-items: center; gap: 16px; font-size: 13px; line-height: 1.3; color: var(--hell); }
 .kopf__datum { display: none; white-space: nowrap; }
 /* Lupe: am Handy eine Tippfläche von 44 × 44 px, das Wort „Suche“ nur für Vorleser; ab 600 px mit Wort */
-.kopf__suche { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin-right: -13px; color: var(--tinte); font-size: 14px; font-weight: 600; }
-.kopf__suche:hover { color: var(--rot); }
+.kopf__suche { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; margin-right: -13px; color: var(--hell); font-size: 14px; font-weight: 600; }
+.kopf__suche:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .kopf__suche svg { width: 18px; height: 18px; flex: none; }
 .kopf__suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kopf__suchfeld { display: none; }
 
-/* Rubrikband in Titan Red mit weißer Schrift (Luis, 19.11.2026): weiß auf Titan 13,4 : 1. Beim Überfahren und bei
-   offenem „Mehr“ Impact Red (weiß darauf 7,2 : 1); die aktive Rubrik ist in Impact markiert und trägt 3 px Weiß darunter
-   (weiß auf Titan 13,4 : 1, auf Impact 7,2 : 1), damit der Zustand nicht nur am Rotton hängt. */
-.band { position: sticky; top: calc(var(--band-steht) - var(--band-hoehe)); z-index: 20; background: var(--titan); color: var(--hell); }
-.band__innen { position: relative; display: flex; align-items: stretch; max-width: var(--breite); margin: 0 auto; padding: 0 4px; }
-/* Logo im stehenden Band (Luis 21.11.2026): weiße Fläche bündig am linken Rand, volle Bandhöhe, das ganze Logo klein
-   (dunkelrot, darum auf Weiß; nicht umgefärbt). Die Rubriken rücken per transform zur Seite (kein Layout-Sprung, CLS 0)
-   und bekommen rechts gleich viel Innenabstand, damit alle erreichbar bleiben. */
-:root { --band-logo-breite: 92px; --band-logo-platz: 0px; } /* K-08: am Handy schmaler */
-/* Stehendes Band (Kopf A): Es ist beim Stehen niedriger (46 / 48 px statt 48 / 54 px). Die Höhe des Bands im Fluss
-   bleibt dabei gleich, es rutscht nur um die Differenz unter den oberen Fensterrand (top negativ); Wortmarke und
-   Rubriken stehen dann im sichtbaren Teil. So springt beim Scrollen nichts (CLS 0). */
+/* Zeile „Neu“: schwarz, Schlagzeilen weiß (21 : 1), einzeilig und am Wortende gekürzt (die Auslassung im CSS ist nur
+   Sicherung). „Neu“ als kleines rotes Schild mit weißer Schrift (Rot hier nur als Fläche, nie als Schrift auf Schwarz). */
+.kopf__neu { background: var(--schwarz); color: var(--hell); }
+.kopf__neu :focus-visible { outline-color: var(--hell); }
+.kopf__neu-innen { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.3; }
+.kopf__neu strong { flex: none; padding: 2px 7px; border-radius: 3px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
+.kopf__neu a {
+  display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; padding-inline: 4px; margin-inline: -4px;
+  overflow: hidden; text-overflow: ellipsis; color: var(--hell); font-weight: 600;
+}
+.kopf__neu a:hover, .kopf__neu a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
+.kopf__neu a + a { display: none; }
+.kopf__neu-datum { display: none; }
+/* Handy die mittlere Fassung (44 Zeichen), Tablet und breiter Desktop die lange (72), schmaler Desktop mit zwei
+   Schlagzeilen die mittlere; jede am Wortende gekürzt (QA-06). Die Zeile hat seit 4.1.0 die ganze Breite, die kurze
+   Fassung (26 Zeichen) wird nicht mehr gezeigt. */
+.kopf__neu .neu__kurz, .kopf__neu .neu__voll { display: none; }
+@media (min-width: 600px) { .kopf__neu .neu__lang { display: none; } .kopf__neu .neu__voll { display: inline; } }
+@media (min-width: 1024px) and (max-width: 1239px) { .kopf__neu .neu__voll { display: none; } .kopf__neu .neu__lang { display: inline; } }
+
+/* Rubriken: weiß auf Tamil-Rot. Die aktive Rubrik steht auf Schwarz und trägt 3 px Weiß darunter, damit der Zustand
+   nicht nur an der Farbe hängt. Am Handy und Tablet ist die Reihe die zweite Zeile des Kopfs über die volle Breite. */
+.band { grid-area: 2 / 1 / 3 / -1; min-width: 0; margin-inline: calc(-1 * var(--rand)); color: var(--hell); }
+.band__innen { position: relative; display: flex; align-items: stretch; padding: 0 4px; border-top: 1px solid rgb(255 255 255 / 0.28); }
+/* Kleine weiße Wortmarke in der stehenden Rubrikzeile (Handy und Tablet): bündig links, die Rubriken rücken per
+   transform zur Seite (kein Layout-Sprung, CLS 0) und bekommen rechts gleich viel Innenabstand. */
 .band__logo {
-  position: absolute; left: 0; top: calc(var(--band-hoehe) - var(--band-steht)); bottom: 0; z-index: 2;
+  position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
-  background: var(--hell); opacity: 0; visibility: hidden; transform: translateX(-12px);
+  background: var(--rot); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
 .band__logo img { height: 20px; width: auto; }
-/* unten 3 px Impact wie unter der aktiven Rubrik: die weiße Fläche gehört sichtbar zum Band und steht für „Start“ */
-.band__logo { box-shadow: inset 0 -2px 0 var(--rot); } /* K-10: 2 px wie die Leselinie */
-.band__logo:focus-visible { outline: 3px solid var(--fokus); outline-offset: -3px; }
+.band__logo:focus-visible { outline: 3px solid var(--hell); outline-offset: -3px; }
 .band--steht { --band-logo-platz: var(--band-logo-breite); }
 .band--steht .band__logo { opacity: 1; visibility: visible; transform: none; }
-.band--steht .band__liste, .band--steht .band__signet { transform: translateX(var(--band-logo-platz)); }
-.band--steht .band__liste { padding-right: var(--band-logo-platz); }
-.band--steht .band__liste a, .band--steht .mehr summary { margin-top: calc(var(--band-hoehe) - var(--band-steht)); line-height: var(--band-steht); }
+.band--steht .band__liste { transform: translateX(var(--band-logo-platz)); padding-right: var(--band-logo-platz); }
 @media (prefers-reduced-motion: no-preference) {
   .band__logo { transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s; }
   .band--steht .band__logo { transition: opacity 0.16s ease-out 0.12s, transform 0.16s ease-out 0.12s, visibility 0s; } /* K-09: erst rücken die Rubriken */
-  .band__liste, .band__signet { transition: transform 0.2s ease-out; }
-  .band__liste a, .mehr summary { transition: color 0.12s linear 0.13s, margin-top 0.2s ease-out, line-height 0.2s ease-out; }
+  .band__liste { transition: transform 0.2s ease-out; }
+  .band__liste a, .mehr summary { transition: color 0.12s linear 0.13s; }
 }
 .band__liste {
   display: flex; flex: 1 1 auto; min-width: 0;
@@ -262,10 +259,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .band__liste a, .mehr summary {
   position: relative; display: block;
   padding: 0 12px; line-height: var(--band-hoehe);
-  font-size: 15px; font-weight: 500; color: var(--hell); white-space: nowrap;
+  font-size: 15px; font-weight: 600; color: var(--hell); white-space: nowrap;
 }
-/* Rubriken im Band (Luis 21.11.2026): beim Überfahren und im Tastaturfokus wachsen Tamil Dots aus dem Raster, bis
-   die Fläche weiß ist; die Schrift wechselt von Weiß auf Titan (auf Weiß 12,6 : 1). Ein Verlauf im Punktraster,
+/* Rubriken (Luis 21.11.2026, bleibt): beim Überfahren und im Tastaturfokus wachsen Tamil Dots aus dem Raster, bis
+   die Fläche weiß ist; die Schrift wechselt von Weiß auf Tamil-Rot (auf Weiß 6,6 : 1). Ein Verlauf im Punktraster,
    der Radius läuft über die angemeldete Eigenschaft --punkt. Ohne @property und mit „Bewegung reduzieren“ steht die
    weiße Fläche sofort. Nur der Hintergrund wird gezeichnet, kein Layout bewegt sich. In Ruhe (--punkt 0) endet der
    Verlauf bei 0 px: kein Punktrest, auch nicht bei doppelter Pixeldichte (seit 3.18.0). */
@@ -276,28 +273,28 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   background-image: radial-gradient(circle at 50% 50%, var(--hell) calc(var(--punkt) * 6.4px - 0.6px), transparent calc(var(--punkt) * 6.4px));
   background-size: 8px 8px; background-position: 50% 100%;
 }
-.band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--titan); }
+.band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--rot); }
 .band__liste a:hover::before, .mehr summary:hover::before, .band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
-.band__liste a:focus-visible, .mehr summary:focus-visible { outline-color: var(--titan); }
 @media (prefers-reduced-motion: no-preference) {
   .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
 }
-.band__liste a[aria-current] { background: var(--rot); color: var(--hell); font-weight: 600; }
+.band__liste a[aria-current] { background: var(--schwarz); color: var(--hell); }
 .band__liste a[aria-current]::after {
   content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--hell);
 }
-.band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--titan); outline-offset: -4px; }
+.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible { color: var(--rot); }
+.band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
-.admin-bar .band { top: calc(var(--band-steht) - var(--band-hoehe)); }
-@media (min-width: 601px) { .admin-bar .band { top: calc(var(--wp-admin--admin-bar--height, 32px) + var(--band-steht) - var(--band-hoehe)); } }
+@media (min-width: 601px) { .admin-bar .kopf { top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--kopf-oben)); } }
 
 /* „Mehr“: Dienste, Suche und Social; ohne Skript ein einfaches <details> */
-.mehr { flex: none; border-left: 1px solid var(--linie-titan); }
-.mehr summary { position: relative; z-index: 1; background: var(--titan); } /* die zur Seite gerückten Rubriken laufen darunter */
+.mehr { flex: none; border-left: 1px solid rgb(255 255 255 / 0.28); }
+.mehr summary { position: relative; z-index: 1; background: var(--rot); } /* die zur Seite gerückten Rubriken laufen darunter */
 .mehr summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
 .mehr summary::-webkit-details-marker { display: none; }
 .mehr summary::after { content: "+"; font-weight: 400; font-size: 18px; line-height: 1; }
-.mehr[open] summary { background: var(--rot); color: var(--hell); }
+.mehr[open] summary { background: var(--schwarz); color: var(--hell); }
+.mehr[open] summary::before { display: none; }
 .mehr[open] summary::after { content: "\2212"; }
 .mehr:not([open]) .mehr__paneel { display: none; }
 .mehr__paneel {
@@ -313,8 +310,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .mehr li a[aria-current] { font-weight: 600; }
 
 @media (min-width: 600px) {
-  :root { --rand: 24px; }
-  .kopf__logo img { height: 48px; }
+  :root { --rand: 24px; --kopf-oben: 64px; --band-logo-breite: 104px; }
+  .kopf__logo img { height: 40px; }
+  .band__logo img { height: 24px; }
   .kopf__datum { display: block; }
   .kopf__suche { margin-right: 0; padding-left: 4px; }
   .kopf__suche svg { width: 16px; height: 16px; }
@@ -326,44 +324,52 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band__liste a[aria-current]::after { left: 10px; right: 10px; }
 }
 @media (min-width: 1024px) {
-  :root { --rand: 40px; --band-hoehe: 54px; --band-steht: 48px; --band-logo-breite: 136px; --band-innen: 14px; }
-  .band__logo img { height: 26px; }
-  /* die Rubriken beginnen 12 px hinter der weißen Fläche (das Band hat links schon --rand − --band-innen Abstand) */
-  .band--steht { --band-logo-platz: calc(var(--band-logo-breite) + 12px - (var(--rand) - var(--band-innen))); }
-  .kopf__zeile { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 32px; min-height: 100px; }
-  .kopf__logo { padding: 0; }
-  .kopf__logo img { height: 68px; }
-  .kopf__neu {
-    grid-column: auto; order: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: baseline;
-    min-height: 0; margin: 0; padding: 2px 0 2px 24px; border-bottom: 0; border-left: 1px solid var(--linie); overflow: visible;
-  }
-  .kopf__neu a, .kopf__neu a + a { display: block; grid-column: 2; justify-self: start; max-width: 100%; font-size: 14px; line-height: 1.35; padding-block: 4px; }
-  .kopf__dienst { grid-column: 3; flex-direction: column; align-items: flex-end; gap: 8px; } /* auch ohne „Neu“ rechts */
-  .kopf__datum { line-height: 1.35; }
+  :root { --rand: 40px; --kopf-oben: 0px; --band-hoehe: 64px; --band-steht: 64px; --band-innen: 9px; }
+  .kopf { top: 0; }
+  .admin-bar .kopf { top: var(--wp-admin--admin-bar--height, 32px); }
+  .kopf__zeile { position: relative; display: flex; align-items: stretch; gap: 0; height: var(--band-hoehe); }
+  .kopf__logo { flex: none; height: auto; margin-right: 14px; }
+  .kopf__logo img { height: 38px; }
+  .band { flex: 1 1 auto; margin: 0; }
+  .band__innen { position: static; height: 100%; padding: 0; border-top: 0; }
+  .band__logo { display: none; }
+  .band--steht .band__liste { transform: none; padding-right: 0; }
+  .band__liste { flex: 0 1 auto; }
+  .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 15px; }
+  .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
+  .mehr { border-left: 0; }
+  .mehr__paneel { left: auto; right: 0; width: 420px; padding: 16px 24px 20px; border: 1px solid var(--linie-stark); border-top: 0; }
+  .kopf__dienst { flex: none; gap: 14px; margin-left: 12px; }
+  .kopf__datum { display: none; }
   .kopf__suche { display: none; }
-  /* Suchfeld 200 × 38 px: Rahmen 1 px, beim Schreiben Titan; die Lupe ist der Knopf im Feld */
-  .kopf__suchfeld { display: flex; align-items: center; width: 200px; height: 38px; border: 1px solid var(--linie); border-radius: var(--radius-klein); background: var(--grund); }
-  .kopf__suchfeld:focus-within { border-color: var(--titan); box-shadow: 0 0 0 1px var(--titan); }
+  /* Suchfeld 176 × 38 px: weiß auf dem roten Kopf, Schrift schwarz; die Lupe ist der Knopf im Feld */
+  .kopf__suchfeld { display: flex; align-items: center; width: 176px; height: 38px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--grund); }
+  .kopf__suchfeld:focus-within { box-shadow: 0 0 0 2px var(--rot), 0 0 0 4px var(--hell); }
   .kopf__suchfeld input { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; line-height: 1.3; color: var(--tinte); }
   .kopf__suchfeld input::placeholder { color: var(--leise); opacity: 1; }
   .kopf__suchfeld input:focus, .kopf__suchfeld input:focus-visible { outline: none; }
   .kopf__suchfeld button { display: grid; place-items: center; flex: none; width: 40px; height: 100%; padding: 0; border: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: none; color: var(--tinte); cursor: pointer; }
   .kopf__suchfeld button:hover { color: var(--rot); }
-  .kopf__suchfeld button:focus-visible { outline-offset: -3px; }
+  .kopf__suchfeld button:focus-visible { outline: 3px solid var(--rot); outline-offset: -3px; }
   .kopf__suchfeld button svg { width: 16px; height: 16px; }
-  .band__innen { position: relative; padding: 0 calc(var(--rand) - var(--band-innen)); }
-  .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 16px; }
-  .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
-  .mehr { margin-left: auto; border-left: 0; }
-  .mehr__paneel { left: auto; right: var(--rand); width: 420px; padding: 16px 24px 20px; border: 1px solid var(--linie-stark); border-top: 0; }
+  /* „Neu“: beide Schlagzeilen nebeneinander, die zweite hinter einer feinen Linie */
+  .kopf__neu-innen { gap: 14px; }
+  .kopf__neu a, .kopf__neu a + a { display: block; font-size: 14px; }
+  .kopf__neu a + a { padding-left: 18px; border-left: 1px solid rgb(255 255 255 / 0.4); line-height: 20px; margin-block: 12px; }
+  /* das Datum steht am Desktop rechts in der schwarzen Zeile: In der roten Zeile (höchstens 1200 px breit) ist neben
+     Wortmarke, neun Rubriken, „Mehr“ und Suchfeld kein Platz dafür (gemessen 1184 px belegt) */
+  .kopf__neu-datum { display: block; flex: none; margin-left: auto; padding-left: 16px; color: var(--hell-leise); }
 }
-/* schmaler Desktop: neben dem Logo ist für die lange Fassung der Schlagzeilen kein Platz (dort die mittlere), und im
-   Band stehen die Rubriken enger (10 statt 14 px Innenabstand), damit auch im stehenden Band alle neben Wortmarke und
-   „Mehr“ passen; dauerhaft und nicht erst beim Stehen, sonst spränge die Reihe (CLS) */
+/* schmaler Desktop: engere Rubriken und ein kürzeres Suchfeld, damit ab 1100 px alle Rubriken ohne Wischen passen */
 @media (min-width: 1024px) and (max-width: 1239px) {
-  :root { --band-innen: 10px; }
+  :root { --band-innen: 7px; }
+  .band__liste a, .mehr summary { font-size: 14px; }
+  .kopf__suchfeld { width: 140px; }
 }
-@media (min-width: 1240px) { .kopf__neu .neu__lang { display: none; } .kopf__neu .neu__voll { display: inline; } }
+@media (min-width: 1240px) {
+  :root { --band-innen: 12px; }
+  .kopf__logo { margin-right: 18px; }
+}
 
 /* ---------- Bausteine: Anreißer, Rahmen, Dachzeile, Titel, Bild mit Titel ---------- */
 .anr { display: block; }
@@ -483,13 +489,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    Weiß darauf 13,4 : 1, Nebeninfos 8,4 : 1. Schrift im Bild läuft hier auf einem Verlauf nach Titan, die Linie unter
    dem Titel ist Impact. */
 .woche {
-  --verlauf: var(--verlauf-titan); --verlauf-kurz: var(--verlauf-titan-kurz);
-  margin-top: 48px; padding: 28px 0 40px; background: var(--titan); color: var(--hell);
+  --verlauf: var(--verlauf-dunkel); --verlauf-kurz: var(--verlauf-dunkel-kurz);
+  margin-top: 48px; padding: 28px 0 40px; background: var(--schwarz); color: var(--hell);
 }
 .woche :focus-visible { outline-color: var(--hell); }
 .woche__titel {
   font-size: 22px; line-height: 1.2; font-weight: 700;
-  padding-bottom: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--linie-titan);
+  padding-bottom: 14px; margin-bottom: 20px; border-bottom: 2px solid var(--linie-dunkel);
 }
 .woche__raster { display: grid; gap: 16px; }
 .woche .kachel--gross .rahmen { aspect-ratio: 4 / 3; }
@@ -500,9 +506,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Bildkacheln auf Titan (Kino, Termine, Leerzustand), eine Stufe dunkler als die Fläche: Bild oben, Text darunter;
    Kino quer mit Bild links. Die Kacheln wachsen nicht in die Höhe des Nachbarn (keine leere Fläche unter einem
    einzelnen Film) */
-.grafik { background: var(--titan-tief); }
+.grafik { background: var(--tief); }
 .grafik .anr { height: 100%; }
-.grafik .rahmen { background: var(--titan); }
+.grafik .rahmen { background: var(--neutral-tief); }
 .grafik__inhalt { padding: 14px 16px 18px; }
 .grafik .titel { font-size: 20px; line-height: 1.2; }
 .grafik__zahl { margin-top: 6px; font-size: 18px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -696,11 +702,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .rubrikblock .karten--reihe { padding-top: 14px; }
 /* „Diese Woche“: Kino und Termine als Karten mit Titel im Bild, darunter Städte bzw. Ort und Eintritt auf Titan */
-.woche { --verlauf-karte: var(--verlauf-karte-titan); }
+.woche { --verlauf-karte: var(--verlauf-karte-dunkel); }
 .grafik--karte .titel { font-size: 20px; line-height: 1.2; }
 .grafik--karte .grafik__inhalt { padding: 10px 14px 14px; }
 .grafik--karte .grafik__orte { margin-top: 0; }
-.woche .kachel--klein .imbild { padding: 30px 14px 10px; background-image: var(--verlauf-titan-kurz); }
+.woche .kachel--klein .imbild { padding: 30px 14px 10px; background-image: var(--verlauf-dunkel-kurz); }
 .woche .kachel--klein .titel { font-size: 19px; }
 @media (min-width: 600px) {
   .karten--raster { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 20px; }
@@ -756,7 +762,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .seiten .seiten-links a, .seiten .seiten-links > span { padding: 0 8px; border-radius: var(--radius-klein); }
 .seiten .seiten-links a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .seiten .seiten-links a:hover { color: var(--rot); }
-.seiten .seiten-links .current { background: var(--titan); color: var(--hell); font-weight: 700; }
+.seiten .seiten-links .current { background: var(--rot); color: var(--hell); font-weight: 700; }
 .seiten .seiten-links .prev, .seiten .seiten-links .next { font-weight: 600; }
 
 /* Tabellen (Kino nach Stadt, Werbeplätze): Linien statt Kästen */
@@ -836,13 +842,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   min-height: 44px; padding: 0 14px; border: 1px solid var(--leise); border-radius: var(--radius-klein);
   background: var(--grund); color: var(--tinte); font: inherit; font-size: 15px; font-weight: 500; cursor: pointer;
 }
-.chip:hover { border-color: var(--titan); background: var(--flaeche); color: var(--titan); box-shadow: inset 0 0 0 1px var(--titan); } /* Q2-14: Fläche und doppelte Kante */
-.chip[aria-pressed="true"] { background: var(--titan); border-color: var(--titan); color: var(--hell); font-weight: 600; }
+.chip:hover { border-color: var(--rot); background: var(--flaeche); color: var(--rot); box-shadow: inset 0 0 0 1px var(--rot); } /* Q2-14: Fläche und doppelte Kante */
+.chip[aria-pressed="true"] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
 /* Filter in „Ab heute“ auf Titan (N-05): weiß umrandet, gewählt weiß gefüllt */
 .woche--seite .filter { margin: 4px 0 16px; }
 .woche--seite .chip { border-color: var(--hell-leise); background: transparent; color: var(--hell); }
-.woche--seite .chip:hover { border-color: var(--hell); background: var(--titan-tief); color: var(--hell); box-shadow: inset 0 0 0 1px var(--hell); }
-.woche--seite .chip[aria-pressed="true"] { background: var(--hell); border-color: var(--hell); color: var(--titan); }
+.woche--seite .chip:hover { border-color: var(--hell); background: var(--tief); color: var(--hell); box-shadow: inset 0 0 0 1px var(--hell); }
+.woche--seite .chip[aria-pressed="true"] { background: var(--hell); border-color: var(--hell); color: var(--rot); }
 .woche--seite .leer__satz { color: var(--hell); }
 .woche--seite .leer__satz .textlink { color: var(--hell); }
 .kalender__titel { margin-top: 28px; padding-bottom: 8px; border-bottom: 1px solid var(--linie); font-size: 19px; line-height: 1.25; font-weight: 650; }
@@ -925,7 +931,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Links im Text (ohne Klasse, wie sie der Editor setzt): Impact Red (7,2 : 1 auf Weiß), beim Überfahren Titan.
    Links von Bausteinen (Anreißer, Verzeichnisnamen, Anzeigen) tragen eine Klasse und bleiben schwarz. */
 .inhalt a:not([class]) { color: var(--rot); }
-.inhalt a:not([class]):hover { color: var(--titan); }
+.inhalt a:not([class]):hover { color: var(--tinte); }
 .inhalt ul, .inhalt ol { padding-left: 1.3em; }
 .inhalt ul { list-style: disc; }
 .inhalt li + li { margin-top: 0.4em; }
@@ -998,9 +1004,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .tamil-zitat { font-weight: 650 !important; font-size: 21px !important; line-height: 1.35; }
 .video-embed {
   aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 12px;
-  padding: 24px; text-align: center; background: var(--titan); color: var(--hell);
+  padding: 24px; text-align: center; background: var(--rot); color: var(--hell);
 }
-.video-embed .video-load { min-height: 48px; padding: 0 20px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--hell); color: var(--titan); font-weight: 600; cursor: pointer; }
+.video-embed .video-load { min-height: 48px; padding: 0 20px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--hell); color: var(--rot); font-weight: 600; cursor: pointer; }
 .video-embed .video-load:hover { background: var(--hell-leise); }
 .video-embed .video-hint { font-size: 14px; color: var(--hell-leise); }
 .video-embed .video-hint a { display: inline-flex; min-height: 44px; align-items: center; color: var(--hell); }
@@ -1017,7 +1023,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .angaben dt { color: var(--leise); font-size: 15px; padding-top: 2px; }
 .angaben dd { margin: 0; overflow-wrap: anywhere; }
 .angaben dd a { color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.quelle a:hover, .angaben dd a:hover { color: var(--titan); }
+.quelle a:hover, .angaben dd a:hover { color: var(--tinte); }
 .inhalt .kino-orte { margin: 2em 0; }
 .kino-orte h2 { margin-top: 0; }
 .kino-orte__stand, .kino-orte__notiz { font-size: 14px; color: var(--leise); }
@@ -1112,9 +1118,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .seite .inhalt > p, .seite .inhalt > ul, .seite .inhalt > ol, .seite .inhalt > h2, .seite .inhalt > h3, .seite .inhalt > h4, .seite .inhalt > blockquote { max-width: 34em; }
 
 .sender { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 24px 32px; border-top: 1px solid var(--linie-stark); padding-top: 16px; }
-.player { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--titan); }
-.player .knopf { background: var(--hell); color: var(--titan); border-color: var(--hell); }
-.player .knopf:hover { background: var(--hell-leise); }
+.player { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--schwarz); }
+.player .knopf { background: var(--hell); color: var(--rot); border-color: var(--hell); }
+.player .knopf:hover { background: var(--hell-leise); color: var(--tinte); border-color: var(--hell-leise); }
 .player video { width: 100%; height: 100%; }
 .sender__name { margin-top: 10px; font-size: 19px; }
 .sender__zeile { font-size: 15px; color: var(--leise); }
@@ -1174,10 +1180,10 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 .tf-einwilligung label { font-size: 14px; line-height: 1.45; }
 .tf-senden, .vz-aktion button, .vz-suche button, .vz-form button[type="submit"], .wb-formular button, .wb-knopf, .wb-buchen a, .wb-aktion button, .wb-aktion a {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px;
-  border: 1px solid var(--titan); border-radius: var(--radius-klein); background: var(--titan); color: var(--hell);
+  border: 1px solid var(--rot); border-radius: var(--radius-klein); background: var(--rot); color: var(--hell);
   font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer;
 }
-.tf-senden:hover, .vz-aktion button:hover, .vz-suche button:hover, .vz-form button[type="submit"]:hover, .wb-formular button:hover, .wb-knopf:hover, .wb-buchen a:hover, .wb-aktion button:hover, .wb-aktion a:hover { background: var(--rot); border-color: var(--rot); color: var(--hell); }
+.tf-senden:hover, .vz-aktion button:hover, .vz-suche button:hover, .vz-form button[type="submit"]:hover, .wb-formular button:hover, .wb-knopf:hover, .wb-buchen a:hover, .wb-aktion button:hover, .wb-aktion a:hover { background: var(--tinte); border-color: var(--tinte); color: var(--hell); }
 .tf-aktion, .vz-aktion { margin: 4px 0 0; }
 /* Rückmeldungen: Danke mit Vorgangsnummer, Fehler, ausgeschaltet */
 .tf-danke, .vz-danke, .tf-meldung, .vz-meldung, .wb-fehler, .tf-aus, .vz-aus {
@@ -1246,10 +1252,10 @@ body .tz-hinweis, body .tz-dialog {
 }
 body .tz-hinweis { border-top-width: 3px; }
 body .tz-titel { font-size: 19px; font-weight: 700; line-height: 1.25; }
-body .tz-knopf { border-radius: var(--radius-klein); border-color: var(--titan); background: var(--grund); color: var(--titan); font-weight: 600; }
+body .tz-knopf { border-radius: var(--radius-klein); border-color: var(--rot); background: var(--grund); color: var(--rot); font-weight: 600; }
 body .tz-knopf:hover { background: var(--flaeche); }
-body .tz-knopf-haupt { background: var(--titan); color: var(--hell); }
-body .tz-knopf-haupt:hover { background: var(--rot); border-color: var(--rot); }
+body .tz-knopf-haupt { background: var(--rot); color: var(--hell); }
+body .tz-knopf-haupt:hover { background: var(--tinte); border-color: var(--tinte); }
 body .tz-knopf-leise { border-color: transparent; background: transparent; text-decoration: underline; text-underline-offset: 0.2em; }
 body .tz-knopf:focus-visible, body .tz-link:focus-visible, body .tz-kategorie input:focus-visible { outline: 2px solid var(--fokus); outline-offset: 2px; }
 body .tz-kategorie { border-top-color: var(--linie); }
@@ -1346,8 +1352,8 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .fuss__recht {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px;
   margin-top: 32px; padding: 6px 0 max(6px, env(safe-area-inset-bottom));
-  background: var(--titan); color: var(--hell);
-  box-shadow: 0 0 0 100vmax var(--titan); clip-path: inset(0 -100vmax);
+  background: var(--schwarz); color: var(--hell);
+  box-shadow: 0 0 0 100vmax var(--schwarz); clip-path: inset(0 -100vmax);
   font-size: 14px;
 }
 .fuss__recht a { display: inline-flex; align-items: center; min-height: 44px; color: var(--hell); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
@@ -1560,22 +1566,15 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .bewegt .laeuft .zeilenteil__in { will-change: translate; }
 
   /* Kopf und Band: an den Scrollweg gebunden, nicht an die Zeit */
-  html.bewegt .kopf__logo { transform-origin: 0 100%; }
-  /* Leselinie in Impact Red, 2 px, an der Unterkante des Rubrikbands in Titan; sie steht auch gegen den weißen Grund
-     darunter (7,2 : 1) und braucht deshalb keine Spur */
-  html.bewegt .band::after {
+  /* Leselinie in Weiß, 2 px, an der Unterkante des roten Kopfs (Weiß auf Tamil-Rot 6,6 : 1) */
+  html.bewegt .kopf::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
-    background: var(--rot); transform-origin: 0 50%; scale: 0 1; pointer-events: none;
+    background: var(--hell); transform-origin: 0 50%; scale: 0 1; pointer-events: none;
   }
 
   /* Weg 1: CSS-Scroll-Timelines (html.sda setzt das Skript, wenn der Browser sie kann) */
   @supports (animation-timeline: scroll()) {
-    html.sda.bewegt .kopf { view-timeline: --kopf block; view-timeline-inset: 0px; }
-    /* „Neu“, Datum und Suche verblassen auf den ersten 45 % des Wegs, bis das Band oben steht */
-    html.sda.bewegt .kopf__neu, html.sda.bewegt .kopf__dienst { animation: k2-kopfzeile linear both; animation-timeline: --kopf; animation-range: exit 0% exit 45%; }
-    /* Logo wird kleiner, bleibt etwas zurück und schiebt sich unter das Band */
-    html.sda.bewegt .kopf__logo { animation: k2-logo linear both; animation-timeline: --kopf; animation-range: exit 0% exit 100%; }
-    html.sda.bewegt .band::after { animation: k2-fortschritt linear both; animation-timeline: scroll(root block); }
+    html.sda.bewegt .kopf::after { animation: k2-fortschritt linear both; animation-timeline: scroll(root block); }
     /* Aufmacherbild: läuft beim Hinausscrollen bis zu 40 px langsamer als die Seite; der Weg beginnt, wenn die
        Bildoberkante unter dem Band ist, der freie Streifen oben bleibt verdeckt */
     html.sda.bewegt .aufmacher:not(.wow) .rahmen { view-timeline: --aufmacher block; view-timeline-inset: var(--band-steht) 0px; }
@@ -1583,13 +1582,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   }
 
   /* Weg 2: ohne Scroll-Timelines rechnet ein passiver Scroll-Handler (rAF) dieselben Werte als Variablen */
-  html.bewegt:not(.sda) .kopf__neu, html.bewegt:not(.sda) .kopf__dienst { opacity: clamp(0, 1 - var(--kopf, 0) / 0.45, 1); }
-  html.bewegt:not(.sda) .kopf__logo {
-    translate: 0 calc(var(--kopf, 0) * 40px);
-    scale: calc(1 - var(--kopf, 0) * 0.2);
-    opacity: clamp(0, (0.9 - var(--kopf, 0)) / 0.4, 1);
-  }
-  html.bewegt:not(.sda) .band::after { scale: var(--fortschritt, 0) 1; }
+  html.bewegt:not(.sda) .kopf::after { scale: var(--fortschritt, 0) 1; }
   html.bewegt:not(.sda) .aufmacher:not(.wow) .rahmen img { translate: 0 var(--tiefe, 0px); }
 }
 @keyframes k2-kopfzeile { to { opacity: 0; } }
@@ -1653,50 +1646,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .aufmacher .titel.titel--mittel { font-size: 33px; }
   .aufmacher .titel.titel--klein { font-size: 29px; }
 }
-
-/* ---------- Wow-Aufmacher „Punkt für Punkt zum Bild“ (Theme 3.10.0, inc/wow.php, assets/js/wow.js) ----------
-   Der Rahmen ist so hoch, dass Bild und Titel in den ersten Bildschirm passen (am Handy hochkant). Nur mit wow-an
-   (Skript im Kopf, Canvas, keine reduzierte Bewegung): Das Bild steht unter dem Band, solange der Leser 70 % einer
-   Bildschirmhöhe scrollt (mindestens 420 px); die Decke in Titan liegt darüber, Dachzeile und Titel unten auf ihr.
-   Ohne wow-an ist es der normale Aufmacher in dieser Höhe. Am Desktop die Rundung des Aufmachers (der Rahmen
-   schneidet die Decke), am Handy von Rand zu Rand. */
-.aufmacher.wow { --wow-hoch: 116vw; --wow-weg: max(35vh, 260px); } /* K-16: Vorspann über der festen Handy-Anzeige (Unterkante 751 px, Anzeige ab 769 px bei 390 × 844) */ /* K-05: halber Weg, Punkte und Titelfeld zugleich */
-.aufmacher.wow .rahmen.wow-rahmen { aspect-ratio: auto; height: min(var(--wow-hoch), calc(100vh - var(--band-steht) - 20px)); }
-@supports (height: 100svh) {
-  .aufmacher.wow .rahmen.wow-rahmen { height: min(var(--wow-hoch), calc(100svh - var(--band-steht) - 20px)); }
-}
-.aufmacher.wow .rahmen.wow-rahmen img { object-position: 50% 42%; }
-.wow-decke { display: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
-.aufmacher.wow .imbild, .aufmacher.wow .symbolbild { z-index: 3; }
-.aufmacher.wow .rahmen > .signatur-ecke { z-index: 4; } /* über dem Titelblock, wie bei jeder Bildkarte */
-@media (min-width: 600px) { .aufmacher.wow { --wow-hoch: 60vw; } }
-@media (min-width: 1024px) { .aufmacher.wow { --wow-hoch: clamp(420px, calc(100vh - 250px), 620px); } }
-.wow-an .aufmacher.wow .wow-bahn::after { content: ""; display: block; height: var(--wow-weg); }
-/* K-15: die leere Fläche des Wegs ist nicht Teil des Links; klickbar bleiben Bild, Titel und Vorspann */
-.wow-an .aufmacher.wow .anr { pointer-events: none; }
-.wow-an .aufmacher.wow .wow-halter { pointer-events: auto; }
-.wow-an .aufmacher.wow .wow-halter { position: sticky; top: var(--band-steht); }
-/* Tablet (K-04): das Bild steht nicht fest; der Weg hängt an der Rahmenhöhe (assets/js/wow.js), keine Leere darunter */
-@media (min-width: 600px) and (max-width: 1023px) {
-  .wow-an .aufmacher.wow .wow-bahn::after { content: none; }
-  .wow-an .aufmacher.wow .wow-halter { position: static; }
-}
-/* Desktop (K-03): „Weitere Meldungen“ steht mit dem Aufmacher unter dem Band, rechts bleibt kein Loch */
-@media (min-width: 1024px) {
-  /* N-01: Die Haftung endet mit der des Aufmachers. Der Abschnitt füllt die Höhe der Zeile neben dem Aufmacher (samt
-     Weg); nur sein Inhalt steht fest, und zwar höchstens bis zur Unterkante dieser Zeile, nie über der Reihe darunter. */
-  .wow-an .oben:has(.aufmacher.wow) .meldungen { align-self: stretch; }
-  .wow-an .oben:has(.aufmacher.wow) .meldungen__halter { position: sticky; top: var(--band-steht); }
-}
-.admin-bar.wow-an .aufmacher.wow .wow-halter, .wow-an .admin-bar .aufmacher.wow .wow-halter { top: calc(var(--band-steht) + var(--wp-admin--admin-bar--height, 0px)); }
-.wow-an .wow-decke { display: block; background: var(--titan); }
-.wow-an .wow-decke.gezeichnet { background: none; }
-.wow-an .aufmacher.wow .imbild { background-image: none; }
-.wow-an .aufmacher.wow .wow-verlauf { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; background-image: var(--verlauf); }
-.wow-an .aufmacher.wow .wow-verlauf > * { visibility: hidden; }
-.wow-an .aufmacher.wow .rahmen > .signatur-ecke { opacity: var(--titel, 0); }
-/* Fokus auf dem Aufmacher-Link: der Rahmen nach innen (wie bei jeder Bildkarte) liegt über der Decke */
-.aufmacher.wow .anr:focus-visible .rahmen::after { z-index: 4; }
 
 /* ---------- Startseiten-Proben (Theme 3.16.0, inc/proben.php, template-parts/home/probe-*.php und stadt.php) ----------
    Drei Entwürfe für den ersten Bildschirm zum Vergleichen (Masterplan von Luis, 21.11.2026, TML-W06), Bauvorgabe
@@ -1802,7 +1751,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .zeitfolge__hinweis { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin-top: 2px; font-size: 14px; line-height: 1.45; color: var(--leise); }
 .zeitfolge__eintrag { padding: 12px 0 18px; border-top: 1px solid var(--linie); }
 .zeitfolge__eintrag:first-child { border-top-color: transparent; padding-top: 8px; }
-.zeitfolge__eintrag:not(:first-child):hover { border-top-color: var(--titan); }
+.zeitfolge__eintrag:not(:first-child):hover { border-top-color: var(--rot); }
 .zeitfolge__zeit { margin-bottom: 6px; font-size: 15px; line-height: 1.35; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--tinte); }
 .zeitfolge__rubrik { font-size: 13px; color: var(--rot); }
 .zeitfolge__rubrik::before {
@@ -1946,7 +1895,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .ausgabe__unter .kontext__satz { margin-top: 6px; }
 /* Rubrik der Titelgeschichte auf Tamil und Deutsch (nur der gepflegte Rubrikname, lang="ta", Catamaran) */
 .rubrik-ta { display: flex; align-items: baseline; gap: 10px; }
-.rubrik-ta__ta { font-size: 24px; line-height: 1.35; font-weight: 700; color: var(--titan); }
+.rubrik-ta__ta { font-size: 24px; line-height: 1.35; font-weight: 700; color: var(--rot); }
 .rubrik-ta__de { font-size: 14px; line-height: 1.35; font-weight: 600; color: var(--leise); }
 @media (max-width: 599px) {
   .aufmacher--langwort { --cover-titel: 28px; }
@@ -1980,7 +1929,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    auf dem Verlauf nach Titan, Orte darunter). Kino und Termine stehen in einer Reihe; die Zeile über jedem Fach und die
    Karten teilen sich zwei Rasterzeilen (subgrid), damit alle Bilder auf einer Höhe beginnen und alle Karten gleich hoch
    sind. Die Reihe ist wischbar, sobald sie breiter ist als ihr Platz (assets/js/streifen.js zeigt dann Balken und Pfeile). */
-.streifen { --verlauf-karte: var(--verlauf-karte-titan); margin-top: 22px; padding: 18px 0 20px; background: var(--titan); color: var(--hell); }
+.streifen { --verlauf-karte: var(--verlauf-karte-dunkel); margin-top: 22px; padding: 18px 0 20px; background: var(--schwarz); color: var(--hell); }
 .streifen :focus-visible { outline-color: var(--hell); }
 /* Signet auf der Fläche wie in „Diese Woche“: nur ab 1024 px, unten rechts angeschnitten, unter Karten und Text */
 .streifen { position: relative; isolation: isolate; overflow: hidden; }
@@ -2034,7 +1983,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   border: 1px solid var(--hell-leise); border-radius: var(--radius-klein); background: transparent; color: var(--hell); cursor: pointer;
 }
 .streifen__pfeil--zurueck svg { rotate: 180deg; }
-.streifen__pfeil:hover:not(:disabled) { background: var(--titan-tief); border-color: var(--hell); }
+.streifen__pfeil:hover:not(:disabled) { background: var(--tief); border-color: var(--hell); }
 .streifen__pfeil:disabled { opacity: 0.45; cursor: default; }
 .streifen__weiter { display: flex; flex-wrap: wrap; gap: 0 20px; margin-top: 6px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -2131,28 +2080,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    eine für den Text darunter; die Karte mit Text reicht über beide (subgrid), die Bilder daneben stehen nur in der
    Bildzeile. Geprüft von wordpress/dev/kantenlinie.mjs. */
 @media (min-width: 1024px) {
-  /* Startseite: Aufmacher neben „Weitere Meldungen“. Zeilen: Überschrift, Bilder, Vorspann. Die drei Karten rechts
-     teilen sich genau die Höhe des Aufmacherbilds. Nicht beim Wow-Aufmacher (eigene Bahn mit festem Bild). */
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) {
-    grid-template-areas: ". mel" "auf mel" "auf ." "neb neb" "kach kach"; grid-template-rows: repeat(5, auto); align-items: stretch;
-  }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > :is(.aufmacher, .meldungen),
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher > .anr,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen > .meldungen__halter {
-    display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); row-gap: 0;
-  }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher > .anr,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen > .meldungen__halter { grid-row: 1 / -1; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher .rahmen { grid-row: 1; align-self: stretch; justify-self: stretch; } /* beide Richtungen ausdrücklich: Mit Seitenverhältnis rechnete der Browser sonst die Breite aus der Höhe */
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .aufmacher .vorspann { grid-row: 2; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .block-titel { grid-row: 1; margin-bottom: 12px; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karten--reihe { grid-row: 2; margin-top: 0; grid-auto-rows: minmax(0, 1fr); align-items: stretch; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karten--reihe > li { align-self: stretch; height: auto; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karten--reihe > li,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karte--meldung,
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karte--meldung > .anr { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-  .oben:not(.oben--probe):not(:has(.aufmacher.wow)) > .meldungen .karte--meldung .rahmen { flex: 1 1 auto; aspect-ratio: auto; min-height: 150px; }
-
   /* Ausgabe, Beistücke: das große Stück hat Text unter dem Bild; der Stapel daneben endet mit dem Bild, nicht mit dem Text */
   .ausgabe__rest > .ausgabe__stuecke { grid-template-rows: auto auto; row-gap: 0; }
   .ausgabe__rest > .ausgabe__stuecke > .beistueck--gross { grid-row: 1 / span 2; }
@@ -2245,3 +2172,149 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .woche { background: none; color: var(--tinte); }
 }
 
+
+/* ---------- Hero (4.1.0): Bild über die ganze Breite, wechselt von selbst zur Seite, ohne Pfeile ----------
+   Der Text steht in einem schwarzen Band unter dem Bild, nichts liegt auf dem Foto. Alle Texte stehen in derselben
+   Rasterzelle, das Band ist deshalb so hoch wie der längste Titel und springt beim Wechsel nicht. Ohne JavaScript und
+   bei reduzierter Bewegung steht der erste Beitrag. */
+.hero { background: var(--schwarz); color: var(--hell); }
+.hero__buehne { overflow: hidden; touch-action: pan-y; background: var(--neutral-tief); }
+.hero__spur { display: flex; }
+.hero__bild.rahmen {
+  flex: 0 0 100%; display: block; position: relative; margin: 0; border-radius: 0;
+  aspect-ratio: 4 / 3; max-height: 62vh; overflow: hidden;
+}
+.hero__bild.rahmen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 0; }
+.hero__band { position: relative; background: var(--schwarz); overflow: hidden; }
+.hero__innen { position: relative; z-index: 1; padding-top: 18px; padding-bottom: 10px; }
+.hero__texte { display: grid; }
+.hero__text { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
+.hero__text.ist-aktiv { visibility: visible; opacity: 1; }
+.hero__dach { display: flex; align-items: center; gap: 10px; font-size: 15px; line-height: 1.3; font-weight: 700; color: var(--hell); }
+.hero__dach::before { content: ""; flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--rot); }
+.hero__titel { margin-top: 8px; font-size: 28px; line-height: 1.12; font-weight: 800; letter-spacing: -0.01em; text-wrap: balance; max-width: 22em; }
+.hero__titel.titel--mittel { font-size: 26px; }
+.hero__titel.titel--klein { font-size: 23px; }
+.hero__titel a { color: var(--hell); text-decoration: none; }
+.hero__titel a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.hero__datum { margin-top: 10px; font-size: 15px; line-height: 1.3; color: var(--hell-leise); }
+.hero :focus-visible { outline-color: var(--hell); }
+.hero__bedienung { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-right: 56px; }
+.hero__bedienung[hidden] { display: none; }
+.hero__striche { display: flex; flex: 1 1 auto; gap: 4px; max-width: 420px; min-width: 0; }
+.hero__strich {
+  position: relative; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.hero__strich::before, .hero__strich > span { content: ""; position: absolute; left: 0; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; }
+.hero__strich::before { right: 4px; background: rgb(255 255 255 / 0.34); }
+.hero__strich > span { width: calc(100% - 4px); background: var(--hell); transform: scaleX(0); transform-origin: 0 50%; }
+.hero__strich[aria-current="true"] > span { transform: scaleX(1); }
+.hero__strich:hover::before { background: rgb(255 255 255 / 0.6); }
+.hero__pause {
+  flex: 0 0 auto; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 50%; background: none; color: var(--hell); cursor: pointer;
+}
+.hero__pause[hidden] { display: none; }
+.hero__pause svg { width: 18px; height: 18px; }
+.hero__pause:hover { background: rgb(255 255 255 / 0.16); }
+.hero__pause .hero__pause-weiter, .hero__pause[aria-pressed="true"] .hero__pause-halt { display: none; }
+.hero__pause[aria-pressed="true"] .hero__pause-weiter { display: block; }
+.hero__bogen {
+  position: absolute; right: 0; bottom: 0; width: clamp(56px, 9vw, 120px); aspect-ratio: 1000 / 658; pointer-events: none;
+  background: url("../img/signatur/ecke.svg?ver=3.6.0") 0 0 / 100% 100% no-repeat;
+}
+.hero--einzeln .hero__innen { padding-bottom: 26px; }
+@keyframes hero-fuell { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: no-preference) {
+  .hero--bereit .hero__spur { transition: transform 0.62s cubic-bezier(0.22, 0.61, 0.36, 1); will-change: transform; }
+  .hero--bereit .hero__text { transition: opacity 0.36s ease-out, visibility 0s linear 0.36s; }
+  .hero--bereit .hero__text.ist-aktiv { transition: opacity 0.36s ease-out 0.12s, visibility 0s; }
+  .hero--bereit:not(.hero--ruhig) .hero__strich[aria-current="true"] > span { animation: hero-fuell 6s linear forwards; animation-play-state: paused; }
+  .hero--bereit.hero--laeuft .hero__strich[aria-current="true"] > span { animation-play-state: running; }
+}
+@media (min-width: 600px) {
+  .hero__bild.rahmen { aspect-ratio: 16 / 9; }
+  .hero__innen { padding-top: 22px; padding-bottom: 12px; }
+  .hero__titel { font-size: 34px; }
+  .hero__titel.titel--mittel { font-size: 31px; }
+  .hero__titel.titel--klein { font-size: 28px; }
+}
+@media (min-width: 1024px) {
+  .hero__bild.rahmen { aspect-ratio: 21 / 9; }
+  .hero__innen { padding-top: 26px; padding-bottom: 14px; }
+  .hero__dach { font-size: 16px; }
+  .hero__titel { font-size: 44px; line-height: 1.08; letter-spacing: -0.018em; max-width: 21em; }
+  .hero__titel.titel--mittel { font-size: 40px; }
+  .hero__titel.titel--klein { font-size: 35px; }
+  .hero__bedienung { padding-right: 140px; }
+}
+
+/* ---------- Top-Meldungen (4.1.0): ein großes Feld, zwei mittlere, rechts die Liste „Neueste“ ----------
+   Am Desktop zwölf Spalten: 6 + 3 + 3. Die zwei mittleren Bilder geben die Höhe vor, das große füllt sie; Ober- und
+   Unterkanten der Bilder liegen auf gemeinsamen Linien (wordpress/dev/kantenlinie.mjs). */
+.oben--top .top { padding-top: 20px; }
+.top__raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 14px; }
+.top__gross .titel { font-size: 24px; line-height: 1.15; }
+.top__liste { min-width: 0; }
+.top__liste-titel { font-size: 18px; line-height: 1.2; font-weight: 800; padding-bottom: 8px; border-bottom: 2px solid var(--tinte); }
+.top__liste ol { list-style: none; margin: 0; padding: 0; counter-reset: neueste; }
+.top__liste li { counter-increment: neueste; border-bottom: 1px solid var(--linie); }
+.top__liste li:last-child { border-bottom: 0; }
+.top__liste a {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr); column-gap: 10px; align-content: center;
+  min-height: 56px; padding: 9px 0; color: var(--tinte); text-decoration: none;
+}
+.top__liste a::before {
+  content: counter(neueste); grid-row: 1 / span 2; align-self: start;
+  font-size: 34px; line-height: 0.95; font-weight: 800; color: var(--rot); font-variant-numeric: tabular-nums;
+}
+.top__liste-text { grid-column: 2; font-size: 17px; line-height: 1.25; font-weight: 700; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.top__liste a:hover .top__liste-text { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+.top__liste .meta { grid-column: 2; margin-top: 3px; font-size: 14px; color: var(--tinte-leise, var(--tinte)); }
+.oben--top .meldungen { margin-top: 36px; }
+@media (min-width: 600px) and (max-width: 1023px) {
+  .top__raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .top__raster > .top__gross, .top__raster > .top__liste { grid-column: 1 / -1; }
+  .top__raster--2 > .top__mittel { grid-column: 1 / -1; }
+  .top__liste ol { columns: 2; column-gap: 24px; }
+  .top__liste li { break-inside: avoid; }
+}
+@media (min-width: 1024px) {
+  .oben.oben--top { display: block; padding-top: 8px; }
+  .oben--top .top { padding-top: 28px; }
+  .top__raster { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
+  .top__raster > .top__gross { grid-column: 1 / span 6; grid-row: 1 / span 2; }
+  .top__raster > .top__mittel { grid-column: 7 / span 3; }
+  .top__raster > .top__liste { grid-column: 10 / span 3; grid-row: 1 / span 2; }
+  .top__raster--ohne-liste > .top__gross { grid-column: 1 / span 8; }
+  .top__raster--ohne-liste > .top__mittel { grid-column: 9 / span 4; }
+  .top__raster--1 > .top__gross { grid-column: 1 / span 9; grid-row: auto; }
+  .top__raster--1 > .top__liste { grid-row: auto; }
+  .top__raster--2 > .top__mittel { grid-row: 1 / span 2; }
+  .top__raster--1 { grid-template-rows: auto; }
+  .top__raster:not(.top__raster--1) > :is(.top__gross, .top__mittel),
+  .top__raster:not(.top__raster--1) > :is(.top__gross, .top__mittel) > .anr { display: flex; flex-direction: column; min-width: 0; height: 100%; }
+  .top__raster:not(.top__raster--1) > :is(.top__gross, .top__mittel) .rahmen { flex: 1 1 auto; aspect-ratio: auto; min-height: 200px; }
+  .top__gross .titel { font-size: 32px; line-height: 1.1; letter-spacing: -0.012em; }
+  .top__gross .titel.titel--mittel { font-size: 29px; }
+  .top__gross .titel.titel--klein { font-size: 26px; }
+  .top__gross .imbild { padding: 90px 24px 20px; }
+  .top__mittel .titel { font-size: 18px; }
+  .top__liste a { min-height: 0; padding: 10px 0; }
+  .top__liste-text { font-size: 16px; -webkit-line-clamp: 2; line-clamp: 2; }
+  .top__liste a::before { font-size: 30px; }
+  .oben--top .meldungen { margin-top: 48px; }
+  .oben--top .top__weitere { margin-top: 16px; }
+  .karten--drei { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- „Diese Woche“ (4.1.0): schwarzes Band; am Handy liegen die Karten nebeneinander und lassen sich wischen ---------- */
+@media (max-width: 599px) {
+  #diese-woche .woche__raster {
+    display: flex; align-items: stretch; gap: 12px; overflow-x: auto; scrollbar-width: none;
+    scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--rand)); padding: 4px var(--rand) 6px; scroll-padding-inline: var(--rand);
+  }
+  #diese-woche .woche__raster::-webkit-scrollbar { display: none; }
+  #diese-woche .woche__raster > * { flex: 0 0 min(86%, 340px); scroll-snap-align: start; min-width: 0; }
+  #diese-woche .woche__raster > :only-child { flex-basis: 100%; }
+}

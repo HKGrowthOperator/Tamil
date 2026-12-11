@@ -15,6 +15,11 @@
 // (Navigation), Leerzustand, Verzeichnis, Seite, Tabelle (Spielorte der Kinotabelle) und der Artikel selbst (Titel über
 // dem Bild). Ergebnis: Anteil in Prozent; jede Karte ohne Titel im Bild (etwa eine alte Zeile) zählt als Fehler.
 //
+// Hero und Liste „Neueste“ (Luis, 8.12.2026, Theme 4.1.0): Der Hero zeigt sein Bild, der Text steht im schwarzen Band
+// darunter (nichts liegt auf dem Foto), der Punktbogen sitzt im Band; er zählt als Anreißer mit Bild und als benannte
+// Ausnahme „Hero“. Geprüft wird das erste Hero-Bild; die weiteren laden erst, wenn sie an der Reihe sind. Die
+// nummerierte Liste „Neueste“ ist auf Anordnung ohne Bilder und kein Anreißer im Sinn dieser Prüfung.
+//
 //   node wordpress/dev/bilder_pflicht.mjs <basis-url> [--out <ordner>] [--widths 390,820,1280] [weitere Pfade …]
 //
 // Besucht Startseite, einen Artikel (den ersten Link der Startseite), alle Rubriken aus dem Band, /events/, die Suche,
@@ -37,12 +42,14 @@ const ANREISSER = [
   ".aufmacher", ".karte", ".kachel", ".stueck", ".meldung", ".zeile", "li.grafik", ".kacheln li", ".vz-eintrag",
   ".beistueck", ".zeitkarte", // Startseiten-Proben (/?probe=cover|news|community|ausgabe als weiterer Pfad)
   ".tafel--bilder tbody tr:not(.land)", "article.artikel:not(.seite)",
+  ".hero__spur > .hero__bild:first-child",
 ].join(", ");
 const WERBUNG = ".ad, .anzeige, .tz-anzeige, .wb-anzeige";
 // ohne Signet: Rubrikkacheln (Navigation), Leerzustände, Verzeichnis (Plugin und Profil), Seiten
-const OHNE_SIGNET = ".kacheln li, li.grafik--leer, .vz-eintrag, article.vz-artikel, article.seite";
+const OHNE_SIGNET = ".kacheln li, li.grafik--leer, .vz-eintrag, article.vz-artikel, article.seite, .hero__bild";
 // Anreißer ohne Titel im Bild, mit Namen (Reihenfolge = Vorrang)
 const AUSNAHMEN_KARTE = [
+  ["Hero (Text im Band unter dem Bild)", ".hero__bild"],
   ["Rubrikkachel (Navigation)", ".kacheln li"],
   ["Leerzustand", "li.grafik--leer"],
   ["Verzeichnis", ".vz-eintrag, article.vz-artikel"],
@@ -214,7 +221,7 @@ async function main() {
   const gefunden = await page.evaluate((basis) => {
     const intern = (h) => h && h.startsWith(basis) ? h.slice(basis.length) || "/" : null;
     const rubriken = [...document.querySelectorAll(".band__liste a")].map((x) => intern(x.href)).filter(Boolean);
-    const artikel = [...document.querySelectorAll(".aufmacher a.anr, .stueck a.anr")].map((x) => intern(x.href)).filter(Boolean);
+    const artikel = [...document.querySelectorAll(".hero__titel a, .aufmacher a.anr, .stueck a.anr")].map((x) => intern(x.href)).filter(Boolean);
     return { rubriken, artikel: artikel[0] || null };
   }, a.basis);
   const seiten = ["/", ...(gefunden.artikel ? [gefunden.artikel] : []), ...gefunden.rubriken, "/events/", "/?s=tamil",

@@ -1,12 +1,15 @@
 #!/usr/bin/env node
-// Kopf der Website messen und prüfen (Kopf A „Groß und ruhig“, Theme 3.18.0; Luis 3.12.2026: „Nichts überlappt“).
+// Kopf der Website messen und prüfen (roter Kopf mit weißer Wortmarke, Theme 4.1.0; Luis 8.12.2026. Weiter gilt vom
+// 3.12.2026: „Nichts überlappt“).
 //   node wordpress/dev/kopfmasse.mjs <basis-url> [--widths 390,820,1024,1100,1280,1440] [--json] [--shots <ordner>] [Pfade …]
 // Ohne Pfade: Startseite. Je Breite und Pfad:
-//   Maße     Logohöhe, weiße Kopffläche (Kopfzeile + Logozeile), Bandhöhe, ganzer Kopf, Logo in der stehenden Leiste
-//   Regeln   Logo ist die Wortmarke (Seitenverhältnis 1920 : 519) und groß genug (Desktop ≥ 60 px, Handy ≥ 38 px);
-//            in der Kopffläche (Logo, „Neu“, Datum, Suche) überschneidet sich nichts und nichts ist abgeschnitten; im Band liegen
-//            Rubriken, Punktmuster und „Mehr“ nebeneinander; in der stehenden Leiste verdeckt die Wortmarke (≥ 20 px)
-//            keine sichtbare Rubrik; Tippflächen im Band am Handy ≥ 44 px; kein seitliches Scrollen.
+//   Maße     Logohöhe, rote Kopffläche, Höhe der Rubrikreihe, Zeile „Neu“, stehender Kopf und sein Logo
+//   Regeln   Logo ist die weiße Wortmarke (Seitenverhältnis 1920 : 519) und groß genug (Desktop ≥ 38 px, Tablet ≥ 40,
+//            Handy ≥ 34 px); der Kopf ist Tamil-Rot, die Zeile „Neu“ schwarz; im Kopf (Logo, Rubriken, Datum, Suche)
+//            und in der Zeile „Neu“ überschneidet sich nichts und nichts ist abgeschnitten; Rubriken und „Mehr“ liegen
+//            nebeneinander; stehend: am Desktop bleibt die ganze rote Zeile mit Wortmarke, darunter nur die
+//            Rubrikreihe mit kleiner Wortmarke (≥ 20 px), die keine sichtbare Rubrik verdeckt; Tippflächen ≥ 44 px;
+//            kein seitliches Scrollen.
 // --shots schreibt je Breite den Kopf (oberste 500 px), dazu Maus über einer Rubrik und die stehende Leiste.
 // Exit 1 bei einem Verstoß.
 import { createRequire } from "node:module";
@@ -51,7 +54,7 @@ function lesen() {
       abgeschnitten: a.scrollWidth > a.clientWidth + 1 };
   });
   // Gruppen, in denen nichts über- oder ineinander liegen darf: die Kopffläche selbst, „Neu“ und Datum/Suche
-  const zeile = [[".kopf__zeile > *", "Kopf"], [".kopf__neu > *", "Neu"], [".kopf__dienst > *", "Datum/Suche"]].flatMap(([sel, teil]) =>
+  const zeile = [[".kopf__zeile > *", "Kopf"], [".kopf__neu-innen > *", "Neu"], [".kopf__dienst > *", "Datum/Suche"]].flatMap(([sel, teil]) =>
     [...document.querySelectorAll(sel)].map((el) => {
       const x = r(el);
       return x ? { ...x, name: el.className.split(" ")[0] || el.tagName.toLowerCase(), teil } : null;
@@ -62,7 +65,6 @@ function lesen() {
   // Schlagzeilen: abgeschnitten heißt, die Auslassung der Sicherung greift (das Theme kürzt vorher am Wortende)
   const neu = [...document.querySelectorAll(".kopf__neu a")].filter((a) => getComputedStyle(a).display !== "none")
     .map((a) => ({ text: a.textContent.trim().slice(0, 40), abgeschnitten: a.scrollWidth > a.clientWidth + 1 }));
-  const signet = q(".signatur--band");
   return {
     breite: innerWidth,
     seitlich: document.documentElement.scrollWidth > innerWidth + 1,
@@ -72,7 +74,10 @@ function lesen() {
     kopf: r(q(".kopf")), flaeche: kzb ? { l: kzb.left, r: kzb.right, t: kzb.top, b: kzb.bottom } : null, such, band: r(q(".band")),
     liste: lb ? { l: lb.left, r: lb.right, scroll: liste.scrollWidth > liste.clientWidth + 1, links: liste.scrollLeft } : null,
     rubriken, zeile, neu,
-    signet: r(signet), mehr: r(q(".mehr summary")),
+    farbeKopf: q(".kopf") ? getComputedStyle(q(".kopf")).backgroundColor : null,
+    farbeNeu: q(".kopf__neu") ? getComputedStyle(q(".kopf__neu")).backgroundColor : null,
+    neuZeile: r(q(".kopf__neu")),
+    mehr: r(q(".mehr summary")),
     bandLogo: r(q(".band__logo")), bandLogoBild: r(q(".band__logo img")),
     steht: q(".band")?.classList.contains("band--steht") || false,
   };
@@ -85,11 +90,15 @@ function pruefen(m, w) {
   if (m.seitlich) f.push("seitliches Scrollen");
   if (!m.logo) return [...f, "kein Logo im Kopf"];
   const handy = w < 600;
-  if (!/wortmarke/.test(m.logo.src)) f.push(`Logo ist nicht die Wortmarke (${m.logo.src})`);
+  if (!/wortmarke-weiss/.test(m.logo.src)) f.push(`Logo im Kopf ist nicht die weiße Wortmarke (${m.logo.src})`);
+  if (m.farbeKopf !== "rgb(181, 34, 36)") f.push(`Kopf ist ${m.farbeKopf} statt Tamil-Rot`);
+  if (m.farbeNeu !== "rgb(0, 0, 0)") f.push(`Zeile „Neu“ ist ${m.farbeNeu} statt Schwarz`);
+  if (!m.neuZeile) f.push("Zeile „Neu“ fehlt");
+  else if (m.kopf && Math.abs(m.neuZeile.t - m.kopf.b) > 0.5) f.push("Zeile „Neu“ schließt nicht an den Kopf an");
   if (Math.abs(m.logo.nw / m.logo.nh - VERHAELTNIS) > 0.02) f.push(`Logodatei ${m.logo.nw} × ${m.logo.nh} ist nicht 1920 : 519`);
   if (Math.abs(m.logo.w / m.logo.h - VERHAELTNIS) > 0.03) f.push(`Logo verzerrt (${m.logo.w.toFixed(1)} × ${m.logo.h.toFixed(1)})`);
   if (Math.abs(m.logo.attr[0] / m.logo.attr[1] - VERHAELTNIS) > 0.02) f.push(`width/height am Logo ${m.logo.attr.join(" × ")} passen nicht zu 1920 : 519`);
-  const mind = handy ? 38 : w >= 1024 ? 60 : 44;
+  const mind = handy ? 34 : w >= 1024 ? 38 : 40;
   if (m.logo.h < mind) f.push(`Logo nur ${m.logo.h.toFixed(1)} px hoch (mindestens ${mind})`);
   if (m.logo.r > m.breite || m.logo.l < 0) f.push("Logo ragt aus dem Fenster");
   // Kopfzeile und Logozeile: nichts über- oder ineinander
@@ -101,10 +110,14 @@ function pruefen(m, w) {
     }
   }
   for (const n of m.neu) if (n.abgeschnitten) f.push(`Schlagzeile abgeschnitten: „${n.text}“`);
-  for (const z of m.zeile) if (m.kopf && (z.t < m.kopf.t - 0.5 || z.b > m.kopf.b + 0.5)) f.push(`${z.name} ragt aus der Kopffläche`);
+  for (const z of m.zeile) {
+    const feld = z.teil === "Neu" ? m.neuZeile : m.kopf;
+    if (feld && (z.t < feld.t - 0.5 || z.b > feld.b + 0.5)) f.push(`${z.name} ragt aus ${z.teil === "Neu" ? "der Zeile „Neu“" : "der Kopffläche"}`);
+  }
   if (!m.such) f.push("keine Suche im Kopf");
   else if (handy && (m.such.w < 44 || m.such.h < 44)) f.push(`Suche: Tippfläche ${m.such.w.toFixed(0)} × ${m.such.h.toFixed(0)} px`);
-  if (m.band && m.logo.b > m.band.t + 0.5) f.push("Logo ragt ins Rubrikband");
+  if (w < 1024 && m.band && m.logo.b > m.band.t + 0.5) f.push("Logo ragt ins Rubrikband");
+  if (w >= 1024 && m.band && m.logo.r > m.band.l + 0.5) f.push("Logo ragt in die Rubriken");
   // Band
   if (m.band) {
     if (handy && m.band.h < 48) f.push(`Band am Handy nur ${m.band.h} px hoch`);
@@ -119,22 +132,25 @@ function pruefen(m, w) {
       if (m.liste && !m.liste.scroll) for (const a of m.rubriken) if (a.r > m.mehr.l + 0.5) f.push(`Rubrik „${a.text}“ liegt unter „Mehr“`);
       if (m.liste && m.liste.scroll && m.liste.r > m.mehr.l + 0.5 && !m.steht) f.push("Rubrikreihe läuft unter „Mehr“");
     }
-    if (m.signet) {
-      const letzte = m.rubriken[m.rubriken.length - 1];
-      if (letzte && m.signet.l < letzte.r - 0.5) f.push("Punktmuster liegt unter der letzten Rubrik");
-      if (m.mehr && m.signet.r > m.mehr.l + 0.5) f.push("Punktmuster liegt unter „Mehr“");
-    } else if (w >= 1280 && !m.steht) f.push("Punktmuster im Band fehlt");
+    // ab 1100 px passen alle Rubriken ohne Wischen neben „Mehr“ und das Suchfeld
+    if (w >= 1100 && m.liste && m.liste.scroll) f.push("Rubriken passen nicht in die Zeile (Wischen am Desktop)");
   }
   return f;
 }
 
 // stehende Leiste: Wortmarke lesbar, verdeckt keine sichtbare Rubrik
-function pruefenSteht(m) {
+function pruefenSteht(m, w) {
   const f = [];
+  if (w >= 1024) { // die ganze rote Zeile bleibt stehen, mit der Wortmarke; ihre Höhe ändert sich nicht
+    if (!m.kopf || Math.abs(m.kopf.t) > 0.5 || Math.abs(m.kopf.h - 64) > 0.5) f.push(`stehender Kopf: top ${m.kopf?.t}, Höhe ${m.kopf?.h} statt 0 / 64`);
+    if (!m.logo || m.logo.t < 2 || m.logo.b > 62) f.push("stehender Kopf ohne ganze Wortmarke");
+    if (m.liste && !m.liste.scroll && m.mehr) for (const a of m.rubriken) if (a.r > m.mehr.l + 0.5) f.push(`stehender Kopf: Rubrik „${a.text}“ liegt unter „Mehr“`);
+    return f;
+  }
   if (!m.steht) return ["stehende Leiste erscheint nicht (band--steht fehlt)"];
   if (!m.bandLogo || !m.bandLogoBild) return ["stehende Leiste ohne Wortmarke"];
   if (m.bandLogoBild.h < 20) f.push(`Wortmarke in der Leiste nur ${m.bandLogoBild.h.toFixed(1)} px hoch`);
-  if (m.bandLogoBild.l < m.bandLogo.l + 3 || m.bandLogoBild.r > m.bandLogo.r - 3) f.push("Wortmarke stößt an den Rand ihrer weißen Fläche");
+  if (m.bandLogoBild.l < m.bandLogo.l + 3 || m.bandLogoBild.r > m.bandLogo.r - 3) f.push("Wortmarke stößt an den Rand ihrer Fläche");
   // das stehende Band rutscht um die Differenz zur vollen Höhe unter den Fensterrand: sichtbar bleiben 46 / 48 px
   if (m.band.t > 0.5 || m.band.b < 44 || m.band.b > 50) f.push(`stehende Leiste: sichtbar ${m.band.b} px (top ${m.band.t})`);
   if (m.bandLogoBild.t < 2 || m.bandLogoBild.b > m.band.b - 2) f.push("Wortmarke steht nicht ganz im sichtbaren Band");
@@ -144,8 +160,6 @@ function pruefenSteht(m) {
   // die erste Rubrik beginnt rechts der weißen Fläche (vor dem Wischen)
   if (m.rubriken[0] && m.liste && m.liste.links < 1 && m.rubriken[0].l < m.bandLogo.r - 0.5) f.push(`erste Rubrik liegt ${(m.bandLogo.r - m.rubriken[0].l).toFixed(1)} px unter der Wortmarke`);
   if (m.liste && !m.liste.scroll && m.mehr) for (const a of m.rubriken) if (a.r > m.mehr.l + 0.5) f.push(`stehende Leiste: Rubrik „${a.text}“ liegt unter „Mehr“`);
-  if (m.signet && m.mehr && m.signet.r > m.mehr.l + 0.5) f.push("stehende Leiste: Punktmuster liegt unter „Mehr“");
-  if (m.signet && m.rubriken.length && m.signet.l < m.rubriken[m.rubriken.length - 1].r - 0.5) f.push("stehende Leiste: Punktmuster liegt unter der letzten Rubrik");
   return f;
 }
 
@@ -171,14 +185,14 @@ for (const w of a.widths) {
     const name = (pfad.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "start") + "-" + w;
     const verstoesse = pruefen(oben, w);
     if (a.shots) await page.screenshot({ path: path.join(a.shots, `${name}-kopf.png`), clip: { x: 0, y: 0, width: w, height: 500 } });
-    // Maus über einer Rubrik (nur mit Maus): Punkte wachsen zur weißen Fläche, Schrift wird Titan
+    // Maus über einer Rubrik (nur mit Maus): Punkte wachsen zur weißen Fläche, Schrift wird Tamil-Rot
     let hover = null;
     if (w >= 1024) {
       const ziel = page.locator(".band__liste a:not([aria-current])").nth(1);
       await ziel.hover();
       await page.waitForTimeout(900);
       hover = await ziel.evaluate((el) => ({ farbe: getComputedStyle(el).color, punkt: getComputedStyle(el, "::before").getPropertyValue("--punkt").trim() }));
-      if (hover.farbe !== "rgb(102, 0, 0)") verstoesse.push(`Rubrik unter der Maus: Schrift ${hover.farbe} statt Titan`);
+      if (hover.farbe !== "rgb(181, 34, 36)") verstoesse.push(`Rubrik unter der Maus: Schrift ${hover.farbe} statt Tamil-Rot`);
       if (hover.punkt !== "1") verstoesse.push(`Rubrik unter der Maus: --punkt ${hover.punkt} statt 1`);
       if (a.shots) await page.screenshot({ path: path.join(a.shots, `${name}-hover.png`), clip: { x: 0, y: 0, width: w, height: 500 } });
       await page.mouse.move(5, 400);
@@ -187,7 +201,7 @@ for (const w of a.widths) {
     await page.evaluate(() => window.scrollTo(0, 900));
     await page.waitForTimeout(700);
     const steht = await page.evaluate(lesen);
-    const vSteht = pruefenSteht(steht);
+    const vSteht = pruefenSteht(steht, w);
     if (a.shots) await page.screenshot({ path: path.join(a.shots, `${name}-steht.png`), clip: { x: 0, y: 0, width: w, height: 300 } });
     cls = await page.evaluate(() => window.__cls);
     if (cls > 0.001) verstoesse.push(`Layout-Sprung (CLS ${cls.toFixed(4)})`);
@@ -197,11 +211,12 @@ for (const w of a.widths) {
       pfad, breite: w,
       logo: oben.logo ? Math.round(oben.logo.h * 10) / 10 : null,
       logoBreite: oben.logo ? Math.round(oben.logo.w * 10) / 10 : null,
-      weiss: oben.kopf ? Math.round(oben.kopf.h * 10) / 10 : null,
-      leiste: steht.band ? Math.round(steht.band.b * 10) / 10 : null,
+      kopf: oben.kopf ? Math.round(oben.kopf.h * 10) / 10 : null,
+      neu: oben.neuZeile ? Math.round(oben.neuZeile.h * 10) / 10 : null,
+      leiste: w >= 1024 ? (steht.kopf ? Math.round(steht.kopf.b * 10) / 10 : null) : steht.band ? Math.round(steht.band.b * 10) / 10 : null,
       band: oben.band ? Math.round(oben.band.h * 10) / 10 : null,
-      gesamt: oben.band ? Math.round(oben.band.b * 10) / 10 : null,
-      leisteLogo: steht.bandLogoBild ? Math.round(steht.bandLogoBild.h * 10) / 10 : null,
+      gesamt: oben.neuZeile ? Math.round(oben.neuZeile.b * 10) / 10 : null,
+      leisteLogo: w >= 1024 ? (steht.logo ? Math.round(steht.logo.h * 10) / 10 : null) : steht.bandLogoBild ? Math.round(steht.bandLogoBild.h * 10) / 10 : null,
       cls, hover, verstoesse: alle,
     });
     await page.close();
@@ -212,7 +227,7 @@ await browser.close();
 if (a.json) console.log(JSON.stringify(ergebnis, null, 1));
 else {
   for (const e of ergebnis) {
-    console.log(`${String(e.breite).padStart(5)}  ${e.pfad.padEnd(28)} Logo ${e.logo} px (${e.logoBreite} breit) · weiße Fläche ${e.weiss} · Band ${e.band} · Kopf gesamt ${e.gesamt} · stehende Leiste ${e.leiste} mit Logo ${e.leisteLogo} px · CLS ${e.cls.toFixed(4)}`);
+    console.log(`${String(e.breite).padStart(5)}  ${e.pfad.padEnd(28)} Logo ${e.logo} px (${e.logoBreite} breit) · roter Kopf ${e.kopf} · Rubriken ${e.band} · „Neu“ ${e.neu} · gesamt ${e.gesamt} · stehend ${e.leiste} mit Logo ${e.leisteLogo} px · CLS ${e.cls.toFixed(4)}`);
     for (const v of e.verstoesse) console.log(`       ✗ ${v}`);
   }
   console.log(fehler ? `${fehler} Verstöße` : "Kopf: keine Verstöße");

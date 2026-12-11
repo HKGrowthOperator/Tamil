@@ -95,12 +95,9 @@ function tamil_anr_imbild( int $post_id, array $opt = array() ): string {
 		$stufe  = $laenge > 90 ? ' titel--klein' : ( $laenge > 60 ? ' titel--mittel' : '' );
 	}
 	$text  = $dach . sprintf( '<%1$s class="titel%3$s">%2$s</%1$s>', $ebene, tamil_markiere( tamil_titel( $post_id ), $wort ), $stufe );
-	$wow   = ! empty( $opt['wow'] ); // Wow-Aufmacher (inc/wow.php): Bahn und Halter um Bild und Vorspann, Decke über dem Foto
-	$html  = '<article class="' . esc_attr( (string) ( $opt['klasse'] ?? 'kachel' ) . ( $wow ? ' wow' : '' ) ) . '">';
+	$html  = '<article class="' . esc_attr( (string) ( $opt['klasse'] ?? 'kachel' ) ) . '">';
 	$html .= '<a class="anr imbild-anr" href="' . esc_url( get_permalink( $post_id ) ) . '">';
-	$html .= $wow ? '<div class="wow-bahn"><div class="wow-halter">' : '';
-	$html .= '<div class="rahmen' . ( ! empty( $opt['rahmen'] ) ? ' ' . esc_attr( (string) $opt['rahmen'] ) : '' ) . ( $wow ? ' wow-rahmen' : '' ) . '">' . $img;
-	$html .= $wow ? '<canvas class="wow-decke" aria-hidden="true"></canvas>' : '';
+	$html .= '<div class="rahmen' . ( ! empty( $opt['rahmen'] ) ? ' ' . esc_attr( (string) $opt['rahmen'] ) : '' ) . '">' . $img;
 	$html .= '<div class="imbild">' . $text . '</div></div>';
 	$html .= (string) ( $opt['zusatz'] ?? '' );
 	if ( 'kurz' === ( $opt['vorspann'] ?? false ) ) {
@@ -112,7 +109,7 @@ function tamil_anr_imbild( int $post_id, array $opt = array() ): string {
 	} elseif ( ! empty( $opt['vorspann'] ) ) {
 		$html .= '<p class="vorspann">' . tamil_markiere( tamil_text( tamil_ganze_saetze( tamil_saetze_bis( tamil_standfirst( $post_id ), 260 ) ) ), $wort ) . '</p>';
 	}
-	return $html . ( $wow ? '</div></div>' : '' ) . '</a></article>';
+	return $html . '</a></article>';
 }
 
 /**

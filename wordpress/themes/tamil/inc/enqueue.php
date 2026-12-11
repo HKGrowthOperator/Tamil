@@ -22,6 +22,19 @@ function tamil_enqueue(): void {
 			'in_footer' => true,
 		)
 	);
+	// Hero der Startseite (template-parts/home/hero.php): Wechsel, Anhalten, Striche
+	if ( is_front_page() && ! is_paged() ) {
+		wp_enqueue_script(
+			'tamil-hero',
+			TAMIL_THEME_URI . '/assets/js/hero.js',
+			array(),
+			tamil_asset_version( 'assets/js/hero.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
 	wp_add_inline_style( 'tamil-theme', tamil_anzeigen_flaechen_css() );
 	// Gutenberg-Grundstile braucht das Theme nur für Blöcke im Inhalt; die globalen Stile aus theme.json bleiben.
 	wp_dequeue_style( 'classic-theme-styles' );

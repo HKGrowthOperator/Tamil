@@ -1,12 +1,12 @@
 <?php
 /**
- * Rubrikblock der Startseite: Blocktitel als Link zur Rubrik, darunter bis zu vier Bildkarten mit Titel im Bild (am
- * Handy eine wischbare Reihe, am Tablet zwei mal zwei, am Desktop vier nebeneinander, dort mit Vorspann darunter).
+ * Rubrikblock der Startseite in zwei Formen, die sich abwechseln (Theme 4.1.0), damit nicht jeder Block gleich aussieht:
+ * Form A  ein großes Bild links, die übrigen Beiträge als Liste kleiner Bildkarten rechts daneben (gebaut wie die
+ *         Küche; am Handy untereinander).
+ * Form B  drei Bildkarten nebeneinander mit Vorspann darunter (am Handy eine wischbare Reihe).
+ * Blocktitel als Link zur Rubrik; Titel im Bild und Punktbogen wie überall.
  *
- * Jeder zweite Block ist eine Bühne (K-06, 21.11.2026): die erste Karte groß, die übrigen klein gestapelt daneben, gebaut
- * wie die Küche; Titel im Bild und Punktbogen wie überall.
- *
- * @var array $args { @type string $slug Rubrik, @type int[] $ids Beiträge mit Bild, @type bool $buehne Bauart Bühne. }
+ * @var array $args { @type string $slug Rubrik, @type int[] $ids Beiträge mit Bild, @type string $form „a“ oder „b“. }
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -14,11 +14,11 @@ defined( 'ABSPATH' ) || exit;
 $tamil_rubrik = tamil_rubrik( (string) $args['slug'] );
 $tamil_id_t   = 't-rubrik-' . sanitize_html_class( (string) $args['slug'] );
 ?>
-<section class="rubrikblock innen" aria-labelledby="<?php echo esc_attr( $tamil_id_t ); ?>">
+<section class="rubrikblock rubrikblock--<?php echo 'a' === ( $args['form'] ?? 'b' ) ? 'a' : 'b'; ?> innen" aria-labelledby="<?php echo esc_attr( $tamil_id_t ); ?>">
 	<div class="block-kopf">
 		<h2 class="block-titel" id="<?php echo esc_attr( $tamil_id_t ); ?>"><a href="<?php echo esc_url( $tamil_rubrik['url'] ); ?>"><?php echo esc_html( $tamil_rubrik['label'] ); ?></a></h2>
 	</div>
-	<?php if ( ! empty( $args['buehne'] ) ) : ?>
+	<?php if ( 'a' === ( $args['form'] ?? 'b' ) ) : ?>
 		<?php $tamil_ids = array_slice( array_map( 'intval', (array) $args['ids'] ), 0, 4 ); ?>
 		<div class="kueche__raster rubrikblock__buehne kueche__raster--<?php echo (int) count( $tamil_ids ); ?>">
 			<?php
@@ -41,9 +41,9 @@ $tamil_id_t   = 't-rubrik-' . sanitize_html_class( (string) $args['slug'] );
 			?>
 		</div>
 	<?php else : ?>
-	<div class="neben karten karten--reihe">
+	<div class="neben karten karten--reihe karten--drei">
 		<?php
-		foreach ( (array) $args['ids'] as $tamil_id ) {
+		foreach ( array_slice( (array) $args['ids'], 0, 3 ) as $tamil_id ) {
 			echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
 				(int) $tamil_id,
 				array(
@@ -51,7 +51,7 @@ $tamil_id_t   = 't-rubrik-' . sanitize_html_class( (string) $args['slug'] );
 					'rahmen'   => 'r169',
 					'rubrik'   => false,
 					'vorspann' => true,
-					'sizes'    => '(min-width: 1024px) 290px, (min-width: 600px) calc(50vw - 36px), 320px',
+					'sizes'    => '(min-width: 1024px) 390px, (min-width: 600px) calc(33vw - 24px), 320px',
 				)
 			);
 		}
