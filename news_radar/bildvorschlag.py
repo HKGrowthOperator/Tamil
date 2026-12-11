@@ -526,11 +526,15 @@ def _meta(html: str, *namen: str) -> list[str]:
     return out
 
 
+def _dateiname(bild_url: str) -> str:
+    return unquote(urlsplit(bild_url).path.rsplit("/", 1)[-1])
+
+
 def _logo_texte(html: str, basis: str, bild_url: str, og: str, tw: str) -> list[str]:
-    """Texte, die das Bild selbst beschreiben: Dateiname, alt und title aller <img> mit derselben Datei (auch andere
-    Größen), og:image:alt bzw. twitter:image:alt, wenn das Bild das Teilbild der Seite ist. Nicht das Umfeld –
-    ein „Logo“ in der Navigation sagt nichts über das Foto im Artikel."""
-    texte = [unquote(urlsplit(bild_url).path.rsplit("/", 1)[-1])]
+    """Texte, die das Bild selbst beschreiben: alt und title aller <img> mit derselben Datei (auch andere Größen),
+    og:image:alt bzw. twitter:image:alt, wenn das Bild das Teilbild der Seite ist. Nicht das Umfeld – ein „Logo“ in
+    der Navigation sagt nichts über das Foto im Artikel. Der Dateiname wird getrennt geprüft (_dateiname)."""
+    texte = []
     stamm = _stamm(bild_url)
     for m in re.finditer(r"<img\b[^>]*>", html, re.I):
         a = _attrs(m.group(0))
@@ -587,12 +591,14 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
         bild_url = eintrag["bild_url"].strip()
         if not any(_gleich(bild_url, k) for k, _ in kandidaten):
             raise Abgelehnt("bild_url steht nicht auf der Seite (img, srcset, og:image, twitter:image)")
-        logo = images.logo_grund(_logo_texte(seite.text, basis, bild_url, og, tw), marken)
+        logo = images.logo_grund(_logo_texte(seite.text, basis, bild_url, og, tw), marken,
+                                 datei=_dateiname(bild_url))
     else:
         # Teilbild der Seite: og:image, sonst twitter:image – ein Logo oder Standardbild wird übersprungen
         bild_url, logo = "", ""
         for kandidat in dict.fromkeys(u for u in (og, tw) if u):
-            logo = images.logo_grund(_logo_texte(seite.text, basis, kandidat, og, tw), marken)
+            logo = images.logo_grund(_logo_texte(seite.text, basis, kandidat, og, tw), marken,
+                                     datei=_dateiname(kandidat))
             bild_url = kandidat
             if not logo:
                 break

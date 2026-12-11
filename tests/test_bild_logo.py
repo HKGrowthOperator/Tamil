@@ -78,7 +78,8 @@ def test_logo_nur_an_den_pixeln_erkannt(settings):  # noqa: F811
     ("https://www.kinopolis.de/media/logo-kinopolis.jpg", ""),
     ("https://www.kinopolis.de/media/og-default.jpg", ""),
     ("https://www.kinopolis.de/media/teaser.jpg", "Kinopolis"),
-    ("https://www.kinopolis.de/media/teaser.jpg", "Brand image Kinopolis"),
+    ("https://www.kinopolis.de/media/brand-image.jpg", ""),
+    ("https://www.kinopolis.de/media/icon_kinopolis.png", ""),
 ])
 def test_logo_am_bildtext_erkannt(settings, og, og_alt):  # noqa: F811
     settings.bildquellen = [KINO]
@@ -198,3 +199,41 @@ def test_low_key_foto_ist_kein_logo():
 def test_flaechige_logos_weiter_erkannt():
     assert images.wenige_farben(Image.open(io.BytesIO(logo_bild())))
     assert images.wenige_farben(sw_logo())
+
+
+# ---- Logo-Wörter: „brand“ und „icon“ nur als Token im Dateinamen (Review P2) --------------------------------
+
+@pytest.mark.parametrize("texte,datei", [
+    (["Großbrand in Lagerhalle in Bonn"], "grossbrand-bonn.jpg"),
+    (["Brand in Lagerhalle: Feuerwehr im Einsatz"], "feuerwehr.jpg"),
+    (["Rajinikanth, ein Icon des tamilischen Kinos"], "rajinikanth.jpg"),
+    ([], "großbrand.jpg"),
+    ([], "lagerhallenbrand-2026.jpg"),
+    ([], "iconic-moment.jpg"),
+])
+def test_brand_und_icon_treffen_keine_fotos(texte, datei):
+    assert images.logo_grund(texte, datei=datei) == ""
+
+
+@pytest.mark.parametrize("texte,datei", [
+    ([], "brand.jpg"),
+    ([], "kinopolis_brand_2026.png"),
+    ([], "icon-192.png"),
+    ([], "logo2.png"),
+    ([], "Kinopolis_Logo.svg"),
+    (["Kinopolis Logo"], "teaser.jpg"),
+    (["Platzhalter"], "x.jpg"),
+])
+def test_logo_woerter_weiter_erkannt(texte, datei):
+    assert images.logo_grund(texte, datei=datei)
+
+
+def test_brand_im_og_alt_ist_kein_logo(settings):  # noqa: F811
+    settings.bildquellen = [KINO]
+    with Store(settings.db_path) as store:
+        sid, _ = story(store)
+        og = "https://www.kinopolis.de/media/feuer.jpg"
+        e = eins(store, settings, {"story_id": sid, "weg": "quelle", "seite_url": SEITE},
+                 {SEITE: kino_seite(og=og, og_alt="Großbrand in Lagerhalle in Bonn"), og: jpeg(1600, 900)})
+        assert e["ergebnis"] == "gesetzt", e
+

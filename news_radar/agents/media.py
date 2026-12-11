@@ -94,7 +94,7 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
 def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
     if not source or not source.bild_nutzen or not bild_url:
         return None
-    logo = images.logo_grund([bild_url.rsplit("/", 1)[-1].split("?")[0]])
+    logo = images.logo_grund([], datei=bild_url.rsplit("/", 1)[-1].split("?")[0])
     if logo:  # Logos und Standardbilder der Quelle sind kein Beitragsbild: nächste Stufe
         log.info("Pressebild nicht übernommen: Logo oder Markenbild (%s)", logo)
         return None

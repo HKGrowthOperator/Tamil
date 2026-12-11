@@ -153,8 +153,12 @@ def masse(data: bytes) -> tuple[int, int]:
 # ---- Logos und Markenbilder (Befund 6c: „KINOPOLIS – Mehr Kino geht nicht“ als Beitragsbild) ----------------------
 # Logos, Banner und Standard-Teilbilder einer Website sind kein Beitragsbild (Spezifikation Bilder 2.8). Erkannt am
 # Text (Dateiname, alt, og:image:alt) und an den Pixeln: Grafiken bestehen aus wenigen Flächenfarben, Fotos nicht.
-LOGO_WOERTER = re.compile(r"(?<![a-z])(logos?|brand|branding|default|placeholder|platzhalter|fallback|signet|"
-                          r"wortmarke|favicon|icon)(?![a-z])", re.I)
+# Wortgrenze = kein Buchstabe davor/danach (auch kein Umlaut oder ß); Ziffern und „_“ trennen wie im Dateinamen
+LOGO_WOERTER = re.compile(r"(?<![^\W\d_])(logos?|branding|default|placeholder|platzhalter|fallback|signet|"
+                          r"wortmarke|favicon)(?![^\W\d_])", re.I)
+# „brand“ (deutsch: Feuer – „Großbrand“, „Brand in Lagerhalle“) und „icon“ („ein Icon des Kinos“) treffen Bildtexte
+# echter Fotos; sie zählen nur als eigenes Token im Dateinamen („brand.jpg“, „kinopolis_brand_2026.png“, „icon-192“)
+DATEI_WOERTER = re.compile(r"(?<![^\W\d_])(brand|icon)(?![^\W\d_])", re.I)
 _TRENNER = re.compile(r"\s*[–—|:·•-]\s*")
 LOGO_FARBANTEIL = 0.95  # so viel Fläche decken die häufigsten Farben bei einer Grafik mindestens
 LOGO_FARBEN = 4
@@ -185,8 +189,12 @@ def markenclaim(text: str, marken) -> bool:
     return False
 
 
-def logo_grund(texte, marken=()) -> str:
+def logo_grund(texte, marken=(), datei: str = "") -> str:
     """Grund, warum Dateiname oder Bildtext auf ein Logo oder Markenbild deuten; leer, wenn nichts dafür spricht."""
+    if datei:
+        treffer = LOGO_WOERTER.search(datei) or DATEI_WOERTER.search(datei)
+        if treffer:
+            return f"„{treffer.group(1)}“ im Dateinamen"
     for text in texte:
         treffer = LOGO_WOERTER.search(text or "")
         if treffer:
