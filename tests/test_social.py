@@ -1068,3 +1068,25 @@ def test_ein_fehler_beim_anlegen_bricht_die_liste_nicht_ab(store, settings, monk
     assert {z["wp_post_id"] for z in zeilen(store)} == {110, 112}
     ereignis = list(store.iter_log(event="social_erkennen_fehler"))
     assert len(ereignis) == 1 and "111" in json.dumps(ereignis) and "kaputt beim Rendern" in json.dumps(ereignis)
+
+
+def test_paket_mit_ungueltigen_bildern_wird_aussortiert(app, store, settings):
+    """Kaputte Einträge im Paket (kein dict, ohne Datei, Größe ohne „x“ oder mit 0) fallen weg – kein 500."""
+    ig = zeilen(store, wp_post_id=80, kanal="instagram")[0]
+    gut = json.loads(ig["paket"])["bilder"][0]
+    kaputt = [None, "social-x.jpg", 7, [], {"rolle": "feed"}, {"datei": ""}, {"datei": 5, "groesse": "1x1"},
+              {**gut, "groesse": "1080"}, {**gut, "groesse": "0x1350"}, {**gut, "groesse": "1080x0"},
+              {**gut, "groesse": "axb"}, {**gut, "groesse": 1080}, {**gut, "nr": "x"}]
+    store._write("UPDATE social_beitraege SET paket = ? WHERE id = ?",
+                 (json.dumps({"form": "einzelbild", "hinweis": "", "bilder": [*kaputt, gut]}), ig["id"]))
+    p = aktionen.paket(zeilen(store, id=ig["id"])[0])
+    assert [b["datei"] for b in p["bilder"]] == [gut["datei"]] and p["bilder"][0]["groesse"] == "1080x1350"
+    client, _token = login(app, "lena")
+    assert client.get("/social").status_code == 200
+    assert client.get(f"/social/{ig['id']}/datei/{gut['datei']}").status_code == 200
+    store._write("UPDATE social_beitraege SET paket = ? WHERE id = ?", (json.dumps({"bilder": "kaputt"}), ig["id"]))
+    assert client.get("/social").status_code == 200
+    store._write("UPDATE social_beitraege SET paket = ? WHERE id = ?", (json.dumps({"bilder": [None, 3]}), ig["id"]))
+    assert client.get("/social").status_code == 200
+    assert client.get(f"/social/{ig['id']}/datei/{gut['datei']}").status_code == 404
+

@@ -7,6 +7,7 @@ eines Beitrags. WhatsApp ist ein Entwurf, den ein Mensch postet und danach als g
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from .. import schalter
@@ -142,8 +143,26 @@ ROLLE_TEXT = {"feed": "Einzelbild 1080 × 1350", "karussell": "Karussell", "stor
               "whatsapp": "Kanalbild 1080 × 1080"}
 
 
+_GROESSE = re.compile(r"([1-9][0-9]{0,4})x([1-9][0-9]{0,4})")
+
+
+def _bild_eintrag(b) -> dict | None:
+    """Ein Bild des Pakets, wenn es brauchbar ist: dict mit Dateiname und Größe „BxH“ (beide > 0), Folie als Zahl."""
+    if not isinstance(b, dict) or not isinstance(b.get("datei"), str) or not b["datei"]:
+        return None
+    groesse = b.get("groesse") or "1080x1350"
+    if not isinstance(groesse, str) or not _GROESSE.fullmatch(groesse):
+        return None
+    nr = b.get("nr")
+    if nr is not None and (isinstance(nr, bool) or not isinstance(nr, int)):
+        return None
+    rolle = b.get("rolle") if isinstance(b.get("rolle"), str) else ""
+    return {**b, "rolle": rolle, "groesse": groesse}
+
+
 def paket(z: dict) -> dict:
-    """Post-Paket einer Zeile (JSON aus V15); ältere Zeilen ohne Paket haben nur ihr eines Bild."""
+    """Post-Paket einer Zeile (JSON aus V15); ältere Zeilen ohne Paket haben nur ihr eines Bild. Unbrauchbare Einträge
+    in `bilder` fallen weg (die Seite /social und die Datei-Route dürfen daran nicht scheitern)."""
     import json
 
     try:
@@ -154,6 +173,7 @@ def paket(z: dict) -> dict:
         rolle = "whatsapp" if z.get("kanal") == "whatsapp" else "feed"
         p = {"form": "einzelbild", "hinweis": "", "bilder": [] if not z.get("bild_datei") else [
             {"rolle": rolle, "datei": z["bild_datei"], "groesse": "1080x1350", "automatisch": rolle == "feed"}]}
+    p["bilder"] = [e for e in map(_bild_eintrag, p["bilder"]) if e is not None]
     for b in p["bilder"]:
         b["text"] = ROLLE_TEXT.get(b.get("rolle"), b.get("rolle", "")) + (f", Folie {b['nr']}" if b.get("nr") else "")
     return p
