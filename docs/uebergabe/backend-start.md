@@ -2,7 +2,7 @@
 
 Stand: 11.12.2026. Diese Datei reicht als Einstieg für einen neuen Chat, der das Backend von tamil.de übernimmt:
 News-Radar, Redaktions-Cockpit, Agenten, Veröffentlichen, Social, Plugin `tamil-radar`. Teil A ist die Anleitung,
-Teil B sind die Einzelheiten aus der bisherigen Übergabe (Abschnitte 0b bis 8, älteste Stände zuletzt).
+Teil B sind die Einzelheiten aus der bisherigen Übergabe (Abschnitte 0b bis 8; bei Widerspruch gilt der neuere Abschnitt).
 
 Was mit „ungeprüft“ markiert ist, hat der Website-Chat nicht selbst nachgemessen; es stammt aus der Doku im Repo.
 
@@ -213,8 +213,8 @@ Tokens: `--tamil-color-background`, `--tamil-color-primary`, `--tamil-color-acce
 - Vorlage: `design/social/vorlagen/karte.html?format=…`, Muster in `design/social/muster/`.
 - **Aufbau:** Das Logo (seit 20.11. das neue, Abschnitt 0a) steht auf weißer Platte oben links, die Überschrift auf Titan. Der Punktbogen liegt
   auf Titan, nie auf Foto, Überschrift oder Gesichtern. Jede Karte trägt den Bildnachweis.
-- Das ersetzt die Vorgaben zum Social-Bild in Punkt 1 und 5 unten: dort statt klar2-Look die neuen Farben und das
-  Signet.
+- Das ersetzt die früheren Vorgaben zum Social-Bild in Abschnitt 1 und 5 (klar2-Look, Radius 0, „tamil.de“ in weißer
+  Schrift). Beide Abschnitte sind seit 22.11. angepasst.
 - **Noch offen:**
   - eine weiße Logofassung (für „tamil.de weiß oben links“, liefert KBS);
   - eine neue Fassung des Regelwerks F4 (heute gehen Storys und Karussells nie automatisch hinaus), mit Freigabe durch
@@ -230,19 +230,26 @@ umstellen, nicht auf den älteren klar2-Look.
 **Wunsch von Luis (17.11., sinngemäß):** Jeder Beitrag der Website geht automatisch als Post nach Instagram, so wie
 Bild.de seine Instagram-Posts aus der Website baut.
 - Ein großes Bild.
-- Oben links „tamil.de“ in weißer Schrift.
-- Darunter kurz die Überschrift.
+- Oben links die Marke. Am 17.11. hieß das „tamil.de in weißer Schrift“; **seit 19./20.11. gilt:** das neue Logo auf
+  weißer Platte oben links (Abschnitt 0 und 0a). Eine weiße Logofassung gibt es noch nicht (offene Frage an KBS).
+- Darunter kurz die Überschrift, auf Titan.
 - Je nach Länge des Beitrags ein Einzelbild oder ein Karussell (Slider) mit mehreren Folien.
 
-**Design:** Die Vorlagen kommen aus dem Frontend, im Look klar2:
+**Design (Stand 22.11., ersetzt „im Look klar2“):** Es gilt das Social-Kartensystem aus Abschnitt 0.
+- Vorgabe: `design/social/README.md` (Maße, sichere Zonen, Schriftgrößen, Signet, Bildnachweis, Einzelbild oder
+  Karussell). Zuständig für die Vorgabe: Luis.
+- Vorlage `design/social/vorlagen/karte.html?format=…`, Muster in `design/social/muster/`, Schriften in
+  `design/social/schriften/`.
 - Formate: Feed 1080×1350, Karussell-Folien, Story 1080×1920.
-- Liegen dann in `design/social/`.
-- Die Bilderzeugung baut sie nach. Abweichungen nur mit Luis.
+- Die Bilderzeugung baut die Vorlage nach. Abweichungen nur mit Luis. Zuständig: Backend.
+- Die Richtung ist freigegeben, pixelgenaue Exportstandards noch nicht (Abschnitt 0).
+- Storys und Karussells gehen nach dem heutigen Regelwerk nie automatisch hinaus; dafür braucht es eine neue Fassung
+  mit Freigabe durch KBS (Abschnitt 0, offene Fragen).
 
 **Umsetzung:**
 - Code-Stellen:
   - Bilderzeugung: `news_radar/social/bild.py` (1080×1350, noch im alten Sand-Look; der Docstring sagt „das neue
-    Design folgt später“).
+    Design folgt später“; am 22.11. im Code so vorgefunden). Umstellung: Abschnitt 6d, TML-W10.
   - Social-Schnittstellen: `news_radar/social/`.
 - Ablauf: Auslöser ist die Veröffentlichung eines Beitrags.
   1. Bild bzw. Folien erzeugen. Grundlage sind das Beitragsbild mit Bildnachweis und die Überschrift. Für das
@@ -267,9 +274,9 @@ Bild.de seine Instagram-Posts aus der Website baut.
 - **Wunsch:** auch in WhatsApp alles posten.
 - **Lage:** Meta bietet für WhatsApp-Kanäle **keine Schnittstelle zum Veröffentlichen** (Entscheidung vom 13.11.,
   `docs/entscheidungen.md`).
-- **Umsetzung:** Der Radar baut je Beitrag ein fertiges Paket. Es besteht aus dem Bild im selben Bild.de-Stil und dem
-  Text mit Link zum Kopieren. Das Paket erscheint im Cockpit mit Knopf „Kopieren“ bzw. „Bild sichern“. Gepostet wird
-  von Hand.
+- **Umsetzung:** Der Radar baut je Beitrag ein fertiges Paket. Es besteht aus dem Bild im selben Stil wie für
+  Instagram (Kartensystem, Abschnitt 0 und 1) und dem Text mit Link zum Kopieren. Das Paket erscheint im Cockpit mit
+  Knopf „Kopieren“ bzw. „Bild sichern“. Gepostet wird von Hand.
 - **Fertig, wenn:** Für jeden veröffentlichten Beitrag liegt ein WhatsApp-Paket im Cockpit, und den Link zum Kanal
   nennt KBS.
 
@@ -293,7 +300,11 @@ Bild.de seine Instagram-Posts aus der Website baut.
 - **Backend, falls gewünscht:** Gegenseitige Hinweise in den Social-Posts, z. B. eine Folie im Karussell oder in der
   Story. Erst nach Absprache mit Luis; nichts automatisch auf fremden Konten posten.
 
-## 5. Bildkarte, Social-Bilder und Titelkarten im klar2-Look
+## 5. Bildkarte, Social-Bilder und Titelkarten (Gestaltung nach Abschnitt 0, 0a und 6d)
+
+**Begriff:** „Bildkarte“ meint in dieser Datei die vom Radar erzeugte Grafik ohne Foto (`branded_card`, auf der Website
+„Titelkarte“). In `DESIGN.md` heißt „Bildkarte“ dagegen der Anreißer der Website mit Titel im Foto. Das sind zwei
+verschiedene Dinge.
 
 **Seit 17.11. gilt auf der Website die Bilder-Pflicht:** Jeder Teaser, jede Kachel und jede Anzeige hat ein echtes
 Foto.
@@ -309,13 +320,21 @@ Foto.
 - **Neue Beiträge** bekommen nach Möglichkeit ein echtes Foto als Beitragsbild. Bildreihenfolge laut Blueprint:
   Archiv → Quelle → Stock → Pool. Dazu den vollständigen Lizenz-Datensatz mit Urheber, Lizenz, Link zur Lizenz, Link
   zur Dateiseite und „zugeschnitten“. Die Titelkarte ist nur der letzte Ausweg.
-- **Bildkarte** (`news_radar/images.py`, `branded_card`, 1200×675) und **Social-Bilder**
-  (`news_radar/social/bild.py`) auf klar2 umstellen. Grundlage sind die Tokens in `design/tokens.css` und `DESIGN.md`:
-  - Libre Franklin
-  - oklch-Farben
-  - Rot nur als Akzent
-  - Radius 0
-  - Verlauf unten für Text im Bild
+- **Social-Bilder** (`news_radar/social/bild.py`): auf das Social-Kartensystem umstellen (Abschnitt 0, 1 und 6d).
+  Zuständig: Backend.
+- **Bildkarte** (`news_radar/images.py`, `branded_card`, 1200×675). Ihre Rolle heute, im Code am 22.11. so vorgefunden:
+  - Sie ist die letzte Stufe „karte“ der Bildreihenfolge (`BILD_REIHENFOLGE` in `news_radar/config.py`) und wird in
+    `news_radar/bilder.py`, `news_radar/agents/media.py` und im Cockpit (`news_radar/web/views.py`) erzeugt.
+  - Die Website zeigt sie nirgends als Beitragsbild (`inc/bildkette.php`: `bild_origin=karte` zählt nie als eigenes
+    Foto). Sie ist dort nur noch ein Merkmal „kein Foto vorhanden“.
+  - Sichtbar bleibt sie im Cockpit und überall, wo das Beitragsbild außerhalb des Themes verwendet wird. Ob dazu die
+    Vorschau in sozialen Netzen (`og:image`) gehört: nicht nachgeprüft.
+  - Für Social-Posts ohne Foto gibt es eine eigene Karte in `news_radar/social/bild.py` (`karte`), nicht
+    `branded_card`.
+- **Gestaltung, falls die Bildkarte bleibt:** Schrift Libre Franklin und der Verlauf unten für Text im Bild gelten
+  weiter. Ersetzt sind: die Farben (Weiß, Titan #660000, Impact Red #B30000, Schwarz, Abschnitt 0), das Logo (0a) und
+  der Radius (nicht mehr 0, sondern 10 px und 6 px, Abschnitt 6d). Zuständig: Backend, Vorgabe von Luis.
+- **Offen:** ob die Bildkarte überhaupt weiter erzeugt und umgestaltet werden soll (offene Fragen am Ende).
 
 ## 6. Daten für „Diese Woche“ und den Kalender
 
@@ -341,7 +360,7 @@ Dazu kommen Filter nach Land (DE/AT/CH) und Stadt sowie die Angaben Eintritt, En
 ## 6a. Slugs der Radar-Beiträge
 
 - **Befund:** Die Slugs (URLs) neuer Beiträge werden mitten im Wort abgeschnitten, z. B. `…-in-ber/`, `…-grugaha/`,
-  `…-lichterf/`, `…-im-k/`. Nach dem Livegang bleiben sie dauerhaft.
+  `…-lichterf/`, `…-im-k/`. Nach dem Livegang bleiben sie dauerhaft. Die Stelle im Code steht in Abschnitt 6e.
 - **Bitte:** an Wortgrenzen kürzen (z. B. höchstens 60 bis 70 Zeichen bis zum letzten ganzen Wort). Bestehende Slugs nur
   mit 301-Weiterleitung ändern.
 
@@ -351,7 +370,8 @@ Für vollständige CC-Nachweise braucht die Website je Bild, als Meta am Anhang 
 - Urheber
 - Lizenzname und Link zur Lizenz
 - Link zur Dateiseite (bei Commons die File-Seite)
-- **Originalbreite und -höhe:** Daran erkennt das Theme „zugeschnitten“.
+- **Originalbreite und -höhe:** Daran könnte das Theme „zugeschnitten“ erkennen. Heute liest das Theme kein solches
+  Feld und der Radar schreibt keines (Abschnitt 6e).
 
 Der Radar sollte diese Felder beim Import immer mitschreiben. Das Theme zeigt sie verlinkt an (seit 17.11.).
 
@@ -397,7 +417,8 @@ Einzelheiten stehen in `docs/abnahme/2026-11-20-feinschliff.md`.
   Das Theme normalisiert das nicht, weil es nicht eindeutig ist. Bitte Name und Stadt getrennt liefern.
 - **Neu im Theme, zur Kenntnis:**
   - Wow-Aufmacher auf der Startseite (3.10.0). Er greift nur, wenn der Aufmacher-Beitrag ein eigenes Foto ab 960 px
-    Breite hat. Titelkarten, Poolbilder und geliehene Filmbilder bekommen den normalen Aufmacher.
+    Breite hat. Titelkarten, Poolbilder und geliehene Filmbilder bekommen den normalen Aufmacher. **Seit 3.13.1 ist
+    er standardmäßig aus** (Luis, 21.11.); der Aufmacher ist die normale Bildkarte.
   - Abgerundete Ecken und ein stehendes Rubrikband mit Logo. Für Cockpit-Vorschau und Bildkarte gilt das nicht
     automatisch.
 - **Tägliche Bildvorschläge:** Zweimal täglich entsteht eine Liste von Beiträgen ohne geeignetes Bild mit je einem
@@ -421,10 +442,54 @@ Nur Hinweise, auf der Website-Seite wurde dafür kein Backend-Code geändert.
   plus sechs Tage) oder zeigt den Beitrag dort nicht. Beiträge über einen Film findet das Theme über den Filmtitel:
   derselbe Titel wie im Feld `film` der Kinoliste, im Beitragstitel in Anführungszeichen („…“).
 
+## 6e. Neu seit 22.11.: was die Website vom Backend braucht (Startseiten-Proben, „Tamil in meiner Stadt“)
+
+Die Proben (Theme 3.16.0 und 3.16.1) zeigen Kino, Termine und Geschichten je Stadt. Dabei sind fünf Lücken in den
+Daten sichtbar geworden. Zuständig für alle fünf: Backend, soweit nicht anders vermerkt. Hinter jedem Punkt steht, was am
+22.11. im Code nachgelesen wurde.
+
+- **(a) Eigene Felder für Stadt und Land an Beiträgen und Terminen.**
+  - Im Code bestätigt: Der Radar schickt nur `ort` (ein Freitext) und `event_ort` (`META_FIELDS` in
+    `news_radar/publisher.py`). Einen Meta-Schlüssel für die Stadt gibt es nicht.
+  - Im Code bestätigt: `event_land` geht nur bei Terminen aus einer Einsendung mit (`TERMIN_FAKTEN`, gesetzt in
+    `news_radar/eingang.py`). Bei Terminen aus dem Scan wird es nirgends gesetzt.
+  - Im Code bestätigt: Das Theme liest die Städte deshalb aus dem Freitext heraus (`tamil_stadt_namen()` in
+    `inc/proben.php`) und aus `kino_fakten`. Nur dort stehen Stadt und Land je Kino getrennt.
+  - Laut Prüfung vom 17. und 22.11., nicht nachgeprüft: `ort` hat viele Schreibweisen, `event_land` ist bei den
+    Terminen auf dem Testsystem leer.
+  - Bitte: je Beitrag und Termin `stadt` und `land` (DE/AT/CH) als eigene Felder schreiben. Namen der Felder mit Luis
+    abstimmen (offene Frage).
+- **(b) Gültigkeit von Kino-Terminen je Kino.**
+  - Im Code bestätigt: Das Theme zählt je Kino nur Spieltage ab heute (`termine`), sonst das Ende (`bis`); ein Kino
+    ohne beides gilt als laufend, solange die Liste gilt (`tamil_stadt_kino_laeuft()` in `inc/proben.php`). Weichen die
+    Zahlen ab, steht „ab heute noch N von M Kinos“ (`docs/entscheidungen.md`, 22.11.).
+  - Laut Prüfung vom 22.11., nicht nachgeprüft: Im Test hatte ein Film 13 Kinos, davon 12 mit einer einzigen
+    Vorstellung an einem Tag.
+  - Bitte: je Kino verlässlich `termine` oder `von`/`bis` liefern (siehe auch 6c, Karlsruhe, und 6d, TML-W09).
+- **(c) Slugs werden mitten im Wort gekürzt.**
+  - Im Code bestätigt: `slugify()` in `news_radar/wordpress.py` schneidet mit `text[:max_len]` (Standard 70 Zeichen)
+    und entfernt danach nur Bindestriche am Ende.
+  - Bitte: vor dem Livegang an der Wortgrenze kürzen. Bestehende Slugs nur mit 301-Weiterleitung ändern (Abschnitt 6a).
+- **(d) Feld für einen redaktionellen Satz „Warum das wichtig ist“ (Frage an Luis, noch nicht entschieden).**
+  - Im Code bestätigt: Der Radar schreibt `standfirst` nicht (er liest es nur, `news_radar/social/quelle.py`). Das
+    Feld ist im Plugin `tamil-radar` angemeldet; das Theme nimmt ersatzweise den Textauszug (`tamil_standfirst()`).
+    Ein eigenes Feld für den Kontextsatz gibt es nicht; die Proben zeigen deshalb kein solches Etikett.
+  - Laut Prüfung vom 22.11., nicht nachgeprüft: `standfirst` ist bei allen Beiträgen leer.
+  - Erst nach dem Ja von Luis bauen. Zuständig für die Entscheidung: Luis.
+- **(e) Originalbreite und -höhe der Bilder mitschreiben.**
+  - Im Code bestätigt: Der Radar übergibt je Bild nur Datei, Dateiname, Alt-Text und Nachweis (`bild_payload()` in
+    `news_radar/publisher.py`), dazu Lizenz-Kürzel und zwei Adressen. Maße des Originals sind nicht dabei, und das
+    Theme liest kein solches Feld.
+  - Bitte: Breite und Höhe des Originals als Meta mitschreiben (Abschnitt 6b). Feldnamen mit Luis abstimmen; das
+    Theme liest sie danach. Zuständig für das Lesen im Theme: Luis' Sitzung.
+
 ## 7. Cockpit im klar2-Look
 
 **Ursprünglich geplant:** Website und Cockpit bekommen dasselbe Design (Entscheidung vom 16.11.). Seit 17.11. liegt das
 Cockpit beim Backend.
+
+**Seit 19. bis 21.11.:** Farben und Signet nach Abschnitt 0, Logo nach 0a, Radius 10 px und 6 px nach 6d. „klar2“ meint
+hier nur noch Schrift und Aufbau.
 
 **Was gehört dazu:**
 - `news_radar/web/static/app.css` (noch Oktober-Look: Sand, Catamaran/Literata), die Templates, Schriften, das Manifest
@@ -458,3 +523,20 @@ Cockpit beim Backend.
 - WhatsApp: Link zum Kanal.
 - AJ Game Station: Unterlagen und was beworben wird.
 - Instagram-Inhalte auf der Website: die neuesten oder kuratiert.
+
+Ergänzt am 22.11. (stand in den Abschnitten, fehlte hier):
+
+- **Weiße Logofassung** (Abschnitt 0 und 0a): Gibt es sie, und wer liefert sie? Bis dahin steht das Logo auf weißer
+  Platte. An KBS, über Luis.
+- **Neue Fassung des Social-Regelwerks** für Karussell und Story (Abschnitt 0 und 1): Heute gehen beide nie automatisch
+  hinaus. Braucht eine neue Fassung und die Freigabe durch KBS.
+- **Exportstandards der Social-Karten** (Abschnitt 0): pixelgenaue Vorgaben sind noch nicht freigegeben. An Luis.
+- **Favicon und App-Icon „t.“** (Abschnitt 0a): bleibt es, oder folgt es dem neuen Logo? An Luis.
+- **Bildkarte `branded_card`** (Abschnitt 5): Soll der Radar sie weiter als letzten Ausweg erzeugen und im neuen
+  Aussehen bekommen, oder bleibt ein Beitrag ohne Foto ohne Bild, weil die Website ohnehin ein Poolbild zeigt? In
+  `DESIGN.md` und `docs/entscheidungen.md` steht dazu keine Entscheidung. An Luis.
+- **Stadt und Land als eigene Felder** (Abschnitt 6e a): Ja oder Nein, und unter welchen Namen? An Luis (Frage 4 der
+  Bauvorgabe zu den Startseiten-Proben).
+- **Feld „Warum das wichtig ist“** (Abschnitt 6e d): eigenes Feld für den Kontextsatz, und wer schreibt ihn? An Luis
+  (Frage 1 der Bauvorgabe).
+- **Tägliche Bildvorschläge** (Abschnitt 6c): Einsetzen über den Radar oder über WordPress? An Luis.
