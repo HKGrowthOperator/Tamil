@@ -156,6 +156,11 @@ def main(argv: list[str] | None = None) -> int:
     lz.add_argument("aktion", choices=("nachfuehren",))
     sl = sub.add_parser("slugs", help="Alte, mitten im Wort gekürzte Slugs auflisten (nur Trockenlauf, ändern nur mit 301)")
     sl.add_argument("--json", action="store_true", help="Liste als JSON")
+    bn = sub.add_parser("bildnachweis", help="Bildnachweise im Altbestand nachtragen (Standard: Trockenlauf)")
+    bn.add_argument("aktion", choices=("nachtragen",))
+    bn.add_argument("--schreiben", action="store_true",
+                    help="fehlende Felder über das Plugin tamil-radar senden (sonst nur anzeigen)")
+    bn.add_argument("--json", action="store_true", help="Ergebnis als JSON")
     quellen = sub.add_parser("quellen", help="Quellen-Register prüfen bzw. anzeigen")
     quellen.add_argument("aktion", choices=("pruefen", "liste"))
     quellen.add_argument("--file", default="data/quellen-pruefung.csv")
@@ -582,6 +587,39 @@ def main(argv: list[str] | None = None) -> int:
         for e in liste:
             print(f"Entwurf {e['id']} · Post {e['wp_post_id']}\n  alt: {e['alt']}\n  neu: {e['neu']}")
         print(f"{len(liste)} Beiträge mit altem Slug. {HINWEIS}")
+        return 0
+
+    if args.cmd == "bildnachweis":
+        from . import schalter
+        from .bildnachweis import HINWEIS, nachtragen
+        from .wordpress import TamilRadarClient
+
+        client = None
+        if args.schreiben:
+            if not (settings.wp_url and settings.wp_user and settings.wp_app_password):
+                print("WordPress ist nicht eingerichtet (WP_URL, WP_USER, WP_APP_PASSWORD) – nichts gesendet.")
+                return 1
+            client = TamilRadarClient(settings.wp_url, settings.wp_user, settings.wp_app_password)
+            if client.status() is None:
+                print("Plugin tamil-radar antwortet nicht – nichts gesendet.")
+                return 1
+        with Store(settings.db_path) as store:
+            try:
+                ergebnis = nachtragen(store, client=client, schreiben=args.schreiben)
+            except schalter.Gestoppt as exc:
+                print(f"Angehalten: {exc}")
+                return 1
+        if args.json:
+            print(json.dumps(ergebnis, ensure_ascii=False, indent=1))
+            return 0
+        for e in ergebnis["beitraege"]:
+            felder = ", ".join(f"{k}={v}" for k, v in e["meta"].items())
+            print(f"Entwurf {e['id']} · Post {e['wp_post_id']} · Story {e['story_id']} ({e['herkunft']})"
+                  + (f" → {e['ergebnis']}" if e.get("ergebnis") else "") + f"\n  {felder}")
+        if ergebnis["trocken"]:
+            print(f"{len(ergebnis['beitraege'])} Beiträge mit nachtragbaren Feldern. {HINWEIS}")
+        else:
+            print(f"{ergebnis['gesendet']} Beiträge ergänzt, {ergebnis['fehler']} Fehler.")
         return 0
 
     if args.cmd == "lizenzen":
