@@ -22,6 +22,8 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
+from PIL import Image
+
 from .. import schalter
 from ..store import now_iso
 from ..workflow import repo
@@ -140,12 +142,13 @@ def _karte(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
 
 
 def _rendern(store, b: quelle.Beitrag, k: bild.Karte, fn):
-    """Bild(er) rendern; ist das Foto kaputt, lieber die Bildkarte als nichts (Ereignis im Log)."""
+    """Bild(er) rendern; ist das Foto kaputt oder riesig (Dekompressionsbombe), lieber die Bildkarte als nichts
+    (Ereignis im Log)."""
     if k.foto is not None:
         try:
             return fn(k)
-        except (OSError, ValueError) as exc:
-            store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=str(exc)[:200])
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:200])
             k.foto, k.nachweis, k.ki_hinweis = None, "", ""
     return fn(k)
 
@@ -222,7 +225,12 @@ def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwer
         if store.db.execute("SELECT 1 FROM social_beitraege WHERE wp_post_id = ? LIMIT 1", (b.wp_post_id,)).fetchone():
             stats["bekannt"] += 1  # R7: Korrekturen lösen nichts erneut aus
             continue
-        _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url)
+        try:
+            _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url)
+        except Exception as exc:  # noqa: BLE001 – ein kaputter Beitrag hält die übrigen nicht auf
+            store.event("social_erkennen_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:300])
+            stats["fehler"] += 1
+            continue
         stats["neu"] += 1
     return stats
 

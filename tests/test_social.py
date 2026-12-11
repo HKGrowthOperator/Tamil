@@ -1039,3 +1039,32 @@ def test_ueberlange_ueberschrift_geht_nicht_automatisch(store, settings):
     assert any(ablauf.UEBERLAUF_GRUND in n for n in notiz)
     ansicht = aktionen.ansicht(store)
     assert any(ablauf.UEBERLAUF_GRUND in z["gruende"] for z in ansicht["von_hand"] if z["wp_post_id"] == 95)
+
+
+def test_dekompressionsbombe_ergibt_die_bildkarte(store, settings, monkeypatch):
+    """Ein riesiges Foto (PIL.Image.DecompressionBombError, keine OSError) bricht nichts ab: Bildkarte, Ereignis."""
+    entwurf_mit_bild(store, settings, "website,social")
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 300_000)   # Foto 1600 × 900 über dem Doppelten, Wortmarke nicht
+    stats, _wp = mit_startmarke(store, settings, [post(12)])
+    assert stats["neu"] == 1
+    ig = zeilen(store, kanal="instagram")[0]
+    assert ig["bild_art"] == "karte" and ig["status"] == "karenz"
+    fehler = list(store.iter_log(event="social_bild_fehler"))
+    assert fehler and "decompression" in json.dumps(fehler).lower()
+
+
+def test_ein_fehler_beim_anlegen_bricht_die_liste_nicht_ab(store, settings, monkeypatch):
+    """Scheitert ein Beitrag beim Vorbereiten, kommen die übrigen trotzdem an; der Fehler steht als Ereignis im Log."""
+    echt = ablauf._anlegen
+
+    def anlegen(store_, settings_, b, *a, **kw):
+        if b.wp_post_id == 111:
+            raise RuntimeError("kaputt beim Rendern")
+        return echt(store_, settings_, b, *a, **kw)
+
+    monkeypatch.setattr(ablauf, "_anlegen", anlegen)
+    stats, _wp = mit_startmarke(store, settings, [post(110), post(111), post(112)])
+    assert stats["neu"] == 2 and stats["fehler"] == 1
+    assert {z["wp_post_id"] for z in zeilen(store)} == {110, 112}
+    ereignis = list(store.iter_log(event="social_erkennen_fehler"))
+    assert len(ereignis) == 1 and "111" in json.dumps(ereignis) and "kaputt beim Rendern" in json.dumps(ereignis)
