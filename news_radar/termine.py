@@ -8,7 +8,8 @@ Meta-Namen sind die, die Theme und Plugins schon kennen (tamil-radar `includes/m
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 
 LAENDER = ("DE", "AT", "CH")
 LAND_ERLAUBT = (*LAENDER, "DACH")  # wie tamil_radar_sanitize_meta( …, 'land' ) im Plugin
@@ -41,8 +42,9 @@ LAND_NAMEN = {"deutschland": "DE", "germany": "DE", "österreich": "AT", "oester
 _STADT_LAND = {name.casefold(): (name, land) for land, namen in STAEDTE.items() for name in namen}
 _PLZ_RE = re.compile(r"^(?:(D|A|CH)\s*-\s*)?(\d{4,5})\s+(.+)$", re.I)
 _PRAEFIX_LAND = {"D": "DE", "A": "AT", "CH": "CH"}
-_OFFEN_RE = re.compile(r"bekannt gegeben|wird noch|folgt|tba|tbd", re.I)  # wie tamil_ort_kurz() im Theme
-_ISO_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")
+_OFFEN_RE = re.compile(r"\b(?:bekannt gegeben|wird noch|folgt|tba|tbd)\b", re.I)  # wie tamil_ort_kurz() im Theme, mit Wortgrenzen
+_ISO_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?")
+_ORTSZEIT = ZoneInfo("Europe/Berlin")
 
 
 def stadt_land(name: str) -> tuple[str, str]:
@@ -102,6 +104,15 @@ def iso_zeit(wert) -> str:
         return m.group(1)
     if int(m.group(2)) > 23 or int(m.group(3)) > 59:
         return ""
+    if m.group(4):  # Angabe mit Versatz (z. B. UTC „Z“): in Ortszeit umrechnen, nicht einfach abschneiden
+        versatz = "+00:00" if m.group(4) == "Z" else m.group(4)
+        if ":" not in versatz:
+            versatz = f"{versatz[:3]}:{versatz[3:]}"
+        try:
+            zeit = datetime.fromisoformat(f"{m.group(1)}T{m.group(2)}:{m.group(3)}{versatz}")
+        except ValueError:
+            return ""
+        return zeit.astimezone(_ORTSZEIT).strftime("%Y-%m-%dT%H:%M")
     return f"{m.group(1)}T{m.group(2)}:{m.group(3)}"
 
 
@@ -122,7 +133,7 @@ def termin_meta(event_datum: str, event_ort: str, ort: str, fakten: dict | None)
     (das Theme liest die Stadt aus dem letzten Teil), Land DE/AT/CH, Veranstalter, Eintritt; dazu `ort` = Stadt.
     Leere oder unbrauchbare Werte fehlen im Ergebnis."""
     fakten = fakten or {}
-    beginn = iso_zeit(event_datum)
+    beginn = iso_zeit(event_datum) or iso_zeit(fakten.get("event_datum"))  # sonst der Beginn aus der Quelle (Scan)
     ende = iso_zeit(fakten.get("event_ende"))
     if ende and not _ende_passt(beginn, ende):
         ende = ""
@@ -176,6 +187,30 @@ def in_belegen(wert: str, docs) -> bool:
     return False
 
 
+MONATE = ("januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november",
+          "dezember")
+
+
+def datum_belegt(iso: str, docs) -> bool:
+    """Steht der Tag eines ISO-Datums in einem Dokument? Als „20.11.“, „20. November“, „20 November“ oder ISO."""
+    try:
+        tag = date.fromisoformat(iso[:10])
+    except ValueError:
+        return False
+    muster = re.compile(
+        rf"(?<!\d)0?{tag.day}\.\s*0?{tag.month}\.|(?<!\d)0?{tag.day}\.?\s+{MONATE[tag.month - 1]}\b|{tag.isoformat()}",
+        re.I)
+    return any(muster.search(f"{getattr(d, 'titel', '') or ''} {getattr(d, 'text', '') or ''}") for d in docs or [])
+
+
+def land_belegt(land: str, docs) -> bool:
+    """Nennt ein Dokument das Land (Ländername oder PLZ-Präfix D-/A-/CH-)?"""
+    namen = [n for n, code in LAND_NAMEN.items() if code == land]
+    praefix = {"DE": "D", "AT": "A", "CH": "CH"}[land]
+    muster = re.compile(rf"\b(?:{'|'.join(map(re.escape, namen))})\b|(?<![\w-]){praefix}-\d{{4,5}}\b", re.I)
+    return any(muster.search(f"{getattr(d, 'titel', '') or ''} {getattr(d, 'text', '') or ''}") for d in docs or [])
+
+
 def angaben_pruefen(felder: dict, quelle: dict | None, docs) -> tuple[dict, list[str]]:
     """Termin-Angaben eines Beitrags (Agent-Import oder Text-Rolle) prüfen und mit den strukturierten Daten der Quelle
     zusammenführen. Übernommen wird nur, was die Prüfung besteht: Ende im ISO-Format und nicht vor dem Beginn,
@@ -187,6 +222,10 @@ def angaben_pruefen(felder: dict, quelle: dict | None, docs) -> tuple[dict, list
     if felder.get("event_datum") and not beginn:
         hinweise.append(f"Termin: Beginn „{str(felder['event_datum'])[:40]}“ ist kein Datum (JJJJ-MM-TT oder "
                         "JJJJ-MM-TTTHH:MM) – das Theme zeigt den Termin so nicht im Kalender")
+    q_beginn = iso_zeit(fakten.get("event_datum"))
+    if beginn and q_beginn and beginn[:10] != q_beginn[:10]:
+        hinweise.append(f"Termin: Beginn {beginn[:10]} weicht von der Quelle ab ({q_beginn[:10]}) – bitte prüfen")
+    beginn = beginn or q_beginn
     stadt, land_ort = ort_teile(felder.get("event_ort") or "")
     if not stadt:
         stadt, land_o = ort_teile(felder.get("ort") or "")
@@ -200,12 +239,24 @@ def angaben_pruefen(felder: dict, quelle: dict | None, docs) -> tuple[dict, list
             if not iso or not _ende_passt(beginn, iso):
                 hinweise.append(f"Termin: Ende „{wert[:40]}“ ist kein ISO-Datum oder liegt vor dem Beginn – leer gelassen")
                 continue
+            q_ende = iso_zeit(fakten.get("event_ende"))
+            if q_ende:  # das strukturierte Ende der Quelle hat Vorrang
+                if q_ende[:10] != iso[:10]:
+                    hinweise.append(f"Termin: Ende {iso[:10]} weicht von der Quelle ab ({q_ende[:10]}) – Quelle gilt")
+                continue
+            if iso[:10] != (beginn or "")[:10] and not datum_belegt(iso, docs):
+                hinweise.append(f"Termin: Ende {iso[:10]} steht in keinem Dokument – nicht übernommen")
+                continue
             wert = iso
         elif key == "event_land":
             wert = wert.upper()
             if wert not in LAENDER or (land_ort and land_ort != wert):
                 hinweise.append(f"Termin: Land „{wert[:10]}“ passt nicht zu {stadt or 'dem Ort'}"
                                 f"{f' ({land_ort})' if land_ort else ''} oder ist nicht DE/AT/CH – leer gelassen")
+                continue
+            if not land_ort and not land_belegt(wert, docs):  # Stadt unbekannt: das Land muss belegt sein
+                hinweise.append(f"Termin: Land {wert} lässt sich weder aus der Stadt noch aus einem Dokument belegen "
+                                "– leer gelassen")
                 continue
         elif not in_belegen(wert, docs):
             hinweise.append(f"Termin: {label} „{wert[:80]}“ steht in keinem Dokument – nicht übernommen")
