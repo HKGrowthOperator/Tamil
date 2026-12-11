@@ -108,6 +108,10 @@ class Abgelehnt(ValueError):
     pass
 
 
+class LogoPixel(Abgelehnt):
+    """Pixelprüfung: das Bild ist ein Logo oder eine Grafik (wenige, flächige Farben)."""
+
+
 class Zeitlimit(Exception):
     """Die Gesamtfrist des Aufrufs ist abgelaufen."""
 
@@ -282,6 +286,7 @@ def _bild_lesen(daten: bytes, *, streng: bool) -> Image.Image:
             img.thumbnail(ziel, Image.Resampling.LANCZOS)
     except (OSError, ValueError, Image.DecompressionBombError):
         raise Abgelehnt("Bild nicht lesbar") from None
+    img.info["original_groesse"] = (breite, hoehe)  # Originalmaße nach EXIF-Drehung, vor dem Verkleinern
     return img
 
 
@@ -429,7 +434,9 @@ def _commons(eintrag: dict, abrufen: Callable) -> dict:
             "urheber": artist, "lizenz_kuerzel": kuerzel, "lizenz_url": lizenz_kanonisch(lizenz_url),
             "umfang": "website" if hinweis else lizenz_mod.umfang_fuer(kuerzel),
             "beleg": f"commons-api {now_iso()}" + (f"; Hinweis von Commons: {hinweis}" if hinweis else ""),
-            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url}
+            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url,
+            # Originalmaße der Datei auf Commons (nicht des abgerufenen Vorschaubilds)
+            "original_breite": int(info.get("width") or 0), "original_hoehe": int(info.get("height") or 0)}
 
 
 # ---- Weg „quelle“ -------------------------------------------------------------------------------------
@@ -513,6 +520,44 @@ def bilder_der_seite(html: str, basis: str) -> tuple[list[tuple[str, str]], str,
     return kandidaten, og, tw
 
 
+def _meta(html: str, *namen: str) -> list[str]:
+    """Inhalte der meta-Tags mit diesen Namen (property oder name)."""
+    out = []
+    for m in re.finditer(r"<meta\b[^>]*>", html, re.I):
+        a = _attrs(m.group(0))
+        if (a.get("property") or a.get("name") or "").lower() in namen and a.get("content", "").strip():
+            out.append(a["content"].strip())
+    return out
+
+
+def _dateiname(bild_url: str) -> str:
+    return unquote(urlsplit(bild_url).path.rsplit("/", 1)[-1])
+
+
+def _logo_texte(html: str, basis: str, bild_url: str, og: str, tw: str) -> list[str]:
+    """Texte, die das Bild selbst beschreiben: alt und title aller <img> mit derselben Datei (auch andere Größen),
+    og:image:alt bzw. twitter:image:alt, wenn das Bild das Teilbild der Seite ist. Nicht das Umfeld – ein „Logo“ in
+    der Navigation sagt nichts über das Foto im Artikel. Der Dateiname wird getrennt geprüft (_dateiname)."""
+    texte = []
+    stamm = _stamm(bild_url)
+    for m in re.finditer(r"<img\b[^>]*>", html, re.I):
+        a = _attrs(m.group(0))
+        if any(_gleich(urljoin(basis, u), bild_url) or (stamm and _stamm(urljoin(basis, u)) == stamm)
+               for u in _img_adressen(a)):
+            texte += [a.get("alt", ""), a.get("title", "")]
+    if og and _gleich(bild_url, og):
+        texte += _meta(html, "og:image:alt")
+    if tw and _gleich(bild_url, tw):
+        texte += _meta(html, "twitter:image:alt")
+    return [t for t in texte if t.strip()]
+
+
+def _marken(html: str, quelle: Bildquelle, host: str) -> list[str]:
+    """Namen, unter denen die Quelle auftritt: Betreiber, og:site_name, Domain ohne Endung (kinopolis.de → kinopolis)."""
+    teile = host.removeprefix("www.").split(".")
+    return [quelle.betreiber, *_meta(html, "og:site_name", "application-name"), teile[-2] if len(teile) >= 2 else ""]
+
+
 def _register(settings: Settings, host: str) -> Bildquelle | None:
     treffer = [b for b in settings.bildquellen if _unter(host, b.host)]
     return max(treffer, key=lambda b: len(b.host)) if treffer else None
@@ -543,15 +588,38 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     seite = abrufen(eintrag["seite_url"].strip(), bild=False)
     if not _unter(_host(seite.url or eintrag["seite_url"]), quelle.host):  # auch nicht zu einem anderen Registerhost
         raise Abgelehnt(f"Seite wird auf einen anderen Host umgeleitet: {_host(seite.url)} statt {quelle.host}")
-    kandidaten, og, tw = bilder_der_seite(seite.text, seite.url or eintrag["seite_url"])
+    basis = seite.url or eintrag["seite_url"]
+    kandidaten, og, tw = bilder_der_seite(seite.text, basis)
+    marken = _marken(seite.text, quelle, _host(basis))
     if eintrag.get("bild_url"):
         bild_url = eintrag["bild_url"].strip()
         if not any(_gleich(bild_url, k) for k, _ in kandidaten):
             raise Abgelehnt("bild_url steht nicht auf der Seite (img, srcset, og:image, twitter:image)")
+        reihe = [bild_url]
     else:
-        bild_url = og or tw
-        if not bild_url:
+        # Teilbild der Seite: og:image, sonst twitter:image – ein Logo oder Standardbild wird übersprungen
+        reihe = list(dict.fromkeys(u for u in (og, tw) if u))
+        if not reihe:
             raise Abgelehnt("kein Bild auf der Seite (og:image, twitter:image)")
+    fehler: Abgelehnt | None = None
+    for bild_url in reihe:
+        texte = _logo_texte(seite.text, basis, bild_url, og, tw)
+        logo = images.logo_grund(texte, marken, datei=_dateiname(bild_url))
+        if logo:
+            fehler = Abgelehnt(f"Logo oder Markenbild ({logo}) – kein Beitragsbild")
+            continue
+        # „Marke – Text“ ist oft ein normaler Bildtext („WDR - Tamilen feiern Pongal in Köln“): nur ein Hinweis,
+        # abgelehnt wird erst, wenn auch die Pixelprüfung ein Logo findet
+        claim = any(images.markenclaim(t, marken) for t in texte)
+        try:
+            return _quelle_bild(settings, eintrag, quelle, seite, kandidaten, og, bild_url, claim, abrufen)
+        except LogoPixel as exc:  # nächster Kandidat (twitter:image), sonst diese Ablehnung
+            fehler = exc
+    raise fehler
+
+
+def _quelle_bild(settings: Settings, eintrag: dict, quelle: Bildquelle, seite, kandidaten, og: str, bild_url: str,
+                 claim: bool, abrufen: Callable) -> dict:
     bild_host = _host(bild_url)
     if gesperrt(bild_host):
         raise Abgelehnt(f"Bild-Host gesperrt (soziales Netzwerk oder Bildagentur): {bild_host}")
@@ -579,6 +647,10 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     if gesperrt(ziel) or not any(_unter(ziel, h) for h in erlaubt):
         raise Abgelehnt(f"Bild leitet auf einen anderen Host um: {ziel}")
     img = _bild_lesen(got.content, streng=True)
+    if images.wenige_farben(img):
+        hinweis = "Bildtext ist nur Marke bzw. Werbeslogan; " if claim else ""
+        raise LogoPixel(f"Logo oder Grafik ({hinweis}wenige Farben decken {images.farbanteil(img):.0%} der Fläche) – "
+                        "kein Beitragsbild")
     # „Bildquelle öffnen“ im Cockpit zeigt auf die Seite, auf der das Bild steht (dort prüft der Mensch die Herkunft)
     if quelle.art in ("kino", "festival"):  # Plakate und Filmbilder gehören dem Verleih bzw. der Produktion
         rechteinhaber = f"Verleih bzw. Produktion (über {quelle.betreiber})"
@@ -591,7 +663,8 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     return {"img": img, "nachweis": quelle.nachweis, "rechteinhaber": rechteinhaber, "lizenz": lizenz,
             "lizenz_kuerzel": "presse-redaktionell", "umfang": "website",
             "beleg": f"Bildquellen-Register {quelle.host} (sources.toml {settings.register_fassung()}) {now_iso()}",
-            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url}
+            "quelle_url": eintrag["seite_url"].strip(), "bild_url": bild_url,
+            "original_breite": img.info["original_groesse"][0], "original_hoehe": img.info["original_groesse"][1]}
 
 
 # ---- Entwurf und Ablauf -------------------------------------------------------------------------------
@@ -615,7 +688,10 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
     basis = re.sub(r"(?:-e\d+)?-(?:\d+|[0-9a-f]{8})$", "", basis.removesuffix(".jpg"))
     # Entwurfsnummer fest im Namen: zwei Entwürfe teilen nie eine Datei (und nie einen Lizenz-Datensatz)
     stem = f"{basis}-e{entwurf['id']}-{hashlib.sha256(data).hexdigest()[:8]}"
-    fi = FeaturedImage(data, f"{stem}.jpg", "image/jpeg", bild["nachweis"], weg)
+    original = bild.get("original_breite") or 0, bild.get("original_hoehe") or 0
+    if not all(original):  # ohne Angabe der Quelle: Maße der geprüften Datei
+        original = bild["img"].info.get("original_groesse") or (0, 0)
+    fi = FeaturedImage(data, f"{stem}.jpg", "image/jpeg", bild["nachweis"], weg, breite=original[0], hoehe=original[1])
     name, thumb = images.save_pair(fi, settings.bilder_dir, stem)
     felder = {"bild_datei": name, "bild_credit": bild["nachweis"], "bild_origin": weg}
     if alt is not None:
@@ -638,7 +714,8 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
                 attribution=bild["nachweis"], quelle_url=bild["quelle_url"], urheber=bild.get("urheber") or "",
                 lizenz_kuerzel=bild.get("lizenz_kuerzel") or "", lizenz_url=bild.get("lizenz_url") or "",
                 bild_url=bild.get("bild_url") or "", bearbeitung="zugeschnitten", beleg=bild.get("beleg") or "",
-                geprueft_von=f"agent:{von}", geprueft_am=now_iso(),
+                geprueft_von=f"agent:{von}", geprueft_am=now_iso(), original_breite=fi.breite,
+                original_hoehe=fi.hoehe,
                 alt=alt if alt is not None else entwurf.get("bild_alt") or ""))
             cur = db.execute(
                 f"UPDATE drafts SET {sets}, updated_at = ?, bearbeitet_von = ? "

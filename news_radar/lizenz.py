@@ -312,12 +312,18 @@ def prompt_hash(prompt: str) -> str:
     return hashlib.sha256(prompt.encode("utf-8")).hexdigest() if prompt else ""
 
 
+def masse_felder(image) -> dict:
+    """Originalmaße des Bildes für den Datensatz (V14); nur, wenn sie bekannt sind – nichts erfunden."""
+    breite, hoehe = int(getattr(image, "breite", 0) or 0), int(getattr(image, "hoehe", 0) or 0)
+    return {"original_breite": breite, "original_hoehe": hoehe} if breite > 0 and hoehe > 0 else {}
+
+
 def datensatz(image, *, titel: str = "", von: str = "dienst", alt: str = "") -> dict:
     """Felder des Lizenz-Datensatzes für ein Bild aus images/bilder (FeaturedImage). Herkunft aus `image.origin`;
     nur was der Radar selbst festgestellt hat. Upload: alles offen bis zur Eingabe der Redaktion (3.4)."""
     origin = image.origin
     jetzt = now_iso()
-    basis = {"geprueft_von": von, "geprueft_am": jetzt}
+    basis = {"geprueft_von": von, "geprueft_am": jetzt, **masse_felder(image)}
     if origin == "karte":
         return {"herkunft": "karte", **basis, "rechteinhaber": "Tamil.de", "lizenz_kuerzel": "tamil-grafik",
                 "lizenz": "eigene Grafik", "umfang": umfang_fuer("tamil-grafik"),
@@ -340,7 +346,7 @@ def datensatz(image, *, titel: str = "", von: str = "dienst", alt: str = "") -> 
                 "beleg": f"{origin}-api {jetzt}", "alt": alt}
     # upload und alles Unbekannte: nur, was sicher ist (Herkunft, Datei); die Redaktion trägt den Rest ein
     return {"herkunft": "upload" if origin not in HERKUENFTE else origin, "attribution": image.credit or "",
-            "bearbeitung": "zugeschnitten", "alt": alt}
+            "bearbeitung": "zugeschnitten", "alt": alt, **masse_felder(image)}
 
 
 def anlegen(store, *, datei: str, daten: bytes, felder: dict, story_id: int | None = None,

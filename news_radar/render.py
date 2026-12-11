@@ -104,6 +104,50 @@ def render_event_box(row: dict) -> str:
     return '<div class="event-box">\n' + "\n".join(rows) + "\n</div>"
 
 
+def url_schluessel(url: str) -> str:
+    """Vergleichsform einer Adresse: ohne Anker, Schema und Host klein, ohne „www.“ und Schrägstrich am Ende."""
+    try:
+        teile = urlsplit((url or "").strip())
+    except ValueError:
+        return (url or "").strip()
+    host = (teile.hostname or "").lower().removeprefix("www.")
+    return f"{host}{teile.path.rstrip('/')}" + (f"?{teile.query}" if teile.query else "")
+
+
+def _kurz(text: str, laenge: int = 60) -> str:
+    text = " ".join((text or "").split())
+    if len(text) <= laenge:
+        return text
+    return text[:laenge].rsplit(" ", 1)[0].rstrip(" ,;:–-") + " …"
+
+
+def quellen_links(row: dict) -> list[tuple[str, str]]:
+    """(Adresse, Name) der Quellenzeile: jede Adresse nur einmal; tragen zwei Quellen denselben Namen
+    („Eventfrog CH, Eventfrog CH“, Befund 6c), bekommt jede weitere den Titel ihres Dokuments („Eventfrog CH: …“),
+    ohne Titel eine Zählung („Eventfrog CH (2)“)."""
+    roh = [(row.get("quelle_url") or "", row.get("quelle_name") or "Quelle", "")]
+    roh += [(e.get("url") or "", e.get("name") or e.get("url") or "", e.get("titel") or "")
+            for e in row.get("weitere_quellen") or [] if isinstance(e, dict)]
+    gesehen: set[str] = set()
+    namen: dict[str, int] = {}
+    vergeben: set[str] = set()
+    out = []
+    for url, name, titel in roh:
+        if not url or url_schluessel(url) in gesehen:
+            continue
+        gesehen.add(url_schluessel(url))
+        schluessel = name.strip().lower()
+        namen[schluessel] = namen.get(schluessel, 0) + 1
+        label = name
+        if namen[schluessel] > 1:
+            label = f"{name}: {_kurz(titel)}" if titel.strip() and _kurz(titel).lower() != schluessel else ""
+            if not label or label.lower() in vergeben:
+                label = f"{name} ({namen[schluessel]})"
+        vergeben.add(label.lower())
+        out.append((url, label))
+    return out
+
+
 def render_content(row: dict) -> str:
     """Haupttext + Kino-/Event-Block + verlinkte Quellen. `row` ist ein Entwurf aus dem Store."""
     body = _QUELLE_RE.sub("", sanitize_html(row.get("inhalt_html") or "")).rstrip()
@@ -112,12 +156,7 @@ def render_content(row: dict) -> str:
         blocks.append(render_kino_liste(row.get("fakten") or {}))
     elif row.get("typ") == "event":
         blocks.append(render_event_box(row))
-    quelle = row.get("quelle_url") or ""
-    name = row.get("quelle_name") or "Quelle"
-    if quelle:
-        links = [_link(quelle, name)]
-        for extra in row.get("weitere_quellen") or []:
-            if extra.get("url"):
-                links.append(_link(extra["url"], extra.get("name") or extra["url"]))
+    if row.get("quelle_url"):
+        links = [_link(url, name) for url, name in quellen_links(row)]
         blocks.append('<p class="quelle">Quelle: ' + ", ".join(links) + "</p>")
     return "\n".join(b for b in blocks if b)

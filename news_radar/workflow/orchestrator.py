@@ -202,7 +202,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                 offen = _offener_entwurf(store, z.story_id)
                 if offen:
                     store.update_draft(offen["id"], hinweise=offen["hinweise"] + [f"Neue Quelle: {publisher} – {item.url}"],
-                                       weitere_quellen=offen["weitere_quellen"] + [{"name": publisher, "url": item.url}],
+                                       weitere_quellen=offen["weitere_quellen"] + [{"name": publisher, "url": item.url,
+                                                                                     "titel": item.title or ""}],
                                        nur_status=OPEN_STATES)
             continue
         typ = {"kino": "kino", "event": "event"}.get(item.kind, "news")
@@ -579,13 +580,31 @@ def entwurf_anlegen(ctx: Kontext, story: dict, felder: dict, payload: dict, *, t
         raise
 
 
+def weitere_quellen(docs: list) -> list[dict]:
+    """Weitere Quellen eines Entwurfs (nach dem Primärdokument): jede Adresse einmal, mit dem Titel des Dokuments,
+    damit gleichnamige Quellen in der Quellenzeile unterscheidbar sind (render.quellen_links)."""
+    from ..render import url_schluessel
+
+    gesehen = {url_schluessel(docs[0].url)} if docs and docs[0].url else set()
+    out = []
+    for d in docs[1:]:
+        if not d.url or d.url.endswith("#daten") or url_schluessel(d.url) in gesehen:
+            continue
+        gesehen.add(url_schluessel(d.url))
+        eintrag = {"name": d.publisher or d.quelle, "url": d.url}
+        if (d.titel or "").strip():
+            eintrag["titel"] = d.titel.strip()[:200]
+        out.append(eintrag)
+    return out
+
+
 def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *, typ: str, hinweise: list[str],
                        fakten: dict | None, fingerprint: str, uid: str, docs: list, bild: media.Bild, versucht: list,
                        name: str, asset_id: int) -> int | None:
     """Entwurf anlegen oder einen wartenden aktualisieren; Lizenz und Fassung verknüpfen (Bild liegt schon)."""
     s = ctx.settings
     primaer = docs[0] if docs else None
-    weitere = [{"name": d.publisher or d.quelle, "url": d.url} for d in docs[1:] if d.url and not d.url.endswith("#daten")]
+    weitere = weitere_quellen(docs)
     if story.get("sensibel"):
         hinweise = ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"] + \
             [h for h in hinweise if not h.startswith("Sensibles Thema")]

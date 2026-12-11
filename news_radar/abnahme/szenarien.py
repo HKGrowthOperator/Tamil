@@ -369,6 +369,20 @@ SZENARIEN += [
                                  "grund_register": 1, "grund_intern": 1, "abrufe_intern": 0, "protokoll_bild": 0}}),
 ]
 
+# Nummer 96 (Befund 6c, P0): Das Teilbild der Seite ist das Logo des Betreibers („Marke – Claim“ im og:image:alt,
+# wenige Flächenfarben) – wie „KINOPOLIS – Mehr Kino geht nicht“. Abgelehnt, die Bildkarte bleibt mit ihrem Datensatz.
+TEMPEL_LOGO = "https://www.hindutempel-wuppertal.de/media/share.jpg"
+TEMPEL_HTML_LOGO = (f'<html><head><meta property="og:image" content="{TEMPEL_LOGO}"><meta property="og:image:alt" '
+                    'content="Hindu-Tempel Wuppertal – Willkommen im Tempel"></head><body><p>Gemeindehaus</p></body></html>')
+SZENARIEN += [
+    Szenario(96, "Logo als Teilbild der Quelle (Marke – Claim, wenige Farben): abgelehnt, Bildkarte bleibt", "Bild", [],
+             texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**BILD_BASIS, "_bilder": [{"weg": "quelle", "seite_url": TEMPEL_URL}],
+                            "_bild_seiten": {TEMPEL_URL: TEMPEL_HTML_LOGO, TEMPEL_LOGO: "logo:1200x630"}},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "bild_gesetzt": 0, "grund_logo": 1, "asset_karte": 1}}),
+]
+
 # ---- Social (F4, Festlegung T1–T3) im Trockenmodus bzw. mit nachgestellter Schnittstelle (FakeMeta) ----
 # Nummern ab 70: 67–69 bleiben für parallele Bausteine frei.
 SOCIAL = {"_ohne_modell": True}

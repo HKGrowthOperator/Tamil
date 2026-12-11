@@ -11,7 +11,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Meta-Schlüssel → Typ (text | url | int | id | datetime | land | json | lizenz). `int` ist eine Wertung 0–10, `id` ein
- * Verweis ohne Obergrenze, `lizenz` ein Lizenz-Kürzel aus der Positivliste des Radars (z. B. cc-by-sa-4.0).
+ * Verweis oder eine Pixelzahl ohne Obergrenze (bild_breite, bild_hoehe: Originalmaße), `bild_symbolbild` 1 = Symbolbild;
+ * `lizenz` ein Lizenz-Kürzel aus der Positivliste des Radars (z. B. cc-by-sa-4.0).
  *
  * @return array<string,string>
  */
@@ -29,6 +30,9 @@ function tamil_radar_meta_keys(): array {
 		'bild_lizenz'        => 'lizenz',
 		'bild_lizenz_url'    => 'url',
 		'bild_quelle_url'    => 'url',
+		'bild_symbolbild'    => 'int',
+		'bild_breite'        => 'id',
+		'bild_hoehe'         => 'id',
 		'ort'                => 'text',
 		'standfirst'         => 'text',
 		'event_datum'        => 'datetime',

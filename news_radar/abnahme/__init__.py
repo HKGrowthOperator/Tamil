@@ -799,7 +799,15 @@ def _bild_abruf(seiten: dict, abrufe: list) -> Callable:
         if wert.startswith("jpeg:"):
             b, h = (int(x) for x in wert[5:].split("x"))
             buf = io.BytesIO()
-            Image.new("RGB", (b, h), (200, 120, 40)).save(buf, "JPEG")
+            rauschen = Image.merge("RGB", [Image.effect_noise((b, h), 80) for _ in range(3)])  # Foto, kein Logo
+            Image.blend(Image.new("RGB", (b, h), (200, 120, 40)), rauschen, 0.75).save(buf, "JPEG")
+            return net.Fetched(url=url, status=200, content=buf.getvalue(), content_type="image/jpeg")
+        if wert.startswith("logo:"):  # Grafik wie ein Firmenlogo: eine Fläche, ein Balken in einer zweiten Farbe
+            b, h = (int(x) for x in wert[5:].split("x"))
+            buf = io.BytesIO()
+            logo = Image.new("RGB", (b, h), (12, 18, 40))
+            logo.paste((230, 0, 40), (b // 6, h * 2 // 5, b * 5 // 6, h // 2))
+            logo.save(buf, "JPEG")
             return net.Fetched(url=url, status=200, content=buf.getvalue(), content_type="image/jpeg")
         if wert.startswith("commons:"):
             lizenz, _, thumb = wert[8:].partition("|")
@@ -844,7 +852,7 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
         if e["ergebnis"] == "abgelehnt":
             stats["grund_" + next((k for k, t in (("agentur", "Agenturbild"), ("lizenz", "Lizenz nicht erlaubt"),
                                                   ("register", "nicht im Bildquellen-Register"),
-                                                  ("intern", "interne Adresse")) if t in grund), "sonst")] += 1
+                                                  ("intern", "interne Adresse"), ("logo", "Logo")) if t in grund), "sonst")] += 1
     d = store.get_draft(entwurf["id"])
     asset = repo.asset_fuer_datei(store, d.get("bild_datei") or "")
     stats["asset_" + (asset["herkunft"] if asset else "keins")] += 1

@@ -81,33 +81,45 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
         data = images.from_upload(pfad.read_bytes(), slug, credit=e.get("attribution") or f"Foto: {e['rechteinhaber']}")
         kuerzel = e.get("lizenz_kuerzel") if lizenz.gueltig(e.get("lizenz_kuerzel") or "") else ""
         wunsch = lizenz.umfang_menge(e.get("umfang")) or None
-        return Bild(FeaturedImage(data.data, data.filename, data.mime, data.credit, "archiv"), e["rechteinhaber"],
+        return Bild(FeaturedImage(data.data, data.filename, data.mime, data.credit, "archiv", breite=data.breite,
+                                  hoehe=data.hoehe), e["rechteinhaber"],
                     e["lizenz"], lizenz.umfang_fuer(kuerzel, wunsch) if kuerzel else "", data.credit, e.get("ablauf", ""),
                     felder={"urheber": e.get("urheber") or "", "lizenz_kuerzel": kuerzel,
                             "lizenz_url": e.get("lizenz_url") or lizenz.lizenz_url(kuerzel),
                             "bearbeitung": "zugeschnitten", "beleg": f"Archiv data/archiv/archiv.json: {e.get('datei')}",
-                            "geprueft_von": "dienst", "geprueft_am": now_iso()})
+                            "geprueft_von": "dienst", "geprueft_am": now_iso(), **lizenz.masse_felder(data)})
     return None
 
 
 def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
     if not source or not source.bild_nutzen or not bild_url:
         return None
+    logo = images.logo_grund([], datei=bild_url.rsplit("/", 1)[-1].split("?")[0])
+    if logo:  # Logos und Standardbilder der Quelle sind kein Beitragsbild: nächste Stufe
+        log.info("Pressebild nicht übernommen: Logo oder Markenbild (%s)", logo)
+        return None
     try:
         got = net.safe_get(bild_url, accept=net.IMAGE_TYPES, max_bytes=8_000_000, timeout=10)
         with Image.open(io.BytesIO(got.content)) as img:
-            fitted = ImageOps.fit(ImageOps.exif_transpose(img).convert("RGB"), SIZE, Image.Resampling.LANCZOS)
+            gedreht = ImageOps.exif_transpose(img)
+            if images.wenige_farben(gedreht):
+                log.info("Pressebild nicht übernommen: Logo oder Grafik (wenige Farben)")
+                return None
+            original = gedreht.size  # Originalmaße nach EXIF-Drehung
+            fitted = ImageOps.fit(gedreht.convert("RGB"), SIZE, Image.Resampling.LANCZOS)
     except (requests.RequestException, ValueError, OSError) as exc:
         log.info("Pressebild nicht übernommen: %s", exc)
         return None
     credit = f"Foto: {source.betreiber or source.name}"
     # dokumentierte Erlaubnis im Register: Nutzungsrecht; ihr Umfang ist nicht eingetragen, also nur Website
-    return Bild(FeaturedImage(images._encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "quelle"),
+    bild = FeaturedImage(images._encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "quelle", breite=original[0],
+                         hoehe=original[1])
+    return Bild(bild,
                 source.betreiber or source.name, f"Erlaubnis laut Quellen-Register ({source.vertrag or 'bild_nutzen'})",
                 umfang="website", attribution=credit, quelle_url=bild_url,
                 felder={"lizenz_kuerzel": "nutzungsrecht", "bild_url": bild_url, "bearbeitung": "zugeschnitten",
                         "beleg": f"Quellen-Register sources.toml: {source.name} ({source.vertrag or 'bild_nutzen'})",
-                        "geprueft_von": "dienst", "geprueft_am": now_iso()})
+                        "geprueft_von": "dienst", "geprueft_am": now_iso(), **lizenz.masse_felder(bild)})
 
 
 def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:

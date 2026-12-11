@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import requests
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 from .config import Settings
 
@@ -55,6 +55,8 @@ class FeaturedImage:
     bild_url: str = ""     # Adresse der abgerufenen Bilddatei
     prompt: str = ""       # KI: endgültiger Prompt (nur als Hash im Datensatz)
     modell: str = ""       # KI: Modell-ID
+    breite: int = 0        # Originalmaße in Pixeln vor dem Zuschnitt (nach EXIF-Drehung); 0 = unbekannt
+    hoehe: int = 0
 
 
 def _font(size: int, schnitt: str = "ExtraBold") -> ImageFont.ImageFont:
@@ -125,7 +127,108 @@ def branded_card(title: str, category_label: str, slug: str, rubrik: str = "") -
 
     buf = io.BytesIO()
     img.save(buf, "JPEG", quality=88, optimize=True, progressive=True)
-    return FeaturedImage(buf.getvalue(), f"{slug}.jpg", "image/jpeg", "Grafik: Tamil.de", "karte")
+    return FeaturedImage(buf.getvalue(), f"{slug}.jpg", "image/jpeg", "Grafik: Tamil.de", "karte", breite=SIZE[0],
+                         hoehe=SIZE[1])
+
+
+def _zahl(wert) -> int:
+    try:
+        return max(0, int(wert))
+    except (TypeError, ValueError):
+        return 0
+
+
+def masse(data: bytes) -> tuple[int, int]:
+    """Breite und Höhe einer Bilddatei nach EXIF-Drehung (ohne zu dekodieren); (0, 0), wenn unlesbar."""
+    try:
+        with Image.open(io.BytesIO(data)) as img:
+            breite, hoehe = img.size
+            if img.getexif().get(0x0112) in (5, 6, 7, 8):
+                breite, hoehe = hoehe, breite
+            return breite, hoehe
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return 0, 0
+
+
+# ---- Logos und Markenbilder (Befund 6c: „KINOPOLIS – Mehr Kino geht nicht“ als Beitragsbild) ----------------------
+# Logos, Banner und Standard-Teilbilder einer Website sind kein Beitragsbild (Spezifikation Bilder 2.8). Erkannt am
+# Text (Dateiname, alt, og:image:alt) und an den Pixeln: Grafiken bestehen aus wenigen Flächenfarben, Fotos nicht.
+# Wortgrenze = kein Buchstabe davor/danach (auch kein Umlaut oder ß); Ziffern und „_“ trennen wie im Dateinamen
+LOGO_WOERTER = re.compile(r"(?<![^\W\d_])(logos?|branding|default|placeholder|platzhalter|fallback|signet|"
+                          r"wortmarke|favicon)(?![^\W\d_])", re.I)
+# „brand“ (deutsch: Feuer – „Großbrand“, „Brand in Lagerhalle“) und „icon“ („ein Icon des Kinos“) treffen Bildtexte
+# echter Fotos; sie zählen nur als eigenes Token im Dateinamen („brand.jpg“, „kinopolis_brand_2026.png“, „icon-192“)
+DATEI_WOERTER = re.compile(r"(?<![^\W\d_])(brand|icon)(?![^\W\d_])", re.I)
+_TRENNER = re.compile(r"\s*[–—|:·•-]\s*")
+LOGO_FARBANTEIL = 0.95  # so viel Fläche decken die häufigsten Farben bei einer Grafik mindestens
+LOGO_FARBEN = 4
+_FARBSTUFE = 32  # Farben je Kanal in 8 Stufen: JPEG-Rauschen und Kantenglättung bleiben in derselben Stufe
+# Grobe Stufen allein lassen Schwarzweiß- und Low-Key-Fotos (Konzert, Bühne) wie Logos aussehen: Graurauschen oder
+# dunkle Schatten fallen in wenige Stufen. Logos sind zusätzlich flächig – Nachbarpunkte sind (fast) gleich, bei Fotos
+# unterscheiden sie sich durch Korn, Rauschen und Struktur.
+LOGO_FLAECHE = 0.85  # so viel der Fläche ist bei einer Grafik ohne Kante (Nachbarn unterscheiden sich kaum)
+_KANTE = 4  # größter Unterschied je Kanal zwischen Nachbarpunkten, der noch als „gleiche Fläche“ zählt
+_RASTER = 128  # Prüfraster: Nachbarpunkte liegen im Original einige Pixel auseinander
+
+
+def _norm(text: str) -> str:
+    return " ".join((text or "").lower().split())
+
+
+def markenclaim(text: str, marken) -> bool:
+    """Text ist nur der Markenname oder „Marke – Claim“ (z. B. „KINOPOLIS – Mehr Kino geht nicht“). Nur ein Hinweis:
+    „WDR - Tamilen feiern Pongal in Köln“ hat dieselbe Form; als Logo zählt das Bild erst mit Pixelbefund."""
+    t = _norm(text)
+    for marke in {_norm(m) for m in marken if m and len(_norm(m)) >= 3}:
+        if t == marke:
+            return True
+        if t.startswith(marke):
+            rest = t[len(marke):]
+            m = _TRENNER.match(rest)
+            if m and m.end() > 0 and 0 < len(rest[m.end():].split()) <= 8:
+                return True
+    return False
+
+
+def logo_grund(texte, marken=(), datei: str = "") -> str:
+    """Grund, warum Dateiname oder Bildtext auf ein Logo oder Markenbild deuten; leer, wenn nichts dafür spricht."""
+    if datei:
+        treffer = LOGO_WOERTER.search(datei) or DATEI_WOERTER.search(datei)
+        if treffer:
+            return f"„{treffer.group(1)}“ im Dateinamen"
+    for text in texte:
+        treffer = LOGO_WOERTER.search(text or "")
+        if treffer:
+            return f"„{treffer.group(1)}“ im Namen oder Bildtext"
+        if marken and _norm(text) in {_norm(m) for m in marken if m and len(_norm(m)) >= 3}:
+            return "Bildtext ist nur der Markenname"
+    return ""
+
+
+def farbanteil(img: Image.Image) -> float:
+    """Anteil der Fläche, den die LOGO_FARBEN häufigsten (grob gestuften) Farben decken."""
+    klein = img.convert("RGB").resize((96, 96), Image.Resampling.NEAREST)
+    stufen = klein.point(lambda v: v // _FARBSTUFE)
+    farben = sorted((n for n, _ in stufen.getcolors(96 * 96) or []), reverse=True)
+    return sum(farben[:LOGO_FARBEN]) / (96 * 96)
+
+
+def flaechenanteil(img: Image.Image) -> float:
+    """Anteil der Rasterpunkte, die sich von rechtem und unterem Nachbarn je Kanal um höchstens _KANTE unterscheiden."""
+    n = _RASTER
+    klein = img.convert("RGB").resize((n, n), Image.Resampling.NEAREST)
+    basis = klein.crop((0, 0, n - 1, n - 1))
+    diff = ImageChops.lighter(ImageChops.difference(basis, klein.crop((1, 0, n, n - 1))),
+                              ImageChops.difference(basis, klein.crop((0, 1, n - 1, n))))
+    r, g, b = diff.split()
+    groesste = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    return sum(groesste.histogram()[:_KANTE + 1]) / ((n - 1) * (n - 1))
+
+
+def wenige_farben(img: Image.Image) -> bool:
+    """Pixelprüfung: wenige Farben decken ≥ 95 % der Fläche und die Fläche ist glatt (≥ 85 % ohne Kante) – Logo,
+    Schriftgrafik oder Banner, kein Foto. Schwarzweiß- und Low-Key-Fotos haben Korn und gehen durch."""
+    return farbanteil(img) >= LOGO_FARBANTEIL and flaechenanteil(img) >= LOGO_FLAECHE
 
 
 def _download(url: str) -> bytes:
@@ -151,7 +254,8 @@ def from_unsplash(query: str, key: str, slug: str) -> FeaturedImage | None:
     data = _download(photo["urls"]["regular"])
     credit = f"Foto: {photo['user']['name']} / Unsplash"
     return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", credit, "unsplash", urheber=photo["user"]["name"],
-                         quelle_url=(photo.get("links") or {}).get("html", ""), bild_url=photo["urls"]["regular"])
+                         quelle_url=(photo.get("links") or {}).get("html", ""), bild_url=photo["urls"]["regular"],
+                         breite=_zahl(photo.get("width")), hoehe=_zahl(photo.get("height")))
 
 
 def from_pexels(query: str, key: str, slug: str) -> FeaturedImage | None:
@@ -169,7 +273,8 @@ def from_pexels(query: str, key: str, slug: str) -> FeaturedImage | None:
     data = _download(photo["src"]["large2x"])
     return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", f"Foto: {photo['photographer']} / Pexels", "pexels",
                          urheber=photo["photographer"], quelle_url=photo.get("url") or "",
-                         bild_url=photo["src"]["large2x"])
+                         bild_url=photo["src"]["large2x"], breite=_zahl(photo.get("width")),
+                         hoehe=_zahl(photo.get("height")))
 
 
 def featured_image(settings: Settings, query: str, title: str, category_label: str, slug: str) -> FeaturedImage:
@@ -209,7 +314,8 @@ def from_upload(data: bytes, slug: str, credit: str = "") -> FeaturedImage:
     und Nachweis trägt die Redaktion im Formular „Lizenz eintragen“ ein (Spezifikation Bilder 3.4)."""
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
     fitted = ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS)
-    return FeaturedImage(_encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "upload")
+    return FeaturedImage(_encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "upload", breite=img.size[0],
+                         hoehe=img.size[1])
 
 
 def save_pair(image: FeaturedImage, folder: Path, stem: str) -> tuple[str, str]:
