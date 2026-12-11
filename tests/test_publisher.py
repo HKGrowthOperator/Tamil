@@ -124,7 +124,8 @@ def test_publish_via_plugin_sends_everything_in_one_call(env):
     assert payload["bild"]["dateiname"] == "p1.jpg" and payload["bild"]["credit"] == "Grafik: Tamil.de" and len(payload["bild"]["daten"]) > 1000
     meta = payload["meta"]
     assert meta["radar_uid"] == "p1" and meta["radar_relevanz"] == 8 and meta["event_datum"] == "2026-11-05"
-    assert meta["event_ort"] == "Kinopark Aalen" and meta["ticket_url"] == "https://t.de" and meta["quelle_name"] == "Q"
+    # „Ort, Stadt“: das Theme liest die Stadt aus dem letzten Teil (Übergabe 6e a)
+    assert meta["event_ort"] == "Kinopark, Aalen" and meta["ticket_url"] == "https://t.de" and meta["quelle_name"] == "Q"
     assert "kino_fakten" not in meta and 'class="quelle"' in payload["inhalt"]
 
 

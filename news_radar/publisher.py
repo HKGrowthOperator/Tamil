@@ -14,7 +14,7 @@ import base64
 import logging
 from datetime import datetime, timezone
 
-from . import lizenz, schalter
+from . import lizenz, schalter, termine
 from .config import Settings
 from .images import load_image
 from .render import render_content
@@ -33,7 +33,7 @@ META_FIELDS = (
     ("bild_lizenz", "bild_lizenz"), ("bild_lizenz_url", "bild_lizenz_url"), ("bild_quelle_url", "bild_quelle_url"),
 )
 
-TERMIN_FAKTEN = ("event_ende", "event_veranstalter", "event_preis", "event_land")
+TERMIN_FAKTEN = tuple(termine.TERMIN_FELDER)  # event_ende, event_veranstalter, event_preis, event_land (in `fakten`)
 
 
 def _http(url: str | None) -> str:
@@ -59,13 +59,15 @@ def radar_meta(row: dict) -> dict:
         if value not in (None, "", 0):
             meta[key] = value
     if row.get("typ") == "kino_termine" and row.get("fakten"):
-        meta["kino_fakten"] = row["fakten"]
-    if row.get("typ") == "event":  # Termin aus einer Einsendung (F1): Ende, Veranstalter, Eintritt, Land für den Kalender
-        for key in TERMIN_FAKTEN:
-            value = (row.get("fakten") or {}).get(key)
-            if value not in (None, ""):
-                meta[key] = value
-    if row.get("typ") != "event":
+        meta["kino_fakten"] = termine.kino_fakten_bereinigt(row["fakten"])  # Kinoname ohne Stadt (6c)
+    if row.get("typ") == "event":
+        # Termin (Scan, Agent-Modus oder Einsendung): Beginn, Ende, „Ort, Stadt“, Land, Veranstalter, Eintritt und die
+        # Stadt als `ort` – einheitlich, unbrauchbare Werte fehlen (Übergabe 6, 6e a)
+        for key in ("event_datum", "event_ort", "ort"):
+            meta.pop(key, None)
+        meta.update(termine.termin_meta(row.get("event_datum") or "", row.get("event_ort") or "", row.get("ort") or "",
+                                        row.get("fakten") or {}))
+    else:
         for key in ("event_datum", "event_ort", "ticket_url"):
             meta.pop(key, None)
     return meta

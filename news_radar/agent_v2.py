@@ -52,7 +52,24 @@ wenn die bestätigten Aussagen tragen, einen Beitrag nur aus ihnen (notfalls Kur
 entscheidet der Import endgültig: Beitrag aus bestätigten Claims oder verworfen mit Grund.
 Nachtrag ("herkunft": "nachtrag"): Rückblick auf ein Ereignis vom "ereignis_datum" – in der Vergangenheit erzählen.
 "vorschlag_hinweise" (bezug, kernfakten, bild_hinweis) sind nur Hinweise: belegt ist allein, was in den Dokumenten steht.
+Termine (typ "event"): im "beitrag" zusätzlich die Felder aus "termin.felder" – event_datum (JJJJ-MM-TT oder
+JJJJ-MM-TTTHH:MM), event_ende, event_ort („Veranstaltungsort, Stadt“), ort (Stadt), event_land (DE/AT/CH),
+event_veranstalter und event_preis wörtlich wie im Dokument, ticket_url. Nur, was die Dokumente tragen; sonst leer.
+"termin.aus_der_quelle" sind strukturierte Daten der Quelle. Der Import prüft jedes Feld und lässt Unbelegtes leer.
 """
+
+# Was die schreibende Sitzung bei Terminen liefert (Meta-Namen wie im Theme, tamil_site_event())
+TERMIN_ANLEITUNG = {
+    "event_datum": "Beginn: JJJJ-MM-TT, mit belegter Uhrzeit JJJJ-MM-TTTHH:MM (Ortszeit)",
+    "event_ende": "Ende im selben Format, nur wenn belegt (mehrtägig: letzter Tag)",
+    "event_ort": "„Veranstaltungsort, Stadt“, z. B. „Festhalle, Bern“ – die Stadt immer zuletzt",
+    "ort": "Stadt des Termins (ohne PLZ)",
+    "event_land": "DE, AT oder CH – nur, wenn Stadt oder Dokument es eindeutig sagen",
+    "event_veranstalter": "Veranstalter wörtlich wie im Dokument",
+    "event_preis": "Eintritt wörtlich wie im Dokument (z. B. „20 CHF, Kinder frei“, „Eintritt frei“)",
+    "ticket_url": "Ticket-Adresse nur, wenn sie im Dokument steht",
+}
+QUELLE_TERMIN = ("event_datum", "event_ende", "event_ort")
 
 
 class Befund(BaseModel):
@@ -234,6 +251,10 @@ def paket_v2(store: Store, settings: Settings, *, limit: int = 10, ctx: Kontext 
             "stilbeispiele": [{k: b.get(k) for k in ("title", "art", "woerter", "text")}
                               for b in schreiben.stilbeispiele(story["typ"], story["kategorie"] or "", n=2)],
         }
+        if story["typ"] == "event":
+            quelle = _scan_fakten(store, story["id"])
+            paket["termin"] = {"felder": TERMIN_ANLEITUNG,
+                               "aus_der_quelle": {k: quelle[k] for k in QUELLE_TERMIN if quelle.get(k)}}
         if nachtrag:
             paket["ereignis_datum"] = story.get("ereignis_datum") or ""
             paket["vorschlag_hinweise"] = {
@@ -293,6 +314,17 @@ def _nachtrag_volltexte(ctx: Kontext, story: dict):
         if len(text) >= research.VOLLTEXT_MIN:
             repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=True)
     return repo.dokumente(ctx.store, sid)
+
+
+def _scan_fakten(store: Store, story_id: int) -> dict:
+    """Fakten aus dem Scan (Nutzdaten des ersten Recherche-Jobs), z. B. event_datum, event_ort, event_ende."""
+    zeile = store.db.execute("SELECT payload FROM workflow_jobs WHERE story_id = ? AND schritt = 'recherche' "
+                             "ORDER BY id LIMIT 1", (story_id,)).fetchone()
+    try:
+        fakten = json.loads(zeile[0] or "{}").get("fakten") if zeile else {}
+    except (TypeError, ValueError, AttributeError):
+        fakten = {}
+    return fakten if isinstance(fakten, dict) else {}
 
 
 def _jobs_schliessen(store: Store, story_id: int) -> None:
@@ -435,7 +467,8 @@ def _import_eins(ctx: Kontext, store: Store, settings: Settings, item, von: str,
     hinweise += seo_hinweise
     hinweise.append(f"Agent-Modus ({von}): Text und Faktencheck aus der Cloud-Sitzung, Gate und Regeln vom Radar")
     repo.fassung_speichern(store, e.story_id, "text", felder, von=von)
-    payload = {"uid": next((d.url for d in docs if d.url), ""), "quelle": docs[0].quelle if docs else ""}
+    payload = {"uid": next((d.url for d in docs if d.url), ""), "quelle": docs[0].quelle if docs else "",
+               "fakten": _scan_fakten(store, e.story_id)}  # strukturierte Termindaten der Quelle (Ende, Ort)
     typ = {"event": "event", "kino": "kino_termine"}.get(story["typ"], felder.get("typ") or "artikel")
     draft_id = orchestrator.entwurf_anlegen(ctx, story, felder, payload, typ=typ, hinweise=hinweise)
     if draft_id:

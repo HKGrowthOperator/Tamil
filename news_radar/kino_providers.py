@@ -18,6 +18,7 @@ import requests
 
 from .config import Settings, Source
 from .sources import NewsItem, USER_AGENT
+from .termine import kino_name
 from .wordpress import slugify
 
 log = logging.getLogger(__name__)
@@ -289,7 +290,8 @@ def _week_overlaps(week: tuple[int, int], von: date, bis: date) -> bool:
 
 def _fingerprint(kinos: list[dict]) -> str:
     parts = sorted(f"{k.get('kino')}/{k.get('stadt')}/" + ",".join(t[:10] for t in k.get("termine") or [])
-                   + (f"/ab {k['von']}" if k.get("von") else "") for k in kinos)
+                   + (f"/ab {k['von']}" if k.get("von") else "") + (f"/bis {k['bis']}" if k.get("bis") else "")
+                   for k in kinos)
     return hashlib.sha1("|".join(parts).encode()).hexdigest()
 
 
@@ -307,13 +309,17 @@ def aggregate_shows(shows: list[Show], now: datetime | None = None, quelle: str 
             continue
         for week in _weeks_of(s, weeks):
             g = groups.setdefault((key, week), {"film": clean_film_title(s.film), "kinos": {}})
-            k = g["kinos"].setdefault((s.kino, s.stadt), {"kino": s.kino, "stadt": s.stadt, "land": s.land, "termine": [], "url": s.url})
+            name = kino_name(s.kino, s.stadt)  # „CineStar Kristall-Palast - Bremen“ → Name und Stadt getrennt (6c)
+            k = g["kinos"].setdefault((name, s.stadt), {"kino": name, "stadt": s.stadt, "land": s.land, "termine": [],
+                                                        "url": s.url})
             if quelle:
                 k["quelle"] = quelle
             if s.start:
                 k["termine"].append(s.start.isoformat(timespec="minutes"))
             elif s.von:
                 k["von"] = min(k.get("von") or s.von.isoformat(), s.von.isoformat())
+            if not s.start and s.bis:  # Laufzeit mit Ende (CineStar endDate): das Theme zählt je Kino bis dahin (6e b)
+                k["bis"] = max(k.get("bis") or s.bis.isoformat(), s.bis.isoformat())
     items = []
     for (key, (year, week)), g in groups.items():
         kinos = sorted(g["kinos"].values(), key=lambda k: (k["stadt"], k["kino"]))
@@ -379,6 +385,7 @@ def _noch_aktuell(k: dict, now: datetime, aktiv, bis: str = "") -> dict | None:
     if termine:
         return {**k, "termine": termine}
     heute = now.astimezone(TZ).date().isoformat()
+    bis = k.get("bis") or bis  # eigenes Ende des Kinos vor dem Ende der Kinowoche
     if not k.get("termine") and k.get("von") and (k["von"] >= heute or bis >= heute):
         return k  # Laufzeit „ab“: bleibt, solange die Kinowoche des Entwurfs läuft
     return None

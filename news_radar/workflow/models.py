@@ -94,6 +94,18 @@ class Beleg(BaseModel):
 
 class TextErgebnis(Draft):
     belege: list[Beleg] = Field(description="Zu jedem Absatz die Claims, auf denen er beruht")
+    # Termin-Angaben für Kalender, „Diese Woche“ und Länderfilter (Meta-Namen wie im Theme); nur aus den Belegen
+    event_datum: str = Field(description="Nur typ=event: Beginn JJJJ-MM-TT oder JJJJ-MM-TTTHH:MM (Uhrzeit nur, wenn "
+                                         "belegt), sonst leer")
+    event_ort: str = Field(description="Nur typ=event: „Veranstaltungsort, Stadt“ (z. B. „Festhalle, Bern“), sonst leer")
+    event_ende: str = Field(default="", description="Nur typ=event: Ende JJJJ-MM-TT oder JJJJ-MM-TTTHH:MM, nur wenn "
+                                                    "belegt, sonst leer")
+    event_veranstalter: str = Field(default="", description="Nur typ=event: Veranstalter wörtlich wie in der Quelle, "
+                                                            "sonst leer")
+    event_preis: str = Field(default="", description="Nur typ=event: Eintritt wörtlich wie in der Quelle (z. B. „20 CHF, "
+                                                     "Kinder frei“), sonst leer")
+    event_land: str = Field(default="", description="Nur typ=event: DE, AT oder CH, nur wenn Stadt oder Quelle es "
+                                                    "eindeutig sagen, sonst leer")
 
 
 class SatzUrteil(BaseModel):

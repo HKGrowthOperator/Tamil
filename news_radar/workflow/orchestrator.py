@@ -23,7 +23,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
-from .. import filtering, images, notify, schalter, sources
+from .. import filtering, images, notify, schalter, sources, termine
 from ..agents import (Kontext, cluster, copydesk, factcheck, media, nachrecherche, pruefer, relevance, research,
                       schreiben, seo)
 from ..config import Settings
@@ -589,6 +589,11 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
     if story.get("sensibel"):
         hinweise = ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"] + \
             [h for h in hinweise if not h.startswith("Sensibles Thema")]
+    if typ == "event" and fakten is None:
+        # Ende, Veranstalter, Eintritt, Land aus dem Beitrag nur nach Prüfung gegen die Belege; die strukturierten
+        # Daten der Quelle (Scan) bleiben die Grundlage (Übergabe 6, 6e a)
+        fakten, termin_hinweise = termine.angaben_pruefen(felder, payload.get("fakten") or {}, docs)
+        hinweise = list(hinweise) + [h for h in termin_hinweise if h not in hinweise]
     row = {
         "uid": uid, "typ": typ, "story_id": story["id"],
         "herkunft": story.get("herkunft") or "radar", "ereignis_datum": story.get("ereignis_datum") or "",

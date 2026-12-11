@@ -1,0 +1,240 @@
+"""Termin- und Kinodaten so, wie das Theme sie liest (Übergabe A5, 6, 6c, 6d, 6e).
+
+Meta-Namen sind die, die Theme und Plugins schon kennen (tamil-radar `includes/meta.php`, tamil-site
+`tamil_site_event()`): `event_datum`, `event_ende`, `event_ort`, `event_land`, `event_veranstalter`, `event_preis`,
+`ticket_url` und `kino_fakten` ({film, woche, kinos: [{kino, stadt, land, termine[] | von, bis, url}]}).
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+
+LAENDER = ("DE", "AT", "CH")
+LAND_ERLAUBT = (*LAENDER, "DACH")  # wie tamil_radar_sanitize_meta( …, 'land' ) im Plugin
+
+# Feste, geprüfte Zuordnung Stadt → Land. Nur Namen, die im DACH-Raum genau ein Land meinen; mehrdeutige fehlen mit
+# Absicht (Baden, Freiburg/Fribourg, Rheinfelden, Laufenburg, Neustadt, Halle). Unbekannt = leer, nie geraten.
+STAEDTE = {
+    "DE": ("Aachen", "Augsburg", "Berlin", "Bielefeld", "Bochum", "Bonn", "Braunschweig", "Bremen", "Bremerhaven",
+           "Chemnitz", "Darmstadt", "Dormagen", "Dortmund", "Dresden", "Duisburg", "Düsseldorf", "Erfurt", "Erlangen",
+           "Essen", "Frankfurt", "Frankfurt am Main", "Gelsenkirchen", "Göttingen", "Gummersbach", "Hagen", "Hamburg",
+           "Hamm", "Hannover", "Heidelberg", "Heilbronn", "Herne", "Ingolstadt", "Karlsruhe", "Kassel", "Kiel",
+           "Koblenz", "Köln", "Konstanz", "Krefeld", "Leipzig", "Leverkusen", "Lübeck", "Ludwigshafen", "Magdeburg",
+           "Mainz", "Mannheim", "Mönchengladbach", "Mülheim an der Ruhr", "München", "Münster", "Neuss", "Nürnberg",
+           "Oberhausen", "Offenbach", "Oldenburg", "Osnabrück", "Paderborn", "Pforzheim", "Potsdam", "Recklinghausen",
+           "Regensburg", "Remscheid", "Rostock", "Saarbrücken", "Siegen", "Solingen", "Stuttgart", "Ulm", "Velbert",
+           "Wiesbaden", "Witten", "Wolfsburg", "Wuppertal", "Würzburg"),
+    "AT": ("Bregenz", "Dornbirn", "Feldkirch", "Graz", "Innsbruck", "Klagenfurt", "Linz", "Salzburg", "St. Pölten",
+           "Steyr", "Villach", "Wels", "Wien"),
+    "CH": ("Aarau", "Basel", "Bern", "Biel", "Chur", "Dietikon", "Genf", "Kreuzlingen", "Lausanne", "Lugano", "Luzern",
+           "Olten", "Rafz", "Schaffhausen", "Seon", "Solothurn", "St. Gallen", "Thun", "Uster", "Wetzikon", "Wil",
+           "Winterthur", "Zug", "Zürich"),
+}
+SCHREIBWEISEN = {"zurich": "Zürich", "zuerich": "Zürich", "munich": "München", "muenchen": "München",
+                 "cologne": "Köln", "koeln": "Köln", "duesseldorf": "Düsseldorf", "nuremberg": "Nürnberg",
+                 "nuernberg": "Nürnberg", "vienna": "Wien", "geneva": "Genf", "genève": "Genf", "geneve": "Genf",
+                 "biel/bienne": "Biel", "st.gallen": "St. Gallen", "sankt gallen": "St. Gallen",
+                 "frankfurt a. m.": "Frankfurt am Main", "frankfurt a.m.": "Frankfurt am Main"}
+LAND_NAMEN = {"deutschland": "DE", "germany": "DE", "österreich": "AT", "oesterreich": "AT", "austria": "AT",
+              "schweiz": "CH", "switzerland": "CH", "suisse": "CH", "svizzera": "CH"}
+_STADT_LAND = {name.casefold(): (name, land) for land, namen in STAEDTE.items() for name in namen}
+_PLZ_RE = re.compile(r"^(?:(D|A|CH)\s*-\s*)?(\d{4,5})\s+(.+)$", re.I)
+_PRAEFIX_LAND = {"D": "DE", "A": "AT", "CH": "CH"}
+_OFFEN_RE = re.compile(r"bekannt gegeben|wird noch|folgt|tba|tbd", re.I)  # wie tamil_ort_kurz() im Theme
+_ISO_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")
+
+
+def stadt_land(name: str) -> tuple[str, str]:
+    """Stadt aus der festen Zuordnung: (Schreibweise der Tabelle, Land) oder ("", "")."""
+    schluessel = " ".join((name or "").split()).casefold()
+    schluessel = SCHREIBWEISEN.get(schluessel, schluessel).casefold()
+    return _STADT_LAND.get(schluessel, ("", ""))
+
+
+def _segment(seg: str) -> tuple[str, set[str]]:
+    """Ein Teil von „Ort, PLZ Stadt“: bekannte Stadt und die Länder, auf die er hinweist."""
+    seg = seg.strip()
+    laender: set[str] = set()
+    if seg.casefold() in LAND_NAMEN:
+        return "", {LAND_NAMEN[seg.casefold()]}
+    if m := _PLZ_RE.match(seg):
+        if m.group(1):
+            laender.add(_PRAEFIX_LAND[m.group(1).upper()])
+        seg = m.group(3).strip()
+    stadt, land = stadt_land(seg)
+    if not stadt:  # „Festhalle Bern“: die letzten Wörter
+        woerter = seg.split()
+        for n in (3, 2, 1):
+            if len(woerter) > n:
+                stadt, land = stadt_land(" ".join(woerter[-n:]))
+                if stadt:
+                    break
+    if land:
+        laender.add(land)
+    return stadt, laender
+
+
+def ort_teile(ort: str) -> tuple[str, str]:
+    """(Stadt, Land) aus einem Ort wie „Gemeindesaal, 10967 Berlin“ – nur über die feste Zuordnung, Länderpräfixe der
+    PLZ (D-, A-, CH-) und Ländernamen. Widersprechen sich die Hinweise, bleibt das Land leer."""
+    ort = (ort or "").strip()
+    if not ort or _OFFEN_RE.search(ort):
+        return "", ""
+    stadt, laender = "", set()
+    for seg in reversed([s for s in ort.split(",") if s.strip()]):
+        s, l = _segment(seg)
+        laender |= l
+        stadt = stadt or s
+    return stadt, (laender.pop() if len(laender) == 1 else "")
+
+
+def iso_zeit(wert) -> str:
+    """„JJJJ-MM-TT“ oder „JJJJ-MM-TTTHH:MM“ (Ortszeit, ohne Versatz) – alles andere wird leer, nie geraten."""
+    m = _ISO_RE.fullmatch(str(wert or "").strip())
+    if not m:
+        return ""
+    try:
+        date.fromisoformat(m.group(1))
+    except ValueError:
+        return ""
+    if m.group(2) is None:
+        return m.group(1)
+    if int(m.group(2)) > 23 or int(m.group(3)) > 59:
+        return ""
+    return f"{m.group(1)}T{m.group(2)}:{m.group(3)}"
+
+
+def _ende_passt(beginn: str, ende: str) -> bool:
+    if not beginn:
+        return True
+    if ende[:10] != beginn[:10]:
+        return ende[:10] > beginn[:10]
+    return len(ende) == 10 or len(beginn) == 10 or ende >= beginn
+
+
+def _ist_land_oder_leer(ort: str) -> bool:
+    return not (ort or "").strip() or ort.strip().casefold() in LAND_NAMEN or ort.strip().upper() in LAND_ERLAUBT
+
+
+def termin_meta(event_datum: str, event_ort: str, ort: str, fakten: dict | None) -> dict:
+    """Meta eines Termins unter den Namen des Themes: Beginn und Ende im ISO-Format, `event_ort` als „Ort, Stadt“
+    (das Theme liest die Stadt aus dem letzten Teil), Land DE/AT/CH, Veranstalter, Eintritt; dazu `ort` = Stadt.
+    Leere oder unbrauchbare Werte fehlen im Ergebnis."""
+    fakten = fakten or {}
+    beginn = iso_zeit(event_datum)
+    ende = iso_zeit(fakten.get("event_ende"))
+    if ende and not _ende_passt(beginn, ende):
+        ende = ""
+    event_ort = " ".join(str(event_ort or "").split())
+    ort = " ".join(str(ort or "").split())
+    stadt, land = ort_teile(event_ort)
+    if not stadt:
+        stadt_o, land_o = ort_teile(ort)
+        stadt = stadt_o or ("" if _ist_land_oder_leer(ort) or re.search(r"\d", ort) else ort)
+        land = land or land_o
+    teile = [t.strip() for t in event_ort.split(",") if t.strip()]
+    while teile and teile[-1].casefold() in LAND_NAMEN:  # „…, Schweiz“: das Land steht in event_land
+        teile.pop()
+    if stadt:
+        letzte = _PLZ_RE.sub(r"\3", teile[-1]) if teile else ""
+        if not teile:
+            teile = [stadt]
+        elif stadt_land(letzte)[0] != stadt and letzte.casefold() != stadt.casefold():
+            if letzte.casefold().endswith(" " + stadt.casefold()) and len(teile) == 1:
+                teile = [letzte[: -len(stadt)].strip(), stadt]  # „Festhalle Bern“ → „Festhalle, Bern“
+            else:
+                teile.append(stadt)
+    explizit = str(fakten.get("event_land") or "").strip().upper()
+    meta = {
+        "event_datum": beginn, "event_ende": ende, "event_ort": ", ".join(teile)[:300],
+        "event_land": explizit if explizit in LAND_ERLAUBT else land,
+        "event_veranstalter": " ".join(str(fakten.get("event_veranstalter") or "").split()),
+        "event_preis": " ".join(str(fakten.get("event_preis") or "").split()),
+        "ort": stadt if stadt and _ist_land_oder_leer(ort) else ort,
+    }
+    return {k: v for k, v in meta.items() if v}
+
+
+TERMIN_FELDER = {"event_ende": "Ende", "event_veranstalter": "Veranstalter", "event_preis": "Eintritt",
+                 "event_land": "Land"}
+
+
+def _woerter(text: str) -> list[str]:
+    return re.findall(r"[^\W_]+", (text or "").casefold())
+
+
+def in_belegen(wert: str, docs) -> bool:
+    """Steht der Wert in einem Dokument? Jedes Wort (und jede Zahl) des Werts muss in demselben Dokument vorkommen."""
+    woerter = _woerter(wert)
+    if not woerter:
+        return False
+    for d in docs or []:
+        vorhanden = set(_woerter(f"{getattr(d, 'titel', '') or ''} {getattr(d, 'text', '') or ''}"))
+        if all(w in vorhanden for w in woerter):
+            return True
+    return False
+
+
+def angaben_pruefen(felder: dict, quelle: dict | None, docs) -> tuple[dict, list[str]]:
+    """Termin-Angaben eines Beitrags (Agent-Import oder Text-Rolle) prüfen und mit den strukturierten Daten der Quelle
+    zusammenführen. Übernommen wird nur, was die Prüfung besteht: Ende im ISO-Format und nicht vor dem Beginn,
+    Veranstalter und Eintritt wörtlich in einem Dokument, Land DE/AT/CH und nicht im Widerspruch zur Stadt. Alles
+    andere bleibt leer und steht als Hinweis am Entwurf."""
+    fakten = {k: v for k, v in (quelle or {}).items() if v not in (None, "")}
+    hinweise: list[str] = []
+    beginn = iso_zeit(felder.get("event_datum"))
+    if felder.get("event_datum") and not beginn:
+        hinweise.append(f"Termin: Beginn „{str(felder['event_datum'])[:40]}“ ist kein Datum (JJJJ-MM-TT oder "
+                        "JJJJ-MM-TTTHH:MM) – das Theme zeigt den Termin so nicht im Kalender")
+    stadt, land_ort = ort_teile(felder.get("event_ort") or "")
+    if not stadt:
+        stadt, land_o = ort_teile(felder.get("ort") or "")
+        land_ort = land_ort or land_o
+    for key, label in TERMIN_FELDER.items():
+        wert = " ".join(str(felder.get(key) or "").split())
+        if not wert:
+            continue
+        if key == "event_ende":
+            iso = iso_zeit(wert)
+            if not iso or not _ende_passt(beginn, iso):
+                hinweise.append(f"Termin: Ende „{wert[:40]}“ ist kein ISO-Datum oder liegt vor dem Beginn – leer gelassen")
+                continue
+            wert = iso
+        elif key == "event_land":
+            wert = wert.upper()
+            if wert not in LAENDER or (land_ort and land_ort != wert):
+                hinweise.append(f"Termin: Land „{wert[:10]}“ passt nicht zu {stadt or 'dem Ort'}"
+                                f"{f' ({land_ort})' if land_ort else ''} oder ist nicht DE/AT/CH – leer gelassen")
+                continue
+        elif not in_belegen(wert, docs):
+            hinweise.append(f"Termin: {label} „{wert[:80]}“ steht in keinem Dokument – nicht übernommen")
+            continue
+        fakten[key] = wert
+    angaben = termin_meta(felder.get("event_datum") or "", felder.get("event_ort") or "", felder.get("ort") or "",
+                          fakten)
+    fehlen = [label for key, label in (("event_datum", "Beginn"), ("event_ende", "Ende"), ("ort", "Stadt"),
+                                       ("event_land", "Land"), ("event_veranstalter", "Veranstalter"),
+                                       ("event_preis", "Eintritt")) if not angaben.get(key)]
+    if fehlen:
+        hinweise.append(f"Termin-Angaben fehlen: {', '.join(fehlen)} – nur aus den Belegen ergänzen, sonst leer lassen")
+    return fakten, hinweise
+
+
+def kino_name(kino: str, stadt: str) -> str:
+    """Name des Kinos ohne angehängte Stadt: „CineStar Kristall-Palast - Bremen“ → „CineStar Kristall-Palast“.
+
+    Nur, wenn genau die Stadt des Eintrags hinter einem Trennstrich am Ende steht; sonst bleibt der Name, wie er ist.
+    """
+    kino, stadt = (kino or "").strip(), (stadt or "").strip()
+    if not stadt:
+        return kino
+    ohne = re.sub(rf"\s+[-–—]\s+{re.escape(stadt)}$", "", kino, flags=re.I).strip()
+    return ohne or kino
+
+
+def kino_fakten_bereinigt(fakten: dict) -> dict:
+    """Kopie der Kinoliste mit Kinonamen ohne Stadt (für ältere Entwürfe); der Entwurf selbst bleibt unverändert."""
+    kinos = [{**k, "kino": kino_name(str(k.get("kino") or ""), str(k.get("stadt") or ""))}
+             for k in (fakten or {}).get("kinos") or [] if isinstance(k, dict)]
+    return {**(fakten or {}), "kinos": kinos} if kinos else dict(fakten or {})

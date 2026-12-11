@@ -66,7 +66,9 @@ def render_kino_liste(fakten: dict) -> str:
         for k in sorted(by_city[stadt], key=lambda x: x.get("kino", "")):
             termine = [format_date_de(t, with_time=True) for t in k.get("termine") or []]
             termin_txt = ", ".join(t for t in termine if t)
-            if not termin_txt and k.get("von"):
+            if not termin_txt and k.get("von") and k.get("bis") and str(k["bis"]) >= str(k["von"]):
+                termin_txt = f"{format_date_de(k['von'])} bis {format_date_de(k['bis'])}"
+            elif not termin_txt and k.get("von"):
                 termin_txt = f"ab {format_date_de(k['von'])}"
             land = f" ({k['land']})" if k.get("land") and k["land"] != "DE" else ""
             line = f"<strong>{html.escape(stadt)}{land}</strong> – {html.escape(k.get('kino', ''))}"
