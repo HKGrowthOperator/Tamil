@@ -95,7 +95,7 @@
     </div>
     {% if d.typ == 'event' %}
     <div class="zeile">
-      <label>Datum <input name="event_datum" type="date" value="{{ d.event_datum or '' }}"></label>
+      <label>Datum {% if d.event_datum and 'T' in d.event_datum %}<input name="event_datum" type="datetime-local" value="{{ d.event_datum[:16] }}">{% else %}<input name="event_datum" type="date" value="{{ d.event_datum or '' }}">{% endif %}</label>
       <label>Ort <input name="event_ort" value="{{ d.event_ort or '' }}"></label>
       <label>Ticket-Link <input name="ticket_url" type="url" value="{{ d.ticket_url or '' }}"></label>
     </div>

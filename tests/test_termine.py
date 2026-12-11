@@ -178,3 +178,41 @@ def test_agent_modus_termin_kommt_mit_allen_angaben_als_meta_an(tmp_path, monkey
     assert (meta["event_ort"], meta["ort"], meta["event_land"]) == ("Festhalle, Bern", "Bern", "CH")
     assert (meta["event_veranstalter"], meta["event_preis"]) == ("Tamilische Kulturverein Bern", "20 CHF, Kinder frei")
     assert not any(h.startswith(("Termin:", "Termin-Angaben fehlen")) for h in draft["hinweise"]), draft["hinweise"]
+
+
+# ---- Befunde aus dem Code-Review ------------------------------------------------------------------------------
+
+
+def test_erfundenes_ende_kommt_nicht_durch_und_das_ende_der_quelle_hat_vorrang():
+    docs = [_doc("Tamil Fest am 14. November in der Stadthalle")]
+    fakten, hinweise = termine.angaben_pruefen({"event_datum": "2026-11-14", "event_ende": "2026-11-20"}, {}, docs)
+    assert "event_ende" not in fakten and any("Ende 2026-11-20 steht in keinem Dokument" in h for h in hinweise)
+    fakten, hinweise = termine.angaben_pruefen({"event_datum": "2026-11-14", "event_ende": "2026-11-20"},
+                                               {"event_ende": "2026-11-14T23:00"}, docs)
+    assert fakten["event_ende"] == "2026-11-14T23:00" and any("Quelle gilt" in h for h in hinweise)
+    fakten, _ = termine.angaben_pruefen({"event_datum": "2026-11-14", "event_ende": "2026-11-15"}, {},
+                                        [_doc("vom 14. bis 15. November")])
+    assert fakten["event_ende"] == "2026-11-15"
+
+
+def test_land_ohne_bekannte_stadt_nur_mit_beleg():
+    fakten, hinweise = termine.angaben_pruefen({"event_ort": "Saal, Rheinfelden", "event_land": "DE"}, {},
+                                               [_doc("Saal in Rheinfelden")])
+    assert "event_land" not in fakten and any("Land DE" in h for h in hinweise)
+    fakten, _ = termine.angaben_pruefen({"event_ort": "Saal, Rheinfelden", "event_land": "CH"}, {},
+                                        [_doc("Rheinfelden, Schweiz")])
+    assert fakten["event_land"] == "CH"
+
+
+def test_beginn_weicht_von_der_quelle_ab_oder_faellt_auf_sie_zurueck():
+    _, hinweise = termine.angaben_pruefen({"event_datum": "2026-11-15"}, {"event_datum": "2026-11-14"}, [])
+    assert any("weicht von der Quelle ab (2026-11-14)" in h for h in hinweise)
+    assert termine.termin_meta("", "Saal, Bern", "", {"event_datum": "2026-11-14"})["event_datum"] == "2026-11-14"
+
+
+def test_utc_wird_ortszeit_und_offen_nur_als_ganzes_wort():
+    assert termine.iso_zeit("2026-11-14T18:00:00Z") == "2026-11-14T19:00"
+    assert termine.iso_zeit("2026-07-14T18:00:00+00:00") == "2026-07-14T20:00"
+    meta = termine.termin_meta("2026-11-14", "Saal am Stadtbahnhof, Bern", "", {})
+    assert meta["ort"] == "Bern" and meta["event_land"] == "CH"
+    assert "ort" not in termine.termin_meta("2026-11-14", "Ort folgt", "", {})
