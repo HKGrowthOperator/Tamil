@@ -3,6 +3,7 @@ Tamil-Rot #B52224, dazu Schwarz und Weiß. Das Cockpit, die Bildkarte des Radars
 Admin-Ansicht des Plugins `tamil-radar` zeigen weder Weinrot (Titan #660000, Impact #B30000, #520000) noch die älteren
 Farben (Navy #0e1226, #c8102e, der Sand-Look mit seinen Rubrikfarben). Vorbild: `tests/test_farben.py` (Theme)."""
 
+import io
 import pathlib
 import re
 
@@ -25,6 +26,8 @@ def _dateien():
     yield WEB / "views.py"
     yield from sorted((WEB / "templates").glob("*.html"))
     yield WURZEL / "wordpress" / "plugins" / "tamil-radar" / "assets" / "admin.css"
+    yield WURZEL / "news_radar" / "images.py"
+    yield WURZEL / "news_radar" / "gestaltung.py"
 
 
 def test_keine_alten_farben_im_backend():
@@ -56,3 +59,37 @@ def test_cockpit_zeigt_die_wortmarke_der_website():
     for vorlage in ("base.html", "login.html"):
         html = (WEB / "templates" / vorlage).read_text(encoding="utf-8")
         assert 'src="/static/wortmarke.webp"' in html and "wortmarke-2x.webp 2x" in html and 'alt="tamil.de"' in html
+
+
+ALTE_TOENE = [(102, 0, 0), (179, 0, 0), (82, 0, 0), (248, 239, 228), (51, 41, 36)]
+
+
+def _naechster_abstand(bild, farbe):
+    """Kleinster Abstand (Summe der Kanäle) eines Pixels zur Farbe – 0 heißt: die Farbe kommt genau vor."""
+    return min(sum(abs(a - b) for a, b in zip(px, farbe)) for _, px in bild.getcolors(1 << 20))
+
+
+def test_titelkarte_weiss_mit_roter_flaeche_und_wortmarke():
+    """Titelkarte 1200 × 675 (Übergabe Abschnitt 5): weißer Grund, rote Wortmarke oben links, rote Fläche mit Radius 10
+    und weißem Titel, Rubrik-Etikett mit Radius 6. Keine Sand- oder Weinrot-Töne."""
+    from news_radar import images
+
+    karte = images.branded_card("Ramayana startet in Paderborn – alle Termine für tamilische Kinofans", "Kino", "x")
+    with Image.open(io.BytesIO(karte.data)) as roh:
+        assert roh.format == "JPEG" and roh.size == (1200, 675)
+        bild = roh.convert("RGB")
+    weiss = lambda p: all(c >= 245 for c in bild.getpixel(p))  # noqa: E731
+    rot = lambda p: sum(abs(a - b) for a, b in zip(bild.getpixel(p), (181, 34, 36))) <= 24  # noqa: E731
+    g = images.TITELKARTE
+    assert weiss((4, 4)) and weiss((1195, 670)) and weiss((g["rand"] - 4, 400))
+    # Wortmarke: rote Pixel im Kopf links oben
+    kopf = bild.crop((g["rand"], g["marke_oben"], g["rand"] + g["marke_breite"], g["flaeche_oben"] - 8))
+    assert sum(1 for px in kopf.get_flattened_data() if px[0] > 150 and px[1] < 80 and px[2] < 80) > 500
+    # rote Fläche mit runden Ecken (Radius 10): die Ecke selbst bleibt weiß, kurz daneben ist Rot
+    links, oben = g["rand"], g["flaeche_oben"]
+    assert weiss((links, oben)) and rot((links + 12, oben + 12)) and rot((links + 60, 660 - g["rand"]))
+    # weißer Titel auf Rot
+    feld = bild.crop((links + 40, oben + 40, 1200 - g["rand"] - 40, 675 - g["rand"] - 20))
+    assert sum(1 for px in feld.get_flattened_data() if min(px) > 235) > 2000
+    for alt in ALTE_TOENE:
+        assert _naechster_abstand(bild, alt) > 6, alt
