@@ -55,7 +55,7 @@ Pink, Gold, Violett); Grauwerte und die Fehlerfarbe sind neutral bzw. semantisch
 | Token | Wert | Rolle |
 |---|---|---|
 | `--tamil-color-primary`, `--tamil-color-accent` (`rot`, `--rot`) | `#B52224` | **Markenfarbe:** Kopf, Knöpfe, aktive Filter, Linien über Blöcken, Rubrik in der Dachzeile auf Weiß, Schild „Neu“, Ziffern der Liste „Neueste“, Links im Text, Punkt vor der Dachzeile im Hero |
-| `--schwarz`, `--tief` | `#000000` | **dunkle Flächen:** Zeile „Neu“, Textband des Hero, „Diese Woche“, Kino „Im Programm“, Termine „Ab heute“, Stadtstreifen, Zeile mit Rechtlichem im Fuß; aktive Rubrik im Kopf |
+| `--schwarz`, `--tief` | `#000000` | **dunkle Flächen:** Zeile „Neu“, „Diese Woche“, Kino „Im Programm“, Termine „Ab heute“, Stadtstreifen, Zeile mit Rechtlichem im Fuß |
 | `--neutral-tief` | `#1F1F1F` | Bildkacheln auf Schwarz, Grund hinter Hero-Bildern |
 | `neutral-hell-leise` (`hell-leise`) | `#CCCCCC` | Nebeninfos auf Schwarz und im Bild (auf Schwarz 13,1 : 1) |
 | Weiß, Schrift, Grau, Linien | unverändert | wie bisher (`design/tokens.css`) |
@@ -74,7 +74,7 @@ Schwarz. Ecken gerundet (10 px, klein 6 px), unverändert. Anzeigen bleiben neut
 > Tamil-Rot. Der Abschnitt „Kopf“ beschreibt noch den weißen Kopf A vom 3.12.; es gilt der rote Kopf aus
 > `docs/entscheidungen.md` (08.12.2026): eine rote Zeile (64 px am Desktop) mit weißer Wortmarke, Rubriken, „Mehr“ und
 > Suchfeld, darunter die schwarze Zeile „Neu“ (44 px) mit Datum rechts. Der Wow-Aufmacher ist entfernt; an seiner
-> Stelle steht der Hero (Bild über die ganze Breite, Text im schwarzen Band darunter, Wechsel alle 6 s, keine Pfeile).
+> Stelle steht der Hero (Bild über die ganze Breite, Text darunter auf Weiß in Tamil-Rot, nur Balken, kein Pause-Knopf (seit 4.1.1), Wechsel alle 6 s, keine Pfeile).
 
 ## Logo (Wortmarke „tamil.de“ seit 3.12.2026)
 
