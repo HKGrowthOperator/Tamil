@@ -151,3 +151,50 @@ def test_media_quelle_logo_geht_zur_naechsten_stufe(ctx, monkeypatch, url, daten
                                     "s1", kategorie_label="Community", quelle=quelle, quelle_bild=url)
     assert bild.image.origin == "karte" and "quelle" in versucht
     assert bool(aufrufe) == abgerufen
+
+
+# ---- Pixelprüfung: Schwarzweiß- und Low-Key-Fotos sind keine Logos (Review P2) -------------------------------
+
+def _als_jpeg(img: Image.Image) -> Image.Image:
+    buf = io.BytesIO()
+    img.save(buf, "JPEG", quality=85)
+    return Image.open(io.BytesIO(buf.getvalue()))
+
+
+def sw_foto(w=1200, h=800) -> Image.Image:
+    """Schwarzweißfoto: Mittelgrau mit Korn (Graurauschen, Streuung 30, wie im Review: 0,968), r = g = b."""
+    grau = Image.effect_noise((w, h), 30)
+    return _als_jpeg(Image.merge("RGB", [grau, grau, grau]))
+
+
+def low_key_foto(w=1200, h=800) -> Image.Image:
+    """Konzert/Bühne: fast alles dunkel (Schatten mit Rauschen), ein angestrahlter Sänger in warmem Licht."""
+    schatten = Image.merge("RGB", [Image.effect_noise((w, h), 5).point(lambda v: max(0, v - 114 + k))
+                                   for k in (0, -2, 4)])
+    licht = Image.merge("RGB", [Image.effect_noise((w, h), 25).point(lambda v, f=f: min(255, int(v * f)))
+                                for f in (1.4, 0.9, 0.5)])
+    maske = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(maske).ellipse((w // 2 - 90, h // 3, w // 2 + 90, h - 60), fill=255)
+    return _als_jpeg(Image.composite(licht, schatten, maske))
+
+
+def sw_logo(w=1200, h=630) -> Image.Image:
+    """Schwarzweißes Logo: weiße Fläche, schwarzer Balken und Schriftzug."""
+    img = Image.new("RGB", (w, h), (255, 255, 255))
+    d = ImageDraw.Draw(img)
+    d.rectangle((150, 240, 1050, 340), fill=(0, 0, 0))
+    d.text((170, 380), "TEMPEL VEREIN", fill=(0, 0, 0))
+    return _als_jpeg(img)
+
+
+def test_sw_foto_ist_kein_logo():
+    assert not images.wenige_farben(sw_foto())
+
+
+def test_low_key_foto_ist_kein_logo():
+    assert not images.wenige_farben(low_key_foto())
+
+
+def test_flaechige_logos_weiter_erkannt():
+    assert images.wenige_farben(Image.open(io.BytesIO(logo_bild())))
+    assert images.wenige_farben(sw_logo())

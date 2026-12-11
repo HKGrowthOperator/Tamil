@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import requests
-from PIL import Image, ImageDraw, ImageFont, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFont, ImageOps
 
 from .config import Settings
 
@@ -159,6 +159,12 @@ _TRENNER = re.compile(r"\s*[–—|:·•-]\s*")
 LOGO_FARBANTEIL = 0.95  # so viel Fläche decken die häufigsten Farben bei einer Grafik mindestens
 LOGO_FARBEN = 4
 _FARBSTUFE = 32  # Farben je Kanal in 8 Stufen: JPEG-Rauschen und Kantenglättung bleiben in derselben Stufe
+# Grobe Stufen allein lassen Schwarzweiß- und Low-Key-Fotos (Konzert, Bühne) wie Logos aussehen: Graurauschen oder
+# dunkle Schatten fallen in wenige Stufen. Logos sind zusätzlich flächig – Nachbarpunkte sind (fast) gleich, bei Fotos
+# unterscheiden sie sich durch Korn, Rauschen und Struktur.
+LOGO_FLAECHE = 0.85  # so viel der Fläche ist bei einer Grafik ohne Kante (Nachbarn unterscheiden sich kaum)
+_KANTE = 4  # größter Unterschied je Kanal zwischen Nachbarpunkten, der noch als „gleiche Fläche“ zählt
+_RASTER = 128  # Prüfraster: Nachbarpunkte liegen im Original einige Pixel auseinander
 
 
 def _norm(text: str) -> str:
@@ -198,9 +204,22 @@ def farbanteil(img: Image.Image) -> float:
     return sum(farben[:LOGO_FARBEN]) / (96 * 96)
 
 
+def flaechenanteil(img: Image.Image) -> float:
+    """Anteil der Rasterpunkte, die sich von rechtem und unterem Nachbarn je Kanal um höchstens _KANTE unterscheiden."""
+    n = _RASTER
+    klein = img.convert("RGB").resize((n, n), Image.Resampling.NEAREST)
+    basis = klein.crop((0, 0, n - 1, n - 1))
+    diff = ImageChops.lighter(ImageChops.difference(basis, klein.crop((1, 0, n, n - 1))),
+                              ImageChops.difference(basis, klein.crop((0, 1, n - 1, n))))
+    r, g, b = diff.split()
+    groesste = ImageChops.lighter(ImageChops.lighter(r, g), b)
+    return sum(groesste.histogram()[:_KANTE + 1]) / ((n - 1) * (n - 1))
+
+
 def wenige_farben(img: Image.Image) -> bool:
-    """Pixelprüfung: wenige Farben decken ≥ 95 % der Fläche – Logo, Schriftgrafik oder Banner, kein Foto."""
-    return farbanteil(img) >= LOGO_FARBANTEIL
+    """Pixelprüfung: wenige Farben decken ≥ 95 % der Fläche und die Fläche ist glatt (≥ 85 % ohne Kante) – Logo,
+    Schriftgrafik oder Banner, kein Foto. Schwarzweiß- und Low-Key-Fotos haben Korn und gehen durch."""
+    return farbanteil(img) >= LOGO_FARBANTEIL and flaechenanteil(img) >= LOGO_FLAECHE
 
 
 def _download(url: str) -> bytes:
