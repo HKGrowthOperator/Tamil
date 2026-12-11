@@ -111,7 +111,9 @@ def clean_film_title(title: str) -> str:
 
 
 def film_key(title: str) -> str:
-    return slugify(clean_film_title(title).lower(), 60)
+    """Schlüssel eines Films (steckt in der uid der Kino-Beiträge): bewusst hart nach 60 Zeichen gekürzt, wie vor der
+    Kürzung an Wortgrenzen in `slugify`, damit bestehende Schlüssel gleich bleiben und keine doppelten Entwürfe entstehen."""
+    return slugify(clean_film_title(title).lower(), 10_000)[:60].rstrip("-") or "beitrag"
 
 
 def kino_week(d: date) -> tuple[int, int]:
