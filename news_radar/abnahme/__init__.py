@@ -473,6 +473,40 @@ def _agent_v2(ctx, sz: Szenario, now: datetime) -> dict:
     return {"agent_entwuerfe": stats["entwuerfe"]}
 
 
+def _agent_termin(ctx, sz: Szenario, now: datetime) -> dict:
+    """Agent-Modus, Termin: Der Export nennt die Termin-Felder, der Import übernimmt nur Belegtes, und die Meta trägt
+    Beginn, „Ort, Stadt“, Land und Veranstalter unter den Namen des Themes (Übergabe 6, 6e a)."""
+    from .. import publisher
+    from ..agent_v2 import import_daten, paket_v2
+
+    stats: Counter = Counter()
+    ergebnisse = []
+    for p in paket_v2(ctx.store, ctx.settings, ctx=ctx)["storys"]:
+        termin = p.get("termin") or {}
+        stats["export_termin_felder"] += int({"event_land", "event_veranstalter", "event_preis", "event_ende"}
+                                             <= set(termin.get("felder") or {}))
+        claims = fake_mod.recherche("<dokumente>\n" + json.dumps(p["dokumente"]) + "\n</dokumente>", "", {})["claims"]
+        beitrag = fake_mod.text("<story>\n" + json.dumps({"titel": p["titel"], "ort": p["ort"], "typ": "event"})
+                                + "\n</story>\n<claims>\n" + json.dumps(claims) + "\n</claims>", "", {})
+        beitrag.update(event_datum=(termin.get("aus_der_quelle") or {}).get("event_datum", ""),
+                       event_ort="Primarschule Lysbüchel", ort=p["ort"], event_land="CH",
+                       event_veranstalter="Verein PMS Basel",
+                       event_preis="Eintritt 25 CHF")  # der Preis steht in keinem Dokument
+        ergebnisse.append({"story_id": p["story_id"], "claims": claims, "beitrag": beitrag,
+                           "pruefung": fake_mod.pruefung_block(beitrag, claims, pruefer="abnahme-pruefer")})
+    out = import_daten(ctx.store, ctx.settings, {"ergebnisse": ergebnisse}, von="cloud-sitzung", ctx=ctx)
+    stats["agent_entwuerfe"] = out["entwuerfe"]
+    for d in ctx.store.list_drafts("neu"):
+        meta = publisher.radar_meta(d)
+        stats["meta_land_ch"] += int(meta.get("event_land") == "CH")
+        stats["meta_ort_mit_stadt"] += int(meta.get("event_ort") == "Primarschule Lysbüchel, Basel"
+                                           and meta.get("ort") == "Basel")
+        stats["meta_veranstalter"] += int(meta.get("event_veranstalter") == "Verein PMS Basel")
+        stats["preis_nicht_uebernommen"] += int("event_preis" not in meta
+                                                and any("Eintritt" in h for h in d.get("hinweise") or []))
+    return dict(stats)
+
+
 def _agent_fremder_claim(ctx, sz: Szenario, now: datetime) -> dict:
     """Agent-Modus: Die Prüferin nennt bei jedem gedeckten Satz zusätzlich einen Claim, der mit dem Satz nichts zu tun
     hat. Der Radar zählt ihn nicht mit; belegte Sätze bleiben gedeckt, der Entwurf entsteht."""
@@ -881,7 +915,7 @@ NACHHER: dict[str, Callable] = {
     "nachtrag_pdf": _nachtrag_pdf, "bild_vorschlag": _bild_vorschlag,
     "scan_im_stopp": _scan_im_stopp, "website_stopp": _website_stopp, "lizenz_gate": _lizenz_gate,
     "kino_update": _kino_update, "kino_veroeffentlicht": _kino_nach_veroeffentlichung, "wp_timeout": _wp_timeout,
-    "agent_v2": _agent_v2, "agent_fremder_claim": _agent_fremder_claim, "quelle_ergaenzen": _quelle_ergaenzen, "dossier": _dossier,
+    "agent_v2": _agent_v2, "agent_termin": _agent_termin, "agent_fremder_claim": _agent_fremder_claim, "quelle_ergaenzen": _quelle_ergaenzen, "dossier": _dossier,
     "ergaenzen_scan": _ergaenzen_scan, "agent_nachrecherche": _agent_nachrecherche,
 }
 from .eingang_ablauf import NACHHER as _EINGANG  # noqa: E402 – Szenarien ab 80 (Festlegung F1)
