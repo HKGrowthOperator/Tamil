@@ -154,6 +154,8 @@ def main(argv: list[str] | None = None) -> int:
     pool.add_argument("--mit-budget", action="store_true", help="Kosten messen und am Budget stoppen (für den Timer)")
     lz = sub.add_parser("lizenzen", help="Lizenz-Datensätze der Bilder (Spezifikation Bilder 3)")
     lz.add_argument("aktion", choices=("nachfuehren",))
+    sl = sub.add_parser("slugs", help="Alte, mitten im Wort gekürzte Slugs auflisten (nur Trockenlauf, ändern nur mit 301)")
+    sl.add_argument("--json", action="store_true", help="Liste als JSON")
     quellen = sub.add_parser("quellen", help="Quellen-Register prüfen bzw. anzeigen")
     quellen.add_argument("aktion", choices=("pruefen", "liste"))
     quellen.add_argument("--file", default="data/quellen-pruefung.csv")
@@ -567,6 +569,19 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Bildpool {settings.bildpool_dir}: {sum(s['anzahl'] for s in status.values())} Bilder in {len(status)} Themen")
         for thema, s in status.items():
             print(f"  {thema:20} {s['anzahl']:3} Bilder · {s['genutzt']:3}× genutzt")
+        return 0
+
+    if args.cmd == "slugs":
+        from .slugs import HINWEIS, alte_slugs
+
+        with Store(settings.db_path) as store:
+            liste = alte_slugs(store)
+        if args.json:
+            print(json.dumps({"hinweis": HINWEIS, "slugs": liste}, ensure_ascii=False, indent=1))
+            return 0
+        for e in liste:
+            print(f"Entwurf {e['id']} · Post {e['wp_post_id']}\n  alt: {e['alt']}\n  neu: {e['neu']}")
+        print(f"{len(liste)} Beiträge mit altem Slug. {HINWEIS}")
         return 0
 
     if args.cmd == "lizenzen":
