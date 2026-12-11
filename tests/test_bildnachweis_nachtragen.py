@@ -14,14 +14,24 @@ RB_SEITE = "https://commons.wikimedia.org/wiki/File:Sri_Ganesha_Hindutempel_1_Be
 COMMONS_SEITE = "https://commons.wikimedia.org/wiki/File:Thaipusam_Zurich_2019.jpg"
 
 
+UPLOADS = "https://tamil-web.example/wp-content/uploads/2026/12/"
+# Beitragsbild in WordPress wie vom Plugin hochgeladen (WordPress hängt bei großen Bildern „-scaled“ an)
+BILDER = {"rb": UPLOADS + "s30-deepavali-e1-abcd1234-scaled.jpg", "co": UPLOADS + "thaipusam-e2-1234abcd.jpg",
+          "ln": UPLOADS + "x-e3-1.jpg", "an": UPLOADS + "s33-y.jpg"}
+
+
 class FakeClient:
-    def __init__(self, meta: dict | None = None):
+    def __init__(self, meta: dict | None = None, bilder: dict | None = None):
         self.meta = meta or {}
+        self.bilder = {**BILDER, **(bilder or {})}
         self.aufrufe: list[tuple] = []
 
     def get(self, uid):
         self.aufrufe.append(("get", uid))
-        return {"id": 1, "meta": dict(self.meta.get(uid, {}))} if uid in self.meta else None
+        if uid not in self.meta:
+            return None
+        return {"id": 1, "featured_media": 55 if self.bilder.get(uid) else 0, "bild_url": self.bilder.get(uid, ""),
+                "meta": dict(self.meta.get(uid, {}))}
 
     def update(self, uid, payload):
         self.aufrufe.append(("update", uid, payload))
@@ -142,3 +152,32 @@ def test_cli_standard_ist_trockenlauf(tmp_path, monkeypatch, capsys):
     assert main(["bildnachweis", "nachtragen", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["trocken"] is True
     assert main(["bildnachweis", "nachtragen", "--schreiben"]) == 1  # ohne WordPress-Zugang nichts gesendet
+
+
+@pytest.mark.parametrize("bild_url", [UPLOADS + "neues-foto-vom-fest.jpg", "", UPLOADS + "s30-deepavali-e1-x.jpg"])
+def test_bild_in_wp_geaendert_nichts_gesendet(store, bild_url):
+    """Beitragsbild in WordPress ausgetauscht (oder entfernt): der Nachweis gehört zum alten Bild – nichts senden."""
+    client = FakeClient({"rb": {}, "ln": {}}, bilder={"rb": bild_url})
+    ergebnis = bildnachweis.nachtragen(store, client=client, schreiben=True, von="luis")
+    status = {e["uid"]: e["ergebnis"] for e in ergebnis["beitraege"]}
+    assert status["rb"] == "Bild geändert" and status["ln"] == "gesendet"
+    assert [a[1] for a in client.aufrufe if a[0] == "update"] == ["ln"]
+    assert ergebnis["gesendet"] == 1
+    notizen = [r[0] for r in store.db.execute(
+        "SELECT notiz FROM editorial_actions WHERE aktion = 'bildnachweis_nachgetragen'")]
+    assert len(notizen) == 1
+
+
+@pytest.mark.parametrize("datei,url,gleich", [
+    ("s30-a.jpg", UPLOADS + "s30-a.jpg", True),
+    ("s30-a.jpg", UPLOADS + "s30-a-1.jpg", True),
+    ("s30-a.jpg", UPLOADS + "s30-a-scaled.jpg", True),
+    ("s30-a.jpg", UPLOADS + "s30-a-1200x675.jpg?ver=2", True),
+    ("S30-A.jpg", UPLOADS + "s30-a-2-scaled.jpg", True),
+    ("s30-a.jpg", UPLOADS + "s30-ab.jpg", False),
+    ("s30-a.jpg", UPLOADS + "s30-a-fest.jpg", False),
+    ("s30-a.jpg", "", False),
+    ("", UPLOADS + "s30-a.jpg", False),
+])
+def test_bild_gleich(datei, url, gleich):
+    assert bildnachweis.bild_gleich(datei, url) is gleich

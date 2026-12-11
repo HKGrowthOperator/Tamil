@@ -5,7 +5,8 @@ sicher weiß, für Beiträge, die schon in WordPress stehen.
 
 Standard ist der Trockenlauf: nichts wird gesendet, kein Aufruf nach außen; die Liste zeigt je Beitrag die Felder
 und woher sie kommen. Mit `--schreiben` geht es über das Plugin tamil-radar (PUT beitrag/<uid>, nur `meta`), und
-zwar nur mit Feldern, die auf der Website noch leer sind. Vor jedem Aufruf prüft das Werkzeug den Stopp-Schalter
+zwar nur mit Feldern, die auf der Website noch leer sind, und nur, wenn das Beitragsbild dort noch die Bilddatei des
+Entwurfs ist (sonst „Bild geändert“, nichts gesendet). Vor jedem Aufruf prüft das Werkzeug den Stopp-Schalter
 „website“ und schreibt je geändertem Beitrag eine Zeile ins Protokoll.
 
 Woher die Werte kommen (in dieser Reihenfolge, nie geraten):
@@ -22,7 +23,8 @@ from __future__ import annotations
 import json
 import logging
 import re
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+from urllib.parse import unquote, urlsplit
 
 from . import lizenz, publisher, schalter
 from .store import Store
@@ -38,6 +40,9 @@ _STORY_PRAEFIX = re.compile(r"^s(\d+)-")
 _CC_NAME = re.compile(r"\bcc[ -]?by(?:[ -](sa))?[ -](\d\.\d)\b", re.I)
 _CC0 = re.compile(r"\bcc[ -]?0\b|\bcc[ -]?zero\b", re.I)
 COMMONS = "commons.wikimedia.org"
+# Was WordPress beim Hochladen an den Dateistamm hängt: Zähler bei gleichem Namen („-1“), große Bilder („-scaled“),
+# gedrehte („-rotated“), bearbeitete („-e1700000000“) und Zwischengrößen („-1200x675“)
+_WP_ZUSATZ = re.compile(r"(?:-(?:\d{1,3}|scaled|rotated|e\d{10,}|\d+x\d+))*")
 
 
 def kuerzel_aus_nachweis(text: str) -> str:
@@ -105,6 +110,16 @@ def werte_fuer(store: Store, row: dict, rueckblick: dict[int, dict]) -> tuple[di
     return {}, ""
 
 
+def bild_gleich(bild_datei: str, bild_url: str) -> bool:
+    """Ist das Beitragsbild in WordPress (Adresse) noch die Bilddatei des Entwurfs? Verglichen wird der Dateistamm,
+    ohne Endung, Groß-/Kleinschreibung und die Zusätze, die WordPress beim Hochladen anhängt."""
+    if not bild_datei or not bild_url:
+        return False
+    stamm = PurePosixPath(bild_datei).stem.lower()
+    wp = PurePosixPath(unquote(urlsplit(bild_url).path)).stem.lower()
+    return wp.startswith(stamm) and _WP_ZUSATZ.fullmatch(wp[len(stamm):]) is not None
+
+
 def kandidaten(store: Store, rueckblick: dict[int, dict] | None = None) -> list[dict]:
     """Beiträge in WordPress mit nachtragbaren Werten: {id, uid, wp_post_id, story_id, titel, meta, herkunft}."""
     rueckblick = rueckblick_laden() if rueckblick is None else rueckblick
@@ -116,7 +131,8 @@ def kandidaten(store: Store, rueckblick: dict[int, dict] | None = None) -> list[
         meta, herkunft = werte_fuer(store, row, rueckblick)
         if meta:
             out.append({"id": row["id"], "uid": row["uid"], "wp_post_id": row["wp_post_id"],
-                        "story_id": story_id_fuer(row), "titel": row["titel"], "meta": meta, "herkunft": herkunft})
+                        "story_id": story_id_fuer(row), "titel": row["titel"], "bild_datei": row["bild_datei"] or "",
+                        "meta": meta, "herkunft": herkunft})
     return out
 
 
@@ -136,6 +152,10 @@ def nachtragen(store: Store, *, client=None, schreiben: bool = False, von: str =
             post = client.get(e["uid"])
             if post is None:
                 e["ergebnis"] = "nicht gefunden"
+                continue
+            if not bild_gleich(e["bild_datei"], post.get("bild_url") or ""):
+                # Beitragsbild in WordPress ausgetauscht oder entfernt: der Nachweis gehört zum alten Bild
+                e["ergebnis"] = "Bild geändert"
                 continue
             vorhanden = post.get("meta") or {}
             fehlend = {k: v for k, v in e["meta"].items() if vorhanden.get(k) in (None, "", 0)}
