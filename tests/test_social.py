@@ -812,7 +812,12 @@ def test_p3_langer_bildnachweis_wird_gekuerzt_und_haelt_abstand():
     text, breite = bild.hinweis_passend(lang)
     assert text.endswith("…") and breite <= bild.HINWEIS_MAX
     assert bild.hinweis_passend("Foto: Tempelverein")[0] == "Foto: Tempelverein"
-    daten = bild.foto(_jpeg(), nachweis=lang, ki_hinweis="Symbolbild: KI-generiert")
+    # erst zwei Zeilen, dann gekürzt; der KI-Hinweis steht vorn und bleibt sichtbar
+    zeilen = bild.nachweis_zeilen("Symbolbild: KI-generiert · " + lang)
+    assert len(zeilen) == 2 and zeilen[0].startswith("Symbolbild: KI-generiert") and zeilen[1].endswith("…")
+    assert bild.nachweis_zeilen("Foto: Tempelverein") == ["Foto: Tempelverein"]
+    daten = bild.feed(bild.Karte(titel="Lichterfest", rubrik="Events", foto=_jpeg(), nachweis=lang,
+                                 ki_hinweis="Symbolbild: KI-generiert"))
     assert Image.open(io.BytesIO(daten)).size == (1080, 1350)
 
 

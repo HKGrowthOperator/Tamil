@@ -1,160 +1,424 @@
-"""Social-Bild im Hochformat 1080 × 1350 (Instagram 4:5, JPEG): Beitragsbild mit schmaler Logo-Leiste (F4 Frage 2,
-Vorschlag zum Start) oder die Bildkarte „Grafik: Tamil.de“, wenn das Recht für soziale Netze fehlt (R4).
+"""Social-Bilder nach dem Kartensystem `design/social/` (Vorlage `vorlagen/karte.html`, Maße aus `README.md`), in
+Pillow nachgebaut, mit den Farben seit 8.12.2026: Tamil-Rot #B52224 statt Titan und Impact, dazu Schwarz und Weiß.
 
-Ein Bild aus der KI trägt den Hinweis wie auf der Website in der Leiste (R8). Fremde Bilder lädt dieses Modul nie: das
-Foto kommt aus der lokalen Datei des Radars. Gestaltung wie die vorhandene Bildkarte; das neue Design folgt später.
+Formate (Bildpunkte der Zielgröße):
+  feed         Instagram Einzelbild 1080 × 1350: Foto oben (760), rotes Feld mit Dachzeile und Überschrift (74 px)
+  karussell    Titel wie Feed (Fußzeile „1/n  Wischen für mehr“), 2–3 Inhaltsfolien auf Weiß, Schlussfolie
+  story        1080 × 1920: roter Grund, Wortmarke unter der oberen Zone, Foto in der Mitte (y 420, 720 hoch)
+  whatsapp     Kanalbild 1080 × 1080: wie Feed, Foto 590 hoch, Überschrift 64 px
+
+Entscheidungen (Abweichungen von `design/social/` wegen der Farbe, Übergabe Abschnitt 0b):
+- **Wortmarke statt Logo mit Unterzeilen.** Die Muster zeigen das Logo vom 20.11. auf weißer Platte. Seit 8.12. gibt
+  es die Wortmarke in Rot und in Weiß (`news_radar/marke/`, Dateien des Themes, nicht nachgezeichnet). Fassung je
+  Grund: auf dem Foto die **weiße Wortmarke auf einer Platte in Tamil-Rot** (Radius 6, Innenabstand wie die weiße Platte
+  der Vorlage) – so steht oben links „tamil.de in weißer Schrift“ (Wunsch von Luis, 17.11.) und bleibt auf jedem Foto
+  lesbar, wie der rote Kopf der Website. Auf Rot (Story, Bildkarte) die weiße Wortmarke ohne Platte, auf Weiß
+  (Inhalts- und Schlussfolien) die rote Wortmarke ohne Platte.
+- **Überschriftfeld in Tamil-Rot** statt Titan; der Dachzeilen-Strich (vorher Impact auf Titan) ist weiß, weil Rot auf
+  Rot verschwindet. Folientitel, Strich und Folienzahl auf Weiß in Tamil-Rot (6,6 : 1), Fließtext schwarz.
+- **Ohne Signet:** `design/social/README.md` sagt „keine Einbindung in die Social-Automatik, bevor Luis zustimmt“.
+  Die Platzierung ist vorbereitet (`SIGNET`, Geometrie aus `news_radar/marke/signet.json`), aber aus. Die
+  Schlussfolie trägt statt des großen Master-Signets ein rotes Feld mit der weißen Wortmarke.
+- Der Bildnachweis steht auf jeder Karte mit Foto rechts unten im Foto auf dem einzigen Verlauf (wie die Vorlage);
+  ein Bild aus der KI trägt davor den Hinweis wie auf der Website (R8). Ist er zu lang, bricht er auf zwei Zeilen um,
+  erst danach wird gekürzt.
+- Laufweite −0,012 em kann Pillow nicht setzen; sonst gelten Schrift (Libre Franklin), Gewichte, Zeilenhöhen und die
+  Schriftstufen der Vorlage. Passt eine Überschrift auch in der kleineren Stufe nicht, gibt es weitere Stufen statt
+  eines Fehlers (die Automatik soll nicht hängen); gekürzt wird nie, der Überlauf steht im Log.
+
+Ohne Foto mit Social-Recht (R4) entsteht die Bildkarte „Grafik: Tamil.de“ im selben Format. Fremde Bilder lädt dieses
+Modul nie: das Foto kommt aus der lokalen Datei des Radars.
 """
 
 from __future__ import annotations
 
 import hashlib
+import html as htmllib
 import io
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 
-import textwrap
+from PIL import Image, ImageDraw, ImageOps
 
-from PIL import Image, ImageDraw, ImageFont, ImageOps
-
+from .. import gestaltung as g
 from .. import images
 
-# Übergang: alter Sand-Look, wird im nächsten Schritt durch das Kartensystem ersetzt
-# Farben aus DESIGN.md („modernes Community-Magazin“): Sand, Tinte, Rot aus dem Logo, Rubrikpunkte
-ROT = (181, 40, 42)
-SAND = (248, 239, 228)
-SAND_2 = (242, 230, 217)
-TINTE = (51, 41, 36)
-TINTE_2 = (101, 88, 81)
-RUBRIK_FARBEN = {
-    "news": ROT, "kino": (138, 87, 174), "events": (218, 138, 17), "community": (61, 142, 83),
-    "kueche": (201, 103, 54), "kultur": (52, 106, 172), "sport": (13, 146, 152), "entertainment": (198, 80, 133),
-}
-
-_FONT_DIR = Path(__file__).parents[1] / "fonts"
-_FONT_CANDIDATES = [
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
-    "/Library/Fonts/Arial Bold.ttf",
-    "C:/Windows/Fonts/arialbd.ttf",
-]
-
-
-def _font(size: int, schnitt: str = "ExtraBold") -> ImageFont.ImageFont:
-    for path in [str(_FONT_DIR / f"Catamaran-{schnitt}.ttf"), *_FONT_CANDIDATES]:
-        if Path(path).exists():
-            return ImageFont.truetype(path, size)
-    return ImageFont.load_default(size)
-
-
-def _wrap(draw: ImageDraw.ImageDraw, text: str, font, max_width: int) -> list[str]:
-    for width in range(40, 10, -2):
-        lines = textwrap.wrap(text, width=width)
-        if all(draw.textlength(line, font=font) <= max_width for line in lines):
-            return lines
-    return textwrap.wrap(text, width=12)
-
-
-def _kolam(draw: ImageDraw.ImageDraw, cx: float, cy: float, r: float, farbe: tuple[int, int, int], breite: int) -> None:
-    """Kolam wie im Theme (assets/icons.svg): vier Blätter aus einer Linie, acht Punkte."""
-    def p(x: float, y: float) -> tuple[float, float]:
-        return cx + (x - 50) / 50 * r, cy + (y - 50) / 50 * r
-
-    def bezier(a, b, c, d, n=24):
-        return [
-            (
-                (1 - t) ** 3 * a[0] + 3 * (1 - t) ** 2 * t * b[0] + 3 * (1 - t) * t * t * c[0] + t**3 * d[0],
-                (1 - t) ** 3 * a[1] + 3 * (1 - t) ** 2 * t * b[1] + 3 * (1 - t) * t * t * c[1] + t**3 * d[1],
-            )
-            for t in (i / n for i in range(n + 1))
-        ]
-
-    kurven = [
-        ((50, 50), (38, 38), (38, 20), (50, 10)), ((50, 10), (62, 20), (62, 38), (50, 50)),
-        ((50, 50), (62, 38), (80, 38), (90, 50)), ((90, 50), (80, 62), (62, 62), (50, 50)),
-        ((50, 50), (62, 62), (62, 80), (50, 90)), ((50, 90), (38, 80), (38, 62), (50, 50)),
-        ((50, 50), (38, 62), (20, 62), (10, 50)), ((10, 50), (20, 38), (38, 38), (50, 50)),
-    ]
-    for k in kurven:
-        draw.line(bezier(*[p(*q) for q in k]), fill=farbe, width=breite, joint="curve")
-    for x, y in ((50, 30), (70, 50), (50, 70), (30, 50), (24, 24), (76, 24), (24, 76), (76, 76)):
-        px, py = p(x, y)
-        d = r * 0.07
-        draw.ellipse([px - d, py - d, px + d, py + d], fill=farbe)
-
-
+log = logging.getLogger(__name__)
 
 GROESSE = (1080, 1350)
-LEISTE = 96
-RAND = 48
-WORTMARKE_BREITE = 190   # „tamil.de“ in 44 px Catamaran ExtraBold (gemessen ~165 px) plus Luft
-ABSTAND = 32             # Mindestabstand zwischen Wortmarke und Hinweis
-HINWEIS_MAX = GROESSE[0] - 2 * RAND - WORTMARKE_BREITE - ABSTAND
+SIGNET = False            # Signet Tamil Dots: erst nach Zustimmung von Luis einschalten (design/social/README.md)
+LANG_AB = 2500            # Zeichen: ab hier und mit mindestens zwei Abschnitten ein Karussell (README, Einzelbild oder
+MIN_FOLIEN = 2            # Karussell); Termine/Kinos mit Listenfolie sind nicht gebaut (keine verlässlichen Orte)
+MAX_FOLIEN = 3
+SATZ_MAX = 240           # „je Inhaltsfolie eine Aussage, höchstens 2 kurze Absätze“: längere Sätze entfallen
+FOLIE_ZEICHEN = 300      # zweiter Satz nur, solange beide zusammen kurz bleiben
 
+FORMATE = {
+    "feed": {"b": 1080, "h": 1350, "foto_h": 760, "rand": 56, "logo_b": 216, "titel": (74, 66, 60, 54), "dach": 28,
+             "text_oben": 50, "fuss": "Link in der Bio"},
+    "whatsapp": {"b": 1080, "h": 1080, "foto_h": 590, "rand": 56, "logo_b": 200, "titel": (64, 58, 52, 48),
+                 "dach": 26, "text_oben": 44, "fuss": "Mehr auf tamil.de"},
+    "story": {"b": 1080, "h": 1920, "foto_h": 720, "foto_oben": 420, "rand": 64, "logo_b": 256, "logo_oben": 262,
+              "titel": (78, 70, 64, 58), "dach": 30, "text_oben": 1190, "fuss_oben": 1518,
+              "fuss": "Den ganzen Beitrag lest ihr über den Link"},
+}
+PLATTE = (16, 20, 14)     # Innenabstand der Logo-Platte oben / seitlich / unten (Vorlage: padding 16px 20px 14px)
+NACHWEIS_PX = 20
+NACHWEIS_ANTEIL = 0.70    # höchstens 70 % der Kartenbreite (Vorlage: max-width 70%)
+HINWEIS_MAX = int(GROESSE[0] * NACHWEIS_ANTEIL)
+
+WEISS_90 = g.mischen(g.WEISS, g.ROT, 0.90)
+WEISS_82 = g.mischen(g.WEISS, g.ROT, 0.82)
+LINIE_ROT = g.mischen(g.ROT, g.WEISS, 0.18)
+
+
+@dataclass
+class Karte:
+    """Daten je Karte (wie `window.KARTE` der Vorlage)."""
+    titel: str
+    rubrik: str                       # Anzeigename der Rubrik, z. B. „Events“
+    foto: bytes | None = None         # Beitragsbild (nur mit Umfang „social“), sonst Bildkarte
+    nachweis: str = ""
+    ki_hinweis: str = ""
+    fokus: tuple[float, float] = (0.5, 0.45)
+    kurztitel: str = ""               # Story: höchstens 60 Zeichen, sonst der Titel
+    link_text: str = "tamil.de"
+    folien: list[dict] = field(default_factory=list)   # Karussell: {titel, text[]} aus dem Beitrag
+
+
+# ---- Hilfen ---------------------------------------------------------------------------------------
 
 def _jpeg(img: Image.Image) -> bytes:
     buf = io.BytesIO()
-    img.convert("RGB").save(buf, "JPEG", quality=88, optimize=True, progressive=True)
+    img.convert("RGB").save(buf, "JPEG", quality=90, optimize=True, progressive=True)
     return buf.getvalue()
 
 
-def _wortmarke(draw: ImageDraw.ImageDraw, x: int, y: int, groesse: int, farbe=TINTE) -> None:
-    font = _font(groesse)
-    draw.text((x, y), "tamil", font=font, fill=farbe)
-    draw.text((x + draw.textlength("tamil", font=font), y), ".de", font=font, fill=ROT)
+def _foto_einsetzen(bild: Image.Image, daten: bytes, links: int, oben: int, breite: int, hoehe: int,
+                    fokus: tuple[float, float]) -> None:
+    roh = ImageOps.exif_transpose(Image.open(io.BytesIO(daten))).convert("RGB")
+    bild.paste(ImageOps.fit(roh, (breite, hoehe), Image.Resampling.LANCZOS, centering=fokus), (links, oben))
 
 
-def foto(daten: bytes, *, nachweis: str = "", ki_hinweis: str = "") -> bytes:
-    """Beitragsbild auf 1080 × 1350 zuschneiden, unten eine schmale Leiste mit Wortmarke und Hinweis."""
-    img = ImageOps.exif_transpose(Image.open(io.BytesIO(daten))).convert("RGB")
-    flaeche = ImageOps.fit(img, (GROESSE[0], GROESSE[1] - LEISTE), Image.Resampling.LANCZOS)
-    bild = Image.new("RGB", GROESSE, SAND)
-    bild.paste(flaeche, (0, 0))
-    draw = ImageDraw.Draw(bild)
-    y = GROESSE[1] - LEISTE
-    _wortmarke(draw, RAND, y + 22, 44)
-    hinweis, breite = hinweis_passend(" · ".join(t for t in (ki_hinweis, nachweis) if t))
-    if hinweis:
-        draw.text((GROESSE[0] - RAND - breite, y + 34), hinweis, font=_hinweis_font(), fill=TINTE_2)
-    return _jpeg(bild)
-
-
-def _hinweis_font():
-    return _font(26, "Bold")
-
-
-def hinweis_passend(text: str) -> tuple[str, float]:
-    """Hinweis und Bildnachweis in der Leiste: erst kürzen (mit „…“), dann messen – nie über die Wortmarke.
-    Gibt den Text und seine Breite zurück; der KI-Hinweis steht vorn und bleibt damit sichtbar."""
+def hinweis_passend(text: str, breite: int = HINWEIS_MAX) -> tuple[str, float]:
+    """Eine Zeile Nachweis: passt sie nicht, wird mit „…“ gekürzt (nur für die zweite Zeile von `nachweis_zeilen`)."""
     text = " ".join((text or "").split())
     if not text:
         return "", 0.0
-    draw = ImageDraw.Draw(Image.new("RGB", (1, 1)))
-    font = _hinweis_font()
-    if draw.textlength(text, font=font) <= HINWEIS_MAX:
-        return text, draw.textlength(text, font=font)
-    while text and draw.textlength(text + "…", font=font) > HINWEIS_MAX:
+    font = _nachweis_font()
+    if g._messen(text, font) <= breite:
+        return text, g._messen(text, font)
+    while text and g._messen(text + "…", font) > breite:
         text = text[:-1]
     text = text.rstrip(" ·/,") + "…"
-    return text, draw.textlength(text, font=font)
+    return text, g._messen(text, font)
 
 
-def karte(titel: str, rubrik_label: str, rubrik: str = "") -> bytes:
-    """Bildkarte ohne Foto: Sand, Rubrikpunkt, Schlagzeile, Kolam in der Rubrikfarbe, Wortmarke, „Grafik: Tamil.de“."""
-    farbe = RUBRIK_FARBEN.get(rubrik, ROT)
-    bild = Image.new("RGB", GROESSE, SAND)
+def _nachweis_font():
+    return g.schrift(NACHWEIS_PX, 450)
+
+
+def nachweis_zeilen(text: str, breite: int = HINWEIS_MAX) -> list[str]:
+    """Nachweis rechtsbündig in höchstens zwei Zeilen; erst die zweite Zeile wird notfalls gekürzt."""
+    text = " ".join((text or "").split())
+    if not text:
+        return []
+    zeilen = g.umbrechen(text, _nachweis_font(), breite, ausgleichen=False)
+    if len(zeilen) <= 2:
+        return zeilen
+    return [zeilen[0], hinweis_passend(" ".join(zeilen[1:]), breite)[0]]
+
+
+def _nachweis(bild: Image.Image, draw: ImageDraw.ImageDraw, k: Karte, rechts: int, unten: int) -> None:
+    text = " · ".join(t for t in (k.ki_hinweis, k.nachweis) if t)
+    zeilen = nachweis_zeilen(text)
+    font = _nachweis_font()
+    zh = NACHWEIS_PX * 1.25
+    farbe = (235, 235, 235)   # Weiß 92 % auf dem dunklen Verlauf
+    for i, zeile in enumerate(reversed(zeilen)):
+        draw.text((rechts, unten - i * zh), zeile, font=font, fill=farbe, anchor="rd")
+
+
+def _logo_platte(bild: Image.Image, links: int, oben: int, breite: int) -> None:
+    """Weiße Wortmarke auf einer Platte in Tamil-Rot (Radius 6) – oben links auf dem Foto."""
+    marke = g.wortmarke("weiss", breite)
+    o, s, u = PLATTE
     draw = ImageDraw.Draw(bild)
-    hell = tuple(int(c + (s - c) * 0.72) for c, s in zip(farbe, SAND))
-    _kolam(draw, GROESSE[0] - 150, GROESSE[1] - 330, 380, hell, 16)
-    draw.ellipse([80, 112, 80 + 26, 112 + 26], fill=farbe)
-    draw.text((124, 98), rubrik_label or "Tamil.de", font=_font(42, "Bold"), fill=TINTE)
-    font = _font(78)
-    y = 220
-    for zeile in _wrap(draw, titel or "", font, GROESSE[0] - 160)[:6]:
-        draw.text((80, y), zeile, font=font, fill=TINTE)
-        y += 92
-    _wortmarke(draw, 80, GROESSE[1] - 150, 52)
-    draw.text((80, GROESSE[1] - 84), "Grafik: Tamil.de", font=_font(26, "Bold"), fill=TINTE_2)
+    draw.rounded_rectangle([links, oben, links + breite + 2 * s - 1, oben + marke.height + o + u - 1],
+                           radius=g.RADIUS_KLEIN, fill=g.ROT)
+    bild.paste(marke, (links + s, oben + o), marke)
+
+
+def _dachzeile(draw: ImageDraw.ImageDraw, x: int, y: float, rubrik: str, groesse: int, strich, schrift) -> float:
+    """Strich 56 × 8 und Rubrik (Gewicht 600); gibt die Oberkante der Überschrift zurück (Abstand 22 px)."""
+    mitte = y + groesse / 2
+    draw.rectangle([x, mitte - 4, x + 55, mitte + 3], fill=strich)
+    draw.text((x + 56 + 16, mitte), rubrik or "Tamil.de", font=g.schrift(groesse, 600), fill=schrift, anchor="lm")
+    return y + groesse + 22
+
+
+def _ueberschrift(draw, text: str, f: dict, x: int, y: float, breite: int, max_zeilen: int = 3) -> float:
+    font, zeilen, groesse, ueberlauf = g.passend(text, f["titel"], 760, breite, max_zeilen)
+    if ueberlauf:
+        log.warning("Social-Bild: Überschrift passt nicht in %s Zeilen (%s px): %s", max_zeilen, groesse, text[:80])
+    return g.zeilen_setzen(draw, zeilen, font, x, y, groesse * 1.07, g.WEISS)
+
+
+def _fuss(draw, x: int, oben: float, link_text: str, rechts_text: str, abstand: int = 40, auf=g.ROT) -> None:
+    fett = g.schrift(24, 700)
+    zh = 24 * 1.2
+    grund = (oben + zh / 2)
+    draw.text((x, grund), link_text, font=fett, fill=g.WEISS, anchor="lm")
+    x2 = x + draw.textlength(link_text, font=fett) + abstand
+    draw.text((x2, grund), rechts_text, font=g.schrift(24, 500), fill=g.mischen(g.WEISS, auf, 0.82), anchor="lm")
+
+
+# ---- Signet (vorbereitet, aus) ------------------------------------------------------------------
+
+@lru_cache(maxsize=1)
+def _signet_daten() -> dict:
+    return json.loads((Path(__file__).parents[1] / "marke" / "signet.json").read_text(encoding="utf-8"))
+
+
+def signet(bild: Image.Image, links: int, oben: int, breite: int, grund, punkt) -> None:
+    """Signet Tamil Dots 04A (Form freigegeben 19.11.) als Ellipsen; Tonstufen laufen von `grund` nach `punkt`.
+    Nur aufrufen, wenn `SIGNET` an ist – die Einbindung in Social braucht die Zustimmung von Luis."""
+    d = _signet_daten()
+    m = breite / d["breite"]
+    ebene = Image.new("RGBA", bild.size, (0, 0, 0, 0))
+    for cx, cy, rx, ry, drehung, stufe in d["punkte"]:
+        farbe = g.mischen(punkt, grund, 0.35 + 0.65 * stufe / max(1, d["stufen"] - 1))
+        w, h = max(2, round(2 * rx * m)), max(2, round(2 * ry * m))
+        e = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        ImageDraw.Draw(e).ellipse([0, 0, w - 1, h - 1], fill=(*farbe, 255))
+        e = e.rotate(-drehung, expand=True, resample=Image.Resampling.BICUBIC)
+        _einsetzen_beschnitten(ebene, e, round(links + cx * m - e.width / 2), round(oben + cy * m - e.height / 2))
+    bild.paste(ebene, (0, 0), ebene)
+
+
+def _einsetzen_beschnitten(ebene: Image.Image, e: Image.Image, x: int, y: int) -> None:
+    """Ellipse einsetzen und an den Kanten beschneiden (das Signet läuft angeschnitten aus der Karte)."""
+    rechts, unten = min(e.width, ebene.width - x), min(e.height, ebene.height - y)
+    links, oben = max(0, -x), max(0, -y)
+    if rechts > links and unten > oben:
+        ebene.alpha_composite(e.crop((links, oben, rechts, unten)), (max(0, x), max(0, y)))
+
+
+# ---- Formate --------------------------------------------------------------------------------------
+
+def _titelkarte(k: Karte, f: dict, fuss_rechts: str) -> bytes:
+    """Feed, Karussell-Titel, WhatsApp: Foto oben, rotes Feld mit Dachzeile und Überschrift, Fußzeile."""
+    if k.foto is None:
+        return _bildkarte(k, f, fuss_rechts)
+    b, h, foto_h, rand = f["b"], f["h"], f["foto_h"], f["rand"]
+    bild = Image.new("RGB", (b, h), g.ROT)
+    _foto_einsetzen(bild, k.foto, 0, 0, b, foto_h, k.fokus)
+    g.verlauf_unten(bild, 0, foto_h - 120, b, 120)
+    draw = ImageDraw.Draw(bild)
+    _nachweis(bild, draw, k, b - round(rand * 0.6), foto_h - 18)
+    if SIGNET:
+        signet(bild, 448 * b // 1080, foto_h + 326, 840 * b // 1080, g.ROT, g.WEISS)
+    y = _dachzeile(draw, rand, foto_h + f["text_oben"], k.rubrik, f["dach"], g.WEISS, WEISS_90)
+    _ueberschrift(draw, k.titel, f, rand, y, b - 2 * rand)
+    _logo_platte(bild, rand, rand, f["logo_b"])
+    _fuss(draw, rand, h - 40 - 24 * 1.2, k.link_text, fuss_rechts)
     return _jpeg(bild)
 
+
+def _bildkarte(k: Karte, f: dict, fuss_rechts: str) -> bytes:
+    """Ohne Foto mit Social-Recht (R4): ganz in Tamil-Rot, weiße Wortmarke, Überschrift groß, „Grafik: Tamil.de“."""
+    b, h, rand = f["b"], f["h"], f["rand"]
+    bild = Image.new("RGB", (b, h), g.ROT)
+    draw = ImageDraw.Draw(bild)
+    oben = f.get("logo_oben", rand)
+    g.wortmarke_setzen(bild, "weiss", rand, oben, f["logo_b"] + 40)
+    stufen = {"titel": tuple(round(s * 1.15) for s in f["titel"])}
+    font, zeilen, groesse, _ = g.passend(k.kurztitel or k.titel if f is FORMATE["story"] else k.titel,
+                                         stufen["titel"], 760, b - 2 * rand, 5)
+    zh = groesse * 1.07
+    fuss_oben = f.get("fuss_oben", h - 40 - 24 * 1.2)
+    unten = fuss_oben - 72
+    y_titel = unten - len(zeilen) * zh
+    y = y_titel - f["dach"] - 22
+    _dachzeile(draw, rand, y, k.rubrik, f["dach"], g.WEISS, WEISS_90)
+    g.zeilen_setzen(draw, zeilen, font, rand, y_titel, zh, g.WEISS)
+    _fuss(draw, rand, fuss_oben, k.link_text, fuss_rechts)
+    draw.text((b - rand, fuss_oben + 24 * 0.6), "Grafik: Tamil.de", font=_nachweis_font(), fill=WEISS_90, anchor="rm")
+    return _jpeg(bild)
+
+
+def feed(k: Karte) -> bytes:
+    """Instagram Einzelbild 1080 × 1350."""
+    return _titelkarte(k, FORMATE["feed"], FORMATE["feed"]["fuss"])
+
+
+def whatsapp(k: Karte) -> bytes:
+    """Bild für den WhatsApp-Kanal 1080 × 1080 (Text mit Link kommt aus dem Entwurf)."""
+    return _titelkarte(k, FORMATE["whatsapp"], FORMATE["whatsapp"]["fuss"])
+
+
+def story(k: Karte) -> bytes:
+    """Story 1080 × 1920: oben und unten 250 px frei, Platz für den Link-Sticker bei y 1572–1664."""
+    f = FORMATE["story"]
+    if k.foto is None:
+        return _bildkarte(k, f, f["fuss"])
+    b, h, rand = f["b"], f["h"], f["rand"]
+    bild = Image.new("RGB", (b, h), g.ROT)
+    if SIGNET:
+        signet(bild, 330, -96, 900, g.ROT, g.WEISS)
+    _foto_einsetzen(bild, k.foto, 0, f["foto_oben"], b, f["foto_h"], k.fokus)
+    unten_foto = f["foto_oben"] + f["foto_h"]
+    g.verlauf_unten(bild, 0, unten_foto - 120, b, 120)
+    draw = ImageDraw.Draw(bild)
+    _nachweis(bild, draw, k, b - round(rand * 0.6), unten_foto - 18)
+    g.wortmarke_setzen(bild, "weiss", rand, f["logo_oben"], f["logo_b"])
+    y = _dachzeile(draw, rand, f["text_oben"], k.rubrik, f["dach"], g.WEISS, WEISS_90)
+    _ueberschrift(draw, k.kurztitel or k.titel, f, rand, y, b - 2 * rand)
+    _fuss(draw, rand, f["fuss_oben"], k.link_text, f["fuss"], abstand=28)
+    return _jpeg(bild)
+
+
+def _helle_folie(n: int, gesamt: int, marke: bool = True) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    bild = Image.new("RGB", GROESSE, g.WEISS)
+    if marke:
+        g.wortmarke_setzen(bild, "rot", 56, 56, 200)
+    draw = ImageDraw.Draw(bild)
+    draw.text((GROESSE[0] - 56, 64), f"{n}/{gesamt}", font=g.schrift(26, 600), fill=g.ROT, anchor="ra")
+    draw.rectangle([56, 236, 56 + 55, 236 + 7], fill=g.ROT)
+    return bild, draw
+
+
+def inhaltsfolie(folie: dict, n: int, gesamt: int) -> bytes:
+    """Weiße Folie: rote Wortmarke, Folienzahl, Folientitel 66 px in Tamil-Rot, Text 42 px schwarz (Aussagen aus dem
+    Beitrag, nichts erfunden)."""
+    bild, draw = _helle_folie(n, gesamt)
+    breite = 940
+    font, zeilen, groesse, _ = g.passend(folie.get("titel", ""), (66, 60, 54), 760, breite, 3)
+    y = g.zeilen_setzen(draw, zeilen, font, 56, 236 + 8 + 30, groesse * 1.06, g.ROT)
+    text_font = g.schrift(42, 420)
+    for absatz in folie.get("text") or []:
+        y = g.zeilen_setzen(draw, g.umbrechen(absatz, text_font, breite, ausgleichen=False), text_font, 56, y + 34,
+                            42 * 1.32, g.SCHWARZ)
+    if folie.get("liste"):
+        y += 34
+        for ort, zeile in folie["liste"]:
+            draw.line([56, y, GROESSE[0] - 56, y], fill=LINIE_ROT, width=2)
+            draw.text((56, y + 26), ort, font=g.schrift(32, 720), fill=g.ROT, anchor="la")
+            y = g.zeilen_setzen(draw, g.umbrechen(zeile, text_font, breite, ausgleichen=False), text_font, 56,
+                                y + 26 + 40, 40 * 1.28, g.SCHWARZ) + 26
+        draw.line([56, y, GROESSE[0] - 56, y], fill=LINIE_ROT, width=2)
+    if SIGNET:
+        signet(bild, 470, 1040, 860, g.WEISS, g.ROT)
+    return _jpeg(bild)
+
+
+def schlussfolie(gesamt: int, link_text: str = "tamil.de") -> bytes:
+    """Schluss: Verweis auf den Link; unten ein rotes Feld mit der weißen Wortmarke (statt des Master-Signets)."""
+    bild, draw = _helle_folie(gesamt, gesamt, marke=False)  # die Wortmarke steht groß im roten Feld
+    font = g.schrift(66, 760)
+    zeilen = g.umbrechen("Den ganzen Beitrag lest ihr auf tamil.de", font, 940)
+    y = g.zeilen_setzen(draw, zeilen, font, 56, 236 + 8 + 30, 66 * 1.06, g.ROT)
+    g.zeilen_setzen(draw, ["Link in der Bio"], g.schrift(42, 420), 56, y + 34, 42 * 1.32, g.SCHWARZ)
+    draw.rectangle([0, 960, GROESSE[0], GROESSE[1]], fill=g.ROT)
+    g.wortmarke_setzen(bild, "weiss", 56, 1110, 420)
+    return _jpeg(bild)
+
+
+def karussell(k: Karte) -> list[bytes]:
+    """Titel + Inhaltsfolien + Schluss (4–5 Folien). Geht nach Regelwerk Fassung 1 nie automatisch hinaus."""
+    gesamt = len(k.folien) + 2
+    folien = [_titelkarte(k, FORMATE["feed"], f"1/{gesamt}  Wischen für mehr")]
+    folien += [inhaltsfolie(f, i + 2, gesamt) for i, f in enumerate(k.folien)]
+    folien.append(schlussfolie(gesamt, k.link_text))
+    return folien
+
+
+# ---- Einzelbild oder Karussell ------------------------------------------------------------------
+
+_H2 = re.compile(r"<h2[^>]*>(.*?)</h2>", re.I | re.S)
+_P = re.compile(r"<p[^>]*>(.*?)</p>", re.I | re.S)
+_TAG = re.compile(r"<[^>]+>")
+_ABK = {"v", "n", "chr", "dr", "nr", "st", "bzw", "ca", "z", "b", "u", "a", "s", "vgl", "prof", "hl", "e", "jh",
+        "mio", "mrd", "usw", "etc", "inkl", "ggf"}
+
+
+def _klartext(teil: str) -> str:
+    return " ".join(htmllib.unescape(_TAG.sub(" ", teil or "")).replace("\xa0", " ").split())
+
+
+def saetze(text: str) -> list[str]:
+    """Sätze trennen; Abkürzungen („v. Chr.“, „Dr.“) und Ordnungszahlen („8. November“) trennen nicht."""
+    teile = re.split(r"(?<=[.!?])\s+", text)
+    saetze_: list[str] = []
+    for teil in teile:
+        if saetze_:
+            letztes = saetze_[-1].rstrip(".").split(" ")[-1].lower().strip("(„\"")
+            if letztes in _ABK or letztes.isdigit() or not teil[:1].isupper() and not teil[:1] in "„\"":
+                saetze_[-1] += " " + teil
+                continue
+        saetze_.append(teil)
+    return [s for s in saetze_ if s]
+
+
+def zeichen(inhalt_html: str) -> int:
+    return len(_klartext(inhalt_html))
+
+
+def folien_aus_html(inhalt_html: str, max_folien: int = MAX_FOLIEN) -> list[dict]:
+    """Inhaltsfolien aus den Abschnitten des Beitrags: Zwischenüberschrift als Folientitel, der erste Satz (und, wenn
+    Platz ist, der zweite) wörtlich als Text. Nur was im Beitrag steht; passt ein Satz nicht auf die Folie, entfällt
+    der Abschnitt."""
+    teile = _H2.split(inhalt_html or "")
+    folien: list[dict] = []
+    for i in range(1, len(teile) - 1, 2):
+        titel = _klartext(teile[i])
+        absaetze = [_klartext(p) for p in _P.findall(teile[i + 1])]
+        absaetze = [a for a in absaetze if a]
+        if not titel or not absaetze:
+            continue
+        ss = saetze(absaetze[0])
+        text: list[str] = []
+        for satz in ss[:2]:
+            if len(" ".join([*text, satz])) > FOLIE_ZEICHEN or not text and len(satz) > SATZ_MAX:
+                break
+            if _passt_auf_folie(titel, [*text, satz]):
+                text.append(satz)
+            else:
+                break
+        if text:
+            folien.append({"titel": titel, "text": text})
+        if len(folien) >= max_folien:
+            break
+    return folien
+
+
+def _passt_auf_folie(titel: str, text: list[str]) -> bool:
+    font, zeilen, groesse, ueberlauf = g.passend(titel, (66, 60, 54), 760, 940, 3)
+    if ueberlauf:
+        return False
+    hoehe = 236 + 38 + len(zeilen) * groesse * 1.06
+    text_font = g.schrift(42, 420)
+    for absatz in text:
+        hoehe += 34 + len(g.umbrechen(absatz, text_font, 940, ausgleichen=False)) * 42 * 1.32
+    return hoehe <= GROESSE[1] - 96
+
+
+def form(inhalt_html: str) -> tuple[str, list[dict]]:
+    """„karussell“ mit Folien für lange Beiträge (ab ~2 500 Zeichen und mindestens zwei Abschnitten), sonst
+    „einzelbild“ (README: Einzelbild oder Karussell)."""
+    if zeichen(inhalt_html) < LANG_AB:
+        return "einzelbild", []
+    folien = folien_aus_html(inhalt_html)
+    if len(folien) < MIN_FOLIEN:
+        return "einzelbild", []
+    return "karussell", folien
+
+
+# ---- Ablage ---------------------------------------------------------------------------------------
 
 def ablegen(daten: bytes, ordner: Path) -> str:
     """Unter data/social/social-<sha256[:32]>.jpg speichern (nie in place überschreiben); gibt den Dateinamen."""

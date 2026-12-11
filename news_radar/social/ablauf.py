@@ -110,20 +110,53 @@ def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool
     return "\n\n".join(t for t in (kopf, vorspann, verweis, schluss) if t)[:TEXT_MAX], tags
 
 
-def _bild(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> tuple[str, str, int | None, bool]:
-    """(Dateiname, foto|karte, asset_id, ki_hinweis). Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
-    ordner = settings.data_dir / "social"
+def _fokus(wert) -> tuple[float, float]:
+    """Bildausschnitt aus dem Lizenz-Datensatz („x,y“ in Prozent); Vorgabe der Vorlage 50 % / 45 %."""
+    try:
+        x, y = (float(t) for t in str(wert or "").replace("%", "").split(","))
+        return max(0.0, min(1.0, x / 100)), max(0.0, min(1.0, y / 100))
+    except ValueError:
+        return 0.5, 0.45
+
+
+def _rubrik_label(settings, rubrik: str) -> str:
+    return next((c.label for c in settings.categories if c.slug == rubrik), rubrik.title() or "Tamil.de")
+
+
+def _karte(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> bild.Karte:
+    """Daten der Karte; das Foto nur mit Umfang „social“ (R4), sonst bleibt es leer und es entsteht die Bildkarte."""
+    k = bild.Karte(titel=b.titel, rubrik=_rubrik_label(settings, rubrik))
     erlaubt, _grund = regelwerk.bild_social(b)
     if erlaubt:
         try:
-            ki = b.bild_ki
-            daten = bild.foto(b.bild_pfad.read_bytes(), nachweis=(b.asset or {}).get("attribution") or "",
-                              ki_hinweis=rw.ki_hinweis if ki else "")
-            return bild.ablegen(daten, ordner), "foto", (b.asset or {}).get("id"), ki
-        except (OSError, ValueError) as exc:  # Datei kaputt: lieber die Karte als nichts
+            k.foto = b.bild_pfad.read_bytes()
+        except OSError as exc:
             store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=str(exc)[:200])
-    label = next((c.label for c in settings.categories if c.slug == rubrik), rubrik.title() or "Tamil.de")
-    return bild.ablegen(bild.karte(b.titel, label, rubrik), ordner), "karte", None, False
+            return k
+        k.nachweis = (b.asset or {}).get("attribution") or ""
+        k.ki_hinweis = rw.ki_hinweis if b.bild_ki else ""
+        k.fokus = _fokus((b.asset or {}).get("fokus"))
+    return k
+
+
+def _rendern(store, b: quelle.Beitrag, k: bild.Karte, fn):
+    """Bild(er) rendern; ist das Foto kaputt, lieber die Bildkarte als nichts (Ereignis im Log)."""
+    if k.foto is not None:
+        try:
+            return fn(k)
+        except (OSError, ValueError) as exc:
+            store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=str(exc)[:200])
+            k.foto, k.nachweis, k.ki_hinweis = None, "", ""
+    return fn(k)
+
+
+def _bild(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> tuple[str, str, int | None, bool]:
+    """(Dateiname, foto|karte, asset_id, ki_hinweis). Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
+    k = _karte(store, settings, b, rw, rubrik)
+    datei = bild.ablegen(_rendern(store, b, k, bild.feed), settings.data_dir / "social")
+    if k.foto is None:
+        return datei, "karte", None, False
+    return datei, "foto", (b.asset or {}).get("id"), bool(k.ki_hinweis)
 
 
 def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwerk.Regelwerk | None = None,

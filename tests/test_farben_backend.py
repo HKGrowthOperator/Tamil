@@ -28,6 +28,7 @@ def _dateien():
     yield WURZEL / "wordpress" / "plugins" / "tamil-radar" / "assets" / "admin.css"
     yield WURZEL / "news_radar" / "images.py"
     yield WURZEL / "news_radar" / "gestaltung.py"
+    yield WURZEL / "news_radar" / "social" / "bild.py"
 
 
 def test_keine_alten_farben_im_backend():
@@ -64,9 +65,9 @@ def test_cockpit_zeigt_die_wortmarke_der_website():
 ALTE_TOENE = [(102, 0, 0), (179, 0, 0), (82, 0, 0), (248, 239, 228), (51, 41, 36)]
 
 
-def _naechster_abstand(bild, farbe):
-    """Kleinster Abstand (Summe der Kanäle) eines Pixels zur Farbe – 0 heißt: die Farbe kommt genau vor."""
-    return min(sum(abs(a - b) for a, b in zip(px, farbe)) for _, px in bild.getcolors(1 << 20))
+def _flaeche(bild, farbe):
+    """Pixel nahe an der Farbe – Kantenglättung streift einzelne Pixel, eine Fläche in einem alten Ton fällt auf."""
+    return sum(n for n, px in bild.getcolors(1 << 20) if sum(abs(a - b) for a, b in zip(px, farbe)) <= 12)
 
 
 def test_titelkarte_weiss_mit_roter_flaeche_und_wortmarke():
@@ -92,4 +93,4 @@ def test_titelkarte_weiss_mit_roter_flaeche_und_wortmarke():
     feld = bild.crop((links + 40, oben + 40, 1200 - g["rand"] - 40, 675 - g["rand"] - 20))
     assert sum(1 for px in feld.get_flattened_data() if min(px) > 235) > 2000
     for alt in ALTE_TOENE:
-        assert _naechster_abstand(bild, alt) > 6, alt
+        assert _flaeche(bild, alt) < 400, alt
