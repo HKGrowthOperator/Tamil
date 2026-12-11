@@ -15,7 +15,8 @@ from news_radar.workflow import costs, repo
 
 def _png(farbe=(200, 30, 30)) -> bytes:
     buf = io.BytesIO()
-    Image.new("RGB", (1600, 900), farbe).save(buf, "PNG")
+    rauschen = Image.merge("RGB", [Image.effect_noise((1600, 900), 80) for _ in range(3)])  # fotoähnlich, kein Logo
+    Image.blend(Image.new("RGB", (1600, 900), farbe), rauschen, 0.75).save(buf, "PNG")
     return buf.getvalue()
 
 

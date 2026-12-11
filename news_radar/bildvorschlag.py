@@ -516,6 +516,40 @@ def bilder_der_seite(html: str, basis: str) -> tuple[list[tuple[str, str]], str,
     return kandidaten, og, tw
 
 
+def _meta(html: str, *namen: str) -> list[str]:
+    """Inhalte der meta-Tags mit diesen Namen (property oder name)."""
+    out = []
+    for m in re.finditer(r"<meta\b[^>]*>", html, re.I):
+        a = _attrs(m.group(0))
+        if (a.get("property") or a.get("name") or "").lower() in namen and a.get("content", "").strip():
+            out.append(a["content"].strip())
+    return out
+
+
+def _logo_texte(html: str, basis: str, bild_url: str, og: str, tw: str) -> list[str]:
+    """Texte, die das Bild selbst beschreiben: Dateiname, alt und title aller <img> mit derselben Datei (auch andere
+    Größen), og:image:alt bzw. twitter:image:alt, wenn das Bild das Teilbild der Seite ist. Nicht das Umfeld –
+    ein „Logo“ in der Navigation sagt nichts über das Foto im Artikel."""
+    texte = [unquote(urlsplit(bild_url).path.rsplit("/", 1)[-1])]
+    stamm = _stamm(bild_url)
+    for m in re.finditer(r"<img\b[^>]*>", html, re.I):
+        a = _attrs(m.group(0))
+        if any(_gleich(urljoin(basis, u), bild_url) or (stamm and _stamm(urljoin(basis, u)) == stamm)
+               for u in _img_adressen(a)):
+            texte += [a.get("alt", ""), a.get("title", "")]
+    if og and _gleich(bild_url, og):
+        texte += _meta(html, "og:image:alt")
+    if tw and _gleich(bild_url, tw):
+        texte += _meta(html, "twitter:image:alt")
+    return [t for t in texte if t.strip()]
+
+
+def _marken(html: str, quelle: Bildquelle, host: str) -> list[str]:
+    """Namen, unter denen die Quelle auftritt: Betreiber, og:site_name, Domain ohne Endung (kinopolis.de → kinopolis)."""
+    teile = host.removeprefix("www.").split(".")
+    return [quelle.betreiber, *_meta(html, "og:site_name", "application-name"), teile[-2] if len(teile) >= 2 else ""]
+
+
 def _register(settings: Settings, host: str) -> Bildquelle | None:
     treffer = [b for b in settings.bildquellen if _unter(host, b.host)]
     return max(treffer, key=lambda b: len(b.host)) if treffer else None
@@ -546,15 +580,26 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     seite = abrufen(eintrag["seite_url"].strip(), bild=False)
     if not _unter(_host(seite.url or eintrag["seite_url"]), quelle.host):  # auch nicht zu einem anderen Registerhost
         raise Abgelehnt(f"Seite wird auf einen anderen Host umgeleitet: {_host(seite.url)} statt {quelle.host}")
-    kandidaten, og, tw = bilder_der_seite(seite.text, seite.url or eintrag["seite_url"])
+    basis = seite.url or eintrag["seite_url"]
+    kandidaten, og, tw = bilder_der_seite(seite.text, basis)
+    marken = _marken(seite.text, quelle, _host(basis))
     if eintrag.get("bild_url"):
         bild_url = eintrag["bild_url"].strip()
         if not any(_gleich(bild_url, k) for k, _ in kandidaten):
             raise Abgelehnt("bild_url steht nicht auf der Seite (img, srcset, og:image, twitter:image)")
+        logo = images.logo_grund(_logo_texte(seite.text, basis, bild_url, og, tw), marken)
     else:
-        bild_url = og or tw
+        # Teilbild der Seite: og:image, sonst twitter:image – ein Logo oder Standardbild wird übersprungen
+        bild_url, logo = "", ""
+        for kandidat in dict.fromkeys(u for u in (og, tw) if u):
+            logo = images.logo_grund(_logo_texte(seite.text, basis, kandidat, og, tw), marken)
+            bild_url = kandidat
+            if not logo:
+                break
         if not bild_url:
             raise Abgelehnt("kein Bild auf der Seite (og:image, twitter:image)")
+    if logo:
+        raise Abgelehnt(f"Logo oder Markenbild ({logo}) – kein Beitragsbild")
     bild_host = _host(bild_url)
     if gesperrt(bild_host):
         raise Abgelehnt(f"Bild-Host gesperrt (soziales Netzwerk oder Bildagentur): {bild_host}")
@@ -582,6 +627,9 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     if gesperrt(ziel) or not any(_unter(ziel, h) for h in erlaubt):
         raise Abgelehnt(f"Bild leitet auf einen anderen Host um: {ziel}")
     img = _bild_lesen(got.content, streng=True)
+    if images.wenige_farben(img):
+        raise Abgelehnt(f"Logo oder Grafik (wenige Farben decken {images.farbanteil(img):.0%} der Fläche) – kein "
+                        "Beitragsbild")
     # „Bildquelle öffnen“ im Cockpit zeigt auf die Seite, auf der das Bild steht (dort prüft der Mensch die Herkunft)
     if quelle.art in ("kino", "festival"):  # Plakate und Filmbilder gehören dem Verleih bzw. der Produktion
         rechteinhaber = f"Verleih bzw. Produktion (über {quelle.betreiber})"

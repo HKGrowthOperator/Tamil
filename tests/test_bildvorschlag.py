@@ -28,9 +28,15 @@ COMMONS_SEITE = "https://commons.wikimedia.org/wiki/File:Thaipusam_Zurich_2019.j
 COMMONS_THUMB = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Thaipusam_Zurich_2019.jpg/1600px-x.jpg"
 
 
+def foto(w: int, h: int, farbe=(180, 90, 40)) -> Image.Image:
+    """Fotoähnliches Testbild (Rauschen in allen Kanälen): besteht die Logo-Prüfung (wenige Farben) nicht als Grafik."""
+    rauschen = Image.merge("RGB", [Image.effect_noise((w, h), 80) for _ in range(3)])
+    return Image.blend(Image.new("RGB", (w, h), farbe), rauschen, 0.75)
+
+
 def jpeg(w=1600, h=1000, fmt="JPEG", farbe=(180, 90, 40)) -> bytes:
     buf = io.BytesIO()
-    Image.new("RGB", (w, h), farbe).save(buf, fmt)
+    foto(w, h, farbe).save(buf, fmt)
     return buf.getvalue()
 
 

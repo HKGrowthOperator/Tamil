@@ -150,6 +150,59 @@ def masse(data: bytes) -> tuple[int, int]:
         return 0, 0
 
 
+# ---- Logos und Markenbilder (Befund 6c: „KINOPOLIS – Mehr Kino geht nicht“ als Beitragsbild) ----------------------
+# Logos, Banner und Standard-Teilbilder einer Website sind kein Beitragsbild (Spezifikation Bilder 2.8). Erkannt am
+# Text (Dateiname, alt, og:image:alt) und an den Pixeln: Grafiken bestehen aus wenigen Flächenfarben, Fotos nicht.
+LOGO_WOERTER = re.compile(r"(?<![a-z])(logos?|brand|branding|default|placeholder|platzhalter|fallback|signet|"
+                          r"wortmarke|favicon|icon)(?![a-z])", re.I)
+_TRENNER = re.compile(r"\s*[–—|:·•-]\s*")
+LOGO_FARBANTEIL = 0.95  # so viel Fläche decken die häufigsten Farben bei einer Grafik mindestens
+LOGO_FARBEN = 4
+_FARBSTUFE = 32  # Farben je Kanal in 8 Stufen: JPEG-Rauschen und Kantenglättung bleiben in derselben Stufe
+
+
+def _norm(text: str) -> str:
+    return " ".join((text or "").lower().split())
+
+
+def markenclaim(text: str, marken) -> bool:
+    """Text ist nur der Markenname oder „Marke – Claim“ (z. B. „KINOPOLIS – Mehr Kino geht nicht“)."""
+    t = _norm(text)
+    for marke in {_norm(m) for m in marken if m and len(_norm(m)) >= 3}:
+        if t == marke:
+            return True
+        if t.startswith(marke):
+            rest = t[len(marke):]
+            m = _TRENNER.match(rest)
+            if m and m.end() > 0 and 0 < len(rest[m.end():].split()) <= 8:
+                return True
+    return False
+
+
+def logo_grund(texte, marken=()) -> str:
+    """Grund, warum Dateiname oder Bildtext auf ein Logo oder Markenbild deuten; leer, wenn nichts dafür spricht."""
+    for text in texte:
+        treffer = LOGO_WOERTER.search(text or "")
+        if treffer:
+            return f"„{treffer.group(1)}“ im Namen oder Bildtext"
+        if markenclaim(text, marken):
+            return "Bildtext ist nur Marke bzw. Werbeslogan"
+    return ""
+
+
+def farbanteil(img: Image.Image) -> float:
+    """Anteil der Fläche, den die LOGO_FARBEN häufigsten (grob gestuften) Farben decken."""
+    klein = img.convert("RGB").resize((96, 96), Image.Resampling.NEAREST)
+    stufen = klein.point(lambda v: v // _FARBSTUFE)
+    farben = sorted((n for n, _ in stufen.getcolors(96 * 96) or []), reverse=True)
+    return sum(farben[:LOGO_FARBEN]) / (96 * 96)
+
+
+def wenige_farben(img: Image.Image) -> bool:
+    """Pixelprüfung: wenige Farben decken ≥ 95 % der Fläche – Logo, Schriftgrafik oder Banner, kein Foto."""
+    return farbanteil(img) >= LOGO_FARBANTEIL
+
+
 def _download(url: str) -> bytes:
     resp = requests.get(url, timeout=15)
     resp.raise_for_status()

@@ -94,10 +94,17 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
 def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
     if not source or not source.bild_nutzen or not bild_url:
         return None
+    logo = images.logo_grund([bild_url.rsplit("/", 1)[-1].split("?")[0]])
+    if logo:  # Logos und Standardbilder der Quelle sind kein Beitragsbild: nächste Stufe
+        log.info("Pressebild nicht übernommen: Logo oder Markenbild (%s)", logo)
+        return None
     try:
         got = net.safe_get(bild_url, accept=net.IMAGE_TYPES, max_bytes=8_000_000, timeout=10)
         with Image.open(io.BytesIO(got.content)) as img:
             gedreht = ImageOps.exif_transpose(img)
+            if images.wenige_farben(gedreht):
+                log.info("Pressebild nicht übernommen: Logo oder Grafik (wenige Farben)")
+                return None
             original = gedreht.size  # Originalmaße nach EXIF-Drehung
             fitted = ImageOps.fit(gedreht.convert("RGB"), SIZE, Image.Resampling.LANCZOS)
     except (requests.RequestException, ValueError, OSError) as exc:
