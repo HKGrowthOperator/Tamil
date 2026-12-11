@@ -1,5 +1,5 @@
 """Hero der Startseite (Theme 4.1.0, Luis 8.12.2026): Bild über die ganze Breite, das von selbst zur Seite
-weiterwischt, ohne Pfeile; der Text steht im schwarzen Band unter dem Bild; der Wow-Aufmacher ist entfernt.
+weiterwischt, ohne Pfeile; der Text steht unter dem Bild auf Weiß in Tamil-Rot, ohne Pause-Knopf (4.1.1, Luis 11.12.2026); der Wow-Aufmacher ist entfernt.
 
 - HTML: der Hero steht als Erstes im Inhalt, höchstens fünf Beiträge, mindestens zwei, wenn die Daten es hergeben;
   keine Pfeile; Striche und Pausenknopf sind Knöpfe mit Namen; erstes Bild mit Vorrang, die übrigen „lazy“;
@@ -38,18 +38,16 @@ def test_hero_steht_oben_mit_mehreren_bildern_und_ohne_pfeile(wp):
     assert 2 <= len(bilder) <= 5 and len(texte) == len(bilder), (len(bilder), len(texte))
     assert 'fetchpriority="high"' in bilder[0] and 'loading="lazy"' not in bilder[0]
     assert all('loading="lazy"' in b and "fetchpriority" not in b for b in bilder[1:])
-    # keine Pfeile: weder Klassen noch Namen, die nach Vor/Zurück klingen; die einzigen Knöpfe sind Striche und Pause
+    # keine Pfeile: weder Klassen noch Namen, die nach Vor/Zurück klingen; die einzigen Knöpfe sind die Striche
     knoepfe = re.findall(r"<button[^>]*>", hero)
-    assert len(knoepfe) == len(bilder) + 1, knoepfe
+    assert len(knoepfe) == len(bilder), knoepfe
     for knopf in knoepfe:
-        assert "hero__strich" in knopf or "hero__pause" in knopf, knopf
+        assert "hero__strich" in knopf, knopf
         assert not PFEILE.search(re.sub(r'aria-label="[^"]*"', "", knopf)), knopf
     assert not re.search(r'class="[^"]*(pfeil|arrow|prev|next)', hero, re.I)
     striche = [k for k in knoepfe if "hero__strich" in k]
     assert all(re.search(rf'aria-label="Beitrag {i} von {len(bilder)}: [^"]+"', k) for i, k in enumerate(striche, 1)), striche
-    pause = next(k for k in knoepfe if "hero__pause" in k)
-    assert 'aria-pressed="false"' in pause and 'aria-label="Wechsel anhalten"' in pause
-    assert 'data-an="Wechsel anhalten"' in pause and 'data-aus="Wechsel fortsetzen"' in pause
+    assert "hero__pause" not in hero and "data-hero-pause" not in hero, "kein Knopf zum Anhalten (Luis, 11.12.2026)"
     # ohne Skript steht der erste Beitrag; die Bedienung erscheint erst mit Skript
     assert re.search(r'class="hero__bedienung"[^>]*hidden', hero)
     assert "ist-aktiv" in texte[0] and all("inert" in t and 'aria-hidden="true"' in t for t in texte[1:])
@@ -120,15 +118,15 @@ def test_hero_wechselt_von_selbst_und_haelt_an(wp, browser):
     seite.locator(".hero__buehne").hover()
     seite.wait_for_timeout(7000)
     assert seite.evaluate(AKTIV) == 1, "beim Überfahren steht der Wechsel"
-    knopf = seite.locator("[data-hero-pause]")
-    knopf.click()
-    seite.mouse.move(700, 20)
-    assert knopf.get_attribute("aria-pressed") == "true" and knopf.get_attribute("aria-label") == "Wechsel fortsetzen"
-    seite.wait_for_timeout(7000)
-    assert seite.evaluate(AKTIV) == 1, "angehalten über den Knopf"
+    # Band ohne Schwarz: durchsichtiger Grund, Titel und Dachzeile in Tamil-Rot, Balken füllen sich rot
+    farben = seite.evaluate("""() => { const f = (q, e) => getComputedStyle(document.querySelector(q), e || null);
+      return [f('.hero__band').backgroundColor, f('.hero').backgroundColor, f('.hero__text.ist-aktiv .hero__titel a').color,
+              f('.hero__text.ist-aktiv .hero__dach').color, f('.hero__strich[aria-current] > span').backgroundColor]; }""")
+    assert farben[0] == farben[1] == "rgba(0, 0, 0, 0)", farben
+    assert farben[2] == farben[3] == farben[4] == "rgb(181, 34, 36)", farben
     seite.locator("[data-hero-strich]").nth(3).click()
     assert seite.evaluate(AKTIV) == 3, "ein Strich schaltet direkt"
-    assert seite.evaluate("document.querySelectorAll('.hero button:not(.hero__strich):not(.hero__pause)').length") == 0, "keine Pfeile im DOM"
+    assert seite.evaluate("document.querySelectorAll('.hero button:not(.hero__strich)').length") == 0, "keine Pfeile und kein Pause-Knopf im DOM"
     assert seite.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
     assert not fehler, fehler
     seite.close()
@@ -141,7 +139,7 @@ def test_hero_ohne_wechsel_bei_reduzierter_bewegung(wp, browser):
     seite.mouse.move(700, 20)
     seite.wait_for_timeout(7500)
     assert seite.evaluate(AKTIV) == 0, "mit „Bewegung reduzieren“ bleibt der erste Beitrag stehen"
-    assert not seite.locator("[data-hero-pause]").is_visible(), "ohne Wechsel gibt es keinen Pausenknopf"
+    assert seite.locator("[data-hero-pause]").count() == 0
     seite.locator("[data-hero-strich]").nth(2).click()
     assert seite.evaluate(AKTIV) == 2
     kontext.close()
