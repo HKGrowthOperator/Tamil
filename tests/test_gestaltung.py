@@ -2,7 +2,9 @@
 fehlender Schriftdatei, Überlauf der Überschrift."""
 
 import io
+import pathlib
 
+import pytest
 from PIL import Image, ImageChops
 
 from news_radar import gestaltung as g
@@ -66,3 +68,39 @@ def test_titelkarte_ueberlange_ueberschrift_bleibt_in_der_roten_flaeche(caplog):
         unten = im.convert("RGB").crop((104, 575, 1096, 617))    # innerer Rand unten in der Fläche (bis y 619)
         assert sum(1 for px in unten.get_flattened_data() if min(px) > 200) == 0
     assert "passt nicht" in caplog.text
+
+
+@pytest.fixture
+def ohne_cache():
+    def leeren():
+        for fn in (g._franklin, g._catamaran, g._hat_glyphe):
+            fn.cache_clear()
+    leeren()
+    yield
+    leeren()
+
+
+def test_fehlende_schrift_faellt_auf_catamaran_zurueck(ohne_cache, monkeypatch, tmp_path, caplog):
+    """Lädt Libre Franklin nicht (Datei fehlt, Pillow ohne WOFF2), bricht nichts mit OSError ab: Catamaran, Log."""
+    monkeypatch.setattr(g, "SCHRIFT", tmp_path / "fehlt.woff2")
+    with caplog.at_level("WARNING"):
+        font = g.schrift(60, 760)
+        karte = images.branded_card("Lichterfest in Hamm", "Community", "x")
+    assert "Catamaran" in font.getname()[0] and karte.data[:2] == b"\xff\xd8"
+    assert "Libre Franklin" in caplog.text and "fehlt.woff2" in caplog.text
+
+
+def test_ohne_jede_schriftdatei_eine_vorhandene_ttf_oder_pillow(ohne_cache, monkeypatch, tmp_path):
+    monkeypatch.setattr(g, "SCHRIFT", tmp_path / "fehlt.woff2")
+    monkeypatch.setattr(g, "TAMIL_SCHRIFT", {"Bold": tmp_path / "a.ttf", "ExtraBold": tmp_path / "b.ttf"})
+    font = g.schrift(60, 760)
+    assert font.getbbox("Hamm")[2] > 0
+    assert bild.feed(bild.Karte(titel="Lichterfest in Hamm", rubrik="Events"))[:2] == b"\xff\xd8"
+
+
+def test_pillow_untergrenze_laedt_woff2():
+    import re
+
+    zeile = next(z for z in (pathlib.Path(__file__).parents[1] / "requirements.txt").read_text().splitlines()
+                 if z.lower().startswith("pillow"))
+    assert tuple(int(t) for t in re.search(r">=\s*([\d.]+)", zeile).group(1).split(".")[:2]) >= (10, 4)

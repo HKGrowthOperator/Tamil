@@ -11,6 +11,7 @@ Schwarz und Foto-Platten), nur skaliert, nie nachgezeichnet oder umgefärbt.
 
 from __future__ import annotations
 
+import logging
 from functools import lru_cache
 from pathlib import Path
 
@@ -24,10 +25,14 @@ LINIE = (217, 217, 217)      # --neutral-linie #D9D9D9
 RADIUS = 10                  # --radius (Karten und Bilder)
 RADIUS_KLEIN = 6             # --radius-klein (Etiketten, Bedienelemente)
 
+log = logging.getLogger(__name__)
+
 _ORDNER = Path(__file__).parent
 SCHRIFT = _ORDNER / "fonts" / "libre-franklin-latin-wght-normal.woff2"
 TAMIL_SCHRIFT = {"Bold": _ORDNER / "fonts" / "Catamaran-Bold.ttf",
                  "ExtraBold": _ORDNER / "fonts" / "Catamaran-ExtraBold.ttf"}
+DEJAVU = ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/dejavu/DejaVuSans-Bold.ttf",
+          "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
 _NOTDEF = "\U0010fffd"     # sicher ohne Glyphe: zeigt das Kästchen der Schrift
 WORTMARKE = {"rot": _ORDNER / "marke" / "wortmarke.png", "weiss": _ORDNER / "marke" / "wortmarke-weiss.png"}
 
@@ -42,15 +47,28 @@ def schrift(groesse: int, gewicht: int = 400, text: str = "") -> ImageFont.FreeT
 
 @lru_cache(maxsize=64)
 def _franklin(groesse: int, gewicht: int) -> ImageFont.FreeTypeFont:
-    font = ImageFont.truetype(str(SCHRIFT), groesse)
-    font.set_variation_by_axes([max(100, min(900, gewicht))])
-    return font
+    """Libre Franklin; lädt die Datei nicht (fehlt, Pillow/FreeType ohne WOFF2), kein Abbruch: Rückfall mit Log."""
+    try:
+        font = ImageFont.truetype(str(SCHRIFT), groesse)
+        font.set_variation_by_axes([max(100, min(900, gewicht))])
+        return font
+    except OSError as exc:
+        log.warning("Schrift Libre Franklin (%s) lädt nicht (%s) – Rückfall auf Catamaran/DejaVu", SCHRIFT, exc)
+        return _catamaran(groesse, gewicht)
 
 
 @lru_cache(maxsize=32)
 def _catamaran(groesse: int, gewicht: int) -> ImageFont.FreeTypeFont:
-    """Catamaran hat nur die Schnitte Bold und ExtraBold: ab Gewicht 750 ExtraBold."""
-    return ImageFont.truetype(str(TAMIL_SCHRIFT["ExtraBold" if gewicht >= 750 else "Bold"]), groesse)
+    """Catamaran hat nur die Schnitte Bold und ExtraBold: ab Gewicht 750 ExtraBold. Fehlt die Datei: DejaVu, zuletzt
+    die eingebaute Schrift von Pillow."""
+    pfade = [str(TAMIL_SCHRIFT["ExtraBold" if gewicht >= 750 else "Bold"]), *map(str, TAMIL_SCHRIFT.values()), *DEJAVU]
+    for pfad in pfade:
+        try:
+            return ImageFont.truetype(pfad, groesse)
+        except OSError:
+            continue
+    log.warning("Keine Schriftdatei lädt (%s) – eingebaute Schrift von Pillow", ", ".join(pfade))
+    return ImageFont.load_default(groesse)
 
 
 def _maske(font, zeichen: str) -> tuple:
