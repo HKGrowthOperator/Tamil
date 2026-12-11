@@ -7,7 +7,7 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/icon-192.png">
 <link rel="apple-touch-icon" href="/static/icon-192.png">
-<meta name="theme-color" content="#FDF9F5">
+<meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/static/app.css">
@@ -16,7 +16,7 @@
 {% if session.user %}
 {% set lauf = letzter_lauf() %}
 <aside class="rail">
-  <a class="logo" href="/"><span>tamil<b>.de</b></span><em>Redaktion</em></a>
+  <a class="logo" href="/"><img src="/static/wortmarke.webp" srcset="/static/wortmarke.webp 1x, /static/wortmarke-2x.webp 2x" alt="tamil.de" width="111" height="30"><em>Redaktion</em></a>
   <nav>
     <a href="/" class="{{ 'aktiv' if request.endpoint == 'ui.feed' }}"><span>Feed</span><span class="count">{{ offen() }}</span></a>
     {% set rn = recherche_offen() %}
