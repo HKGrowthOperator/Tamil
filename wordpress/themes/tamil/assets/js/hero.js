@@ -40,6 +40,9 @@
     i = (i % zahl + zahl) % zahl;
     if (i === aktiv && !vonHand) return;
     aktiv = i;
+    // ab dem ersten Wechsel kommen Dachzeile, Titel und Datum gestaffelt herein (theme.css, „Mehr Bewegung“)
+    hero.classList.add("hero--gewechselt");
+    bilder.forEach(function (b, n) { b.classList.toggle("ist-aktiv", n === i); }); // langsamer Zoom im aktiven Bild
     spur.style.transform = "translate3d(" + (-100 * i) + "%, 0, 0)";
     texte.forEach(function (t, n) {
       var an = n === i;
@@ -105,5 +108,7 @@
 
   bedienung.hidden = false;
   hero.classList.add("hero--bereit");
+  // der langsame Zoom des ersten Bilds beginnt ein Bild später, damit der Übergang greift
+  requestAnimationFrame(function () { requestAnimationFrame(function () { if (bilder[aktiv]) bilder[aktiv].classList.add("ist-aktiv"); }); });
   zustand();
 })();

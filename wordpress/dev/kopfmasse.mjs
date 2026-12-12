@@ -5,7 +5,9 @@
 // Ohne Pfade: Startseite. Je Breite und Pfad:
 //   Maße     Logohöhe, rote Kopffläche, Höhe der Rubrikreihe, Zeile „Neu“, stehender Kopf und sein Logo
 //   Regeln   Logo ist die weiße Wortmarke (Seitenverhältnis 1920 : 519) und groß genug (Desktop ≥ 38 px, Tablet ≥ 40,
-//            Handy ≥ 34 px); der Kopf ist Tamil-Rot, die Zeile „Neu“ schwarz; im Kopf (Logo, Rubriken, Datum, Suche)
+//            Handy ≥ 34 px); der Kopf ist ganz oben deckend Tamil-Rot und stehend rotes Milchglas (Theme 4.2.0), die
+//            Zeile „Neu“ schwarz oder über dem Hero dunkles Glas; die Social-Icons stehen am Handy und Tablet in der
+//            Kopfzeile, am Desktop in der Zeile „Neu“ (Tippfläche unter 1024 px ≥ 44 × 44 px); im Kopf (Logo, Rubriken, Datum, Suche)
 //            und in der Zeile „Neu“ überschneidet sich nichts und nichts ist abgeschnitten; Rubriken und „Mehr“ liegen
 //            nebeneinander; stehend: am Desktop bleibt die ganze rote Zeile mit Wortmarke, darunter nur die
 //            Rubrikreihe mit kleiner Wortmarke (≥ 20 px), die keine sichtbare Rubrik verdeckt; Tippflächen ≥ 44 px;
@@ -63,7 +65,7 @@ function lesen() {
   const kzb = kz ? kz.getBoundingClientRect() : null;
   const such = r(q(".kopf__suche")) || r(q(".kopf__suchfeld"));
   // Schlagzeilen: abgeschnitten heißt, die Auslassung der Sicherung greift (das Theme kürzt vorher am Wortende)
-  const neu = [...document.querySelectorAll(".kopf__neu a")].filter((a) => getComputedStyle(a).display !== "none")
+  const neu = [...document.querySelectorAll(".kopf__neu-innen > a")].filter((a) => getComputedStyle(a).display !== "none")
     .map((a) => ({ text: a.textContent.trim().slice(0, 40), abgeschnitten: a.scrollWidth > a.clientWidth + 1 }));
   return {
     breite: innerWidth,
@@ -74,7 +76,14 @@ function lesen() {
     kopf: r(q(".kopf")), flaeche: kzb ? { l: kzb.left, r: kzb.right, t: kzb.top, b: kzb.bottom } : null, such, band: r(q(".band")),
     liste: lb ? { l: lb.left, r: lb.right, scroll: liste.scrollWidth > liste.clientWidth + 1, links: liste.scrollLeft } : null,
     rubriken, zeile, neu,
-    farbeKopf: q(".kopf") ? getComputedStyle(q(".kopf")).backgroundColor : null,
+    // die Fläche des Kopfs liegt seit 4.2.0 in ::before (Milchglas)
+    farbeKopf: q(".kopf") ? getComputedStyle(q(".kopf"), "::before").backgroundColor : null,
+    glas: q(".kopf") ? (getComputedStyle(q(".kopf"), "::before").backdropFilter || getComputedStyle(q(".kopf"), "::before").webkitBackdropFilter || "none") : null,
+    ueberHero: !!q(".kopf__neu + main > .hero"),
+    folgen: [...document.querySelectorAll(".folgen")].filter((u) => getComputedStyle(u).display !== "none").map((u) => ({
+      ort: u.closest(".kopf__neu") ? "neu" : u.closest(".kopf") ? "kopf" : "sonst",
+      links: [...u.querySelectorAll("a")].map((x) => { const b = x.getBoundingClientRect(); return { netz: x.dataset.netz, l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height }; }),
+    })),
     farbeNeu: q(".kopf__neu") ? getComputedStyle(q(".kopf__neu")).backgroundColor : null,
     neuZeile: r(q(".kopf__neu")),
     mehr: r(q(".mehr summary")),
@@ -91,8 +100,20 @@ function pruefen(m, w) {
   if (!m.logo) return [...f, "kein Logo im Kopf"];
   const handy = w < 600;
   if (!/wortmarke-weiss/.test(m.logo.src)) f.push(`Logo im Kopf ist nicht die weiße Wortmarke (${m.logo.src})`);
-  if (m.farbeKopf !== "rgb(181, 34, 36)") f.push(`Kopf ist ${m.farbeKopf} statt Tamil-Rot`);
-  if (m.farbeNeu !== "rgb(0, 0, 0)") f.push(`Zeile „Neu“ ist ${m.farbeNeu} statt Schwarz`);
+  if (m.farbeKopf !== "rgb(181, 34, 36)") f.push(`Kopf ist ganz oben ${m.farbeKopf} statt deckend Tamil-Rot`);
+  const neuSoll = m.ueberHero ? "rgba(0, 0, 0, 0.66)" : "rgb(0, 0, 0)"; // dunkles Glas nur über dem Hero
+  if (m.farbeNeu !== neuSoll) f.push(`Zeile „Neu“ ist ${m.farbeNeu} statt ${neuSoll}`);
+  // Social-Icons: genau eine sichtbare Reihe, unter 1024 px in der Kopfzeile, sonst in der Zeile „Neu“
+  const ort = w >= 1024 ? "neu" : "kopf";
+  if (m.folgen.length !== 1 || m.folgen[0].ort !== ort) f.push(`Social-Icons: ${m.folgen.map((x) => x.ort).join(", ") || "keine"} statt einmal in „${ort}“`);
+  for (const g of m.folgen) {
+    for (let i = 0; i < g.links.length; i++) {
+      const x = g.links[i];
+      if (w < 1024 && (x.w < 44 || x.h < 44)) f.push(`Icon ${x.netz}: Tippfläche ${x.w.toFixed(0)} × ${x.h.toFixed(0)} px`);
+      if (x.l < -0.5 || x.r > m.breite + 0.5) f.push(`Icon ${x.netz} ragt aus dem Fenster`);
+      if (i && x.l < g.links[i - 1].r - 0.5) f.push(`Icon ${x.netz} überschneidet ${g.links[i - 1].netz}`);
+    }
+  }
   if (!m.neuZeile) f.push("Zeile „Neu“ fehlt");
   else if (m.kopf && Math.abs(m.neuZeile.t - m.kopf.b) > 0.5) f.push("Zeile „Neu“ schließt nicht an den Kopf an");
   if (Math.abs(m.logo.nw / m.logo.nh - VERHAELTNIS) > 0.02) f.push(`Logodatei ${m.logo.nw} × ${m.logo.nh} ist nicht 1920 : 519`);
@@ -141,6 +162,8 @@ function pruefen(m, w) {
 // stehende Leiste: Wortmarke lesbar, verdeckt keine sichtbare Rubrik
 function pruefenSteht(m, w) {
   const f = [];
+  // stehend ist der Kopf rotes Milchglas (ohne backdrop-filter bliebe er deckend Tamil-Rot)
+  if (m.glas && m.glas !== "none" && m.farbeKopf !== "rgba(171, 20, 22, 0.88)") f.push(`stehender Kopf ist ${m.farbeKopf} statt rotes Glas`);
   if (w >= 1024) { // die ganze rote Zeile bleibt stehen, mit der Wortmarke; ihre Höhe ändert sich nicht
     if (!m.kopf || Math.abs(m.kopf.t) > 0.5 || Math.abs(m.kopf.h - 64) > 0.5) f.push(`stehender Kopf: top ${m.kopf?.t}, Höhe ${m.kopf?.h} statt 0 / 64`);
     if (!m.logo || m.logo.t < 2 || m.logo.b > 62) f.push("stehender Kopf ohne ganze Wortmarke");
@@ -176,7 +199,20 @@ for (const w of a.widths) {
     let cls = 0;
     await page.addInitScript(() => {
       window.__cls = 0;
-      try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); } catch (_) { /* ohne Messung */ }
+      window.__clsQuellen = [];
+      try {
+        new PerformanceObserver((l) => {
+          for (const e of l.getEntries()) {
+            if (e.hadRecentInput) continue;
+            window.__cls += e.value;
+            // was gesprungen ist, steht im Verstoß: Element und Weg in px
+            for (const q of e.sources || []) {
+              const k = q.node && (q.node.nodeType === 1 ? q.node : q.node.parentElement);
+              window.__clsQuellen.push(`${k ? k.tagName.toLowerCase() + "." + String(k.getAttribute("class") || "").split(" ")[0] : "?"} ${Math.round(q.previousRect.x)},${Math.round(q.previousRect.y)}→${Math.round(q.currentRect.x)},${Math.round(q.currentRect.y)} bei ${Math.round(e.startTime)} ms`);
+            }
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+      } catch (_) { /* ohne Messung */ }
     });
     await page.goto(a.basis + pfad, { waitUntil: "load" });
     await page.evaluate(() => document.fonts.ready);
@@ -204,7 +240,7 @@ for (const w of a.widths) {
     const vSteht = pruefenSteht(steht, w);
     if (a.shots) await page.screenshot({ path: path.join(a.shots, `${name}-steht.png`), clip: { x: 0, y: 0, width: w, height: 300 } });
     cls = await page.evaluate(() => window.__cls);
-    if (cls > 0.001) verstoesse.push(`Layout-Sprung (CLS ${cls.toFixed(4)})`);
+    if (cls > 0.001) verstoesse.push(`Layout-Sprung (CLS ${cls.toFixed(4)}): ${(await page.evaluate(() => window.__clsQuellen)).slice(0, 6).join("; ")}`);
     const alle = [...verstoesse, ...vSteht];
     fehler += alle.length;
     ergebnis.push({
@@ -217,6 +253,8 @@ for (const w of a.widths) {
       band: oben.band ? Math.round(oben.band.h * 10) / 10 : null,
       gesamt: oben.neuZeile ? Math.round(oben.neuZeile.b * 10) / 10 : null,
       leisteLogo: w >= 1024 ? (steht.logo ? Math.round(steht.logo.h * 10) / 10 : null) : steht.bandLogoBild ? Math.round(steht.bandLogoBild.h * 10) / 10 : null,
+      farbeKopf: oben.farbeKopf, farbeSteht: steht.farbeKopf, glas: steht.glas, farbeNeu: oben.farbeNeu,
+      folgen: oben.folgen.map((g) => ({ ort: g.ort, netze: g.links.map((x) => x.netz) })),
       cls, hover, verstoesse: alle,
     });
     await page.close();
