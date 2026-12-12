@@ -82,7 +82,7 @@
   --radius: 10px;           /* Karten und Bilder */
   --radius-klein: 6px;       /* Rubrikkacheln, Bilder der Kinotabelle, Bedienelemente */
   --schatten: none;
-  --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);   /* Überfahren: Maßstab 1,03 */
+  --zoom: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);    /* Überfahren: Maßstab 1,04 in 0,6 s (seit 4.2.0) */
 
   /* Bewegung D, nur unter prefers-reduced-motion: no-preference */
   --expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -92,4 +92,5 @@
   --t-bild: 750ms; --t-zoom: 1100ms; --t-blenden: 500ms;
   --t-zeile: 700ms; --zeilen-takt: 90ms; --zeilen-start: 160ms;
   --t-vorhang: 800ms;
+  --t-linie: 800ms;          /* rote Linie über Blocktiteln zieht von links auf (seit 4.2.0) */
 }

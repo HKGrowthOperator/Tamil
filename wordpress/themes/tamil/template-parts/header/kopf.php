@@ -97,6 +97,8 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 			</form>
 		</div>
 	</div>
+	<?php // Schatten unter der stehenden Leiste: blendet beim Scrollen ein (app.js setzt .kopf--gescrollt), sonst unsichtbar ?>
+	<span class="kopf__schatten" aria-hidden="true"></span>
 </header>
 <?php if ( $tamil_neu ) : ?>
 	<?php // drei Fassungen je Schlagzeile, am Wortende gekürzt: Handy 26 Zeichen, Tablet und schmaler Desktop 44, ab 1240 px 72 ?>

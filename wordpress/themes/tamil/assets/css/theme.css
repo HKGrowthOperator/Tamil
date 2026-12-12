@@ -101,7 +101,7 @@
      Nur Ecken, keine runden Bildformen (Verbotsliste); Bänder, Kopf und Fuß bleiben gerade. */
   --radius: 10px;
   --radius-klein: 6px;
-  --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  --zoom: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);   /* Überfahren: Maßstab 1,04 in 0,6 s (seit 4.2.0) */
 
   /* Bewegung D (assets/js/app.js) */
   --expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -111,6 +111,7 @@
   --t-bild: 750ms; --t-zoom: 1100ms; --t-blenden: 500ms;
   --t-zeile: 700ms; --zeilen-takt: 90ms; --zeilen-start: 160ms;
   --t-vorhang: 800ms;
+  --t-linie: 800ms;                    /* rote Linie über Blocktiteln zieht von links auf */
   --t-aufbau: 1500ms;                  /* Signet: Punkte bauen die Form auf */
 
   /* Namen, die das Plugin tamil-site liest (consent.css, mit eigenem Rückfall) */
@@ -248,10 +249,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   content: ""; grid-area: 1 / 1; width: 34px; height: 34px; border-radius: 50%;
   background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
 }
-.folgen .ico { grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.folgen a:hover, .folgen a:focus-visible, .folgen a:active { color: var(--rot); }
-.folgen a:hover::before, .folgen a:focus-visible::before, .folgen a:active::before { background: var(--hell); box-shadow: none; }
-.folgen a:active, .folgen a:active::before { transition-duration: 0s; }
+.folgen .ico { position: relative; z-index: 1; grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.folgen a:hover, .folgen a:focus-visible, .folgen a:active, .folgen a.gedrueckt { color: var(--rot); }
+.folgen a:hover::before, .folgen a:focus-visible::before, .folgen a:active::before, .folgen a.gedrueckt::before { background: var(--hell); box-shadow: none; }
+.folgen a:active, .folgen a:active::before, .folgen a.gedrueckt, .folgen a.gedrueckt::before { transition-duration: 0s; }
 .folgen a:focus-visible { outline-offset: -3px; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) { .folgen a, .folgen a::before { transition: color 0.15s linear, background-color 0.15s linear; } }
 .folgen--neu { display: none; }
@@ -349,10 +350,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    des Tippens denselben Zustand, weiß mit Tamil Dots und roter Schrift. Die Punkte wachsen dabei in 0,12 s statt
    0,5 s, damit der Zustand auch bei kurzem Tippen zu sehen ist; die Navigation wartet nicht darauf. */
 .band__liste a, .mehr summary, .folgen a { -webkit-tap-highlight-color: transparent; }
-.band__liste a:active, .mehr:not([open]) summary:active { color: var(--rot); transition-duration: 0s; transition-delay: 0s; }
-.band__liste a:active::before, .mehr:not([open]) summary:active::before { --punkt: 1; transition-duration: 0.12s; }
-.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active { color: var(--rot); }
-.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after { background: var(--rot); }
+/* .gedrueckt setzt app.js beim Berühren und nimmt es 0,22 s nach dem Loslassen weg: Auch ein ganz kurzes Tippen ist
+   so zu sehen (und :active greift auf manchen Geräten erst spät oder gar nicht). */
+.band__liste a:active, .mehr:not([open]) summary:active, .band__liste a.gedrueckt, .mehr:not([open]) summary.gedrueckt { color: var(--rot); transition-duration: 0s; transition-delay: 0s; }
+.band__liste a:active::before, .mehr:not([open]) summary:active::before, .band__liste a.gedrueckt::before, .mehr:not([open]) summary.gedrueckt::before { --punkt: 1; transition-duration: 0.12s; }
+.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active, .band__liste a[aria-current].gedrueckt { color: var(--rot); }
+.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after, .band__liste a[aria-current].gedrueckt::after { background: var(--rot); }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
 @media (min-width: 601px) { .admin-bar .kopf { top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--kopf-oben)); } }
@@ -462,7 +465,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Bildrahmen: Format per Klasse, Bild füllt (object-fit), schneidet den leichten Zoom beim Überfahren ab */
 .rahmen { position: relative; overflow: hidden; border-radius: var(--rahmen-r, var(--radius)); background: var(--flaeche); }
 .rahmen img { width: 100%; height: 100%; object-fit: cover; transition: var(--zoom); color: transparent; } /* N-16: Alt-Text beim Nachladen nicht als Fließtext in der Fläche */
-.anr:hover .rahmen img { transform: scale(1.03); }
+.anr:hover .rahmen img { transform: scale(1.04); }
 .r169 { aspect-ratio: 16 / 9; }
 .r43 { aspect-ratio: 4 / 3; }
 .r83 { aspect-ratio: 8 / 3; }
@@ -551,7 +554,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .kacheln li { flex: 0 0 138px; scroll-snap-align: start; }
 .kacheln a { position: relative; display: block; }
 .kacheln .rahmen { display: block; aspect-ratio: 16 / 9; }
-.kacheln a:hover .rahmen img { transform: scale(1.03); }
+.kacheln a:hover .rahmen img { transform: scale(1.04); }
 .kachel__name {
   position: absolute; left: 0; right: 0; bottom: 0;
   padding: 26px 10px 7px;
@@ -1624,6 +1627,16 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .bewegt [data-art="zeilen"] { --zeilen-start: 0ms; }
   .bewegt [data-art~="zeilen"]:not(.da) .zeilenteil__in { translate: 0 115%; }
 
+  /* Linie (4.2.0): die rote Linie über einem Blocktitel zieht sich von links auf. Der Rand bleibt als Platz stehen
+     (durchsichtig), gezeichnet wird eine gleich hohe Linie darüber; kein Layout bewegt sich. */
+  .bewegt [data-art~="linie"] { position: relative; border-top-color: transparent; }
+  .bewegt [data-art~="linie"]::before {
+    content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--linie-hoch, 2px)); height: var(--linie-hoch, 2px);
+    background: var(--linie-farbe, var(--linie-stark)); transform-origin: 0 50%; pointer-events: none;
+    transition: scale var(--t-linie) var(--expo) var(--verz, 0ms);
+  }
+  .bewegt [data-art~="linie"]:not(.da)::before { scale: 0 1; }
+
   /* Vorhang: die Titan-Fläche „Diese Woche“ zieht von links auf (Deckfläche in Seitenfarbe schrumpft nach rechts) */
   .bewegt [data-art~="vorhang"] { position: relative; }
   .bewegt [data-art~="vorhang"]::after {
@@ -2264,7 +2277,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    Verlauf am unteren Bildrand (wie bei den Karten) und einen Schatten an der Schrift. Darunter die Balken, ohne
    Pause-Knopf. Alle Texte stehen in derselben Rasterzelle, der Textblock springt beim Wechsel nicht. Ohne JavaScript
    und bei reduzierter Bewegung steht der erste Beitrag. */
-.hero { position: relative; color: var(--hell); }
+.hero { position: relative; isolation: isolate; color: var(--hell); }
 .hero__buehne { overflow: hidden; touch-action: pan-y; background: var(--neutral-tief); }
 .hero__spur { display: flex; }
 .hero__bild.rahmen {
@@ -2273,18 +2286,19 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 .hero__bild.rahmen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 0; }
 .hero__band {
-  position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; pointer-events: none;
   background-image: var(--hero-verlauf);
 }
 /* Milchglas unter der Schrift (4.2.0): Das Foto wird nach unten weich unscharf, die Maske blendet die Zone ein. Die
    Zone hängt am Bild (untere 62 %), nicht am Textblock: Bricht der Titel anders um, bewegt sie sich nicht. */
 .hero::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 62%; pointer-events: none;
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 62%; pointer-events: none; /* über den Bildern, unter dem Text */
   -webkit-backdrop-filter: var(--glas-filter-hero); backdrop-filter: var(--glas-filter-hero);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 55%); mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
 }
 .hero__titel a, .hero__strich { pointer-events: auto; }
-.hero__innen { position: relative; z-index: 1; padding-top: 84px; padding-bottom: 6px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }
+.hero { --hero-auf: 84px; } /* Höhe, über die der Verlauf unter der Schrift aufbaut = Innenabstand über dem Text */
+.hero__innen { position: relative; z-index: 1; padding-top: var(--hero-auf); padding-bottom: 6px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }
 .hero__texte { display: grid; }
 .hero__text { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
 .hero__text.ist-aktiv { visibility: visible; opacity: 1; }
@@ -2326,14 +2340,16 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 @media (min-width: 600px) {
   .hero__bild.rahmen { aspect-ratio: 16 / 9; max-height: 72vh; }
-  .hero__innen { padding-top: 110px; padding-bottom: 8px; }
+  .hero { --hero-auf: 110px; }
+  .hero__innen { padding-bottom: 8px; }
   .hero__titel { font-size: 34px; }
   .hero__titel.titel--mittel { font-size: 31px; }
   .hero__titel.titel--klein { font-size: 28px; }
 }
 @media (min-width: 1024px) {
   .hero__bild.rahmen { aspect-ratio: 21 / 9; }
-  .hero__innen { padding-top: 140px; padding-bottom: 10px; }
+  .hero { --hero-auf: 140px; }
+  .hero__innen { padding-bottom: 10px; }
   .hero__dach { font-size: 16px; }
   .hero__titel { font-size: 44px; line-height: 1.08; letter-spacing: -0.018em; max-width: 21em; }
   .hero__titel.titel--mittel { font-size: 40px; }
@@ -2427,7 +2443,8 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
      Icons       Weiß 14 % auf dem Kopfglas = rgb(191 77 79); weißes Icon 4,8 : 1; auf „Neu“ 5,1 : 1
      „Neu“       Schwarz 66 % auf Weiß = rgb(87 87 87); weiße Schrift 7,3 : 1 (nur über dem Hero, sonst deckend)
      „Mehr“      Weiß 86 % auf Schwarz = rgb(219 219 219); Schwarz 15,2 : 1, Grau #555 5,4 : 1, Tamil-Rot 4,8 : 1
-     Hero        Verlauf 56 % Schwarz, wo die Dachzeile beginnt: Weiß auf weißem Foto 4,9 : 1; am Fuß 66 % (7,3 : 1)
+     Hero        Verlauf 56 % Schwarz, wo die Dachzeile beginnt (--hero-auf = Innenabstand über dem Text): Weiß auf
+                 weißem Foto 4,9 : 1; am Fuß 66 % (7,3 : 1)
      Bildfelder  große Felder: Verlauf 56 % Schwarz, wo die Schrift beginnt: Weiß auf weißem Foto 4,9 : 1
      Schild      Schwarz 60 % auf Weiß: weiße Schrift 5,7 : 1 */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -2445,7 +2462,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
     --neu-ueber: -44px;
     --neu-datum: var(--hell);
     --feld-grund: rgb(0 0 0 / 0.16); --feld-linie: rgb(255 255 255 / 0.46); --feld-schrift: var(--hell); --feld-leise: var(--hell); --feld-akzent: var(--hell);
-    --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.38) 26%, rgb(0 0 0 / 0.56) 44%, rgb(0 0 0 / 0.66) 100%);
+    --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.56) var(--hero-auf, 84px), rgb(0 0 0 / 0.66) 100%);
     --verlauf-glas: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.56) 60px, rgb(0 0 0 / 0.66) 100%);
     --symbolbild-grund: rgb(0 0 0 / 0.6);
   }
@@ -2486,3 +2503,46 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   -webkit-backdrop-filter: var(--glas-filter-bild); backdrop-filter: var(--glas-filter-bild);
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 34px, #000 84px); mask-image: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 34px, #000 84px);
 }
+
+/* ---------- Mehr Bewegung (4.2.0; Luis, 12.12.2026: „generell muss auf die Seite mehr Animation rein“) ----------
+   Baut auf Bewegung D auf (Abschnitt „Bewegung beim Scrollen“, assets/js/app.js): dort kommen die Liste „Neueste“,
+   die kleinen Kacheln der Rubrikblöcke und die rote Linie der Blocktitel dazu. Hier stehen Hero, Kopf, Paneel und
+   Rückmeldungen. Alles nur ohne „Bewegung reduzieren“, bewegt werden nur transform, scale, translate und opacity,
+   immer ease-out, nichts federt, kein Layout ändert sich. Ohne Skript ist alles sofort sichtbar: Versteckt wird nur
+   über Klassen, die ein Skript gesetzt hat. */
+.kopf__schatten { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: das aktive Bild wächst über die sechs Sekunden langsam auf 1,06 (Ken Burns) und geht beim Wechsel in 0,9 s
+     zurück; Dachzeile, Titel und Datum kommen beim Wechsel nacheinander herein (12 px, je 70 ms versetzt). Beim
+     Laden steht der erste Text sofort (hero--gewechselt setzt hero.js erst beim ersten Wechsel). */
+  .hero--bereit:not(.hero--ruhig) .hero__bild.rahmen img { transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .hero--bereit:not(.hero--ruhig) .hero__bild.ist-aktiv img { transform: scale(1.06); transition: transform 7s cubic-bezier(0.2, 0.5, 0.3, 1); }
+  .hero--gewechselt .hero__text.ist-aktiv > * { animation: hero-rein 0.56s var(--expo) 0.16s both; }
+  .hero--gewechselt .hero__text.ist-aktiv > .hero__titel { animation-delay: 0.23s; }
+  .hero--gewechselt .hero__text.ist-aktiv > .hero__datum { animation-delay: 0.3s; }
+
+  /* Kopf: Schatten unter der stehenden Leiste blendet ein, sobald Inhalt darunter läuft (das Glas selbst blendet über
+     .kopf--oben, Abschnitt „Kopf“) */
+  .kopf__schatten {
+    display: block; position: absolute; left: 0; right: 0; top: 100%; height: 12px; pointer-events: none;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.13), rgb(0 0 0 / 0)); opacity: 0;
+    transition: opacity 0.3s ease-out;
+  }
+  .kopf--gescrollt .kopf__schatten { opacity: 1; }
+
+  /* Paneel „Mehr“: öffnet mit kurzer Bewegung von oben (8 px, 0,24 s) */
+  .mehr[open] .mehr__paneel { animation: mehr-auf 0.24s var(--expo) both; }
+
+  /* Rückmeldung beim Drücken und Überfahren: Knöpfe geben kurz nach, Social-Icons wachsen leicht */
+  .knopf { transition: transform 0.12s ease-out; }
+  .knopf:active { transform: scale(0.97); }
+  .folgen a::before { transition: color 0.15s linear, background-color 0.15s linear, transform 0.2s ease-out; }
+  .folgen a:hover::before, .folgen a:focus-visible::before { transform: scale(1.08); }
+  .folgen a:active::before, .folgen a.gedrueckt::before { transform: scale(0.94); }
+
+  /* Punktbogen in der Bildecke: wächst beim Überfahren der Karte mit dem Bild mit (aus der Ecke heraus) */
+  .signatur-ecke::after { transform-origin: 100% 100%; transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .anr:hover .signatur-ecke::after { transform: scale(1.12); }
+}
+@keyframes hero-rein { from { opacity: 0; transform: translateY(12px); } }
+@keyframes mehr-auf { from { opacity: 0; transform: translateY(-8px); } }
