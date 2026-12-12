@@ -136,3 +136,28 @@ def test_rubriken_in_ruhe_ohne_punktrest_bei_doppelter_pixeldichte(wp):
         browser.close()
     farben = {f for _, f in bild.getcolors(maxcolors=100000)}
     assert farben == {(181, 34, 36)}, f"Punktreste im Band: {sorted(farben)[:8]}"
+
+
+def test_geoeffnete_rubrik_bleibt_rot_und_wird_nur_beim_ueberfahren_weiss(wp):
+    """Luis, 12.12.2026: Der Kopf ist durchgehend rot. Die geöffnete Rubrik hat kein weißes Feld (rot, Schrift weiß);
+    weiß mit roter Schrift wird eine Rubrik nur beim Überfahren (Tamil Dots)."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        pytest.skip("Playwright für Python fehlt")
+    with sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except Exception as fehler:  # noqa: BLE001
+            pytest.skip(f"Chromium fehlt: {fehler}")
+        seite = browser.new_page(viewport={"width": 1280, "height": 800})
+        seite.goto(wp.url + "/category/kino/", wait_until="load")
+        seite.mouse.move(5, 700)
+        lesen = "(() => { const a = document.querySelector('.band__liste a[aria-current]'); const s = getComputedStyle(a); return [s.backgroundColor, s.color]; })()"
+        ruhe = seite.evaluate(lesen)
+        seite.locator(".band__liste a[aria-current]").hover()
+        seite.wait_for_timeout(800)
+        drauf = seite.evaluate(lesen)
+        browser.close()
+    assert ruhe == ["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"], ruhe
+    assert drauf[1] == "rgb(181, 34, 36)", drauf

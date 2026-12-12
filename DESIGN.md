@@ -74,7 +74,7 @@ Schwarz. Ecken gerundet (10 px, klein 6 px), unverändert. Anzeigen bleiben neut
 > Tamil-Rot. Der Abschnitt „Kopf“ beschreibt noch den weißen Kopf A vom 3.12.; es gilt der rote Kopf aus
 > `docs/entscheidungen.md` (08.12.2026): eine rote Zeile (64 px am Desktop) mit weißer Wortmarke, Rubriken, „Mehr“ und
 > Suchfeld, darunter die schwarze Zeile „Neu“ (44 px) mit Datum rechts. Der Wow-Aufmacher ist entfernt; an seiner
-> Stelle steht der Hero (Bild über die ganze Breite, Text darunter auf Weiß in Tamil-Rot, nur Balken, kein Pause-Knopf (seit 4.1.1), Wechsel alle 6 s, keine Pfeile).
+> Stelle steht der Hero (Bild über die ganze Breite, weiße Schrift unten auf dem Bild mit weichem dunklem Verlauf, nur Balken, kein Pause-Knopf (seit 4.1.2), Wechsel alle 6 s, keine Pfeile).
 
 ## Logo (Wortmarke „tamil.de“ seit 3.12.2026)
 

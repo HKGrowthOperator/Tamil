@@ -1,5 +1,5 @@
 """Hero der Startseite (Theme 4.1.0, Luis 8.12.2026): Bild über die ganze Breite, das von selbst zur Seite
-weiterwischt, ohne Pfeile; der Text steht unter dem Bild auf Weiß in Tamil-Rot, ohne Pause-Knopf (4.1.1, Luis 11.12.2026); der Wow-Aufmacher ist entfernt.
+weiterwischt, ohne Pfeile; weiße Schrift unten auf dem Bild, ohne Pause-Knopf (4.1.2, Luis 12.12.2026); der Wow-Aufmacher ist entfernt.
 
 - HTML: der Hero steht als Erstes im Inhalt, höchstens fünf Beiträge, mindestens zwei, wenn die Daten es hergeben;
   keine Pfeile; Striche und Pausenknopf sind Knöpfe mit Namen; erstes Bild mit Vorrang, die übrigen „lazy“;
@@ -51,7 +51,7 @@ def test_hero_steht_oben_mit_mehreren_bildern_und_ohne_pfeile(wp):
     # ohne Skript steht der erste Beitrag; die Bedienung erscheint erst mit Skript
     assert re.search(r'class="hero__bedienung"[^>]*hidden', hero)
     assert "ist-aktiv" in texte[0] and all("inert" in t and 'aria-hidden="true"' in t for t in texte[1:])
-    # nichts liegt auf dem Foto: im Bildteil stehen nur Bilder, Titel und Dachzeile stehen im Band darunter
+    # Aufbau: im Bildteil stehen nur Bilder; Titel und Dachzeile stehen im Band, das seit 4.1.2 unten auf dem Foto liegt
     buehne = hero[hero.index("hero__buehne"):hero.index("hero__band")]
     assert "hero__titel" not in buehne and "imbild" not in buehne and "<h2" not in buehne
     band = hero[hero.index("hero__band"):]
@@ -118,12 +118,16 @@ def test_hero_wechselt_von_selbst_und_haelt_an(wp, browser):
     seite.locator(".hero__buehne").hover()
     seite.wait_for_timeout(7000)
     assert seite.evaluate(AKTIV) == 1, "beim Überfahren steht der Wechsel"
-    # Band ohne Schwarz: durchsichtiger Grund, Titel und Dachzeile in Tamil-Rot, Balken füllen sich rot
+    # Schrift auf dem Bild: keine Farbfläche, Titel, Dachzeile und Balken weiß
     farben = seite.evaluate("""() => { const f = (q, e) => getComputedStyle(document.querySelector(q), e || null);
       return [f('.hero__band').backgroundColor, f('.hero').backgroundColor, f('.hero__text.ist-aktiv .hero__titel a').color,
               f('.hero__text.ist-aktiv .hero__dach').color, f('.hero__strich[aria-current] > span').backgroundColor]; }""")
-    assert farben[0] == farben[1] == "rgba(0, 0, 0, 0)", farben
-    assert farben[2] == farben[3] == farben[4] == "rgb(181, 34, 36)", farben
+    assert farben[0] == farben[1] == "rgba(0, 0, 0, 0)", farben  # keine Farbfläche, nur der Verlauf
+    assert farben[2] == farben[3] == farben[4] == "rgb(255, 255, 255)", farben
+    # Schrift auf dem Bild (Luis, 12.12.2026): der Textblock liegt ganz im Foto
+    lage = seite.evaluate("""() => { const b = document.querySelector('.hero__buehne').getBoundingClientRect(),
+      t = document.querySelector('.hero__band').getBoundingClientRect(); return [b.top, b.bottom, t.top, t.bottom]; }""")
+    assert lage[2] >= lage[0] and abs(lage[3] - lage[1]) <= 1, lage
     seite.locator("[data-hero-strich]").nth(3).click()
     assert seite.evaluate(AKTIV) == 3, "ein Strich schaltet direkt"
     assert seite.evaluate("document.querySelectorAll('.hero button:not(.hero__strich)').length") == 0, "keine Pfeile und kein Pause-Knopf im DOM"
