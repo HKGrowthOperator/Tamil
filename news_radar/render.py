@@ -5,20 +5,36 @@ from __future__ import annotations
 import html
 import re
 from datetime import datetime
+from urllib.parse import urlsplit
+
+import nh3
 
 _QUELLE_RE = re.compile(r'<p class="quelle">.*?</p>\s*', re.S)
-_UNSAFE_RE = re.compile(r"<\s*(script|iframe|object|embed|style)[^>]*>.*?<\s*/\s*\1\s*>|<\s*(script|iframe|object|embed|style)[^>]*/?>", re.I | re.S)
-_ON_ATTR_RE = re.compile(r"\s+on\w+\s*=\s*(\"[^\"]*\"|'[^']*'|[^\s>]+)", re.I)
-_JS_HREF_RE = re.compile(r"(href|src)\s*=\s*([\"']?)\s*javascript:[^\"'>\s]*", re.I)
-_ALLOWED_TAGS = re.compile(r"</?(p|h2|h3|strong|em|b|i|ul|ol|li|a|br|blockquote|figure|figcaption|img|div|span|table|thead|tbody|tr|th|td)\b[^>]*>", re.I)
+_TAGS = {"p", "h2", "h3", "strong", "em", "b", "i", "ul", "ol", "li", "a", "br", "blockquote", "figure", "figcaption", "img",
+         "div", "span", "table", "thead", "tbody", "tr", "th", "td"}
+_ATTRIBUTE = {"*": {"class"}, "a": {"href", "title", "rel", "target"}, "img": {"src", "alt", "width", "height"},
+              "th": {"colspan", "rowspan"}, "td": {"colspan", "rowspan"}}
+_STEUERZEICHEN_RE = re.compile(r"[\x00-\x20\x7f]")
 
 
 def sanitize_html(text: str) -> str:
-    """Entfernt Script/Iframe/Event-Handler – WordPress filtert für Autoren noch einmal (wp_kses)."""
-    text = _UNSAFE_RE.sub("", text or "")
-    text = _ON_ATTR_RE.sub("", text)
-    text = _JS_HREF_RE.sub(r'\1=\2#', text)
-    return re.sub(r"<[^>]+>", lambda m: m.group(0) if _ALLOWED_TAGS.fullmatch(m.group(0)) else "", text)
+    """Allowlist-Bereinigung (nh3/ammonia): nur erlaubte Tags und Attribute, Links und Bilder nur mit http/https/mailto
+    oder relativ, keine Event-Handler, kein style, Inhalt von script/style wird verworfen. WordPress filtert für Autoren
+    noch einmal (wp_kses_post)."""
+    return nh3.clean(text or "", tags=_TAGS, attributes=_ATTRIBUTE, url_schemes={"http", "https", "mailto"},
+                     link_rel=None, strip_comments=True)
+
+
+def safe_url(url: str | None) -> str:
+    """Nur absolute http/https-Adressen – alles andere (javascript:, data:, relative Pfade, Müll) wird zu „“."""
+    kandidat = _STEUERZEICHEN_RE.sub("", (url or "").strip())
+    try:
+        teile = urlsplit(kandidat)
+    except ValueError:
+        return ""
+    if teile.scheme.lower() not in ("http", "https") or not teile.hostname:
+        return ""
+    return kandidat
 
 
 def format_date_de(value: str | None, with_time: bool = False) -> str:
@@ -32,7 +48,10 @@ def format_date_de(value: str | None, with_time: bool = False) -> str:
 
 
 def _link(url: str, label: str) -> str:
-    return f'<a href="{html.escape(url, quote=True)}" rel="nofollow noopener" target="_blank">{html.escape(label)}</a>'
+    sicher = safe_url(url)
+    if not sicher:
+        return html.escape(label)
+    return f'<a href="{html.escape(sicher, quote=True)}" rel="nofollow noopener" target="_blank">{html.escape(label)}</a>'
 
 
 def render_kino_liste(fakten: dict) -> str:
@@ -47,7 +66,9 @@ def render_kino_liste(fakten: dict) -> str:
         for k in sorted(by_city[stadt], key=lambda x: x.get("kino", "")):
             termine = [format_date_de(t, with_time=True) for t in k.get("termine") or []]
             termin_txt = ", ".join(t for t in termine if t)
-            if not termin_txt and k.get("von"):
+            if not termin_txt and k.get("von") and k.get("bis") and str(k["bis"]) >= str(k["von"]):
+                termin_txt = f"{format_date_de(k['von'])} bis {format_date_de(k['bis'])}"
+            elif not termin_txt and k.get("von"):
                 termin_txt = f"ab {format_date_de(k['von'])}"
             land = f" ({k['land']})" if k.get("land") and k["land"] != "DE" else ""
             line = f"<strong>{html.escape(stadt)}{land}</strong> – {html.escape(k.get('kino', ''))}"
@@ -67,13 +88,64 @@ def render_event_box(row: dict) -> str:
     rows = []
     if row.get("event_datum"):
         rows.append(f"<p><strong>Wann:</strong> {html.escape(format_date_de(row['event_datum']))}</p>")
+    fakten = row.get("fakten") or {}
+    if fakten.get("event_ende"):
+        rows.append(f"<p><strong>Bis:</strong> {html.escape(format_date_de(fakten['event_ende'], with_time=True))}</p>")
     if row.get("event_ort"):
         rows.append(f"<p><strong>Wo:</strong> {html.escape(row['event_ort'])}</p>")
+    if fakten.get("event_veranstalter"):
+        rows.append(f"<p><strong>Veranstalter:</strong> {html.escape(str(fakten['event_veranstalter']))}</p>")
+    if fakten.get("event_preis"):
+        rows.append(f"<p><strong>Eintritt:</strong> {html.escape(str(fakten['event_preis']))}</p>")
     if row.get("ticket_url"):
         rows.append(f"<p>{_link(row['ticket_url'], 'Tickets')}</p>")
     if not rows:
         return ""
     return '<div class="event-box">\n' + "\n".join(rows) + "\n</div>"
+
+
+def url_schluessel(url: str) -> str:
+    """Vergleichsform einer Adresse: ohne Anker, Schema und Host klein, ohne „www.“ und Schrägstrich am Ende."""
+    try:
+        teile = urlsplit((url or "").strip())
+    except ValueError:
+        return (url or "").strip()
+    host = (teile.hostname or "").lower().removeprefix("www.")
+    return f"{host}{teile.path.rstrip('/')}" + (f"?{teile.query}" if teile.query else "")
+
+
+def _kurz(text: str, laenge: int = 60) -> str:
+    text = " ".join((text or "").split())
+    if len(text) <= laenge:
+        return text
+    return text[:laenge].rsplit(" ", 1)[0].rstrip(" ,;:–-") + " …"
+
+
+def quellen_links(row: dict) -> list[tuple[str, str]]:
+    """(Adresse, Name) der Quellenzeile: jede Adresse nur einmal; tragen zwei Quellen denselben Namen
+    („Eventfrog CH, Eventfrog CH“, Befund 6c), bekommt jede weitere den Titel ihres Dokuments („Eventfrog CH: …“),
+    ohne Titel eine Zählung („Eventfrog CH (2)“)."""
+    roh = [(row.get("quelle_url") or "", row.get("quelle_name") or "Quelle", "")]
+    roh += [(e.get("url") or "", e.get("name") or e.get("url") or "", e.get("titel") or "")
+            for e in row.get("weitere_quellen") or [] if isinstance(e, dict)]
+    gesehen: set[str] = set()
+    namen: dict[str, int] = {}
+    vergeben: set[str] = set()
+    out = []
+    for url, name, titel in roh:
+        if not url or url_schluessel(url) in gesehen:
+            continue
+        gesehen.add(url_schluessel(url))
+        schluessel = name.strip().lower()
+        namen[schluessel] = namen.get(schluessel, 0) + 1
+        label = name
+        if namen[schluessel] > 1:
+            label = f"{name}: {_kurz(titel)}" if titel.strip() and _kurz(titel).lower() != schluessel else ""
+            if not label or label.lower() in vergeben:
+                label = f"{name} ({namen[schluessel]})"
+        vergeben.add(label.lower())
+        out.append((url, label))
+    return out
 
 
 def render_content(row: dict) -> str:
@@ -84,12 +156,7 @@ def render_content(row: dict) -> str:
         blocks.append(render_kino_liste(row.get("fakten") or {}))
     elif row.get("typ") == "event":
         blocks.append(render_event_box(row))
-    quelle = row.get("quelle_url") or ""
-    name = row.get("quelle_name") or "Quelle"
-    if quelle:
-        links = [_link(quelle, name)]
-        for extra in row.get("weitere_quellen") or []:
-            if extra.get("url"):
-                links.append(_link(extra["url"], extra.get("name") or extra["url"]))
+    if row.get("quelle_url"):
+        links = [_link(url, name) for url, name in quellen_links(row)]
         blocks.append('<p class="quelle">Quelle: ' + ", ".join(links) + "</p>")
     return "\n".join(b for b in blocks if b)
