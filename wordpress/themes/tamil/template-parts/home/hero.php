@@ -1,9 +1,9 @@
 <?php
 /**
  * Hero der Startseite (Theme 4.1.0; Luis, 8.12.2026): ein Bild über die ganze Seitenbreite, das von selbst zur Seite
- * weiterwischt, ohne Pfeile. Direkt darunter auf dem weißen Seitengrund Dachzeile und Titel in Tamil-Rot und das
- * Datum; auf dem Foto liegt keine Schrift. Darunter die Fortschrittsstriche (je Beitrag einer, anklickbar) und rechts
- * unten der Punktbogen (Tamil Dots). Seit 4.1.1 (Luis, 11.12.2026) ohne schwarzes Band und ohne Knopf zum Anhalten.
+ * weiterwischt, ohne Pfeile. Seit 4.1.2 (Luis, 12.12.2026) ist das Bild der Hintergrund: Dachzeile, Titel und Datum
+ * stehen als weiße Schrift unten auf dem Foto, ohne farbige Fläche (nur ein weicher dunkler Verlauf). Darunter die
+ * Fortschrittsstriche (je Beitrag einer, anklickbar) und rechts unten der Punktbogen. Ohne Knopf zum Anhalten.
  *
  * Bis zu fünf Beiträge aus tamil_start_auswahl()['hero']: der Aufmacher vorn, dahinter die neuesten mit eigenem Foto.
  * Mit nur einem Beitrag steht ein Bild ohne Wechsel und ohne Striche. Ohne Skript und mit „Bewegung reduzieren“
