@@ -5,6 +5,36 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 12.12.2026
 
+- **Milchglas (Theme 4.2.0).** · Luis, 12.12.: „Mach mal einen eleganten Milchglaseffekt über die ganze Seite. Schau
+  dir vorher andere Seiten an, die ein bisschen Transparenz, ein bisschen Glas mit reinbringen.“ · Vorbilder gemessen
+  (Apple, Arc, Linear, Stripe). **Glas bekommen:** der stehende Kopf (rotes Glas), die Zeile „Neu“ über dem Hero
+  (dunkles Glas), das Paneel „Mehr“ (helles Glas), das Suchfeld im Kopf, die Zone unter der Schrift im Hero und in
+  den großen Bildfeldern, das Schild „Symbolbild“. **Kein Glas:** Inhaltsflächen, Karten auf Weiß, kleine Bildkarten
+  (gemessen: Scrollen würde spürbar langsamer), „Diese Woche“, Fuß, Anzeigen; die Zeile „Neu“ außerhalb der
+  Startseite bleibt schwarz. Ganz oben auf der Seite ist der Kopf deckend Tamil-Rot, das Glas blendet erst über
+  Inhalt ein. Ohne `backdrop-filter` und mit „Transparenz reduzieren“ gelten die deckenden Flächen. **Abweichend vom
+  Auftrag entschieden:** Das Suchfeld ist dunkel getönt statt weiß getönt (weißer Platzhalter auf weiß getöntem Rot
+  käme nicht auf 4,5 : 1); die Tönung des Kopfs ist ein abgedunkeltes Tamil-Rot, damit das Glas über weißem Inhalt
+  Tamil-Rot zeigt und kein Rosa. Werte und Kontraste: `DESIGN.md` „Milchglas“.
+- **Der Kopf bleibt rot; Weiß nur beim Überfahren und Antippen.** · Luis, 12.12.: „Der Header ist rot; wenn du
+  draufklickst bzw. drüber gehst, weiß mit den Dots und mit roter Schrift. Oben normal rot, in einer Linie mit
+  Nachrichten, Magazin, News soll rot sein.“ · Bestätigt den Eintrag unten. In der roten Zeile ist in Ruhe nichts
+  weiß (auch das Suchfeld nicht mehr). Am Handy und Tablet zeigt das Antippen einer Rubrik, von „Mehr“ und eines
+  Social-Icons denselben Zustand wie das Überfahren, ohne die Navigation zu verzögern.
+- **Social-Icons im Kopf (Theme 4.2.0).** · Luis, 12.12.: „Oben sollen die Icons sein von Instagram, Facebook und
+  WhatsApp für die Gruppen etc. Guck, was du selber findest, den Rest schicke ich dir.“ · Reihenfolge Instagram,
+  Facebook, WhatsApp. Am Handy und Tablet in der obersten Kopfzeile links neben der Lupe, ab 1024 px rechts in der
+  Zeile „Neu“ (in der roten Zeile ist kein Platz); das Datum daneben weicht, wenn die Schlagzeilen den Platz
+  brauchen. Hinterlegt sind der WhatsApp-Kanal und Instagram (beide auf der echten tamil.de verlinkt). **Für Facebook
+  gibt es keine Adresse** (auf tamil.de nicht verlinkt), es wird keine erfunden: Das Icon ist gebaut und erscheint,
+  sobald die Adresse im Customizer steht. **Offen bei Luis:** Facebook-Adresse, weitere Gruppen.
+- **Mehr Bewegung (Theme 4.2.0).** · Luis, 12.12.: „Generell muss auf die Seite mehr Animation rein.“ · Aufbauend auf
+  Bewegung D: Liste „Neueste“ und kleine Kacheln blenden gestaffelt ein, die rote Linie der Blocktitel zieht von
+  links auf, Bilder zoomen beim Überfahren sanfter (1,04 in 0,6 s) und der Punktbogen geht mit, der Hero zoomt
+  langsam und bringt den Text beim Wechsel gestaffelt, Kopf, Paneel „Mehr“, Knöpfe und Icons geben kurze
+  Rückmeldung. **Ändert „Der erste Bildschirm bewegt sich nie von selbst“ (16.11.) für den Hero:** Sein Bild zoomt
+  von selbst. Weiter gilt: nur ohne „Bewegung reduzieren“, ohne Skript ist alles sofort sichtbar, kein Layout-Sprung.
+  Liste mit Dauern: `DESIGN.md` „Mehr Bewegung“.
 - **Hero: weiße Schrift direkt auf dem Bild (Theme 4.1.2).** · Luis, 12.12.: „Das Bild soll transparent sein … nur
   mit Schrift da drauf, wie bei Bild … dass nichts in Rot draufsteht, sondern dass das ganze Bild ersichtlich ist …
   das Bild als Hintergrund, nur mit Schrift auf dem Bild immer.“ · **Hebt für den Hero auf:** „kein Text auf dem
