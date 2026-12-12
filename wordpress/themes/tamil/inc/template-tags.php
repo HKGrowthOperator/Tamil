@@ -299,6 +299,38 @@ function tamil_social(): array {
 }
 
 /**
+ * Social-Icons im Kopf (Luis, 12.12.2026): Instagram, Facebook, WhatsApp in dieser Reihenfolge, je nur mit hinterlegter
+ * Adresse (Customizer). Runde Glasknöpfe mit dem Icon aus dem Sprite; der Name steht im aria-label.
+ *
+ * @param string $ort Zusatzklasse für den Platz (z. B. „folgen--neu“ in der Zeile „Neu“, „folgen--kopf“ in der Kopfzeile).
+ */
+function tamil_folgen_icons( string $ort = '' ): void {
+	$nach_icon = array_column( tamil_social(), null, 'icon' );
+	$links     = array();
+	foreach ( array( 'instagram', 'facebook', 'whatsapp' ) as $icon ) {
+		if ( isset( $nach_icon[ $icon ] ) ) {
+			$links[] = $nach_icon[ $icon ];
+		}
+	}
+	if ( ! $links ) {
+		return;
+	}
+	printf( '<ul class="folgen%s" aria-label="%s">', '' !== $ort ? ' ' . esc_attr( $ort ) : '', esc_attr__( 'tamil.de folgen', 'tamil' ) );
+	foreach ( $links as $link ) {
+		/* translators: %s: Name des Netzwerks, z. B. Instagram */
+		$name = sprintf( __( 'tamil.de auf %s', 'tamil' ), 'whatsapp' === $link['icon'] ? 'WhatsApp' : $link['name'] );
+		printf(
+			'<li><a href="%1$s" target="_blank" rel="noopener" aria-label="%2$s" title="%2$s" data-netz="%3$s">%4$s</a></li>',
+			esc_url( $link['url'] ),
+			esc_attr( $name ),
+			esc_attr( $link['icon'] ),
+			tamil_icon( $link['icon'], 'ico', false ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_icon() escapt
+		);
+	}
+	echo '</ul>';
+}
+
+/**
  * wa.me-Link zur Redaktionsnummer (leer, wenn keine Nummer hinterlegt ist).
  */
 function tamil_whatsapp_link( string $text = '' ): string {

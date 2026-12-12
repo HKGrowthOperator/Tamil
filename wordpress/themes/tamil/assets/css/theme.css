@@ -237,6 +237,26 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .kopf__suche svg { width: 18px; height: 18px; flex: none; }
 .kopf__suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kopf__suchfeld { display: none; }
+/* Social-Icons im Kopf (4.2.0; Luis, 12.12.2026: „Oben sollen die Icons sein von Instagram, Facebook und WhatsApp“):
+   runde Glasknöpfe (Weiß 14 %, helle Haarlinie), Icon weiß; beim Überfahren und im Fokus weiß gefüllt, Icon Tamil-Rot
+   (6,6 : 1). Tippfläche 44 × 44 px, der sichtbare Kreis 34 px. Handy und Tablet: in der obersten Zeile links neben
+   der Lupe; ab 1024 px rechts in der Zeile „Neu“ (in der roten Zeile ist kein Platz). Jedes Icon erscheint nur mit
+   hinterlegter Adresse. */
+.folgen { display: flex; flex: none; align-items: center; margin: 0; }
+.folgen a { display: grid; place-items: center; width: 44px; height: 44px; color: var(--hell); }
+.folgen a::before {
+  content: ""; grid-area: 1 / 1; width: 34px; height: 34px; border-radius: 50%;
+  background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
+}
+.folgen .ico { grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.folgen a:hover, .folgen a:focus-visible, .folgen a:active { color: var(--rot); }
+.folgen a:hover::before, .folgen a:focus-visible::before, .folgen a:active::before { background: var(--hell); box-shadow: none; }
+.folgen a:active, .folgen a:active::before { transition-duration: 0s; }
+.folgen a:focus-visible { outline-offset: -3px; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) { .folgen a, .folgen a::before { transition: color 0.15s linear, background-color 0.15s linear; } }
+.folgen--neu { display: none; }
+.kopf__dienst .folgen { margin-right: -16px; }
+@media (max-width: 359px) { .folgen a { width: 40px; } }
 
 /* Zeile „Neu“: schwarz, Schlagzeilen weiß (21 : 1), einzeilig und am Wortende gekürzt (die Auslassung im CSS ist nur
    Sicherung). „Neu“ als kleines rotes Schild mit weißer Schrift (Rot hier nur als Fläche, nie als Schrift auf Schwarz). */
@@ -328,7 +348,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Antippen (Handy, Tablet: dort gibt es kein Überfahren; Luis, 12.12.2026): Rubriken und „Mehr“ zeigen für die Dauer
    des Tippens denselben Zustand, weiß mit Tamil Dots und roter Schrift. Die Punkte wachsen dabei in 0,12 s statt
    0,5 s, damit der Zustand auch bei kurzem Tippen zu sehen ist; die Navigation wartet nicht darauf. */
-.band__liste a, .mehr summary { -webkit-tap-highlight-color: transparent; }
+.band__liste a, .mehr summary, .folgen a { -webkit-tap-highlight-color: transparent; }
 .band__liste a:active, .mehr:not([open]) summary:active { color: var(--rot); transition-duration: 0s; transition-delay: 0s; }
 .band__liste a:active::before, .mehr:not([open]) summary:active::before { --punkt: 1; transition-duration: 0.12s; }
 .band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active { color: var(--rot); }
@@ -366,6 +386,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band__logo img { height: 24px; }
   .kopf__datum { display: block; }
   .kopf__suche { margin-right: 0; padding-left: 4px; }
+  .kopf__dienst .folgen { margin-right: -8px; }
   .kopf__suche svg { width: 16px; height: 16px; }
   .kopf__suche span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
@@ -393,6 +414,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .kopf__dienst { flex: none; gap: 14px; margin-left: 12px; }
   .kopf__datum { display: none; }
   .kopf__suche { display: none; }
+  .folgen--kopf { display: none; }
+  .folgen--neu { display: flex; margin-right: -4px; }
   /* Suchfeld 176 × 38 px. Seit 4.2.0 Glas statt weißer Kasten: leicht abgedunkelt mit heller Haarlinie, Schrift und
      Platzhalter weiß; mit dem Fokus wird es deckend weiß mit schwarzer Schrift. Ohne Glas (Rückfall) bleibt es der
      weiße Kasten. Die Lupe ist der Knopf im Feld. */
@@ -411,13 +434,15 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .kopf__neu-innen > a + a { padding-left: 18px; border-left: 1px solid rgb(255 255 255 / 0.4); line-height: 20px; margin-block: 12px; }
   /* das Datum steht am Desktop rechts in der schwarzen Zeile: In der roten Zeile (höchstens 1200 px breit) ist neben
      Wortmarke, neun Rubriken, „Mehr“ und Suchfeld kein Platz dafür (gemessen 1184 px belegt) */
-  /* Das Datum weicht zuerst, wenn die Schlagzeilen den Platz brauchen: Sein
+  /* Rechts daneben die Social-Icons (4.2.0). Das Datum weicht zuerst, wenn die Schlagzeilen den Platz brauchen: Sein
      Feld gibt praktisch allen fehlenden Platz ab (sehr hohes flex-shrink) und zeigt das Datum nur, solange es ganz
      hineinpasst, nie angeschnitten: Passt es nicht mehr neben das leere erste Element, bricht es in eine zweite Zeile
      um, und die ist abgeschnitten. */
   .kopf__neu-rechts { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 0 1000000 auto; min-width: 0; height: 18px; margin-left: auto; overflow: hidden; line-height: 18px; }
   .kopf__neu-rechts::before { content: ""; flex: none; width: 0; height: 100%; }
   .kopf__neu-datum { display: block; flex: none; white-space: nowrap; color: var(--neu-datum); }
+  .folgen--neu a { width: 40px; }
+  .folgen--neu a::before { width: 32px; height: 32px; }
 }
 /* schmaler Desktop: engere Rubriken und ein kürzeres Suchfeld, damit ab 1100 px alle Rubriken ohne Wischen passen */
 @media (min-width: 1024px) and (max-width: 1239px) {
@@ -2399,6 +2424,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
                  Kopf deckend Tamil-Rot (.kopf--oben, setzt app.js; ohne Skript der rote Streifen unter dem Kopf).
      Suchfeld    Schwarz 16 % auf dem Kopfglas = rgb(152 40 42); weiße Schrift und Platzhalter 7,8 : 1. Ein weiß
                  getöntes Feld (Weiß 16–20 %) käme mit Platzhalter in Weiß nicht sicher auf 4,5 : 1, deshalb dunkel.
+     Icons       Weiß 14 % auf dem Kopfglas = rgb(191 77 79); weißes Icon 4,8 : 1; auf „Neu“ 5,1 : 1
      „Neu“       Schwarz 66 % auf Weiß = rgb(87 87 87); weiße Schrift 7,3 : 1 (nur über dem Hero, sonst deckend)
      „Mehr“      Weiß 86 % auf Schwarz = rgb(219 219 219); Schwarz 15,2 : 1, Grau #555 5,4 : 1, Tamil-Rot 4,8 : 1
      Hero        Verlauf 56 % Schwarz, wo die Dachzeile beginnt: Weiß auf weißem Foto 4,9 : 1; am Fuß 66 % (7,3 : 1)

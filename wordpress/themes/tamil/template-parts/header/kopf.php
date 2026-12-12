@@ -2,9 +2,9 @@
 /**
  * Kopf in Tamil-Rot (Theme 4.1.0; Luis, 8.12.2026: „Kopf: Tamil-Rot, Logo weiß“). Ein <header>, der beim Scrollen
  * stehen bleibt, und darunter die schwarze Zeile „Neu“ mit den zwei neuesten Schlagzeilen.
- * Desktop (ab 1024 px): eine Zeile mit weißer Wortmarke, Rubriken, „Mehr“ und Suchfeld; sie bleibt ganz stehen. Das Datum
- * steht rechts in der Zeile „Neu“.
- * Handy und Tablet: oben Wortmarke und Lupe, darunter die Rubriken zum Wischen; stehen bleibt nur die Zeile mit den
+ * Desktop (ab 1024 px): eine Zeile mit weißer Wortmarke, Rubriken, „Mehr“ und Suchfeld; sie bleibt ganz stehen. Datum
+ * und Social-Icons (Instagram, Facebook, WhatsApp; seit 4.2.0) stehen rechts in der Zeile „Neu“.
+ * Handy und Tablet: oben Wortmarke, Social-Icons und Lupe, darunter die Rubriken zum Wischen; stehen bleibt nur die Zeile mit den
  * Rubriken, links erscheint dann die kleine weiße Wortmarke (app.js setzt .band--steht).
  * Im Band rechts „Mehr“ mit Suche, Diensten und Social.
  */
@@ -87,6 +87,7 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 		</nav>
 		<div class="kopf__dienst">
 			<time class="kopf__datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time>
+			<?php tamil_folgen_icons( 'folgen--kopf' ); // Handy und Tablet: Icons links neben der Lupe; am Desktop stehen sie in der Zeile „Neu“ ?>
 			<?php // Handy und Tablet: Lupe als Verweis auf die Suchseite; Desktop: das Suchfeld selbst ?>
 			<a class="kopf__suche" href="<?php echo esc_url( add_query_arg( 's', '', home_url( '/' ) ) ); ?>" aria-label="<?php esc_attr_e( 'Suche', 'tamil' ); ?>"><?php echo $tamil_lupe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- festes SVG ?><span><?php esc_html_e( 'Suche', 'tamil' ); ?></span></a>
 			<form class="kopf__suchfeld" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
@@ -105,8 +106,9 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 			<?php foreach ( $tamil_neu as $tamil_n ) : ?>
 				<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__voll"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
 			<?php endforeach; ?>
-			<?php // Desktop: rechts das Datum (weicht, wenn die Schlagzeilen den Platz brauchen) ?>
+			<?php // Desktop: rechts das Datum (weicht, wenn die Schlagzeilen den Platz brauchen) und die Social-Icons ?>
 			<span class="kopf__neu-rechts"><time class="kopf__neu-datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time></span>
+			<?php tamil_folgen_icons( 'folgen--neu' ); ?>
 		</div>
 	</nav>
 <?php endif; ?>
