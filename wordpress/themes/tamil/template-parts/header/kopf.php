@@ -2,7 +2,8 @@
 /**
  * Kopf in Tamil-Rot (Theme 4.1.0; Luis, 8.12.2026: „Kopf: Tamil-Rot, Logo weiß“). Ein <header>, der beim Scrollen
  * stehen bleibt, und darunter die schwarze Zeile „Neu“ mit den zwei neuesten Schlagzeilen.
- * Desktop (ab 1024 px): eine Zeile mit weißer Wortmarke, Rubriken, „Mehr“, Datum und Suchfeld; sie bleibt ganz stehen.
+ * Desktop (ab 1024 px): eine Zeile mit weißer Wortmarke, Rubriken, „Mehr“ und Suchfeld; sie bleibt ganz stehen. Das Datum
+ * steht rechts in der Zeile „Neu“.
  * Handy und Tablet: oben Wortmarke und Lupe, darunter die Rubriken zum Wischen; stehen bleibt nur die Zeile mit den
  * Rubriken, links erscheint dann die kleine weiße Wortmarke (app.js setzt .band--steht).
  * Im Band rechts „Mehr“ mit Suche, Diensten und Social.
@@ -14,6 +15,11 @@ $tamil_items   = tamil_nav_items();
 $tamil_dienste = tamil_dienste();
 $tamil_social  = tamil_social();
 $tamil_neu     = tamil_kopf_neu();
+// Beginnt die Seite mit dem Hero (Startseite ohne Probe), liegt die Zeile „Neu“ als dunkles Glas über dessen oberem
+// Rand. Die Klasse kommt vom Server und nicht aus einem :has() im CSS: Sonst stünde die Zeile beim ersten Bild noch
+// über dem Hero und spränge, sobald <main> eingelesen ist (Layout-Sprung).
+$tamil_auswahl = is_front_page() ? tamil_start_auswahl() : array();
+$tamil_ueber   = ! empty( $tamil_auswahl['lead'] ) && ! empty( $tamil_auswahl['hero'] ) && '' === tamil_probe();
 $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><circle cx="6.8" cy="6.8" r="5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.6 10.6 14.5 14.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 ?>
 <header class="kopf">
@@ -93,13 +99,14 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 </header>
 <?php if ( $tamil_neu ) : ?>
 	<?php // drei Fassungen je Schlagzeile, am Wortende gekürzt: Handy 26 Zeichen, Tablet und schmaler Desktop 44, ab 1240 px 72 ?>
-	<nav class="kopf__neu" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
+	<nav class="kopf__neu<?php echo $tamil_ueber ? ' kopf__neu--ueber-bild' : ''; ?>" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
 		<div class="innen kopf__neu-innen">
 			<strong><?php esc_html_e( 'Neu', 'tamil' ); ?></strong>
 			<?php foreach ( $tamil_neu as $tamil_n ) : ?>
 				<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__voll"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
 			<?php endforeach; ?>
-			<time class="kopf__neu-datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time>
+			<?php // Desktop: rechts das Datum (weicht, wenn die Schlagzeilen den Platz brauchen) ?>
+			<span class="kopf__neu-rechts"><time class="kopf__neu-datum" datetime="<?php echo esc_attr( wp_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( tamil_heute() ); ?></time></span>
 		</div>
 	</nav>
 <?php endif; ?>

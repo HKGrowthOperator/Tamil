@@ -50,6 +50,18 @@
     }, { rootMargin: "-1px 0px 0px 0px" }).observe(kopf);
   }
 
+  // Kopf als Glas (4.2.0): ganz oben auf der Seite ist er deckend Tamil-Rot (.kopf--oben); sobald Inhalt darunter
+  // läuft, blendet das Glas ein. Ein passiver Scroll-Handler, gedrosselt auf ein Bild.
+  var kopfLeiste = $(".kopf");
+  if (kopfLeiste) {
+    var obenGeplant = false;
+    var oben = function () { obenGeplant = false; kopfLeiste.classList.toggle("kopf--oben", window.scrollY < 8); };
+    oben();
+    window.addEventListener("scroll", function () { if (!obenGeplant) { obenGeplant = true; requestAnimationFrame(oben); } }, { passive: true });
+  }
+  // iOS zeigt :active nur, wenn es einen touchstart-Hörer gibt: Antippen einer Rubrik soll sichtbar sein
+  document.addEventListener("touchstart", function () {}, { passive: true });
+
   // Rubrikkacheln und wischbare Kartenreihen laden „lazy“; am Handy laufen sie seitlich, dort lädt der Browser Bilder
   // außerhalb des Streifens sonst erst beim Wischen: kommt der Streifen in die Nähe, laden alle auf einmal (Kartenreihen
   // erst kurz vor dem Bild, damit sie dem ersten Bildschirm nichts wegnehmen)
