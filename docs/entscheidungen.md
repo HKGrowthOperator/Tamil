@@ -5,6 +5,13 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 12.12.2026
 
+- **Hero: weiße Schrift direkt auf dem Bild (Theme 4.1.2).** · Luis, 12.12.: „Das Bild soll transparent sein … nur
+  mit Schrift da drauf, wie bei Bild … dass nichts in Rot draufsteht, sondern dass das ganze Bild ersichtlich ist …
+  das Bild als Hintergrund, nur mit Schrift auf dem Bild immer.“ · **Hebt für den Hero auf:** „kein Text auf dem
+  Foto“ (8.12.) und „rote Schrift auf Weiß unter dem Bild“ (11.12.). Dachzeile, Titel, Datum und Balken stehen weiß
+  unten im Foto; lesbar durch einen weichen dunklen Verlauf am unteren Rand und einen Schatten an der Schrift, keine
+  Farbfläche. Bild am Handy 4:5 statt 4:3, damit unter der Schrift genug Foto bleibt. Weiter ohne Pfeile und ohne
+  Pause-Knopf.
 - **Kopf durchgehend rot; Weiß nur beim Überfahren (Theme 4.1.2).** · Luis, 12.12.: „Der Header soll nicht weiß
   sein, sondern rot, und weiß nur, wenn man drauf geht, mit roter Schrift … wenn man drüber slidet, mit den Dots
   drin.“ · **Berichtigt den Eintrag vom 11.12. zur geöffneten Rubrik:** Sie bekommt kein weißes Feld; sie ist rot
