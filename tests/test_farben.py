@@ -35,7 +35,7 @@ def test_tamil_rot_ist_die_markenfarbe():
     palette = {f["slug"]: f["color"].upper() for f in json.loads((THEME / "theme.json").read_text(encoding="utf-8"))["settings"]["color"]["palette"]}
     assert palette.get("rot") == "#B52224" and "titan" not in palette and "titan-tief" not in palette, palette
     kopf = re.search(r"Version:\s*(\S+)", (THEME / "style.css").read_text(encoding="utf-8")).group(1)
-    assert kopf == "4.1.1" and "'4.1.1'" in (THEME / "functions.php").read_text(encoding="utf-8")
+    assert kopf == "4.1.2" and "'4.1.2'" in (THEME / "functions.php").read_text(encoding="utf-8")
 
 
 def test_wortmarke_in_rot_und_weiss():

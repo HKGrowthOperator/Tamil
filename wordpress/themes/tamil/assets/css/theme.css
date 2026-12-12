@@ -278,12 +278,16 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 @media (prefers-reduced-motion: no-preference) {
   .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
 }
-/* Geöffnete und gedrückte Rubrik: weißes Feld, Schrift Tamil-Rot (Luis, 11.12.2026) */
-.band__liste a[aria-current], .band__liste a:active { background: var(--hell); color: var(--rot); }
+/* Geöffnete Rubrik (Luis, 12.12.2026): kein weißes Feld; rot wie der Kopf, Schrift weiß, darunter ein weißer Strich.
+   Weiß wird eine Rubrik nur beim Überfahren, im Tastaturfokus und beim Drücken (Tamil Dots, Schrift Tamil-Rot). */
+.band__liste a[aria-current] { color: var(--hell); }
 .band__liste a[aria-current]::after {
-  content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--rot);
+  content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--hell);
 }
-.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible { color: var(--rot); }
+.band__liste a:active { color: var(--rot); }
+.band__liste a:active::before { --punkt: 1; }
+.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active { color: var(--rot); }
+.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after { background: var(--rot); }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
 @media (min-width: 601px) { .admin-bar .kopf { top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--kopf-oben)); } }

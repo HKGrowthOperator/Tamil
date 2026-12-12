@@ -3,6 +3,14 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 12.12.2026
+
+- **Kopf durchgehend rot; Weiß nur beim Überfahren (Theme 4.1.2).** · Luis, 12.12.: „Der Header soll nicht weiß
+  sein, sondern rot, und weiß nur, wenn man drauf geht, mit roter Schrift … wenn man drüber slidet, mit den Dots
+  drin.“ · **Berichtigt den Eintrag vom 11.12. zur geöffneten Rubrik:** Sie bekommt kein weißes Feld; sie ist rot
+  mit weißer Schrift und einem weißen Strich darunter. Weiß mit roter Schrift (Tamil Dots) wird eine Rubrik nur beim
+  Überfahren, im Tastaturfokus und im Moment des Drückens.
+
 ## 11.12.2026
 
 - **Website-Stände gehen direkt auf `main`.** · Luis, 11.12., im Chat: „pushe immer direkt auf main, um uns das
