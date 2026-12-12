@@ -50,6 +50,46 @@
     }, { rootMargin: "-1px 0px 0px 0px" }).observe(kopf);
   }
 
+  // Kopf als Glas (4.2.0): ganz oben auf der Seite ist er deckend Tamil-Rot (.kopf--oben); sobald Inhalt darunter
+  // läuft, blendet das Glas ein. Ein passiver Scroll-Handler, gedrosselt auf ein Bild.
+  var kopfLeiste = $(".kopf");
+  if (kopfLeiste) {
+    var obenGeplant = false;
+    var oben = function () {
+      obenGeplant = false;
+      var istOben = window.scrollY < 8;
+      kopfLeiste.classList.toggle("kopf--oben", istOben);
+      kopfLeiste.classList.toggle("kopf--gescrollt", !istOben); // Schatten unter der stehenden Leiste
+    };
+    oben();
+    window.addEventListener("scroll", function () { if (!obenGeplant) { obenGeplant = true; requestAnimationFrame(oben); } }, { passive: true });
+  }
+  // Antippen am Handy und Tablet (Luis, 12.12.2026): Rubriken, „Mehr“ und die Social-Icons zeigen beim Berühren
+  // denselben Zustand wie beim Überfahren (.gedrueckt, theme.css). Die Klasse bleibt bis 0,22 s nach dem Loslassen,
+  // damit auch ein kurzes Tippen zu sehen ist; wird daraus ein Wischen, geht sie sofort weg. Nur Anzeige: Der Klick
+  // und damit die Navigation laufen unverändert und ohne Verzögerung. (Der Hörer sorgt nebenbei dafür, dass iOS
+  // :active überhaupt anwendet.)
+  var gedrueckt = null, druckUhr = 0;
+  var loslassen = function (sofort) {
+    var el = gedrueckt;
+    if (!el) return;
+    gedrueckt = null;
+    clearTimeout(druckUhr);
+    if (sofort) el.classList.remove("gedrueckt");
+    else druckUhr = setTimeout(function () { el.classList.remove("gedrueckt"); }, 220);
+  };
+  document.addEventListener("touchstart", function (e) {
+    var ziel = e.target && e.target.closest ? e.target.closest(".band__liste a, .mehr summary, .folgen a") : null;
+    $$(".gedrueckt").forEach(function (el) { el.classList.remove("gedrueckt"); });
+    clearTimeout(druckUhr);
+    gedrueckt = ziel;
+    if (ziel) ziel.classList.add("gedrueckt");
+  }, { passive: true });
+  document.addEventListener("touchmove", function () { loslassen(true); }, { passive: true });
+  document.addEventListener("touchend", function () { loslassen(false); }, { passive: true });
+  document.addEventListener("touchcancel", function () { loslassen(true); }, { passive: true });
+  window.addEventListener("pageshow", function () { $$(".gedrueckt").forEach(function (el) { el.classList.remove("gedrueckt"); }); });
+
   // Rubrikkacheln und wischbare Kartenreihen laden „lazy“; am Handy laufen sie seitlich, dort lädt der Browser Bilder
   // außerhalb des Streifens sonst erst beim Wischen: kommt der Streifen in die Nähe, laden alle auf einmal (Kartenreihen
   // erst kurz vor dem Bild, damit sie dem ersten Bildschirm nichts wegnehmen)
@@ -245,8 +285,10 @@
   const GRUPPE = ".kacheln, .karten--reihe, .streifen__bahn, .ausgabe__stapel--reihe";
   const TIEFE = 40;           // Aufmacherbild höchstens 40 px langsamer
   const REGELN = [
-    [".kacheln li, .karte, .woche .kachel--klein, .woche__art, .grafik, .kueche .kachel--klein", "steigen"],
+    // seit 4.2.0 auch die Liste „Neueste“ und die kleinen Kacheln der Rubrikblöcke
+    [".kacheln li, .karte, .kachel--klein, .woche__art, .grafik, .top__liste li", "steigen"],
     [".block-titel, .woche__titel", "zeilen"],
+    [".block-kopf, .block-titel", "linie"],   // rote Linie über dem Blocktitel zieht von links auf (4.2.0)
     [".woche", "vorhang"],
     [".kachel--gross", "aufdecken zeilen"],
     [".signatur--flaeche", "aufbau"],   // Signet auf den Titan-Flächen: Punkte bauen die Form auf
@@ -275,7 +317,7 @@
     const ms = (name, sonst) => { const v = parseFloat(s.getPropertyValue(name)); return Number.isFinite(v) ? v : sonst; };
     return {
       steigen: ms("--t-steigen", 560), bild: ms("--t-bild", 750), zoom: ms("--t-zoom", 1100), blenden: ms("--t-blenden", 500),
-      zeile: ms("--t-zeile", 700), takt: ms("--zeilen-takt", 90), zeilenStart: ms("--zeilen-start", 160), vorhang: ms("--t-vorhang", 800),
+      linie: ms("--t-linie", 800), zeile: ms("--t-zeile", 700), takt: ms("--zeilen-takt", 90), zeilenStart: ms("--zeilen-start", 160), vorhang: ms("--t-vorhang", 800),
       aufbau: ms("--t-aufbau", 1500),
     };
   }
@@ -347,6 +389,7 @@
     if (art.includes("steigen")) t = Math.max(t, T.steigen);
     if (art.includes("aufdecken")) t = Math.max(t, T.bild, T.zoom, 100 + T.blenden);
     if (art.includes("vorhang")) t = Math.max(t, T.vorhang);
+    if (art.includes("linie")) t = Math.max(t, T.linie);
     if (art.includes("aufbau")) t = Math.max(t, T.aufbau);
     if (art.includes("zeilen")) {
       const h = ueberschrift(el);
@@ -431,6 +474,13 @@
     for (const [sel, art] of REGELN) {
       for (const el of document.querySelectorAll(sel)) {
         if (el.closest(".mehr, .fuss, .ad")) continue;
+        // die Linie trägt, wer den Rand hat: der Blockkopf, sonst der Blocktitel selbst
+        if (art === "linie") {
+          const rand = getComputedStyle(el);
+          if (parseFloat(rand.borderTopWidth) < 1 || rand.borderTopStyle === "none") continue;
+          el.style.setProperty("--linie-farbe", rand.borderTopColor);
+          el.style.setProperty("--linie-hoch", rand.borderTopWidth);
+        }
         el.dataset.art = ((el.dataset.art || "") + " " + art).trim();
         einheiten.add(el);
       }

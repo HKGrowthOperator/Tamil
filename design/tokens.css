@@ -39,6 +39,23 @@
   --fokus: var(--rot);                 /* Fokusrahmen auf Weiß; auf Rot und Schwarz weiß */
   --symbolbild-grund: rgb(0 0 0 / 0.86);
 
+  /* Milchglas (Theme 4.2.0; Luis, 12.12.2026). Glas nur auf stehenden Leisten, schwebenden Feldern und unter Schrift
+     in großen Bildfeldern. Ohne backdrop-filter und mit „Transparenz reduzieren“ gelten die deckenden Farben oben. */
+  --glas-unschaerfe: 20px;
+  --glas-saettigung: 1.6;
+  --glas-haarlinie: rgb(255 255 255 / 0.24);        /* helle Haarlinie an rotem und dunklem Glas */
+  --glas-haarlinie-dunkel: rgb(0 0 0 / 0.1);        /* Haarlinie an hellem Glas */
+  --glas-filter: saturate(var(--glas-saettigung)) blur(var(--glas-unschaerfe));   /* Kopf, Zeile „Neu“ */
+  --glas-filter-hell: saturate(1.8) blur(var(--glas-unschaerfe));                 /* Paneel „Mehr“ */
+  --glas-filter-hero: saturate(1.3) blur(14px);     /* Zone unter der Schrift im Hero */
+  --glas-filter-bild: saturate(1.3) blur(8px);      /* Zone unter der Schrift großer Bildfelder */
+  --glas-filter-schild: saturate(1.4) blur(10px);   /* Schilder im Bild („Symbolbild“), Grund Schwarz 60 % */
+  --glas-kopf: rgb(171 20 22 / 0.88);               /* abgedunkeltes Tamil-Rot: über Weiß rgb(181 48 50), Weiß darauf 6,1 : 1 */
+  --glas-neu: rgb(0 0 0 / 0.66);                    /* Zeile „Neu“ über dem Hero; Weiß darauf mindestens 7,3 : 1 */
+  --glas-paneel: rgb(255 255 255 / 0.86);           /* Schwarz darauf mindestens 15,2 : 1 */
+  --glas-schatten: 0 18px 40px -14px rgb(0 0 0 / 0.32), 0 0 0 0.5px var(--glas-haarlinie-dunkel);
+  --verlauf-glas: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.56) 60px, rgb(0 0 0 / 0.66) 100%);
+
   /* der einzige Verlauf: unter Schrift im Bild, nach Schwarz */
   --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.72) 52px, rgb(0 0 0 / 0.88) 100%);
   --verlauf-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.78) 22px, rgb(0 0 0 / 0.9) 100%);
@@ -65,7 +82,7 @@
   --radius: 10px;           /* Karten und Bilder */
   --radius-klein: 6px;       /* Rubrikkacheln, Bilder der Kinotabelle, Bedienelemente */
   --schatten: none;
-  --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);   /* Überfahren: Maßstab 1,03 */
+  --zoom: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);    /* Überfahren: Maßstab 1,04 in 0,6 s (seit 4.2.0) */
 
   /* Bewegung D, nur unter prefers-reduced-motion: no-preference */
   --expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -75,4 +92,5 @@
   --t-bild: 750ms; --t-zoom: 1100ms; --t-blenden: 500ms;
   --t-zeile: 700ms; --zeilen-takt: 90ms; --zeilen-start: 160ms;
   --t-vorhang: 800ms;
+  --t-linie: 800ms;          /* rote Linie über Blocktiteln zieht von links auf (seit 4.2.0) */
 }

@@ -76,6 +76,37 @@ Schwarz. Ecken gerundet (10 px, klein 6 px), unverändert. Anzeigen bleiben neut
 > Suchfeld, darunter die schwarze Zeile „Neu“ (44 px) mit Datum rechts. Der Wow-Aufmacher ist entfernt; an seiner
 > Stelle steht der Hero (Bild über die ganze Breite, weiße Schrift unten auf dem Bild mit weichem dunklem Verlauf, nur Balken, kein Pause-Knopf (seit 4.1.2), Wechsel alle 6 s, keine Pfeile).
 
+## Milchglas (Theme 4.2.0, Luis 12.12.2026)
+
+„Eleganter Milchglaseffekt über die ganze Seite … ein bisschen Transparenz, ein bisschen Glas.“ Vorbilder, gemessen:
+Apple-Navigation (`saturate(1.8) blur(20px)` auf 80 % Weiß), Arc (`blur(20px) saturate(1.6)` auf 82 %, Haarlinie),
+Linear (`blur(20px)`, helle Haarlinie), Stripe (`blur(12px)` auf 45 %). **Regel: Glas bekommen nur stehende Leisten,
+schwebende Felder und die Zone unter Schrift im Bild.** Inhaltsflächen, Karten auf Weiß, „Diese Woche“, Fuß und
+Anzeigen bleiben deckend. Tokens `--glas-*` in `design/tokens.css` und `theme.css`.
+
+| Stelle | Glas | Schrift, ungünstigster Fall (hinter dem Glas reines Weiß bzw. Schwarz) |
+|---|---|---|
+| Kopf (stehende rote Leiste) | abgedunkeltes Tamil-Rot `rgb(171 20 22 / 0.88)`, `saturate(1.6) blur(20px)`, helle Haarlinie unten | über Weiß ergibt das `rgb(181 48 50)`: Weiß darauf 6,1 : 1 |
+| Zeile „Neu“ über dem Hero (Startseite) | Schwarz 66 %, `saturate(1.6) blur(20px)` | Weiß 7,3 : 1 |
+| Paneel „Mehr“ | Weiß 86 %, `saturate(1.8) blur(20px)`, Haarlinie, weicher Schatten, am Desktop unten 10 px gerundet | Schwarz 15,2 : 1, Grau `#555` 5,4 : 1 |
+| Suchfeld im Kopf | Schwarz 16 % auf dem Kopfglas, helle Haarlinie; mit Fokus deckend weiß, Schrift schwarz | Weiß 7,8 : 1 |
+| Social-Icons | runde Knöpfe, Weiß 14 %, helle Haarlinie; überfahren, im Fokus und gedrückt weiß mit Icon in Tamil-Rot | Icon 4,8 : 1 (Kopf), 5,1 : 1 („Neu“) |
+| Hero | untere 62 % des Bilds: `saturate(1.3) blur(14px)`, weich eingeblendet (Maske); Verlauf nur noch bis 66 % Schwarz | Weiß auf weißem Foto ab der Dachzeile 4,9 : 1 |
+| Große Bildfelder (Aufmacher, großes Feld der Top-Meldungen, große Kacheln) | `saturate(1.3) blur(8px)` unter dem Titel, Verlauf 56–66 % | Weiß 4,9 : 1 |
+| Schild „Symbolbild“ | Schwarz 60 %, `saturate(1.4) blur(10px)` | Weiß 5,7 : 1 |
+
+- **Ganz oben auf der Seite ist der Kopf deckend Tamil-Rot** (`.kopf--oben`, setzt `app.js`; ohne Skript liegt ein
+  roter Streifen unter dem Kopf). Erst wenn Inhalt darunter läuft, blendet das Glas ein. Rubriken reagieren wie
+  bisher: beim Überfahren, im Fokus und beim Antippen weiß mit Tamil Dots und roter Schrift.
+- **Die Zeile „Neu“ ist nur über dem Hero Glas** und liegt dort über dem oberen Rand des Fotos. Auf allen anderen
+  Seiten bleibt sie schwarz: Glas über weißem Grund wäre nur Grau.
+- **Kleine Bildkarten bekommen kein Glas.** Gemessen (1440 px, ohne Grafikkarte): Mit Glas unter allen 25 Bildtiteln
+  der Startseite dauerten beim Scrollen 23–37 % der Bilder länger als 20 ms, nur mit den großen Feldern 7–8 %.
+- **Rückfall:** ohne `backdrop-filter` und mit „Transparenz reduzieren“ (`prefers-reduced-transparency: reduce`) gelten
+  die deckenden Flächen aus 4.1.2 (Kopf Tamil-Rot, „Neu“ schwarz, Paneel weiß, Suchfeld weißer Kasten).
+- **Technik:** Die Fläche des Kopfs liegt in `.kopf::before`. So ist der Kopf selbst keine Filterfläche, und das
+  Paneel „Mehr“ darin kann die Seite dahinter weichzeichnen.
+
 ## Logo (Wortmarke „tamil.de“ seit 3.12.2026)
 
 Auf der Website steht nur noch die **Wortmarke „tamil.de“** („tamil“ in Rot, „.de“ in Dunkelgrau). Luis, 3.12.2026:
@@ -363,6 +394,25 @@ nie von selbst; was einmal erschienen ist, bleibt.
 Am Scrollweg per CSS-Scroll-Timeline (`@supports (animation-timeline: scroll())`), sonst ein passiver Scroll-Handler
 mit `requestAnimationFrame`. Auftritte über IntersectionObserver (Auslöser 10 % über der Unterkante). Code:
 `assets/js/app.js` (Abschnitt „Bewegung“) und `theme.css` (Abschnitt „Bewegung beim Scrollen“).
+
+### Mehr Bewegung (Theme 4.2.0, Luis 12.12.2026)
+
+„Generell muss auf die Seite mehr Animation rein.“ Aufbauend auf Bewegung D, weiter nur ohne „Bewegung reduzieren“,
+nur `transform`/`scale`/`translate`/`opacity`, immer ease-out, nichts federt, kein Layout ändert sich. Ohne Skript und
+mit „Bewegung reduzieren“ ist alles sofort sichtbar (`tests/wp/test_bewegung.py`). Neu gilt: Der Hero bewegt sich im
+ersten Bildschirm von selbst (langsamer Zoom); alles andere dort steht weiter still.
+
+| Teil | Bewegung | Dauer |
+|---|---|---|
+| Liste „Neueste“, kleine Kacheln der Rubrikblöcke | steigen wie die Karten, gestaffelt 60 ms | 560 ms |
+| Blocktitel | die rote Linie darüber zieht von links auf | 800 ms |
+| Karten und Kacheln, Überfahren | Bild auf Maßstab 1,04 (vorher 1,03 in 0,35 s), der Punktbogen in der Ecke wächst auf 1,12 mit | 600 ms |
+| Hero, aktives Bild | wächst langsam auf 1,06 (Ken Burns), geht beim Wechsel zurück | 7 s hin, 0,9 s zurück |
+| Hero, Text beim Wechsel | Dachzeile, Titel, Datum kommen nacheinander 12 px herauf | 560 ms, je 70 ms versetzt |
+| Kopf | Glas blendet ein, sobald Inhalt darunter läuft; darunter ein weicher Schatten | 300 ms |
+| Paneel „Mehr“ | öffnet 8 px von oben | 240 ms |
+| Knöpfe, Social-Icons | Knopf gibt beim Drücken nach (0,97); Icon wächst beim Überfahren auf 1,08, gedrückt 0,94 | 120 / 200 ms |
+| Rubriken, „Mehr“, Icons am Handy | Antippen zeigt den Zustand vom Überfahren (weiß, Tamil Dots, rote Schrift), bis 0,22 s nach dem Loslassen | Punkte 120 ms |
 
 ## Ecken und Reihen (Theme 3.9.0)
 

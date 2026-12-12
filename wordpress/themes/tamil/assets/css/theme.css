@@ -66,6 +66,31 @@
   --verlauf-dunkel-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.84) 22px, rgb(0 0 0 / 0.95) 100%);
   --symbolbild-grund: rgb(0 0 0 / 0.86);   /* Schild „Symbolbild“: Titan, Weiß darauf mindestens 9,5 : 1 */
 
+  /* Milchglas (4.2.0; Luis, 12.12.2026: „eleganter Milchglaseffekt … ein bisschen Transparenz, ein bisschen Glas“).
+     Vorbilder gemessen: Apple-Navigation saturate(1.8) blur(20px) auf 80 % Weiß, Arc blur(20px) saturate(1.6) auf
+     82 % mit Haarlinie, Linear blur(20px) mit heller Haarlinie, Stripe blur(12px). Muster: Glas nur auf stehenden
+     Leisten, schwebenden Feldern und unter Schrift im Bild; Füllung 60–86 %, Unschärfe 8–20 px, feine Haarlinie.
+     Hier stehen die deckenden Werte (Rückfall ohne backdrop-filter und für „Transparenz reduzieren“); die
+     Glaswerte setzt der Abschnitt „Milchglas“ am Ende dieser Datei. */
+  --glas-unschaerfe: 20px;
+  --glas-saettigung: 1.6;
+  --glas-haarlinie: rgb(255 255 255 / 0.24);        /* helle Haarlinie an rotem und dunklem Glas */
+  --glas-haarlinie-dunkel: rgb(0 0 0 / 0.1);        /* Haarlinie an hellem Glas */
+  --glas-filter: none;                              /* Kopf, Zeile „Neu“ */
+  --glas-filter-hell: none;                         /* Paneel „Mehr“ */
+  --glas-filter-hero: none;                         /* Zone unter der Schrift im Hero */
+  --glas-filter-bild: none;                         /* Zone unter der Schrift großer Bildfelder */
+  --glas-filter-schild: none;                       /* Schilder im Bild */
+  --glas-kopf: var(--rot);
+  --glas-deck: var(--rot);                          /* Flächen, die im deckenden Kopf die Rubriken verdecken */
+  --glas-neu: var(--schwarz);                       /* Zeile „Neu“, wenn sie über dem Hero liegt */
+  --glas-paneel: var(--grund);
+  --glas-schatten: none;
+  --neu-ueber: 0px;                                 /* so weit liegt die Zeile „Neu“ über dem Hero */
+  --neu-datum: var(--hell-leise);
+  --feld-grund: var(--grund); --feld-linie: var(--hell); --feld-schrift: var(--tinte); --feld-leise: var(--leise); --feld-akzent: var(--rot);
+  --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.8) 100%);
+
   --schrift: var(--wp--preset--font-family--libre-franklin, "Libre Franklin", Catamaran, "Noto Sans Tamil", system-ui, sans-serif);
   --schrift-tamil: var(--wp--preset--font-family--tamil, Catamaran, "Noto Sans Tamil", "Tamil Sangam MN", sans-serif);
   --rand: 16px;
@@ -76,7 +101,7 @@
      Nur Ecken, keine runden Bildformen (Verbotsliste); Bänder, Kopf und Fuß bleiben gerade. */
   --radius: 10px;
   --radius-klein: 6px;
-  --zoom: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1);
+  --zoom: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);   /* Überfahren: Maßstab 1,04 in 0,6 s (seit 4.2.0) */
 
   /* Bewegung D (assets/js/app.js) */
   --expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -86,6 +111,7 @@
   --t-bild: 750ms; --t-zoom: 1100ms; --t-blenden: 500ms;
   --t-zeile: 700ms; --zeilen-takt: 90ms; --zeilen-start: 160ms;
   --t-vorhang: 800ms;
+  --t-linie: 800ms;                    /* rote Linie über Blocktiteln zieht von links auf */
   --t-aufbau: 1500ms;                  /* Signet: Punkte bauen die Form auf */
 
   /* Namen, die das Plugin tamil-site liest (consent.css, mit eigenem Rückfall) */
@@ -184,7 +210,22 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
    Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
 :root { --kopf-oben: 56px; --band-logo-breite: 88px; --band-logo-platz: 0px; }
-.kopf { position: sticky; top: calc(-1 * var(--kopf-oben)); z-index: 20; background: var(--rot); color: var(--hell); }
+/* Die Fläche des Kopfs liegt in ::before (seit 4.2.0 rotes Milchglas, Abschnitt „Milchglas“): So ist der Kopf selbst
+   keine Filterfläche, und das Paneel „Mehr“ darin kann seinerseits die Seite dahinter weichzeichnen. */
+.kopf { position: sticky; top: calc(-1 * var(--kopf-oben)); z-index: 20; color: var(--hell); }
+/* Unter der Ruhelage des Kopfs liegt ein Streifen Tamil-Rot auf dem Seitengrund: Ganz oben auf der Seite zeigt das
+   Glas deshalb das volle Rot (86 % Rot auf Rot), erst beim Scrollen scheint der Inhalt durch. */
+.site { background: linear-gradient(var(--rot), var(--rot)) 0 0 / 100% calc(var(--kopf-oben) + var(--band-steht)) no-repeat; }
+.kopf::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--glas-kopf);
+  -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
+  box-shadow: inset 0 -1px 0 var(--glas-haarlinie);
+}
+/* Ganz oben auf der Seite (app.js setzt .kopf--oben) ist der Kopf deckend Tamil-Rot; das Glas blendet weich ein,
+   sobald Inhalt darunter läuft */
+.kopf--oben::before { background: var(--rot); }
+@media (prefers-reduced-motion: no-preference) { .kopf::before { transition: background-color 0.3s ease-out; } }
 .kopf :focus-visible { outline-color: var(--hell); }
 .kopf__zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .kopf__logo { grid-area: 1 / 1; display: flex; align-items: center; width: max-content; height: var(--kopf-oben); }
@@ -197,21 +238,41 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .kopf__suche svg { width: 18px; height: 18px; flex: none; }
 .kopf__suche span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .kopf__suchfeld { display: none; }
+/* Social-Icons im Kopf (4.2.0; Luis, 12.12.2026: „Oben sollen die Icons sein von Instagram, Facebook und WhatsApp“):
+   runde Glasknöpfe (Weiß 14 %, helle Haarlinie), Icon weiß; beim Überfahren und im Fokus weiß gefüllt, Icon Tamil-Rot
+   (6,6 : 1). Tippfläche 44 × 44 px, der sichtbare Kreis 34 px. Handy und Tablet: in der obersten Zeile links neben
+   der Lupe; ab 1024 px rechts in der Zeile „Neu“ (in der roten Zeile ist kein Platz). Jedes Icon erscheint nur mit
+   hinterlegter Adresse. */
+.folgen { display: flex; flex: none; align-items: center; margin: 0; }
+.folgen a { display: grid; place-items: center; width: 44px; height: 44px; color: var(--hell); }
+.folgen a::before {
+  content: ""; grid-area: 1 / 1; width: 34px; height: 34px; border-radius: 50%;
+  background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
+}
+.folgen .ico { position: relative; z-index: 1; grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.folgen a:hover, .folgen a:focus-visible, .folgen a:active, .folgen a.gedrueckt { color: var(--rot); }
+.folgen a:hover::before, .folgen a:focus-visible::before, .folgen a:active::before, .folgen a.gedrueckt::before { background: var(--hell); box-shadow: none; }
+.folgen a:active, .folgen a:active::before, .folgen a.gedrueckt, .folgen a.gedrueckt::before { transition-duration: 0s; }
+.folgen a:focus-visible { outline-offset: -3px; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) { .folgen a, .folgen a::before { transition: color 0.15s linear, background-color 0.15s linear; } }
+.folgen--neu { display: none; }
+.kopf__dienst .folgen { margin-right: -16px; }
+@media (max-width: 359px) { .folgen a { width: 40px; } }
 
 /* Zeile „Neu“: schwarz, Schlagzeilen weiß (21 : 1), einzeilig und am Wortende gekürzt (die Auslassung im CSS ist nur
    Sicherung). „Neu“ als kleines rotes Schild mit weißer Schrift (Rot hier nur als Fläche, nie als Schrift auf Schwarz). */
-.kopf__neu { background: var(--schwarz); color: var(--hell); }
+.kopf__neu { position: relative; z-index: 5; background: var(--schwarz); color: var(--hell); }
 .kopf__neu :focus-visible { outline-color: var(--hell); }
 .kopf__neu-innen { display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 44px; overflow: hidden; white-space: nowrap; font-size: 13px; line-height: 1.3; }
 .kopf__neu strong { flex: none; padding: 2px 7px; border-radius: 3px; background: var(--rot); color: var(--hell); font-size: 12px; font-weight: 700; line-height: 1.4; }
-.kopf__neu a {
+.kopf__neu-innen > a {
   display: block; flex: 0 1 auto; min-width: 0; line-height: 44px; padding-inline: 4px; margin-inline: -4px;
   overflow: hidden; text-overflow: ellipsis; color: var(--hell); font-weight: 600;
 }
-.kopf__neu a:hover, .kopf__neu a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
-.kopf__neu a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
-.kopf__neu a + a { display: none; }
-.kopf__neu-datum { display: none; }
+.kopf__neu-innen > a:hover, .kopf__neu-innen > a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.kopf__neu-innen > a:focus-visible { outline-offset: -2px; } /* innen, sonst schneidet die einzeilige Zeile den Rahmen */
+.kopf__neu-innen > a + a { display: none; }
+.kopf__neu-rechts { display: none; }
 /* Handy die mittlere Fassung (44 Zeichen), Tablet und breiter Desktop die lange (72), schmaler Desktop mit zwei
    Schlagzeilen die mittlere; jede am Wortende gekürzt (QA-06). Die Zeile hat seit 4.1.0 die ganze Breite, die kurze
    Fassung (26 Zeichen) wird nicht mehr gezeigt. */
@@ -228,13 +289,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .band__logo {
   position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
-  background: var(--rot); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
+  background: var(--glas-deck); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
 .band__logo img { height: 20px; width: auto; }
 .band__logo:focus-visible { outline: 3px solid var(--hell); outline-offset: -3px; }
 .band--steht { --band-logo-platz: var(--band-logo-breite); }
 .band--steht .band__logo { opacity: 1; visibility: visible; transform: none; }
-.band--steht .band__liste { transform: translateX(var(--band-logo-platz)); padding-right: var(--band-logo-platz); }
+/* Die gerückte Reihe endet vor „Mehr“ (clip-path): „Mehr“ ist im Glaskopf durchsichtig und verdeckt nichts mehr */
+.band--steht .band__liste { transform: translateX(var(--band-logo-platz)); padding-right: var(--band-logo-platz); clip-path: inset(0 var(--band-logo-platz) 0 0); }
 @media (prefers-reduced-motion: no-preference) {
   .band__logo { transition: opacity 0.2s ease-out, transform 0.2s ease-out, visibility 0s linear 0.2s; }
   .band--steht .band__logo { transition: opacity 0.16s ease-out 0.12s, transform 0.16s ease-out 0.12s, visibility 0s; } /* K-09: erst rücken die Rubriken */
@@ -284,17 +346,23 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .band__liste a[aria-current]::after {
   content: ""; position: absolute; left: 12px; right: 12px; bottom: 0; height: 3px; background: var(--hell);
 }
-.band__liste a:active { color: var(--rot); }
-.band__liste a:active::before { --punkt: 1; }
-.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active { color: var(--rot); }
-.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after { background: var(--rot); }
+/* Antippen (Handy, Tablet: dort gibt es kein Überfahren; Luis, 12.12.2026): Rubriken und „Mehr“ zeigen für die Dauer
+   des Tippens denselben Zustand, weiß mit Tamil Dots und roter Schrift. Die Punkte wachsen dabei in 0,12 s statt
+   0,5 s, damit der Zustand auch bei kurzem Tippen zu sehen ist; die Navigation wartet nicht darauf. */
+.band__liste a, .mehr summary, .folgen a { -webkit-tap-highlight-color: transparent; }
+/* .gedrueckt setzt app.js beim Berühren und nimmt es 0,22 s nach dem Loslassen weg: Auch ein ganz kurzes Tippen ist
+   so zu sehen (und :active greift auf manchen Geräten erst spät oder gar nicht). */
+.band__liste a:active, .mehr:not([open]) summary:active, .band__liste a.gedrueckt, .mehr:not([open]) summary.gedrueckt { color: var(--rot); transition-duration: 0s; transition-delay: 0s; }
+.band__liste a:active::before, .mehr:not([open]) summary:active::before, .band__liste a.gedrueckt::before, .mehr:not([open]) summary.gedrueckt::before { --punkt: 1; transition-duration: 0.12s; }
+.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active, .band__liste a[aria-current].gedrueckt { color: var(--rot); }
+.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after, .band__liste a[aria-current].gedrueckt::after { background: var(--rot); }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
 @media (min-width: 601px) { .admin-bar .kopf { top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--kopf-oben)); } }
 
 /* „Mehr“: Dienste, Suche und Social; ohne Skript ein einfaches <details> */
 .mehr { flex: none; border-left: 1px solid rgb(255 255 255 / 0.28); }
-.mehr summary { position: relative; z-index: 1; background: var(--rot); } /* die zur Seite gerückten Rubriken laufen darunter */
+.mehr summary { position: relative; z-index: 1; background: var(--glas-deck); } /* die zur Seite gerückten Rubriken laufen darunter */
 .mehr summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
 .mehr summary::-webkit-details-marker { display: none; }
 .mehr summary::after { content: "+"; font-weight: 400; font-size: 18px; line-height: 1; }
@@ -305,8 +373,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .mehr__paneel {
   position: absolute; left: 0; right: 0; top: 100%; z-index: 30;
   padding: 16px var(--rand) 20px;
-  background: var(--grund); color: var(--tinte);
-  border-bottom: 1px solid var(--linie-stark);
+  background: var(--glas-paneel); color: var(--tinte);
+  -webkit-backdrop-filter: var(--glas-filter-hell); backdrop-filter: var(--glas-filter-hell);
+  border-bottom: 1px solid var(--linie-stark); box-shadow: var(--glas-schatten);
 }
 .mehr__spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; margin-top: 8px; }
 .mehr__titel { margin: 12px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--linie); font-size: 13px; font-weight: 600; color: var(--leise); }
@@ -320,6 +389,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band__logo img { height: 24px; }
   .kopf__datum { display: block; }
   .kopf__suche { margin-right: 0; padding-left: 4px; }
+  .kopf__dienst .folgen { margin-right: -8px; }
   .kopf__suche svg { width: 16px; height: 16px; }
   .kopf__suche span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
@@ -338,7 +408,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band { flex: 1 1 auto; margin: 0; }
   .band__innen { position: static; height: 100%; padding: 0; border-top: 0; }
   .band__logo { display: none; }
-  .band--steht .band__liste { transform: none; padding-right: 0; }
+  .band--steht .band__liste { transform: none; padding-right: 0; clip-path: none; }
   .band__liste { flex: 0 1 auto; }
   .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 15px; }
   .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
@@ -347,23 +417,35 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .kopf__dienst { flex: none; gap: 14px; margin-left: 12px; }
   .kopf__datum { display: none; }
   .kopf__suche { display: none; }
-  /* Suchfeld 176 × 38 px: weiß auf dem roten Kopf, Schrift schwarz; die Lupe ist der Knopf im Feld */
-  .kopf__suchfeld { display: flex; align-items: center; width: 176px; height: 38px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--grund); }
-  .kopf__suchfeld:focus-within { box-shadow: 0 0 0 2px var(--rot), 0 0 0 4px var(--hell); }
-  .kopf__suchfeld input { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; line-height: 1.3; color: var(--tinte); }
-  .kopf__suchfeld input::placeholder { color: var(--leise); opacity: 1; }
+  .folgen--kopf { display: none; }
+  .folgen--neu { display: flex; margin-right: -4px; }
+  /* Suchfeld 176 × 38 px. Seit 4.2.0 Glas statt weißer Kasten: leicht abgedunkelt mit heller Haarlinie, Schrift und
+     Platzhalter weiß; mit dem Fokus wird es deckend weiß mit schwarzer Schrift. Ohne Glas (Rückfall) bleibt es der
+     weiße Kasten. Die Lupe ist der Knopf im Feld. */
+  .kopf__suchfeld { display: flex; align-items: center; width: 176px; height: 38px; border: 1px solid var(--feld-linie); border-radius: var(--radius-klein); background: var(--feld-grund); }
+  .kopf__suchfeld:focus-within { --feld-grund: var(--grund); --feld-linie: var(--hell); --feld-schrift: var(--tinte); --feld-leise: var(--leise); --feld-akzent: var(--rot); box-shadow: 0 0 0 2px var(--rot), 0 0 0 4px var(--hell); }
+  .kopf__suchfeld input { flex: 1 1 auto; min-width: 0; min-height: 0; height: 100%; padding: 0 0 0 12px; border: 0; border-radius: 0; background: none; font-size: 15px; line-height: 1.3; color: var(--feld-schrift); }
+  .kopf__suchfeld input::placeholder { color: var(--feld-leise); opacity: 1; }
   .kopf__suchfeld input:focus, .kopf__suchfeld input:focus-visible { outline: none; }
-  .kopf__suchfeld button { display: grid; place-items: center; flex: none; width: 40px; height: 100%; padding: 0; border: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: none; color: var(--tinte); cursor: pointer; }
-  .kopf__suchfeld button:hover { color: var(--rot); }
+  .kopf__suchfeld button { display: grid; place-items: center; flex: none; width: 40px; height: 100%; padding: 0; border: 0; border-radius: 0 var(--radius-klein) var(--radius-klein) 0; background: none; color: var(--feld-schrift); cursor: pointer; }
+  .kopf__suchfeld button:hover { color: var(--feld-akzent); }
   .kopf__suchfeld button:focus-visible { outline: 3px solid var(--rot); outline-offset: -3px; }
   .kopf__suchfeld button svg { width: 16px; height: 16px; }
   /* „Neu“: beide Schlagzeilen nebeneinander, die zweite hinter einer feinen Linie */
   .kopf__neu-innen { gap: 14px; }
-  .kopf__neu a, .kopf__neu a + a { display: block; font-size: 14px; }
-  .kopf__neu a + a { padding-left: 18px; border-left: 1px solid rgb(255 255 255 / 0.4); line-height: 20px; margin-block: 12px; }
+  .kopf__neu-innen > a, .kopf__neu-innen > a + a { display: block; font-size: 14px; }
+  .kopf__neu-innen > a + a { padding-left: 18px; border-left: 1px solid rgb(255 255 255 / 0.4); line-height: 20px; margin-block: 12px; }
   /* das Datum steht am Desktop rechts in der schwarzen Zeile: In der roten Zeile (höchstens 1200 px breit) ist neben
      Wortmarke, neun Rubriken, „Mehr“ und Suchfeld kein Platz dafür (gemessen 1184 px belegt) */
-  .kopf__neu-datum { display: block; flex: none; margin-left: auto; padding-left: 16px; color: var(--hell-leise); }
+  /* Rechts daneben die Social-Icons (4.2.0). Das Datum weicht zuerst, wenn die Schlagzeilen den Platz brauchen: Sein
+     Feld gibt praktisch allen fehlenden Platz ab (sehr hohes flex-shrink) und zeigt das Datum nur, solange es ganz
+     hineinpasst, nie angeschnitten: Passt es nicht mehr neben das leere erste Element, bricht es in eine zweite Zeile
+     um, und die ist abgeschnitten. */
+  .kopf__neu-rechts { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 0 1000000 auto; min-width: 0; height: 18px; margin-left: auto; overflow: hidden; line-height: 18px; }
+  .kopf__neu-rechts::before { content: ""; flex: none; width: 0; height: 100%; }
+  .kopf__neu-datum { display: block; flex: none; white-space: nowrap; color: var(--neu-datum); }
+  .folgen--neu a { width: 40px; }
+  .folgen--neu a::before { width: 32px; height: 32px; }
 }
 /* schmaler Desktop: engere Rubriken und ein kürzeres Suchfeld, damit ab 1100 px alle Rubriken ohne Wischen passen */
 @media (min-width: 1024px) and (max-width: 1239px) {
@@ -383,7 +465,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* Bildrahmen: Format per Klasse, Bild füllt (object-fit), schneidet den leichten Zoom beim Überfahren ab */
 .rahmen { position: relative; overflow: hidden; border-radius: var(--rahmen-r, var(--radius)); background: var(--flaeche); }
 .rahmen img { width: 100%; height: 100%; object-fit: cover; transition: var(--zoom); color: transparent; } /* N-16: Alt-Text beim Nachladen nicht als Fließtext in der Fläche */
-.anr:hover .rahmen img { transform: scale(1.03); }
+.anr:hover .rahmen img { transform: scale(1.04); }
 .r169 { aspect-ratio: 16 / 9; }
 .r43 { aspect-ratio: 4 / 3; }
 .r83 { aspect-ratio: 8 / 3; }
@@ -396,6 +478,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   position: absolute; top: 0; right: 0; z-index: 1;
   padding: 2px 7px; font-size: 12px; line-height: 1.4; font-weight: 600;
   background: var(--symbolbild-grund); color: var(--hell); pointer-events: none;
+  -webkit-backdrop-filter: var(--glas-filter-schild); backdrop-filter: var(--glas-filter-schild);
 }
 .symbolbild__kurz { display: none; }
 @container (max-width: 149px) {
@@ -471,7 +554,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .kacheln li { flex: 0 0 138px; scroll-snap-align: start; }
 .kacheln a { position: relative; display: block; }
 .kacheln .rahmen { display: block; aspect-ratio: 16 / 9; }
-.kacheln a:hover .rahmen img { transform: scale(1.03); }
+.kacheln a:hover .rahmen img { transform: scale(1.04); }
 .kachel__name {
   position: absolute; left: 0; right: 0; bottom: 0;
   padding: 26px 10px 7px;
@@ -1544,6 +1627,16 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .bewegt [data-art="zeilen"] { --zeilen-start: 0ms; }
   .bewegt [data-art~="zeilen"]:not(.da) .zeilenteil__in { translate: 0 115%; }
 
+  /* Linie (4.2.0): die rote Linie über einem Blocktitel zieht sich von links auf. Der Rand bleibt als Platz stehen
+     (durchsichtig), gezeichnet wird eine gleich hohe Linie darüber; kein Layout bewegt sich. */
+  .bewegt [data-art~="linie"] { position: relative; border-top-color: transparent; }
+  .bewegt [data-art~="linie"]::before {
+    content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--linie-hoch, 2px)); height: var(--linie-hoch, 2px);
+    background: var(--linie-farbe, var(--linie-stark)); transform-origin: 0 50%; pointer-events: none;
+    transition: scale var(--t-linie) var(--expo) var(--verz, 0ms);
+  }
+  .bewegt [data-art~="linie"]:not(.da)::before { scale: 0 1; }
+
   /* Vorhang: die Titan-Fläche „Diese Woche“ zieht von links auf (Deckfläche in Seitenfarbe schrumpft nach rechts) */
   .bewegt [data-art~="vorhang"] { position: relative; }
   .bewegt [data-art~="vorhang"]::after {
@@ -2184,7 +2277,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    Verlauf am unteren Bildrand (wie bei den Karten) und einen Schatten an der Schrift. Darunter die Balken, ohne
    Pause-Knopf. Alle Texte stehen in derselben Rasterzelle, der Textblock springt beim Wechsel nicht. Ohne JavaScript
    und bei reduzierter Bewegung steht der erste Beitrag. */
-.hero { position: relative; color: var(--hell); }
+.hero { position: relative; isolation: isolate; color: var(--hell); }
 .hero__buehne { overflow: hidden; touch-action: pan-y; background: var(--neutral-tief); }
 .hero__spur { display: flex; }
 .hero__bild.rahmen {
@@ -2193,11 +2286,19 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 .hero__bild.rahmen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 0; }
 .hero__band {
-  position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden; pointer-events: none;
-  background-image: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.8) 100%);
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; pointer-events: none;
+  background-image: var(--hero-verlauf);
+}
+/* Milchglas unter der Schrift (4.2.0): Das Foto wird nach unten weich unscharf, die Maske blendet die Zone ein. Die
+   Zone hängt am Bild (untere 62 %), nicht am Textblock: Bricht der Titel anders um, bewegt sie sich nicht. */
+.hero::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 62%; pointer-events: none; /* über den Bildern, unter dem Text */
+  -webkit-backdrop-filter: var(--glas-filter-hero); backdrop-filter: var(--glas-filter-hero);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 55%); mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
 }
 .hero__titel a, .hero__strich { pointer-events: auto; }
-.hero__innen { position: relative; z-index: 1; padding-top: 84px; padding-bottom: 6px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }
+.hero { --hero-auf: 84px; } /* Höhe, über die der Verlauf unter der Schrift aufbaut = Innenabstand über dem Text */
+.hero__innen { position: relative; z-index: 1; padding-top: var(--hero-auf); padding-bottom: 6px; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }
 .hero__texte { display: grid; }
 .hero__text { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; }
 .hero__text.ist-aktiv { visibility: visible; opacity: 1; }
@@ -2211,7 +2312,10 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .hero__datum { margin-top: 10px; font-size: 15px; line-height: 1.3; color: var(--hell); }
 .hero :focus-visible { outline-color: var(--hell); }
 .hero__bedienung { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-right: 72px; }
+/* Die Balken blendet hero.js ein. Ihr Platz ist vorher schon frei (unsichtbar statt entfernt): Sonst wüchse der
+   Textblock um 50 px, wenn das Skript erst nach dem ersten Bild läuft (Layout-Sprung, CLS 0,02 gemessen). */
 .hero__bedienung[hidden] { display: none; }
+.hero:not(.hero--einzeln) .hero__bedienung[hidden] { display: flex !important; visibility: hidden; }
 .hero__striche { display: flex; flex: 1 1 auto; gap: 4px; max-width: 420px; min-width: 0; }
 .hero__strich {
   position: relative; flex: 1 1 0; min-width: 0; height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
@@ -2236,14 +2340,16 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 @media (min-width: 600px) {
   .hero__bild.rahmen { aspect-ratio: 16 / 9; max-height: 72vh; }
-  .hero__innen { padding-top: 110px; padding-bottom: 8px; }
+  .hero { --hero-auf: 110px; }
+  .hero__innen { padding-bottom: 8px; }
   .hero__titel { font-size: 34px; }
   .hero__titel.titel--mittel { font-size: 31px; }
   .hero__titel.titel--klein { font-size: 28px; }
 }
 @media (min-width: 1024px) {
   .hero__bild.rahmen { aspect-ratio: 21 / 9; }
-  .hero__innen { padding-top: 140px; padding-bottom: 10px; }
+  .hero { --hero-auf: 140px; }
+  .hero__innen { padding-bottom: 10px; }
   .hero__dach { font-size: 16px; }
   .hero__titel { font-size: 44px; line-height: 1.08; letter-spacing: -0.018em; max-width: 21em; }
   .hero__titel.titel--mittel { font-size: 40px; }
@@ -2320,3 +2426,123 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   #diese-woche .woche__raster > * { flex: 0 0 min(86%, 340px); scroll-snap-align: start; min-width: 0; }
   #diese-woche .woche__raster > :only-child { flex-basis: 100%; }
 }
+
+
+/* ---------- Milchglas (4.2.0; Luis, 12.12.2026) ----------
+   Glas bekommen nur stehende Leisten, schwebende Felder und die Zone unter Schrift im Bild; Inhaltsflächen, Karten
+   auf Weiß, „Diese Woche“ und der Fuß bleiben deckend. Alle Stellen lesen die Tokens --glas-*; hier bekommen sie ihre
+   Glaswerte, wenn der Browser backdrop-filter kann. Sonst und mit „Transparenz reduzieren“ gelten die deckenden
+   Werte aus :root (Kopf Tamil-Rot, „Neu“ schwarz, Paneel weiß, Suchfeld weißer Kasten, Verläufe wie 4.1.2).
+   Kontrast, je auf dem ungünstigsten Untergrund gerechnet (hinter dem Glas reines Weiß):
+     Kopf        Tönung rgb(171 20 22) mit 88 %: Tamil-Rot, so weit abgedunkelt, dass das Glas über weißem Inhalt
+                 wieder Tamil-Rot zeigt, rgb(181 48 50), statt eines blassen Rosa (Tamil-Rot selbst mit 86 % ergäbe
+                 rgb(191 65 67)). Weiße Schrift darauf 6,1 : 1 (deckend 6,6 : 1). Ganz oben auf der Seite ist der
+                 Kopf deckend Tamil-Rot (.kopf--oben, setzt app.js; ohne Skript der rote Streifen unter dem Kopf).
+     Suchfeld    Schwarz 16 % auf dem Kopfglas = rgb(152 40 42); weiße Schrift und Platzhalter 7,8 : 1. Ein weiß
+                 getöntes Feld (Weiß 16–20 %) käme mit Platzhalter in Weiß nicht sicher auf 4,5 : 1, deshalb dunkel.
+     Icons       Weiß 14 % auf dem Kopfglas = rgb(191 77 79); weißes Icon 4,8 : 1; auf „Neu“ 5,1 : 1
+     „Neu“       Schwarz 66 % auf Weiß = rgb(87 87 87); weiße Schrift 7,3 : 1 (nur über dem Hero, sonst deckend)
+     „Mehr“      Weiß 86 % auf Schwarz = rgb(219 219 219); Schwarz 15,2 : 1, Grau #555 5,4 : 1, Tamil-Rot 4,8 : 1
+     Hero        Verlauf 56 % Schwarz, wo die Dachzeile beginnt (--hero-auf = Innenabstand über dem Text): Weiß auf
+                 weißem Foto 4,9 : 1; am Fuß 66 % (7,3 : 1)
+     Bildfelder  große Felder: Verlauf 56 % Schwarz, wo die Schrift beginnt: Weiß auf weißem Foto 4,9 : 1
+     Schild      Schwarz 60 % auf Weiß: weiße Schrift 5,7 : 1 */
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root {
+    --glas-filter: saturate(var(--glas-saettigung)) blur(var(--glas-unschaerfe));
+    --glas-filter-hell: saturate(1.8) blur(var(--glas-unschaerfe));
+    --glas-filter-hero: saturate(1.3) blur(14px);
+    --glas-filter-bild: saturate(1.3) blur(8px);
+    --glas-filter-schild: saturate(1.4) blur(10px);
+    --glas-kopf: rgb(171 20 22 / 0.88);
+    --glas-deck: transparent;
+    --glas-neu: rgb(0 0 0 / 0.66);
+    --glas-paneel: rgb(255 255 255 / 0.86);
+    --glas-schatten: 0 18px 40px -14px rgb(0 0 0 / 0.32), 0 0 0 0.5px var(--glas-haarlinie-dunkel);
+    --neu-ueber: -44px;
+    --neu-datum: var(--hell);
+    --feld-grund: rgb(0 0 0 / 0.16); --feld-linie: rgb(255 255 255 / 0.46); --feld-schrift: var(--hell); --feld-leise: var(--hell); --feld-akzent: var(--hell);
+    --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.56) var(--hero-auf, 84px), rgb(0 0 0 / 0.66) 100%);
+    --verlauf-glas: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.56) 60px, rgb(0 0 0 / 0.66) 100%);
+    --symbolbild-grund: rgb(0 0 0 / 0.6);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glas-filter: none; --glas-filter-hell: none; --glas-filter-hero: none; --glas-filter-bild: none; --glas-filter-schild: none;
+    --glas-kopf: var(--rot); --glas-deck: var(--rot); --glas-neu: var(--schwarz); --glas-paneel: var(--grund); --glas-schatten: none;
+    --neu-ueber: 0px; --neu-datum: var(--hell-leise);
+    --feld-grund: var(--grund); --feld-linie: var(--hell); --feld-schrift: var(--tinte); --feld-leise: var(--leise); --feld-akzent: var(--rot);
+    --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.8) 100%);
+    --verlauf-glas: initial;
+    --symbolbild-grund: rgb(0 0 0 / 0.86);
+  }
+}
+/* Zeile „Neu“ als dunkles Glas: nur dort, wo direkt darunter der Hero folgt. Sie liegt dann über dem oberen Rand des
+   Fotos (das Foto beginnt unter dem Kopf); über weißem Seitengrund wäre das Glas nur ein Grau, dort bleibt sie
+   schwarz. Ohne Glas ist --neu-ueber 0: Die Zeile steht wie bisher über dem Hero. Die Klasse setzt
+   template-parts/header/kopf.php. */
+.kopf__neu--ueber-bild {
+  margin-bottom: var(--neu-ueber); background: var(--glas-neu);
+  -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
+  box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.14);
+}
+/* Paneel „Mehr“: schwebendes helles Glas; am Desktop unten gerundet */
+@media (min-width: 1024px) {
+  .mehr__paneel { border-color: var(--glas-haarlinie-dunkel); border-radius: 0 0 var(--radius) var(--radius); }
+}
+/* Schrift im Bild: weiche Glaszone unter dem Titel, die Maske blendet sie ein; der dunkle Verlauf ist dort heller
+   (--verlauf-glas), das Foto bleibt sichtbar. Nur in den großen Bildfeldern (Aufmacher, großes Feld der
+   Top-Meldungen, große Kacheln): Mit Glas unter allen 25 Bildtiteln der Startseite dauerten beim Scrollen 23–37 % der
+   Bilder länger als 20 ms, nur mit den großen 8 % (gemessen bei 1440 px ohne Grafikkarte). Kleine Karten und die
+   dunklen Flächen („Diese Woche“, Streifen) behalten ihren Verlauf aus 4.1.2. */
+.woche, .streifen { --verlauf-glas: initial; }
+:is(.aufmacher, .top__gross, .kachel--gross) .imbild { isolation: isolate; background-image: var(--verlauf-glas, var(--verlauf)); }
+:is(.aufmacher, .top__gross, .kachel--gross) .imbild::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  -webkit-backdrop-filter: var(--glas-filter-bild); backdrop-filter: var(--glas-filter-bild);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 34px, #000 84px); mask-image: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 34px, #000 84px);
+}
+
+/* ---------- Mehr Bewegung (4.2.0; Luis, 12.12.2026: „generell muss auf die Seite mehr Animation rein“) ----------
+   Baut auf Bewegung D auf (Abschnitt „Bewegung beim Scrollen“, assets/js/app.js): dort kommen die Liste „Neueste“,
+   die kleinen Kacheln der Rubrikblöcke und die rote Linie der Blocktitel dazu. Hier stehen Hero, Kopf, Paneel und
+   Rückmeldungen. Alles nur ohne „Bewegung reduzieren“, bewegt werden nur transform, scale, translate und opacity,
+   immer ease-out, nichts federt, kein Layout ändert sich. Ohne Skript ist alles sofort sichtbar: Versteckt wird nur
+   über Klassen, die ein Skript gesetzt hat. */
+.kopf__schatten { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: das aktive Bild wächst über die sechs Sekunden langsam auf 1,06 (Ken Burns) und geht beim Wechsel in 0,9 s
+     zurück; Dachzeile, Titel und Datum kommen beim Wechsel nacheinander herein (12 px, je 70 ms versetzt). Beim
+     Laden steht der erste Text sofort (hero--gewechselt setzt hero.js erst beim ersten Wechsel). */
+  .hero--bereit:not(.hero--ruhig) .hero__bild.rahmen img { transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .hero--bereit:not(.hero--ruhig) .hero__bild.ist-aktiv img { transform: scale(1.06); transition: transform 7s cubic-bezier(0.2, 0.5, 0.3, 1); }
+  .hero--gewechselt .hero__text.ist-aktiv > * { animation: hero-rein 0.56s var(--expo) 0.16s both; }
+  .hero--gewechselt .hero__text.ist-aktiv > .hero__titel { animation-delay: 0.23s; }
+  .hero--gewechselt .hero__text.ist-aktiv > .hero__datum { animation-delay: 0.3s; }
+
+  /* Kopf: Schatten unter der stehenden Leiste blendet ein, sobald Inhalt darunter läuft (das Glas selbst blendet über
+     .kopf--oben, Abschnitt „Kopf“) */
+  .kopf__schatten {
+    display: block; position: absolute; left: 0; right: 0; top: 100%; height: 12px; pointer-events: none;
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.13), rgb(0 0 0 / 0)); opacity: 0;
+    transition: opacity 0.3s ease-out;
+  }
+  .kopf--gescrollt .kopf__schatten { opacity: 1; }
+
+  /* Paneel „Mehr“: öffnet mit kurzer Bewegung von oben (8 px, 0,24 s) */
+  .mehr[open] .mehr__paneel { animation: mehr-auf 0.24s var(--expo) both; }
+
+  /* Rückmeldung beim Drücken und Überfahren: Knöpfe geben kurz nach, Social-Icons wachsen leicht */
+  .knopf { transition: transform 0.12s ease-out; }
+  .knopf:active { transform: scale(0.97); }
+  .folgen a::before { transition: color 0.15s linear, background-color 0.15s linear, transform 0.2s ease-out; }
+  .folgen a:hover::before, .folgen a:focus-visible::before { transform: scale(1.08); }
+  .folgen a:active::before, .folgen a.gedrueckt::before { transform: scale(0.94); }
+
+  /* Punktbogen in der Bildecke: wächst beim Überfahren der Karte mit dem Bild mit (aus der Ecke heraus) */
+  .signatur-ecke::after { transform-origin: 100% 100%; transition: transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  .anr:hover .signatur-ecke::after { transform: scale(1.12); }
+}
+@keyframes hero-rein { from { opacity: 0; transform: translateY(12px); } }
+@keyframes mehr-auf { from { opacity: 0; transform: translateY(-8px); } }
