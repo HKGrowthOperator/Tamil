@@ -3,6 +3,517 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 12.12.2026
+
+- **Milchglas (Theme 4.2.0).** · Luis, 12.12.: „Mach mal einen eleganten Milchglaseffekt über die ganze Seite. Schau
+  dir vorher andere Seiten an, die ein bisschen Transparenz, ein bisschen Glas mit reinbringen.“ · Vorbilder gemessen
+  (Apple, Arc, Linear, Stripe). **Glas bekommen:** der stehende Kopf (rotes Glas), die Zeile „Neu“ über dem Hero
+  (dunkles Glas), das Paneel „Mehr“ (helles Glas), das Suchfeld im Kopf, die Zone unter der Schrift im Hero und in
+  den großen Bildfeldern, das Schild „Symbolbild“. **Kein Glas:** Inhaltsflächen, Karten auf Weiß, kleine Bildkarten
+  (gemessen: Scrollen würde spürbar langsamer), „Diese Woche“, Fuß, Anzeigen; die Zeile „Neu“ außerhalb der
+  Startseite bleibt schwarz. Ganz oben auf der Seite ist der Kopf deckend Tamil-Rot, das Glas blendet erst über
+  Inhalt ein. Ohne `backdrop-filter` und mit „Transparenz reduzieren“ gelten die deckenden Flächen. **Abweichend vom
+  Auftrag entschieden:** Das Suchfeld ist dunkel getönt statt weiß getönt (weißer Platzhalter auf weiß getöntem Rot
+  käme nicht auf 4,5 : 1); die Tönung des Kopfs ist ein abgedunkeltes Tamil-Rot, damit das Glas über weißem Inhalt
+  Tamil-Rot zeigt und kein Rosa. Werte und Kontraste: `DESIGN.md` „Milchglas“.
+- **Der Kopf bleibt rot; Weiß nur beim Überfahren und Antippen.** · Luis, 12.12.: „Der Header ist rot; wenn du
+  draufklickst bzw. drüber gehst, weiß mit den Dots und mit roter Schrift. Oben normal rot, in einer Linie mit
+  Nachrichten, Magazin, News soll rot sein.“ · Bestätigt den Eintrag unten. In der roten Zeile ist in Ruhe nichts
+  weiß (auch das Suchfeld nicht mehr). Am Handy und Tablet zeigt das Antippen einer Rubrik, von „Mehr“ und eines
+  Social-Icons denselben Zustand wie das Überfahren, ohne die Navigation zu verzögern.
+- **Social-Icons im Kopf (Theme 4.2.0).** · Luis, 12.12.: „Oben sollen die Icons sein von Instagram, Facebook und
+  WhatsApp für die Gruppen etc. Guck, was du selber findest, den Rest schicke ich dir.“ · Reihenfolge Instagram,
+  Facebook, WhatsApp. Am Handy und Tablet in der obersten Kopfzeile links neben der Lupe, ab 1024 px rechts in der
+  Zeile „Neu“ (in der roten Zeile ist kein Platz); das Datum daneben weicht, wenn die Schlagzeilen den Platz
+  brauchen. Hinterlegt sind der WhatsApp-Kanal und Instagram (beide auf der echten tamil.de verlinkt). **Für Facebook
+  gibt es keine Adresse** (auf tamil.de nicht verlinkt), es wird keine erfunden: Das Icon ist gebaut und erscheint,
+  sobald die Adresse im Customizer steht. **Offen bei Luis:** Facebook-Adresse, weitere Gruppen.
+- **Mehr Bewegung (Theme 4.2.0).** · Luis, 12.12.: „Generell muss auf die Seite mehr Animation rein.“ · Aufbauend auf
+  Bewegung D: Liste „Neueste“ und kleine Kacheln blenden gestaffelt ein, die rote Linie der Blocktitel zieht von
+  links auf, Bilder zoomen beim Überfahren sanfter (1,04 in 0,6 s) und der Punktbogen geht mit, der Hero zoomt
+  langsam und bringt den Text beim Wechsel gestaffelt, Kopf, Paneel „Mehr“, Knöpfe und Icons geben kurze
+  Rückmeldung. **Ändert „Der erste Bildschirm bewegt sich nie von selbst“ (16.11.) für den Hero:** Sein Bild zoomt
+  von selbst. Weiter gilt: nur ohne „Bewegung reduzieren“, ohne Skript ist alles sofort sichtbar, kein Layout-Sprung.
+  Liste mit Dauern: `DESIGN.md` „Mehr Bewegung“.
+- **Hero: weiße Schrift direkt auf dem Bild (Theme 4.1.2).** · Luis, 12.12.: „Das Bild soll transparent sein … nur
+  mit Schrift da drauf, wie bei Bild … dass nichts in Rot draufsteht, sondern dass das ganze Bild ersichtlich ist …
+  das Bild als Hintergrund, nur mit Schrift auf dem Bild immer.“ · **Hebt für den Hero auf:** „kein Text auf dem
+  Foto“ (8.12.) und „rote Schrift auf Weiß unter dem Bild“ (11.12.). Dachzeile, Titel, Datum und Balken stehen weiß
+  unten im Foto; lesbar durch einen weichen dunklen Verlauf am unteren Rand und einen Schatten an der Schrift, keine
+  Farbfläche. Bild am Handy 4:5 statt 4:3, damit unter der Schrift genug Foto bleibt. Weiter ohne Pfeile und ohne
+  Pause-Knopf.
+- **Kopf durchgehend rot; Weiß nur beim Überfahren (Theme 4.1.2).** · Luis, 12.12.: „Der Header soll nicht weiß
+  sein, sondern rot, und weiß nur, wenn man drauf geht, mit roter Schrift … wenn man drüber slidet, mit den Dots
+  drin.“ · **Berichtigt den Eintrag vom 11.12. zur geöffneten Rubrik:** Sie bekommt kein weißes Feld; sie ist rot
+  mit weißer Schrift und einem weißen Strich darunter. Weiß mit roter Schrift (Tamil Dots) wird eine Rubrik nur beim
+  Überfahren, im Tastaturfokus und im Moment des Drückens.
+
+## 11.12.2026
+
+- **Website-Stände gehen direkt auf `main`.** · Luis, 11.12., im Chat: „pushe immer direkt auf main, um uns das
+  zusammen anzuschauen“. · **Hebt für die Website auf:** „gemergt wird nur per PR und nach dem jeweiligen Tor“ und
+  „auf `main` nur live Geprüftes“. Ablauf: bauen auf `claude/klar2-ausbau`, merge nach `claude/radar-multiagent`,
+  sofort Abgleich der Website-Pfade nach `main` (`wordpress/themes/tamil`, `wordpress/plugins/tamil-site`,
+  `wordpress/dev`, `wordpress/docker`, `wordpress/Dockerfile`, `design/`-Teile, `DESIGN.md`, `tests/wp`,
+  `docs/branding`, `docs/uebergabe`, `docs/entscheidungen.md`). Vor jedem Push lokal: Lint, betroffene Tests,
+  `shots.mjs`. Unverändert: nie force, nie `--no-verify`, keine Geheimnisse. Backend-Code schiebt dieser Chat nicht
+  nach `main`. **Offen:** Die Coolify-App „tamil-web“ baut von `claude/radar-multiagent`; sichtbar wird `main` erst,
+  wenn sie auf `main` umgestellt und neu deployt wird (nur Luis).
+- **Hero-Band ohne Schwarz, Schrift rot, nur Balken, kein Pause-Knopf (Theme 4.1.1).** · Luis, 11.12., zum
+  Bildausschnitt des Bands: „das raus, also nur Balken; der schwarze weg, soll transparent mit roter Schrift sein,
+  und ohne Pause.“ · **Ändert „Text im schwarzen Band“ vom 8.12.** Dachzeile und Titel stehen unter dem Bild auf dem
+  weißen Seitengrund in Tamil-Rot (6,6 : 1), das Datum in Grau; Balken rot auf Grau (Spur 3,0 : 1), der Punktbogen in
+  der roten Fassung. Weiter gilt: nichts liegt auf dem Foto. **Bewusste Abweichung auf Anweisung:** Ohne Pause-Knopf
+  ist WCAG 2.2.2 nur eingeschränkt erfüllt; es bleibt das Anhalten bei Überfahren, Tastaturfokus und Berührung und
+  der Stillstand bei „Bewegung reduzieren“. Rückweg: Knopf rechts neben den Balken wieder einsetzen.
+- **Geöffnete Rubrik im roten Kopf: weißes Feld mit roter Schrift.** · Luis, 11.12.: „einfach der Header zum
+  Auswählen, was man lesen will, rot machen; wenn man drauf klickt, wird der weiß, mehr nicht.“ · Bisher schwarz mit
+  weißer Schrift. Derselbe Zustand beim Drücken. Kopf und Zeile „Neu“ sonst unverändert.
+- **Backend-Übergabe heißt jetzt `docs/uebergabe/backend-start.md`.** · Luis, 8.12.: Die Zusammenarbeit mit dem
+  bisherigen Backend-Entwickler ist beendet, Luis führt das Backend in einem eigenen Chat. Die Datei ist die
+  Start-Anleitung für diesen Chat.
+
+## 08.12.2026
+
+- **Neustart des Frontends (Theme 4.1.0): Tamil-Rot `#B52224` ist die einzige Markenfarbe, das Weinrot ist raus.** ·
+  Luis, 8.12., sinngemäß im Chat: Das Weinrot muss raus (auch aus dem Logo), zurück zum normalen Tamil-Rot („weil der
+  Kunde das so will“). · Gemessen ist das Rot der heutigen tamil.de `#B52224` (Weiß darauf 6,6 : 1). Dazu nur Schwarz
+  `#000000` für dunkle Flächen („Diese Woche“, Textband des Hero, Zeile „Neu“, Zeile mit Rechtlichem im Fuß) und Weiß.
+  **Hebt die Markenfarben vom 19.11. auf** (Titan Red `#660000`, Impact Red `#B30000`, abgeleitet `#520000`): Diese
+  Werte kommen im Theme und in `design/tokens.css` nicht mehr vor (Test `tests/test_farben.py`). Kleine rote Schrift
+  auf Schwarz gibt es nicht; Rot steht auf Schwarz nur als Fläche, Punkt oder Linie. Wo früher zwischen Titan und
+  Impact gewechselt wurde (Überfahren von Knöpfen und Links), geht es jetzt nach Schwarz.
+- **Wortmarke umgefärbt: in Tamil-Rot und in Weiß.** · Luis (8.12., „auch aus dem Logo“) · **Ändert die Festlegung vom
+  20.11. („genau so übernehmen“) und vom 3.12. („nicht umgefärbt“) in der Farbe**, nicht in der Form: dieselbe
+  Wortmarke (`design/inhalte/logo-wortmarke.png`, 1920 × 519), nicht nachgezeichnet, nicht verzerrt.
+  `design/inhalte/wortmarke_bauen.py` färbt die weinroten Punkte auf `#B52224` (das dunkelgraue „.de“ bleibt) und baut
+  eine ganz weiße Fassung: `wortmarke.webp/-2x.webp/.png` (rot) und `wortmarke-weiss.webp/-2x.webp/.png`.
+- **Kopf in Tamil-Rot mit weißer Wortmarke.** · Luis (8.12.): „Kopf: Tamil-Rot, Logo weiß“; der weiße Kopf gefällt
+  nicht. · **Hebt den weißen Kopf A „Groß und ruhig“ vom 3.12. auf.** Desktop: eine rote Zeile von 64 px (Wortmarke
+  38 px, Rubriken, „Mehr“, Suchfeld), sie bleibt beim Scrollen stehen; darunter die schwarze Zeile „Neu“ (44 px) mit
+  den zwei neuesten Schlagzeilen. Handy und Tablet: Wortmarke und Suche, darunter die Rubriken zum Wischen; stehen
+  bleibt die Rubrikzeile mit kleiner weißer Wortmarke. Die Tamil Dots beim Überfahren bleiben (Punkte wachsen zu Weiß,
+  Schrift wird Tamil-Rot). **Abweichung vom Auftrag, eigene Entscheidung:** Das Datum steht am Desktop rechts in der
+  schwarzen Zeile statt in der roten; in der roten Zeile (höchstens 1200 px) sind 1184 px belegt. Rückweg: weniger
+  Rubriken im Band oder ein schmaleres Suchfeld. Der Fuß bleibt weiß mit roter Wortmarke, die Zeile mit Rechtlichem
+  ist schwarz.
+- **Hero: Bild über die ganze Breite, wechselt von selbst zur Seite, ohne Pfeile; Text im schwarzen Band darunter.** ·
+  Luis (8.12.): „Hero-Text: eigene Fläche unter dem Bild, nichts liegt auf dem Foto.“ · Bis zu fünf Beiträge (der
+  gesetzte Aufmacher zuerst, dann die neuesten mit eigenem Foto ab 960 px Breite, nie ein Symbolbild), Wechsel alle
+  6 Sekunden, mit dem Finger wischbar, Striche und ein Pausenknopf als Knöpfe. Hält beim Überfahren, bei Tastaturfokus,
+  Berührung und im unsichtbaren Tab; mit „Bewegung reduzieren“ und ohne JavaScript steht der erste Beitrag. Hero-Beiträge
+  stehen darunter nicht noch einmal. **Der Wow-Aufmacher (3.17.0) ist entfernt** (`inc/wow.php`, `wow.js`, Option im
+  Customizer). Am Hero-Bild liegt damit kein Titel im Bild; das ist die benannte Ausnahme „Hero“ in
+  `wordpress/dev/bilder_pflicht.mjs`, der Punktbogen sitzt unten rechts im Band.
+- **Startseite mit eigenem Magazin-Raster.** · Luis (8.12.): „Anordnung: ohne fremde Vorlage, eigenes Magazin-Raster.“ ·
+  Unter dem Hero „Top-Meldungen“: ein großes Feld, zwei mittlere und rechts die nummerierte Liste „Neueste“ (1–6, große
+  rote Ziffern, schwarze Titel, **ohne Bilder**: benannte Ausnahme von der Bilderpflicht vom 17.11., nur für diese
+  Liste). „Diese Woche“ ist ein schwarzes Band, am Handy liegen die Karten nebeneinander und lassen sich wischen.
+  Rubrikblöcke wechseln: großes Bild mit Stapel daneben, dann drei Karten. Stadtstreifen, Küche, alle anderen
+  Seitentypen und die Startseiten-Proben sind nur umgefärbt.
+- **Grenze:** `main` bleibt auf 3.18.0, bis Luis den Stand gesehen hat. Cockpit, Social-Vorlagen und das Plugin
+  `tamil-site` (Fallbackfarben in `consent.css`, `werbung.css`, Ansichten der Werbung) zeigen noch Weinrot; das Backend
+  gehört dem Backend-Chat (`docs/uebergabe/backend-start.md`, Abschnitt 0b). Abnahme: `docs/abnahme/2026-12-08-neustart-frontend.md`.
+
+## 03.12.2026
+
+- **Umbau nach Vorlage „Satellex“ begonnen und am selben Tag vollständig zurückgenommen.** · Luis · Der Umbau der
+  Website auf ein Nachrichten-Layout nach Vorlage (Theme 4.0.0) wurde am 3.12. begonnen und auf Ansage von Luis
+  („Wieder zurück zur alten Version“) noch am selben Tag ganz zurückgenommen. Der Stand ist wieder Theme 3.17.1; nichts
+  aus dem Umbau gilt. Die Sicherung des abgebrochenen Stands liegt auf dem Branch `claude/satellex-versuch` (Rohmaterial,
+  nicht geprüft, nicht zurückholen ohne neuen Auftrag).
+- **Logo auf der Website nur noch die Wortmarke „tamil.de“ (Theme 3.18.0).** · Luis, wörtlich: „Den unteren Teil können
+  wir wegtun, also dass nur noch tamil.de drauf steht.“ · Das ändert die Festlegung vom 20.11. („genau so übernehmen“)
+  **nur im Zuschnitt**: dasselbe Logo, oben auf die Wortmarke beschnitten (`design/inhalte/logo-wortmarke.png`,
+  1920 × 519), nicht nachgezeichnet, nicht umgefärbt, nicht verzerrt. Die Zeilen „portal • lifestyle • entertainment“
+  und „& KOMMUNITYPLATTFORM DER COMMUNITY“ entfallen in Kopf, stehender Leiste, Fuß, Schema (Herausgeber-Logo) und im
+  Standard-Teilenbild. Favicon „t.“ bleibt. Die alten Logodateien bleiben unter `design/inhalte/` liegen. Nicht
+  umgestellt (nicht Teil der Website): `screenshot.jpg` des Themes, Social-Muster, Cockpit.
+- **Kopf A „Groß und ruhig“ gewählt (Theme 3.18.0).** · Luis, wörtlich: „A, Groß und ruhig: wie heute, aber
+  aufgeräumt, mit größerem Logo und etwas höherem Rubrikband.“ · Gebaut vom Theme-Bauer nach den Maßen der Vorschau
+  `design/richtungen/klar2/kopf/` (Branch `claude/wow-referenzen`). Maße und Aufbau: `DESIGN.md`, Abschnitt
+  „Bausteine“. Kurz: Desktop eine weiße Kopffläche von 100 px (Wortmarke 68 px, daneben „Neu“ mit zwei Schlagzeilen
+  untereinander, rechts Datum über dem Suchfeld), Rubrikband 54 px, Kopf gesamt 154 px (vorher 179); Handy Zeile „Neu“,
+  Logozeile mit Wortmarke 40 px und Lupe, Band 48 px, gesamt 149 px (vorher 159); stehende Leiste 48 / 46 px mit der
+  Wortmarke auf weißer Fläche. Farben, Schrift und Radien unverändert, keine neue Farbe; alles unter dem Kopf bleibt
+  wie in 3.17.1.
+  - **Vom Bauer entschieden** (in der Vorschau nicht ausprobiert): Tablet (600 bis 1023 px) bekommt den Aufbau des
+    Handys mit Datum und „Suche“ in der Logozeile, weil neben dem Logo für Schlagzeilen kein Platz ist. Schlagzeilen
+    neben dem Logo stehen nie abgeschnitten: bis 1239 px die Fassung mit 44 Zeichen, darüber höchstens 72 Zeichen, am
+    Wortende gekürzt (nicht der ganze Titel, lange Titel liefen sonst in die Auslassung). Von 1024 bis 1239 px stehen
+    die Rubriken enger (10 px Innenabstand), sonst läge in der stehenden Leiste „Kontakt“ unter „Mehr“ (das tat es
+    schon in 3.17.1 bei 1024 px).
+  - **Harte Regel von Luis (3.12.): Nichts überlappt.** Kein Text über einem Bild, kein Bild über Text, kein Text
+    abgeschnitten, bei 390, 820, 1024, 1100, 1280 und 1440 px. Für den Kopf misst das `wordpress/dev/kopfmasse.mjs`
+    (Test `tests/wp/test_kopf.py`).
+- **„Diese Woche“: leere Kinokarte auf der Linie der Terminbilder (Theme 3.18.0).** · Korrektur, keine
+  Gestaltungsentscheidung. Läuft kein Film und gibt es keine Bildkachel, steht die leere Kinokarte neben den Terminen.
+  Ihr Bild endete 41 px unter dem Terminbild (1280 und 1440 px), weil die Regel für gleich hohe Bilder nur Karten mit
+  Titel im Bild erfasste. Die Zusammenstellung kam am 22.11. nicht vor (damals lief ein Film). Jetzt gilt die Regel für
+  jede Karte der Reihe; Test `tests/wp/test_woche_leere_kinokarte.py` für ein, zwei und drei Termine.
+
+## 22.11.2026
+
+- **Probe „Ausgabe“: Fehler aus der zweiten unabhängigen Kritik behoben (Theme 3.17.1).** · Korrekturen, umgesetzt
+  vom Theme-Bauer im Auftrag der Hauptsitzung. **Keine Gestaltungsentscheidung**; was die Kritik an Gestaltung und
+  Inhalt anmerkt (Kinozahlen, wählbare Städte, tamilische Schrift, Gewichtung, Symbolbilder), bleibt bei Luis.
+  - **Stadtwahl leerte die Karten** (alle vier Proben, nur ohne „Bewegung reduzieren“): Die Stadtwahl suchte den
+    umschaltbaren Kopf eines Fachs über `[data-art]`; dasselbe Attribut setzt `app.js` für das Einblenden an jede
+    Karte. In Fächern ohne solchen Kopf traf die Suche die erste Karte und überschrieb sie mit leerem Text. Der Kopf
+    hat jetzt ein eigenes Kennzeichen (`data-fach-kopf`). Die Browser-Tests der Stadtwahl laufen nun auch mit Bewegung.
+  - **Vergangener Termin nie als Cover der Ausgabe:** Ist der Aufmacher ein Beitrag, dessen Termin vorbei ist, rückt
+    der erste Beitrag mit eigenem Foto ohne vergangenen Termin aufs Cover, sonst der neueste ohne vergangenen Termin;
+    der verdrängte Beitrag wird ein Beistück. Gilt nur für diese Probe; `tamil_start_auswahl()` und Cover First
+    bleiben unverändert.
+  - **Ersatzhinweis im Streifen:** am Handy als ganzer Satz über der Reihe („Für … kein Termin. In der Reihe stehen
+    Termine aus anderen Städten.“), ab 600 px wie bisher in der Spalte. Spaltentitel stehen immer auf einer Höhe.
+  - **Titelbild am Handy:** `sizes` nennt die wirkliche Bildbreite (Höhe mal Seitenverhältnis, bei 16:9 222vw statt
+    100vw), der Browser lädt damit die größte passende Fassung. Mehr als das Original gibt es nicht her: Viele Bilder
+    im Bestand sind nur 900 bis 1200 px breit und bleiben am Handy bei Faktor 2 weich (Datenbefund, nicht behoben).
+  - **Titelstufen am Handy:** großes Beistück 20 px (vorher 24), kleine 17 px (vorher 19); der Covertitel bleibt.
+  - **Bildkanten auf gemeinsamen Linien (Vorgabe von Luis, 22.11.: „Das muss alles auf einer Höhe sein“).** Gilt für
+    die normale Startseite und die Ausgabe ab 600 px: Oberkante der Bilder in allen Spalten gleich, Unterkante des
+    letzten Bilds jeder Spalte gleich; Text unter einem Bild steht unter dieser Linie. Geändert: Aufmacher neben
+    „Weitere Meldungen“ (die Überschrift steht über der Bildlinie, die drei Karten teilen sich die Höhe des
+    Aufmacherbilds; **das ändert die normale Startseite bewusst**), „Diese Woche“ (Kinokarte: Bild in der Bildzeile,
+    Städte darunter; Kino und Termine in einer Reihe mit gleich breiten Spalten), Beistücke der Ausgabe. Nicht
+    angeglichen: der Wow-Aufmacher (eigene Bahn, derzeit aus) und „Diese Woche“ mit mehreren Filmen untereinander.
+    Messung: `wordpress/dev/kantenlinie.mjs`, Regel in `DESIGN.md`.
+  - **Streifen mit weniger als drei Karten:** Die Karten werden breiter und füllen die Reihe (ab 600 px); eine
+    einzelne Karte wird so breit wie bei zweien, nicht bildschirmfüllend.
+
+- **Vierte Startseiten-Probe „Ausgabe“ (Theme 3.17.0, `/?probe=ausgabe`).** · Auftrag von Luis (Block 1) nach der
+  Empfehlung der unabhängigen Kritik vom 22.11., gebaut vom Theme-Bauer im Auftrag der Hauptsitzung
+  - **Das ist keine Entscheidung, Luis wählt.** Die normale Startseite und die drei Proben bleiben unverändert; die
+    Probe gibt es nur mit dem Schalter „Startseiten-Proben“, mit `noindex`, nirgends verlinkt.
+  - **Cover:** die Titelgeschichte über die volle Breite. Titel im Bild 32 px am Handy bis 60 px am Desktop, nach
+    Länge in Stufen kleiner, nie gekürzt. Die Bildhöhe richtet sich nach dem Bildschirm, damit Bild und ganzer Titel
+    im ersten Bildschirm stehen (Handy mindestens 407 px, Desktop 480 bis 640 px).
+  - **„Tamil in meiner Stadt“ als Streifen auf Titan** direkt unter dem Cover: Stadtwahl und eine Reihe mit Filmen ab
+    heute und Terminen ab heute, wischbar mit Balken und Pfeilen. Nur Kommendes, keine Geschichten; wählbar sind nur
+    Städte mit Vorstellung oder Termin. Der Streifen **ersetzt in dieser Probe „Diese Woche“**; damit gibt es dort
+    nur noch eine Kinozählung (Kinos mit Vorstellung ab heute, bei Abweichung „ab heute noch N von M Kinos“).
+  - **Beistücke mit Gewicht:** ein großes Stück mit zwei kleineren daneben, „Weitere Meldungen“ gespiegelt mit einer
+    großen Karte und drei flachen. Jeder Beitrag bleibt eine Bildkarte mit Titel im Bild und Punktbogen.
+  - **Tamilische Schrift, nur aus dem Bestand:** die tamilischen Rubriknamen aus `inc/rubriken.php` stehen in den
+    Rubrikkacheln über dem deutschen Namen und einmal am Kontextfeld der Titelgeschichte (`lang="ta"`, Catamaran).
+    Das weicht in dieser Probe von „Nur Deutsch“ (Luis, 09.11.) ab, weil der Auftrag es so vorgibt; es gilt nur
+    hier und ist keine neue Regel. Übersetzt oder erfunden wird nichts; tamilische Titel gibt es im Bestand nicht.
+  - Aufbau: `design/richtungen/klar2/proben-start/ausgabe.md`. Code: `inc/proben.php`,
+    `template-parts/home/probe-ausgabe.php`, `stadt-streifen.php`, `assets/js/streifen.js`, `inc/anreisser.php`
+    (`tamil_kacheln()` mit Schalter für den tamilischen Namen), Tests in `tests/wp/test_startseiten_proben.py`.
+
+- **Startseiten-Proben: Wahrheits- und Datenfehler behoben (Theme 3.16.1).** · Korrekturen aus der unabhängigen
+  Kritik vom 22.11., umgesetzt vom Theme-Bauer im Auftrag der Hauptsitzung
+  - **Das ist keine Gestaltungsentscheidung.** Die drei Proben bleiben, wie sie sind; welche Richtung gilt, entscheidet
+    Luis. Die Dopplung „Stadtbereich zeigt dieselben Karten wie Diese Woche“ ist bewusst nicht angefasst.
+  - **Eine erklärte Kinozahl:** „Diese Woche“ nennt alle Kinos der Kinoliste, „Tamil in meiner Stadt“ nur die mit
+    Vorstellung ab heute. Weichen die Zahlen ab, steht im Stadtbereich „ab heute noch N von M Kinos“.
+  - **Vergangene Termine:** Das Kontextfeld der Titelgeschichte schreibt einen Termin vor heute als „war am …“.
+  - **„Zuletzt erschienen“ (News First):** Fehlt die Titelgeschichte in der Liste, obwohl sie nach ihrem Datum
+    hineingehört, sagt eine Zeile unter der Überschrift das und führt zu ihr. Die Auswahl bleibt unverändert.
+  - **Dünne Stadt:** Hat die gewählte Stadt in einem Fach nichts, zeigt das Fach den Bestand aus allen Städten mit
+    einer Zeile darüber („In Bern gerade kein Film. Im Kino anderswo:“). Leersätze stehen nur noch, wenn es nirgends
+    etwas gibt; sie sind kurz und nicht mehr fett.
+  - **Stadtauswahl:** Gezählt werden die 200 neuesten Beiträge mit Ort (vorher 24). Wählbar ist jede Stadt mit Kino
+    ab heute, kommendem Termin oder zwei Beiträgen. Unter „Alle Städte“ stehen nur Geschichten der letzten 60 Tage,
+    neueste zuerst (vorher Rubrik Community zuerst, ohne Altersgrenze); das Fach heißt dort „Aus den Städten“ und
+    entfällt ohne junge Geschichte.
+  - Code: `inc/proben.php`, `inc/anreisser.php` (`zahl_text`), `template-parts/home/stadt.php`, `probe-news.php`,
+    `assets/js/stadt-start.js`; Tests in `tests/wp/test_startseiten_proben.py`.
+
+## 21.11.2026
+
+- **Drei Startseiten-Proben zum Vergleichen (Theme 3.16.0; Masterplan von Luis vom 21.11., Teil B, Ticket TML-W06).**
+  · Luis, umgesetzt vom Theme-Bauer im Auftrag der Hauptsitzung
+  - **Das ist keine Entscheidung über die Startseite.** Gebaut sind drei Proben für den ersten Bildschirm, damit Luis
+    vergleichen und wählen kann: „Cover First“ (`/?probe=cover`), „News First“ (`/?probe=news`), „Community First“
+    (`/?probe=community`). Bauvorgabe und Begründung: `design/richtungen/klar2/proben-start/`.
+  - **Nur mit Schalter:** Customizer „Tamil.de → Startseite → Startseiten-Proben“ (`tamil_startseiten_proben`,
+    Standard aus). Ist er aus oder der Wert unbekannt, steht exakt die normale Startseite da (geprüft: gleiche
+    Ausgabe wie vor dem Einbau). Probenseiten tragen `noindex`, werden nicht zwischengespeichert, sind nirgends
+    verlinkt und zeigen oben einen kleinen Umschalter zwischen den Proben und der normalen Startseite.
+  - **Gleiche Beiträge, kein eigener Zwischenspeicher:** Die Proben ordnen die acht Beiträge neu, die
+    `tamil_start_auswahl()` für den ersten Abschnitt schon reserviert (Aufmacher, Nebenstücke, Meldungen). Alles
+    darunter bleibt die bestehende Seite; die Werbeplätze nach F3 stehen an ihrem Ort (Leaderboard nach den
+    Rubrikkacheln, Billboard nach „Küche“, Fuß, Handy-Leiste).
+  - **Neu in allen Proben: „Tamil in meiner Stadt“** (Kino, Termine, Geschichten mit Ort, Stadtwahl). Die Wahl bleibt
+    nur im `localStorage` des Browsers; kein Cookie, keine Anfrage an den Server, keine Standortabfrage. Ohne Skript
+    steht der Zustand „Alle Städte“. Städte kommen aus `kino_fakten`, den Termin-Feldern und dem Freitext „Ort der
+    Meldung“; ein eigenes Stadt-Feld gibt es nicht.
+  - **Nichts erfunden:** kein Etikett „Warum das wichtig ist“ (das Feld gibt es nicht), „Heute wichtig“ nur mit einem
+    Beitrag von heute, sonst „Zuletzt erschienen“; Uhrzeit nur bei Beiträgen von heute oder gestern.
+  - **Offen bei Luis** (Fragen 1 bis 5 der Bauvorgabe): eigenes Feld für den Kontextsatz, Dopplung mit „Diese
+    Woche“, tägliche Beiträge, Stadt und Land als eigene Felder, Abweichungen vom Brief §10 bei Cover First.
+  - Code: `inc/proben.php`, `template-parts/home/probe-*.php`, `template-parts/home/stadt.php`,
+    `assets/js/stadt-start.js`, `assets/js/stadt.js`, Abschnitt „Startseiten-Proben“ in `assets/css/theme.css`;
+    Test `tests/wp/test_startseiten_proben.py`.
+- **Grundlage reparieren (Theme 3.15.0; Masterplan von Luis vom 21.11., Teil A, Tickets TML-W02, TML-W03, TML-W05).**
+  · Luis, umgesetzt vom Theme-Bauer im Auftrag der Hauptsitzung
+  - **Cover mit Ablauf (TML-W02):** Ein abgelaufenes Cover bleibt nie stehen. Ein im Customizer gesetzter Aufmacher
+    gilt bis zum Ende des Tages „Aufmacher gilt bis“ (neues Datumsfeld, Zeitzone der Website). Ohne Datum gilt er
+    höchstens sieben Tage ab dem Eintragen der Beitrags-ID (Zeitpunkt in der Option `tamil_aufmacher_seit`,
+    geschrieben bei jeder Änderung der ID). **Altbestand** ohne Zeitpunkt (Cover vor 3.15.0 gesetzt): Es zählt die
+    Veröffentlichung des Beitrags plus sieben Tage, nicht das Änderungsdatum, damit eine Tippfehlerkorrektur kein
+    altes Cover verlängert. Folge beim Ausrollen: Ein heute gesetzter Aufmacher, dessen Beitrag älter als sieben Tage
+    ist, fällt sofort weg; wer ihn halten will, trägt das Datum ein. Ein markierter Beitrag („oben halten“) ist nur
+    sieben Tage nach Veröffentlichung Cover. Danach greift die bisherige Kette (neuestes Foto). Der Customizer sagt
+    am Feld, bis wann das Cover gilt oder seit wann es abgelaufen ist. Der Zwischenspeicher der Startseite trägt
+    das Tagesdatum im Schlüssel und zusätzlich die Frist des Covers. Code: `inc/queries.php`
+    (`tamil_cover_manuell()`), `inc/customizer.php`; Test `tests/wp/test_cover_ablauf.py`.
+  - **„Diese Woche“ nur mit kommenden Vorstellungen (TML-W03):** Die Bildkacheln zeigen nur noch Beiträge, deren
+    Film laut Kinoliste (`kino_fakten`, `tamil_kino_filme()`) mindestens einen Spieltag ab heute hat: Beiträge der
+    Rubrik Kino mit genau demselben Filmschlüssel (Film aus der Kinoliste oder Titel in Anführungszeichen), dann die
+    Kinolisten selbst. Die Regel „Kino-Beiträge der letzten 30 Tage“ (17.11.) entfällt; ein neuer Beitrag über einen
+    Film ohne kommende Vorstellung steht dort nicht mehr. Gibt es keine, bleiben die Plätze leer und das Raster
+    rückt zusammen. Die Datenquelle (Plugin, Radar) ist unverändert. Test `tests/wp/test_woche_spieltage.py`.
+  - **Ein Radius (TML-W05):** `design/tokens.css` führt jetzt wie das Theme `--radius: 10px` und
+    `--radius-klein: 6px` (dort stand noch 0 aus der Zeit vor 3.9.0). `tests/test_tokens_radius.py` vergleicht beide
+    Dateien.
+
+- **Rubriken im Band mit Tamil-Dots-Bewegung (Theme 3.14.0).** Luis am 21.11.: bei den Rubriken im Kopf „mehr
+  Animation“; beim Darübergehen „gehen da Tamil Dots rein“ und die Fläche wird „von Rot auf Weiß“. Umgesetzt in
+  `assets/css/theme.css` (Abschnitt Band): Punkte wachsen im Raster bis zur weißen Fläche, Schrift auf Titan; auch
+  im Tastaturfokus, ohne Bewegung bei „Bewegung reduzieren“. · Luis
+- **Wow-Aufmacher abgeschaltet (Theme 3.13.1).** Luis am 21.11.: Die Tamil Dots liegen im Aufmacher „über die ganze
+  Seite“ und sehen „ganz rot“ aus; sie sollen „klein, minimiert rechts unten in der Ecke nur, wie bei den anderen
+  Beiträgen“ sitzen, weil die Decke „den ganzen Aufmacher kaputt“ macht. Der Schalter im Customizer steht jetzt
+  standardmäßig auf aus; der Aufmacher ist die normale Bildkarte mit Punktbogen unten rechts. Der Code bleibt
+  liegen, bis der neue Aufmacher mit Luis entschieden ist. · Luis
+
+- **KI-Symbolbilder als Ersatzbilder im Rubrik-Pool erlaubt (Theme 3.13.0).** Auftrag von Luis am 21.11.: „suche
+  außerdem täglich beiträge und wenn keine bilder vorhanden oder sonst was gebe mir bitte ein generiertes bild das
+  aussieht wie echt hyperrealistisch nicht nach ki“ und „gehe mit higgsfield und skills noch mal über die bestehende
+  seite komplett rüber“. Das kehrt den Eintrag vom 11.11. („keine KI-Bilder“) für genau diesen Fall um: nur
+  Symbolbilder ohne erkennbare Personen, Marken, Schrift oder nachgestellte Ereignisse, immer mit Schild „Symbolbild“
+  und dem Nachweis genau „Symbolbild: KI-generiert · Tamil.de“ (Spezifikation 4.8; nachgezogen in
+  `docs/spezifikation/bilder-und-lizenzen.md` 4.1). Alles andere aus dem 11.11. bleibt. · Luis, umgesetzt vom
+  Theme-Bauer im Auftrag der Hauptsitzung
+  - **Heikle Themen ohne KI-Bild (Spezifikation 4.2 bleibt):** Das Theme kennt die Einstufung nicht. Darum kommen die
+    vier Nachrichten-Bilder `news-4` bis `news-7` nicht in den Pool (Dateien nur unter `design/inhalte/bilder-lauf/`),
+    und für Beiträge der Rubrik Nachrichten wählt die Bildkette nie ein Poolbild mit `'ki' => true`, auch nicht über
+    den allgemeinen Ausweich-Pool und auch nicht, wenn die Hauptrubrik eine andere ist (Test
+    `tests/wp/test_bildpool_ki.py`).
+  - **Vorbehalte:** `community-4` (Ganesha-Relief am Tempeleingang) bleibt draußen; `events-10` und `events-12` sind
+    drin. Im Pool stehen 27 KI-Bilder (Entertainment 4, Events 4, Community 3, Küche 4, Kino 4, Sport 4, Kultur 4),
+    je Rubrik abwechselnd mit den Commons-Fotos. Quelle, Prompt und Modell je Bild: `design/inhalte/bilder-lauf/pool/`;
+    erzeugt wird die Liste mit `design/inhalte/bildpool/holen.py --text`. Rückweg: in `holen.py` die Einträge über
+    `KI_AUS` ausschließen oder `KI_JSON` leeren und neu schreiben.
+
+- **Theme 3.12.0 / Plugin tamil-site 1.2.0 (Kritik-Bogen 3.11.0, Stufe 2):** · Hauptsitzung im Auftrag von Luis,
+  umgesetzt vom Theme-Bauer
+  - **Einzelne letzte Karte in normaler Breite (N-04):** Bleibt in einem Raster eine Karte allein in der letzten Zeile,
+    steht sie in normaler Spaltenbreite linksbündig, nie über die ganze Zeile (Rubrik, Suche, Events-Archiv, Production
+    einheitlich). Warum: aufgezogen wurde ihr Bild weit über die Dateibreite vergrößert und weich (Production 1280:
+    1200 statt 384 px). Rückweg: die
+    entfernten Regeln QA-04 und K-19 in `theme.css` (siehe Kommentar dort).
+  - **Bühnen einheitlich (N-03, N-08):** Küche und Rubrik-Bühnen nutzen dieselben Regeln (`.kueche__raster`), Titel der
+    kleinen Karten ganz. Rückweg: Commit 52bb761.
+  - **„Kommende Termine“ entfällt, wenn alles unter „Ab heute“ steht (N-05):** die Filter wandern dann nach „Ab heute“.
+  - **N-06 nur als Vorschlag an Luis, nicht umgesetzt:** Die Kritik fand auf kurzen Artikeln (eine Minute Lesezeit) vier
+    Werbeflächen und schlug vor, die Anzeige im Text erst ab fünf Absätzen und bei kurzen Artikeln höchstens zwei
+    Flächen zu zeigen. Das ändert verkaufbare Plätze der von Luis bestätigten Festlegung F3
+    (`docs/vertrag/festlegung-werbung.md`: „Im Artikel: nach dem zweiten Absatz“, „Fuß: über dem Fuß jeder Seite“);
+    die freie Hand der Nacht deckt Gestaltung, keine Änderung einer Festlegung. Gebaut und wieder zurückgenommen
+    (Reverts f67445d, 76afb9a). Stand jetzt wörtlich nach F3: „Im Artikel“ nach dem zweiten Absatz ohne Mindestlänge
+    (die Mindestlänge „vier Absätze“ der ersten Theme-Fassung entfällt), Fuß auf jeder Seite; Test
+    `tests/wp/test_artikel_werbung.py` prüft das. · Hauptsitzung
+  - **Hausanzeigen-Regeln aus 3.9.0 gegen F3 geprüft:** „keine zwei Eigenanzeigen direkt hintereinander“ und „keine
+    Eigenanzeige für die eigene Seite“ betreffen nur Eigenanzeigen (bleiben). „Keine Anzeigen auf Impressum und
+    Datenschutz“ unterdrückte auch gebuchte Plätze und gilt jetzt nur noch für Eigenanzeigen; gebuchte Plätze stehen
+    dort wie auf jeder Seite (F3).
+  - **Teilen als Knopfzeile, Infokasten als Terminkasten (N-10, N-11).**
+  - **Leichterer Verlauf (N-12):** 66 % Schwarz am Beginn der Schrift (7,2 : 1 auf Weiß, schlechtester Titel 7,6 : 1).
+  - **Kuppel ohne Bodenschatten (N-13),** Alt-Text beim Laden unsichtbar (N-16), „Im Kino“ nicht zwischen zwei
+    Kinokarten (N-17), Skizze je Werbeplatz auf „Werben“ (N-07).
+  - **Ein Termin als Band (K-13):** Bild in Dateigröße, Text mittig daneben (Entscheidung statt schmaler Karte, weil
+    die schmale Karte zwei Drittel der Zeile leer ließe).
+  - **Nicht umgesetzt:** N-09 (Anschnitt der nächsten Karte am Handy) widerspricht dem Scrollweg des Aufmachers und
+    gehört mit N-15 (tote Strecke) und K-07 (Splitter) in eine Überarbeitung von `wow.js` mit neuer Bildratenmessung;
+    N-14 (eine linke Kante für Textseiten) braucht eine Entscheidung über die Spaltenbreiten (Artikel 560 px, Seiten
+    720 px, Kontakt volle Breite).
+- **Theme 3.11.1 (P0 aus dem Live-Stand 3.11.0):** „Weitere Meldungen“ haftet nur noch innerhalb der Aufmacher-Zeile
+  (N-01, vorher in 8 von 8 gemessenen Fenstern über der nächsten Zeile, danach 0; Messung `wordpress/dev/ueberdeckung.mjs`);
+  Titel im Aufmacher und H1 werden nie gekürzt oder getrennt, lange Titel bekommen kleinere Stufen (N-02). · Hauptsitzung
+  im Auftrag von Luis, umgesetzt vom Theme-Bauer
+
+- **Startseite im Wechsel: Reihe und Bühne (Theme 3.11.0, K-06):** Die Rubrikblöcke unter dem Aufmacher wechseln
+  zwischen der Reihe aus vier Karten und der Bühne (die erste Karte groß, die übrigen klein gestapelt daneben, gebaut
+  wie die Küche). Warum: Die unabhängige Kritik fand fünf gleich gebaute Reihen nacheinander (das „gleichförmige
+  Kartenraster“ der Verbotsliste); Luis will „was komplett Spezielles“. Kartenart, Titel im Bild und Punktbogen bleiben,
+  die Seite bekommt weitere Höhepunkte. Rückweg: in `front-page.php` beim Rubrik-Block `buehne` auf `false` setzen.
+
+  · Hauptsitzung im Auftrag von Luis, umgesetzt vom Theme-Bauer
+- **Wow-Aufmacher überarbeitet (Theme 3.11.0, K-01 bis K-05):** Kuppel größer und am Anfang halb geöffnet (Foto sofort
+  erkennbar), Titel 26/38 px und höchstens 84 Zeichen sichtbar, Weg halbiert, Punkte und Titelfeld zugleich, am Desktop
+  steht „Weitere Meldungen“ mit, am Tablet hängt der Weg an der Rahmenhöhe. Warum: Kritik-Note 6/10, Anfang fast nur
+  Titan, fünf Titelzeilen, Leere neben und unter dem Aufmacher. Rückweg: Werte in `assets/js/wow.js` (T0, Größe) und
+  `assets/css/theme.css` (Abschnitt Wow-Aufmacher).
+
+  · Hauptsitzung im Auftrag von Luis, umgesetzt vom Theme-Bauer
+
+- **Wow-Aufmacher „Punkt für Punkt zum Bild“ (Theme 3.10.0):** Der Aufmacher der Startseite bekommt, wenn er ein
+  eigenes Foto ab 960 px Breite hat, eine Decke in Titan mit den 238 Punkten des Masters als Fenster aufs Foto; beim
+  Scrollen wachsen die Punkte, bis das volle Foto steht (Vorlage `design/richtungen/klar2/wow/punkt-zum-bild/`,
+  Variante A). Warum: Luis wollte ausdrücklich einen Wow-Effekt mit den Tamil Dots; das Signet tut hier etwas, statt
+  nur Dekor zu sein, und es kann nur tamil.de zeigen. Begrenzt auf eine Stelle, nur mit echtem Foto, der erste
+  Bildschirm bewegt sich nicht von selbst, Titel von Anfang an sichtbar. Gemessen: Lighthouse mobil Start (5 Läufe,
+  Median) 84 → 83, LCP 4,22 → 4,29 s, CLS 0. **Abschalten:** Customizer → Tamil.de → Startseite → „Wow-Aufmacher“
+  oder Filter `add_filter( 'tamil_wow_aufmacher', '__return_false' );`. Ohne Skript und mit „Bewegung reduzieren“
+  steht sofort das fertige Foto.
+
+  · Hauptsitzung im Auftrag von Luis (freie Hand bis 8 Uhr), umgesetzt vom Theme-Bauer
+- **Logo-Fläche im Band mit 3 px Impact unten** wie unter der aktiven Rubrik. Umkehren: `box-shadow` an
+  `.band__logo` entfernen. · Theme-Bauer im Auftrag von Luis
+
+Luis, 00:45 Uhr: Die Nacht wird ohne Rückfragen gearbeitet („entscheide selber … komplett automatisch“). Die folgenden
+Gestaltungsentscheidungen zu seinem Auftrag „tamil logo beim runterscrollen in der leitse theme ausarbeiten spezial
+mehr rein bilder nicht alle eckig also die karten auf einer höhe alles“ hat der Theme-Bauer getroffen; jede lässt sich
+einzeln umkehren.
+
+- **Logo im stehenden Band (Theme 3.9.0):** Sobald der Kopf mit dem großen Logo aus dem Bild ist, zeigt das Rubrikband
+  links das ganze Logo klein (30 px hoch, ab 1024 px 34 px) auf einer weißen Fläche bündig am linken Rand in voller
+  Bandhöhe. Warum: Das Logo ist dunkelrot und auf Titan unsichtbar; eine weiße Fassung gibt es nicht, Umfärben oder
+  Zuschneiden wäre ein Eingriff ins Logo. Die weiße Fläche wiederholt Rot auf Weiß wie im Kopf. Die Rubriken rücken
+  per transform zur Seite (kein Springen), Einblenden 0,2 s nur ohne reduzierte Bewegung. Umkehren: `.band__logo`
+  in `template-parts/header/kopf.php` entfernen.
+
+  · Theme-Bauer im Auftrag von Luis
+- **Abgerundete Ecken (Theme 3.9.0):** Ein Radius für Karten und Bilder, `--radius` 10 px, für kleine Kacheln und die
+  Bilder der Kinotabelle `--radius-klein` 6 px. Warum: deutlich weicher, aber noch ruhig und redaktionell; größere
+  Radien wirken bei Titel im Bild wie App-Kacheln. Punktbogen und Schild „Symbolbild“ werden von der Rundung
+  angeschnitten, nichts steht über. Gerade bleiben Bänder, Kopf, Fuß und Bilder, die am Handy von Rand zu Rand laufen
+  (Aufmacher, Artikelbild unter 600 px), weil eine Rundung am Bildschirmrand wie ein Fehler aussieht. Umkehren:
+  `--radius` und `--radius-klein` in `assets/css/theme.css` auf 0.
+
+  · Theme-Bauer im Auftrag von Luis
+- **Karten auf einer Höhe (Theme 3.9.0):** Der Vorspann unter Karten hält immer drei Zeilen Platz, die Kinokarte in
+  „Diese Woche“ ist neben den Terminen so hoch wie diese. Warum: Unterkanten einer Reihe fluchten, ohne Text zu kürzen
+  oder Karten zu beschneiden. Messung `wordpress/dev/kartenhoehe.mjs`. Umkehren: die Regel mit `min-height:
+  calc(3 * 1.45em)` entfernen.
+
+  · Theme-Bauer im Auftrag von Luis
+
+- **Punktbogen bleibt weiß auf dunklen, rot auf hellen Bildecken:** Luis fragte zuerst „warum sind die tamil dots nicht
+  in rot ??“ und wollte den Bogen überall in Titan/Impact. Nach Rückfrage bestätigte er die bestehende Regel aus
+  3.7.x (Wahl über den Ton der Bildecke, `tamil_signatur_ecke_ton`). Wortlaut: „Die weißen Punkte in den Bildecken
+  bleiben, weil diese Ecken meist dunkel sind; rot wäre dort kaum zu sehen, außer auf hellen Bildern. genau so
+  umsetzen“. Keine rote Fassung mit weißer Eckfläche.
+
+  · Luis
+
+## 20.11.2026
+
+- **Jede Meldung als Karte (Theme 3.7.0):** Was auf der Startseite gilt, gilt jetzt überall, wo Beiträge angerissen
+  werden: jeder Beitrags-Anreißer ist eine Bildkarte mit Dachzeile „Rubrik | Datum“ und Titel im Foto, Punktbogen unten
+  rechts, Schild „Symbolbild“ oben rechts – Rubrikseiten („Neu in der Rubrik“, „Weitere Beiträge“), Suche, Archive,
+  404, Production, „Weiterlesen“, Termine („Ab heute“, „Kommende Termine“, „Das Jahr“) und Kino („Im Programm“, „Aus
+  dem Kinojahr“). Es bleiben: Top-News im Kopf, Navigation, Fußlisten, Rubrikkacheln, Verzeichnis, Anzeigen,
+  Formulare, reine Textseiten und die Kinotabelle (Spielorte; ihre Zeilen verlinken auf Kinos, nicht auf Beiträge).
+  Wortlaut Luis: „auf jeder meldung tamil dots und schrift auf der karte tamil dots auchh auf der akrte“.
+
+  · Luis (`docs/abnahme/2026-11-20-logo-startseite.md`, Nachtrag 3.7.0)
+- **Neues Logo, genau so übernommen:** Das Logo aus `design/inhalte/logo-2026-11.webp` („tamil“ in Rot, „.de“ in
+  Dunkelgrau, darunter „portal • lifestyle • entertainment“ und „& KOMMUNITYPLATTFORM DER COMMUNITY“) ersetzt das
+  bisherige Logo in Kopf, Fuß, Teilenbild, Theme-Vorschau und Social-Vorlagen – in genau dieser Form und
+  Schreibweise, ohne Neuzeichnen oder Vektor-Nachbau, nur vom weißen Grund freigestellt. Das hebt die Regel
+  „Logo bleibt unverändert“ aus dem Branding-Handoff v1.1 für dieses Logo auf; alle anderen Logo-Regeln gelten weiter
+  (Signet nie am, im oder hinter dem Logo). Favicon und App-Icon „t.“ bleiben, bis Luis anders entscheidet.
+
+  · Luis (`docs/abnahme/2026-11-20-logo-startseite.md`)
+- **Startseite „Text auf Bild“:** Alle Beiträge der Startseite stehen als Bildkarten mit Dachzeile „Rubrik | Datum“ und
+  Titel im Foto (auf dem Verlauf nach Schwarz) – Nebenstücke, „Weitere Meldungen“, Küche, Rubrikblöcke und „Diese
+  Woche“. Die Rubrikkacheln (Navigation) bleiben. Bewegung D und die Bilderpflicht bleiben.
+
+  · Luis (`docs/abnahme/2026-11-20-logo-startseite.md`)
+- **Punktbogen an jedem Beitrag:** Das Signet steht klein und dezent an jedem einzelnen Beitrag, als Bogen unten rechts
+  im Bild (Anreißer, Listen, Kacheln, Kino, Termine, Suche, Artikelbild). Ausgenommen: Rubrikkacheln (Navigation),
+  Leerzustände, Seiten, Verzeichnis, Anzeigen, Logo. Das ergänzt die Regel „nicht über Fotos, nicht in Anreißern“ aus
+  dem Theme 3.5.0 um diese eine Ausnahme.
+
+  · Luis (19./20.11., `docs/abnahme/2026-11-20-logo-startseite.md`)
+
+## 19.11.2026
+
+- **Freigaben vom 19.11.:**
+  - Die Farben des Themes 3.4.0 kommen aufs Testsystem.
+  - Die Form des Signets Tamil Dots 04A (`design/signature/master.svg`) ist freigegeben.
+  - Die Richtung der Social-Karten (`design/social/`) stimmt und geht als Vorgabe ans Backend.
+  - Als Nächstes kommt das Signet als Hintergrund-Element in die Website. Gezeigt wird es vor dem Einbau aufs
+    Testsystem.
+
+  · Luis (`docs/abnahme/2026-11-19-signature.md`)
+- **Markenfarben und Signature-System:**
+  - **Farben:** Hintergrund Weiß #FFFFFF, Hauptfarbe Titan Red #660000, Akzentfarbe Impact Red #B30000,
+    Farbgewichtung „Red Dominance / Power“.
+  - **Signet:** „Tamil Dots 04A“, Haupt-Element Tamil Dots A, unabhängig vom Logo.
+    - Animation: Punkte bauen die Form auf.
+    - Variante C nur als abgeleitetes Bewegungselement, Spatial nur an Sonderstellen.
+    - Richtung: einheitliches Kartensystem für News, Social und Website.
+  - **Was das ändert:** Die Farbwerte von klar2 (kühles Off-White, Logo-Rot) gelten nicht mehr. Ebenso die Regel „Rot nur
+    als Akzent“.
+  - **Was bleibt:** Bewegung D, die Bilderpflicht und die Gestaltung von klar2.
+
+  · Luis (`docs/abnahme/2026-11-19-signature.md`)
+
+## 17.11.2026
+
+- **Kopfzeile mit Top-News in Rot:** Zwischen Datum und Suche steht wieder eine Zeile mit Direktlinks, jetzt als
+  „Neu“ mit den Überschriften der neuesten Beiträge in Rot (ab 1024 px zwei, darunter einer, einzeilig mit
+  Auslassung, am Handy ohne Datum), ohne den Aufmacher der Startseite und ohne den offenen Artikel. Kein Laufband,
+  keine Bewegung. Die Zeile ist Navigation und deshalb von der Bilderpflicht ausgenommen. Ersetzt den Wegfall der
+  Hinweise „Diese Woche“ vom selben Tag. · Luis
+- **Aufteilung:** Luis' Sitzung macht nur noch Website, Design und Fulfillment. Dazu gehören das Theme, die
+  Frontend-Teile von `tamil-site` und das Testsystem der Website. Nick macht das Backend: News-Radar, Cockpit, Agenten,
+  Publisher, Social-Automatik und `tamil-radar`. Die Übergabe an Nick steht in `docs/uebergabe/backend-nick.md`. · Luis
+- **Website-Ergebnisse direkt auf `main`, nur Website-Dateien.**
+  - Was auf `main` kommt: `wordpress/themes/tamil`, `wordpress/plugins/tamil-site`, `wordpress/dev`,
+    `wordpress/docker`, `wordpress/Dockerfile`, `design/`, `DESIGN.md` und `tests/wp`, als eigener Commit je
+    Ergebnis. Ohne Radar und Backend.
+  - Das Testsystem baut weiter aus `claude/radar-multiagent`. Dorthin wird jedes Ergebnis zuerst gemergt.
+  - Weicht für diese Pfade bewusst von „nie direkt auf main“ ab (`CLAUDE.md`). · Luis
+- **Bilderpflicht auf der Website:** Jeder sichtbare Anreißer, jede Listenzeile, Kachel, jedes Suchergebnis,
+  „Weiterlesen“ und jeder Kino- und Termineintrag zeigt ein echtes Bild. Ausnahmen: Rubrikband, Fußlisten, Formulare,
+  reine Textseiten (Impressum, Datenschutz). Das Theme nimmt das eigene Foto, sonst ein Bild aus dem Text, sonst ein
+  gekennzeichnetes Symbolbild aus einem Commons-Pool je Rubrik (`docs/spezifikation/bilder-und-lizenzen.md` 2.7).
+  Kehrt die frühere Regel um, Beiträge ohne Foto als reine Textzeile zu zeigen. · Luis
+- **„Diese Woche“ nur mit Aktuellem:** Filme mit Spieltagen ab heute, Termine der nächsten 14 Tage (sonst die nächsten
+  drei), nie Beiträge älter als 30 Tage ohne kommenden Termin; die Hinweise „Diese Woche“ in der Kopfzeile entfallen.
+  · Luis
+- **Rubrikband rot mit weißer Schrift** statt dunkel (Tinte). Aktive Rubrik mit 3 px Weiß darunter, Leselinie der
+  Bewegung D hell, Fokusring weiß. Damit ist „Diese Woche“ die einzige dunkle Fläche; Rot ist als Fläche nur im Band
+  erlaubt. Kehrt §10.1 von `design/brief.md` („Dunkle Flächen, genau zwei“, „Rot nie als Fläche“) für das Band um. ·
+  Luis
+
+## 16.11.2026
+
+- **Bewegung D, Theme direkt in klar2, ohne Probeseite und Tor G3, direkt aufs Testsystem.**
+  - Luis wählt aus der Vorschau die Variante D: Kopf faltet ins Band, rote Leselinie, Tiefe am Aufmacher, dunkle
+    Fläche zieht auf, große Bilder decken auf, Listen steigen.
+  - Statt Probeseite und Tor G3 wird das WordPress-Theme sofort umgebaut und über `claude/radar-multiagent` auf
+    das Testsystem gebracht. Die Abnahme geschieht dort mit echten Beiträgen.
+  - Das Cockpit folgt im zweiten Schritt.
+
+  · Luis (`docs/abnahme/2026-11-16-G2-klar2.md`, Nachtrag)
+- **Design: `klar2` statt „Tageskalender“, auf allen Seiten von Website und Cockpit.** Das kehrt zwei frühere
+  Entscheidungen um:
+  - das Urteil vom 13.11. („komplett generisch“, gilt für klar2);
+  - die Wahl vom 14.11. (Mischung A + B, „Tageskalender“).
+
+  Was daraus folgt:
+  - Die Verbote aus „Runden 5–7“ in `abgelehnt.md` sind für die Bestandteile von klar2 aufgehoben. Das betrifft
+    Dachzeilen, Bildkacheln mit Verlauf und Titel im Bild, den dunklen „Diese Woche“-Bereich, Rubrikkacheln und
+    Metazeilen mit „·“.
+  - Für die Gestaltung gelten wieder `design/brief.md` §10 (klar2) und diese Wahl. `design/brief-v3.md` und der
+    Hallmark-Floor gelten nicht mehr, wo sie klar2 widersprechen.
+  - Neu ist **Bewegung beim Scrollen**: ruhig, nicht hyperrealistisch, nur unter
+    `prefers-reduced-motion: no-preference`. Luis wählt die Art aus einer Vorschau. Damit ist §10.1 („kein
+    Einblenden beim Scrollen“) aufgehoben.
+  - Tageskalender bleibt in der Git-Historie (`claude/mache-weiter-i23fs9`, Theme 2.0.0) und wird nicht weitergebaut.
+
+  Weg: Vorschau Bewegung → `/design-ausbau klar2` für Website und Cockpit → Tor G3 → `/design-umsetzung`. · Luis
+  (`docs/abnahme/2026-11-16-G2-klar2.md`)
+
 ## 14.11.2026
 
 - **Theme „Tageskalender“: Wortdichte (Hallmark Gate 58) bewusst über der Grenze.** Die Dichte entsteht aus der
