@@ -43,8 +43,11 @@ python tools/coolify.py status              # Stand beider Apps (Token aus $COOL
 
 ## Regeln (immer)
 
-- **Git:** Arbeit auf `claude/radar-multiagent`, PR #2 gegen `main`. Gemergt wird nur per PR und nach dem
-  jeweiligen Tor. Nie direkt auf `main`, nie force, nie `--no-verify`.
+- **Git:** Arbeit auf `claude/radar-multiagent`. **Website (seit 11.12.2026, Anweisung von Luis):** Theme, Plugin
+  `tamil-site`, Design, `tests/wp` und Website-Doku gehen nach jedem geprüften Schritt direkt auf `main`
+  (Website-Abgleich, siehe `docs/entscheidungen.md`), ohne Rückfrage; danach Redeploy von „tamil-web“ in Coolify
+  selbst anstoßen (seit 13.12.2026). Backend (`news_radar/`, Cockpit, `tamil-radar`) nur über den
+  Backend-Chat. Nie force, nie `--no-verify`.
 - **Commits:** `type(scope): Nachricht`, eine Sache je Commit. Abschluss mit den Zeilen `Co-Authored-By` und
   `Claude-Session` aus der Sitzung. Keine Modellnamen in Commits oder PR-Texten.
 - **Geheimnisse:** nur in Coolify-Variablen oder in einer lokalen `.env` (nie eingecheckt). Nie im Chat, nie in
