@@ -33,6 +33,9 @@ Band, Rubrikblöcke im Wechsel, Version 4.1.0. Alle anderen Seitentypen und die 
 **Offen.** Luis hat den Stand noch nicht gesehen. `main` bleibt auf 3.18.0, bis er ihn gesehen hat. Messwerte der
 Prüfungen stehen im Bericht der Sitzung und werden hier nachgetragen, sobald der Stand auf dem Testsystem liegt.
 
+**Nachtrag 13.12.2026 (historisch):** Seit 11.12. geht die Website nach jedem geprüften Schritt direkt auf `main`
+(Anweisung Luis); Weiterentwicklung und Messwerte: `2026-12-13-kopf-icons-farben.md`.
+
 ## Bekannt offen
 
 - Cockpit, Social-Vorlagen und Fallbackfarben im Plugin `tamil-site` zeigen noch Weinrot (Backend: Nick).
