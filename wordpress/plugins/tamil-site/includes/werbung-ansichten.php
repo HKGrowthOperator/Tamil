@@ -45,7 +45,7 @@ function tamil_site_werbung_html_zahlung_aus(): string {
 
 /**
  * Schematische Skizze eines Werbeplatzes (Prüfung 21.11., N-07): Seitenumriss, Kopf, Textzeilen und die Fläche des
- * Platzes in Titan, in der Spalte „Wo“ über der Beschreibung. Dekorativ (aria-hidden). Nur Rechtecke, keine erfundenen Zahlen.
+ * Platzes in Tamil-Rot, in der Spalte „Wo“ über der Beschreibung. Dekorativ (aria-hidden). Nur Rechtecke, keine erfundenen Zahlen.
  */
 function tamil_site_werbung_skizze( string $platz ): string {
 	// je Platz: Umriss (Breite, Höhe) und die markierte Fläche (x, y, Breite, Höhe) in einer 48 × 64 großen Zeichnung
@@ -70,7 +70,7 @@ function tamil_site_werbung_skizze( string $platz ): string {
 		'<svg class="wb-skizze" data-platz="%1$s" viewBox="0 0 48 64" width="48" height="64" aria-hidden="true" focusable="false">'
 		. '<rect x="%2$s" y=".5" width="%3$d" height="63" rx="2" fill="none" stroke="currentColor" opacity=".5"/>'
 		. '<rect x="%2$s" y=".5" width="%3$d" height="8" fill="currentColor" opacity=".25"/>%4$s'
-		. '<rect class="wb-skizze__flaeche" x="%5$d" y="%6$d" width="%7$d" height="%8$d" fill="#660000"/></svg>',
+		. '<rect class="wb-skizze__flaeche" x="%5$d" y="%6$d" width="%7$d" height="%8$d" fill="#B52224"/></svg>',
 		esc_attr( $platz ),
 		esc_attr( (string) ( $links + 0.5 ) ),
 		$breite - 1,
