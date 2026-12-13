@@ -250,8 +250,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   background: rgb(255 255 255 / 0.14); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.34);
 }
 .folgen .ico { position: relative; z-index: 1; grid-area: 1 / 1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.folgen a:hover, .folgen a:focus-visible, .folgen a:active, .folgen a.gedrueckt { color: var(--rot); }
-.folgen a:hover::before, .folgen a:focus-visible::before, .folgen a:active::before, .folgen a.gedrueckt::before { background: var(--hell); box-shadow: none; }
+.folgen a:focus-visible, .folgen a:active, .folgen a.gedrueckt { color: var(--rot); }
+.folgen a:focus-visible::before, .folgen a:active::before, .folgen a.gedrueckt::before { background: var(--hell); box-shadow: none; }
 .folgen a:active, .folgen a:active::before, .folgen a.gedrueckt, .folgen a.gedrueckt::before { transition-duration: 0s; }
 .folgen a:focus-visible { outline-offset: -3px; border-radius: 50%; }
 @media (prefers-reduced-motion: no-preference) { .folgen a, .folgen a::before { transition: color 0.15s linear, background-color 0.15s linear; } }
@@ -335,8 +335,18 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   background-image: radial-gradient(circle at 50% 50%, var(--hell) calc(var(--punkt) * 6.4px - 0.6px), transparent calc(var(--punkt) * 6.4px));
   background-size: 8px 8px; background-position: 50% 100%;
 }
-.band__liste a:hover, .mehr summary:hover, .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--rot); }
-.band__liste a:hover::before, .mehr summary:hover::before, .band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
+/* Überfahren nur mit Maus/Trackpad (Theme 4.2.1, Luis 13.12.2026: „Header ist immer noch weiß“): Auf Handy und
+   Tablet bleibt :hover nach dem Antippen kleben, die Rubrik stünde dann weiß. Dort zeigt nur .gedrueckt kurz Weiß. */
+@media (hover: hover) and (pointer: fine) {
+  .band__liste a:hover, .mehr summary:hover { color: var(--rot); }
+  .band__liste a:hover::before, .mehr summary:hover::before { --punkt: 1; }
+  .band__liste a[aria-current]:hover { color: var(--rot); }
+  .band__liste a[aria-current]:hover::after { background: var(--rot); }
+  .folgen a:hover { color: var(--rot); }
+  .folgen a:hover::before { background: var(--hell); box-shadow: none; }
+}
+.band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--rot); }
+.band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
 @media (prefers-reduced-motion: no-preference) {
   .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
 }
@@ -354,8 +364,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    so zu sehen (und :active greift auf manchen Geräten erst spät oder gar nicht). */
 .band__liste a:active, .mehr:not([open]) summary:active, .band__liste a.gedrueckt, .mehr:not([open]) summary.gedrueckt { color: var(--rot); transition-duration: 0s; transition-delay: 0s; }
 .band__liste a:active::before, .mehr:not([open]) summary:active::before, .band__liste a.gedrueckt::before, .mehr:not([open]) summary.gedrueckt::before { --punkt: 1; transition-duration: 0.12s; }
-.band__liste a[aria-current]:hover, .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active, .band__liste a[aria-current].gedrueckt { color: var(--rot); }
-.band__liste a[aria-current]:hover::after, .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after, .band__liste a[aria-current].gedrueckt::after { background: var(--rot); }
+.band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active, .band__liste a[aria-current].gedrueckt { color: var(--rot); }
+.band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after, .band__liste a[aria-current].gedrueckt::after { background: var(--rot); }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
 .mehr__paneel :focus-visible { outline-color: var(--fokus); outline-offset: 2px; }
 @media (min-width: 601px) { .admin-bar .kopf { top: calc(var(--wp-admin--admin-bar--height, 32px) - var(--kopf-oben)); } }

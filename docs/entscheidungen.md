@@ -3,6 +3,16 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 13.12.2026
+
+- **Kopf am Handy bleibt rot (Theme 4.2.1).** · Luis, 13.12.: „Der Header ist immer noch weiß, nicht rot.“ · Auf
+  Handy und Tablet blieb eine angetippte Rubrik über `:hover` weiß stehen. Überfahren (weiß, Tamil Dots, rote Schrift)
+  gilt jetzt nur für Maus und Trackpad (`hover: hover` und `pointer: fine`); beim Antippen zeigt sich das Weiß nur
+  kurz (`.gedrueckt`, 0,22 s nach dem Loslassen weg). Gilt auch für die Social-Icons.
+- **Direkt ausliefern.** · Luis, 13.12.: „Du sollst alles direkt auf Main mergen, nicht vorher rumpoppeln.“ · Nach
+  jedem geprüften Website-Schritt ohne Rückfrage: Testzweig, `main` (Website-Pfade) und Redeploy von „tamil-web“ in
+  Coolify selbst anstoßen. Zugangsdaten nie ins Repo.
+
 ## 12.12.2026
 
 - **Milchglas (Theme 4.2.0).** · Luis, 12.12.: „Mach mal einen eleganten Milchglaseffekt über die ganze Seite. Schau
