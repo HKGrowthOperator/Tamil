@@ -44,19 +44,19 @@
 	min-height: 44px;
 	min-width: 44px;
 	padding: 10px 16px;
-	border: 1px solid var(--titan, #600);
+	border: 1px solid var(--titan, #B52224);
 	border-radius: var(--r-klein, 8px);
 	background: var(--weiss, #fff);
-	color: var(--titan, #600);
+	color: var(--titan, #B52224);
 	font: inherit;
 	font-weight: 700;
 	cursor: pointer;
 }
-.tz-knopf-haupt { background: var(--titan, #600); color: var(--weiss, #fff); }
+.tz-knopf-haupt { background: var(--titan, #B52224); color: var(--weiss, #fff); }
 .tz-knopf-leise { border-color: transparent; text-decoration: underline; }
 .tz-knopf:focus-visible,
 .tz-kategorie input:focus-visible,
-.tz-link:focus-visible { outline: 3px solid var(--fokus, #600); outline-offset: 2px; }
+.tz-link:focus-visible { outline: 3px solid var(--fokus, #B52224); outline-offset: 2px; }
 .tz-dialog {
 	width: min(36rem, calc(100vw - 24px));
 	max-height: calc(100vh - 24px);

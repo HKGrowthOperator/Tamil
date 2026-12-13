@@ -7,13 +7,14 @@ import re
 
 WURZEL = pathlib.Path(__file__).resolve().parents[1]
 THEME = WURZEL / "wordpress" / "themes" / "tamil"
-ALT = re.compile(r"660000|520000|B30000|102[ ,]+0[ ,]+0\b|82[ ,]+0[ ,]+0\b|179[ ,]+0[ ,]+0\b", re.I)
+ALT = re.compile(r"#600\b|660000|520000|B30000|102[ ,]+0[ ,]+0\b|82[ ,]+0[ ,]+0\b|179[ ,]+0[ ,]+0\b", re.I)
 TEXT = {".css", ".php", ".js", ".json", ".svg", ".html", ".txt", ".py", ".webmanifest", ".md"}
 
 
 def _dateien():
     yield WURZEL / "design" / "tokens.css"
-    for datei in sorted(THEME.rglob("*")):
+    # seit 4.3.0 auch das Website-Plugin tamil-site (Cookie-Hinweis, Werbe-Skizzen)
+    for datei in sorted([*THEME.rglob("*"), *(WURZEL / "wordpress" / "plugins" / "tamil-site").rglob("*")]):
         if datei.is_file() and datei.suffix in TEXT:
             yield datei
 
