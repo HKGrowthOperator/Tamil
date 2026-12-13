@@ -1433,6 +1433,13 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 }
 .fuss__spalte li a { display: flex; align-items: center; min-height: 44px; color: var(--tinte); }
 .fuss__spalte li a:hover { color: var(--rot); }
+/* Social-Links im Fuß mit rundem Icon (Theme 4.3.0, Luis 12.12.: Icons Instagram, Facebook, WhatsApp): derselbe
+   Knopf wie im Kopf, hier Tamil-Rot auf Weiß; beim Überfahren füllt er sich rot. */
+.fuss__folgen { gap: 12px; }
+.fuss__icon { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; color: var(--rot); box-shadow: inset 0 0 0 1px currentColor; transition: background-color 0.18s ease-out, color 0.18s ease-out; }
+.fuss__icon .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover: hover) and (pointer: fine) { .fuss__folgen:hover .fuss__icon { background: var(--rot); color: var(--hell); box-shadow: none; } }
+.fuss__folgen:focus-visible .fuss__icon, .fuss__folgen:active .fuss__icon { background: var(--rot); color: var(--hell); box-shadow: none; }
 .fuss__nachweise { margin-top: 28px; }
 .fuss__nachweise summary {
   display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px;

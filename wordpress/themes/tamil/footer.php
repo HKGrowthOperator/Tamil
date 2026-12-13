@@ -68,7 +68,7 @@ if ( '' !== $tamil_footer_ad ) :
 				<h2><?php esc_html_e( 'Folgen', 'tamil' ); ?></h2>
 				<ul>
 					<?php foreach ( $tamil_social as $tamil_s ) : ?>
-						<li><a href="<?php echo esc_url( $tamil_s['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_s['name'] ); ?></a></li>
+						<li><a class="fuss__folgen" href="<?php echo esc_url( $tamil_s['url'] ); ?>" target="_blank" rel="noopener"><span class="fuss__icon" aria-hidden="true"><?php tamil_icon( $tamil_s['icon'], 'ico' ); ?></span><?php echo esc_html( $tamil_s['name'] ); ?></a></li>
 					<?php endforeach; ?>
 				</ul>
 			</div>

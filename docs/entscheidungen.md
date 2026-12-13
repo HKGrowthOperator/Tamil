@@ -5,6 +5,7 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 13.12.2026
 
+- **Social-Icons auch im Fuß (Theme 4.3.0).** · Luis, 13.12.: „Arbeite bis 19:00 an der Webseite … du planst, gibst frei, machst alles.“ · Unter „Folgen“ steht vor WhatsApp-Kanal und Instagram derselbe runde Knopf wie im Kopf, Tamil-Rot auf Weiß; Facebook erscheint, sobald die Adresse hinterlegt ist.
 - **Kopf am Handy bleibt rot (Theme 4.2.1).** · Luis, 13.12.: „Der Header ist immer noch weiß, nicht rot.“ · Auf
   Handy und Tablet blieb eine angetippte Rubrik über `:hover` weiß stehen. Überfahren (weiß, Tamil Dots, rote Schrift)
   gilt jetzt nur für Maus und Trackpad (`hover: hover` und `pointer: fine`); beim Antippen zeigt sich das Weiß nur
