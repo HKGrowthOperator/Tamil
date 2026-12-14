@@ -1,9 +1,10 @@
-"""Ein Symbol für alle Apps (Luis, 14.12.2026): das Marken-Kit (`tools/marke_kit.py`) stammen aus
+"""Ein Symbol für alle Apps (Luis, 14.12.2026): Cockpit-Icons und Marken-Kit (`tools/marke_kit.py`) stammen aus
 favicon.svg und den Icons der Website (`wordpress/themes/tamil/assets/img/`), Tamil-Rot #B52224 mit weißem „t.“.
 
 Die Kit-Tests rendern mit Chromium (Node + Playwright) und werden ohne Chromium übersprungen."""
 
 import importlib.util
+import json
 import math
 import pathlib
 import shutil
@@ -48,6 +49,61 @@ def _kreis_sicher(bild, anteil):
 def _form(bild, groesse=64):
     maske = _zeichen(bild)
     return maske.crop(maske.getbbox()).resize((groesse, groesse), Image.LANCZOS)
+
+
+# --- Cockpit -------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("name", ["favicon.svg", "icon-32.png", "apple-touch-icon.png", "icon-192.png", "icon-512.png"])
+def test_cockpit_icons_byte_gleich_mit_dem_theme(name):
+    assert (STATIC / name).read_bytes() == (THEME / name).read_bytes(), name
+
+
+def test_cockpit_maskierbar_rot_mit_sicherheitsrand():
+    with Image.open(STATIC / "icon-maskable-512.png") as roh:
+        assert roh.size == (512, 512)
+        bild = roh.convert("RGB")
+    for p in ((0, 0), (511, 0), (0, 511), (511, 511), (256, 20), (20, 256)):
+        assert _nah(bild.getpixel(p), ROT, 3), p
+    assert _kreis_sicher(bild, 0.8)  # W3C: sicher ist der Kreis mit 80 % des Radius
+    assert _flaeche(bild, (255, 255, 255)) > 10000
+    for alt in ALTE_TOENE:
+        assert _flaeche(bild, alt) < 50, alt
+    # dasselbe „t.“ wie im App-Icon der Website
+    with Image.open(STATIC / "icon-512.png") as theme:
+        diff = ImageChops.difference(_form(bild), _form(theme))
+    assert sum(diff.get_flattened_data()) / (64 * 64) < 12
+
+
+def test_base_html_verlinkt_die_icons_der_website():
+    html = (WURZEL / "news_radar" / "web" / "templates" / "base.html").read_text(encoding="utf-8")
+    assert '<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">' in html
+    assert '<link rel="icon" href="/static/icon-32.png" type="image/png" sizes="32x32">' in html
+    assert '<link rel="apple-touch-icon" href="/static/apple-touch-icon.png" sizes="180x180">' in html
+    assert '<link rel="manifest" href="/manifest.webmanifest">' in html
+    login = (WURZEL / "news_radar" / "web" / "templates" / "login.html").read_text(encoding="utf-8")
+    assert login.lstrip().startswith('{% extends "base.html" %}')  # Anmeldeseite hat denselben Kopf
+
+
+def test_manifest_any_und_maskable(tmp_path, monkeypatch):
+    from news_radar.config import load_settings
+    from news_radar.web import create_app
+
+    settings = load_settings()
+    settings.data_dir = tmp_path
+    settings.web_user, settings.web_password, settings.web_secret = "luis", "geheim", "s3cret"
+    client = create_app(settings, testing=True).test_client()
+    daten = json.loads(client.get("/manifest.webmanifest").data)
+    icons = {(i["src"], i["sizes"], i["purpose"]) for i in daten["icons"]}
+    assert icons == {
+        ("/static/icon-192.png", "192x192", "any"),
+        ("/static/icon-512.png", "512x512", "any"),
+        ("/static/icon-maskable-512.png", "512x512", "maskable"),
+    }
+    for i in daten["icons"]:
+        assert client.get(i["src"]).status_code == 200
+    for pfad in ("/static/favicon.svg", "/static/icon-32.png", "/static/apple-touch-icon.png"):
+        assert client.get(pfad).status_code == 200, pfad
 
 
 # --- Marken-Kit ----------------------------------------------------------------------------------------------------
