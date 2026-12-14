@@ -241,7 +241,10 @@ def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
     Kanalbild 1080 × 1080. Foto nur mit Umfang „social“ (R4), sonst Bildkarte.
 
     `ueberlauf` zählt nur Formate, die im Paket gelten wie bisher (Feed, Karussell, Story, WhatsApp) und das Querbild
-    nur, wenn es automatisch zu Facebook geht – sonst ändert ein Querbild nichts an „von Hand“."""
+    nur, wenn es automatisch zu Facebook geht – sonst ändert ein Querbild nichts an „von Hand“. Bewusst so: passt die
+    Überschrift im automatischen Querbild nicht, geht der ganze Beitrag „von Hand“, auch Instagram (wie bei jedem
+    Überlauf; beide Meta-Zeilen entscheidet ein Mensch zusammen). Scheitert das Querbild im Modus „feed“, geht es
+    ohne Querbild weiter (Ereignis im Log)."""
     ordner = settings.data_dir / "social"
     k = _karte(store, settings, b, rw, rubrik)
     feed = bild.ablegen(_rendern(store, b, k, bild.feed), ordner)
@@ -254,8 +257,15 @@ def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
             ig.append(_eintrag(bild.ablegen(daten, ordner), "karussell", bild.GROESSE, False, nr))
     ig.append(_eintrag(bild.ablegen(_rendern(store, b, k, bild.story), ordner), "story", (1080, 1920), False))
     wa = bild.ablegen(_rendern(store, b, k, bild.whatsapp), ordner)
-    quer = bild.ablegen(_rendern(store, b, k, bild.facebook), ordner)
     fb_quer = rw.facebook_bild == "quer"
+    try:
+        quer = bild.ablegen(_rendern(store, b, k, bild.facebook), ordner)
+    except Exception as exc:  # noqa: BLE001 – im Modus „feed“ nur ein Bild zum Posten von Hand: nichts blockieren
+        if fb_quer:
+            raise  # geht es automatisch, entsteht lieber keine Zeile als eine ohne Bild (Fehler im Log)
+        store.event("social_bild_fehler", wp_post_id=b.wp_post_id,
+                    fehler=f"Querbild: {type(exc).__name__}: {exc}"[:200])
+        quer = None
     ueberlauf = sorted(f for f in k.ueberlauf if f != "facebook" or fb_quer)
     return {
         "feed": feed, "whatsapp": wa, "facebook": quer if fb_quer else feed, "art": "foto" if foto else "karte",
@@ -264,7 +274,7 @@ def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
         "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS, "ueberlauf": ueberlauf},
         "facebook_paket": {"form": "einzelbild", "bild_regel": rw.facebook_bild, "hinweis": FB_HINWEIS[rw.facebook_bild],
                            "bilder": [_eintrag(feed, "feed", bild.GROESSE, not fb_quer),
-                                      _eintrag(quer, "facebook", bild.QUER, fb_quer)],
+                                      *([_eintrag(quer, "facebook", bild.QUER, fb_quer)] if quer else [])],
                            "ueberlauf": sorted(k.ueberlauf & {"facebook"})},
         "whatsapp_paket": {"form": "einzelbild", "bilder": [_eintrag(wa, "whatsapp", (1080, 1080), False)],
                            "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten."},
