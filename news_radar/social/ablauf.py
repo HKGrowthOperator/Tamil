@@ -97,18 +97,57 @@ def _termin_text(b: quelle.Beitrag) -> str:
     return "Termin: " + " · ".join(t for t in (wann, b.event_ort) if t)
 
 
-def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool, *, hashtags: bool = True,
-               whatsapp_url: str = "") -> tuple[str, list[str]]:
-    """Titel, Termin, Vorspann, Verweis auf tamil.de, KI-Hinweis, feste Hashtags der Rubrik; höchstens 2200 Zeichen
-    (der Vorspann wird gekürzt). Instagram macht den Link nicht anklickbar – der Text verweist trotzdem auf tamil.de."""
-    tags = list(rw.hashtags.get(rubrik) or [])[:HASHTAGS_MAX] if hashtags else []
+FB_HASHTAGS_MAX = 3      # Facebook: höchstens drei Hashtags
+WA_TEXT_MAX = 700        # WhatsApp-Kanal: kurz
+BIO_HINWEIS = "Den ganzen Beitrag lest ihr auf tamil.de – Link in der Bio."
+
+
+def _kuerzen(text: str, rest: int) -> str:
+    """Auf `rest` Zeichen kürzen, am Wortende mit „…“ (nur der Vorspann wird gekürzt, nie der Titel)."""
+    if len(text) <= rest:
+        return text
+    return text[:max(0, rest - 1)].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
+
+
+def _wa_vorspann(vorspann: str, rest: int) -> str:
+    """1–2 Sätze des Vorspanns (wörtlich), passend in `rest` Zeichen; sonst der erste Satz gekürzt."""
+    saetze = bild.saetze(" ".join((vorspann or "").split()))
+    for n in (2, 1):
+        teil = " ".join(saetze[:n])
+        if teil and len(teil) <= rest:
+            return teil
+    return _kuerzen(saetze[0] if saetze else "", rest)
+
+
+def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool, *, kanal: str = "instagram",
+               hashtags: bool = True, whatsapp_url: str = "") -> tuple[str, list[str]]:
+    """Text je Kanal; gibt (Text, Hashtags) zurück. Der Link auf tamil.de steht immer als ganzes Wort im Text: der
+    Abgleich nach einem Abbruch (`_abgleichen`) findet den Beitrag darüber unter den letzten des Kontos.
+
+    instagram  Titel, Termin, Vorspann, „Link in der Bio“ (Instagram macht Links nicht anklickbar), Link, KI-Hinweis,
+               Hashtags der Rubrik; höchstens 2200 Zeichen (der Vorspann wird gekürzt)
+    facebook   Titel, in der Zeile darunter der anklickbare Link, Termin, Vorspann, KI-Hinweis, höchstens 3 Hashtags
+    whatsapp   *Titel* (fett), Termin, 1–2 Sätze Vorspann, Link, KI-Hinweis, kein Hashtag; höchstens 700 Zeichen
+    """
     termin = _termin_text(b) if b.quelle_typ == "termin" else ""
-    kopf = "\n".join(t for t in (b.titel, termin) if t)
-    verweis = "\n".join(t for t in (f"Mehr auf tamil.de: {b.link}", rw.ki_hinweis if ki else "",
-                                    f"WhatsApp-Kanal: {whatsapp_url}" if whatsapp_url else "") if t)
+    hinweis = rw.ki_hinweis if ki else ""
+    if kanal == "whatsapp":
+        titel = " ".join(b.titel.replace("*", "").split())
+        kopf = "\n".join(t for t in (f"*{titel}*" if titel else "", termin) if t)
+        schluss = "\n".join(t for t in (b.link, hinweis, f"WhatsApp-Kanal: {whatsapp_url}" if whatsapp_url else "")
+                            if t)
+        vorspann = _wa_vorspann(b.vorspann, WA_TEXT_MAX - len(kopf) - len(schluss) - 4)
+        return "\n\n".join(t for t in (kopf, vorspann, schluss) if t)[:WA_TEXT_MAX], []
+    grenze = FB_HASHTAGS_MAX if kanal == "facebook" else HASHTAGS_MAX
+    tags = list(rw.hashtags.get(rubrik) or [])[:grenze] if hashtags else []
+    if kanal == "facebook":
+        kopf = "\n".join(t for t in (b.titel, b.link, termin) if t)
+        verweis = hinweis
+    else:
+        kopf = "\n".join(t for t in (b.titel, termin) if t)
+        verweis = "\n".join(t for t in (BIO_HINWEIS, b.link, hinweis) if t)
     schluss = " ".join(tags)
-    rest = TEXT_MAX - len(kopf) - len(verweis) - len(schluss) - 6
-    vorspann = b.vorspann if len(b.vorspann) <= rest else b.vorspann[:max(0, rest - 1)].rsplit(" ", 1)[0] + "…"
+    vorspann = _kuerzen(b.vorspann, TEXT_MAX - len(kopf) - len(verweis) - len(schluss) - 6)
     return "\n\n".join(t for t in (kopf, vorspann, verweis, schluss) if t)[:TEXT_MAX], tags
 
 
@@ -244,14 +283,17 @@ def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt:
     gruende = "; ".join([*regelwerk.gruende(pruefung),
                          *([f"{UEBERLAUF_GRUND} ({', '.join(p['ueberlauf'])})"] if p["ueberlauf"] else [])])
     art, asset_id, ki = p["art"], p["asset_id"], p["ki"]
-    text, tags = text_bauen(b, rw, rubrik, ki)
-    wa_text, _ = text_bauen(b, rw, rubrik, ki, hashtags=False, whatsapp_url=whatsapp_url)
+    text, tags = text_bauen(b, rw, rubrik, ki, kanal="instagram")
+    # Facebook: nach Fassung 1 derselbe Text wie Instagram; mit facebook_text = „eigen“ der Text für Facebook
+    fb_text, fb_tags = (text, tags) if rw.facebook_text == "gleich" else text_bauen(b, rw, rubrik, ki, kanal="facebook")
+    wa_text, _ = text_bauen(b, rw, rubrik, ki, kanal="whatsapp", whatsapp_url=whatsapp_url)
     karenz = _iso(jetzt + timedelta(minutes=rw.karenz_min))
     for kanal in KANAELE:
         if kanal == "whatsapp":
             status, t, h, datei, paket = "entwurf", wa_text, [], p["whatsapp"], p["whatsapp_paket"]
         else:
-            status, t, h, datei = ("karenz" if auto else "von_hand"), text, tags, p["feed"]
+            status, datei = ("karenz" if auto else "von_hand"), p["feed"]
+            t, h = (text, tags) if kanal == "instagram" else (fb_text, fb_tags)
             paket = p["instagram"] if kanal == "instagram" else None
         cur = store._write(
             "INSERT OR IGNORE INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, "

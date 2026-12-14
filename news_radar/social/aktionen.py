@@ -1,8 +1,8 @@
 """Was die Redaktion im Cockpit mit Social-Beiträgen tut. Jede Aktion braucht eine Person, ändert nur aus dem
 erwarteten Zustand (bedingtes UPDATE, kein Rennen mit dem Senden) und schreibt eine Zeile ins Protokoll.
 
-Instagram und Facebook tragen denselben Inhalt: Stoppen, Text ändern, Freigeben und Verwerfen wirken auf beide Zeilen
-eines Beitrags. WhatsApp ist ein Entwurf, den ein Mensch postet und danach als gepostet markiert.
+Stoppen, Freigeben und Verwerfen wirken auf beide Meta-Zeilen eines Beitrags. Text ändern ebenso, solange beide
+denselben Text tragen (Fassung 1, `facebook_text = "gleich"`); mit eigenem Facebook-Text nur auf die eine Zeile. WhatsApp ist ein Entwurf, den ein Mensch postet und danach als gepostet markiert.
 """
 
 from __future__ import annotations
@@ -52,12 +52,21 @@ def _grund(grund: str) -> str:
     return grund
 
 
-def _meta_setzen(store, z: dict, aus: tuple[str, ...], **felder) -> list[dict]:
-    """Beide Meta-Zeilen des Beitrags bedingt umstellen; gibt die geänderten Zeilen (vorher) zurück."""
+def text_gemeinsam(store, z: dict) -> bool:
+    """Tragen Instagram und Facebook dieses Beitrags denselben Text? (Fassung 1: ja.)"""
+    texte = {r[0] for r in store.db.execute(
+        "SELECT text FROM social_beitraege WHERE wp_post_id = ? AND kanal IN ('instagram', 'facebook')",
+        (z["wp_post_id"],))}
+    return len(texte) <= 1
+
+
+def _meta_setzen(store, z: dict, aus: tuple[str, ...], *, kanaele: tuple[str, ...] = META_KANAELE,
+                 **felder) -> list[dict]:
+    """Die Meta-Zeilen des Beitrags (Standard: beide) bedingt umstellen; gibt die geänderten Zeilen (vorher) zurück."""
     felder["aktualisiert"] = now_iso()
     zeilen = [dict(r) for r in store.db.execute(
-        f"SELECT * FROM social_beitraege WHERE wp_post_id = ? AND kanal IN ({','.join('?' * len(META_KANAELE))}) "
-        f"AND status IN ({','.join('?' * len(aus))})", (z["wp_post_id"], *META_KANAELE, *aus))]
+        f"SELECT * FROM social_beitraege WHERE wp_post_id = ? AND kanal IN ({','.join('?' * len(kanaele))}) "
+        f"AND status IN ({','.join('?' * len(aus))})", (z["wp_post_id"], *kanaele, *aus))]
     geaendert = []
     for r in zeilen:
         spalten = ", ".join(f"{k} = ?" for k in felder)
@@ -89,7 +98,8 @@ def text_aendern(store, zeile_id: int, text: str, *, wer: str) -> int:
     if len(text) > TEXT_MAX:
         raise ValueError(f"Text länger als {TEXT_MAX} Zeichen (Grenze von Instagram)")
     z = _pflicht(zeile_id, store)
-    geaendert = _meta_setzen(store, z, AENDERBAR, text=text)
+    kanaele = META_KANAELE if text_gemeinsam(store, z) else (z["kanal"],)
+    geaendert = _meta_setzen(store, z, AENDERBAR, kanaele=kanaele, text=text)
     if not geaendert:
         raise ValueError("Text nur vor dem Senden änderbar (Karenz, geplant, von Hand)")
     for r in geaendert:
