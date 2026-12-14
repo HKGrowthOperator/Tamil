@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from .. import schalter
 from ..store import now_iso
 from . import ERLEDIGT, META_KANAELE, OFFEN, regelwerk
-from .ablauf import TEXT_MAX, UEBERLAUF_GRUND, _iso, _protokoll, ohne_bio
+from .ablauf import TEXT_MAX, UEBERLAUF_GRUND, _iso, _link_im_text, _protokoll, ohne_bio
 
 GRUND_MAX = 300
 STOPPBAR = ("karenz", "geplant", "pausiert")
@@ -101,6 +101,9 @@ def text_aendern(store, zeile_id: int, text: str, *, wer: str) -> int:
     if len(text) > TEXT_MAX:
         raise ValueError(f"Text länger als {TEXT_MAX} Zeichen (Grenze von Instagram)")
     z = _pflicht(zeile_id, store)
+    if z["link"] and not _link_im_text(z["link"], text):
+        # der Abgleich nach einem Abbruch findet den Beitrag bei Meta nur über diesen Link
+        raise ValueError(f"Der Link auf tamil.de muss im Text stehen ({z['link']}), allein und vollständig")
     if text_gemeinsam(store, z):  # beide Zeilen; Facebook ohne „Link in der Bio“
         geaendert = (_meta_setzen(store, z, AENDERBAR, kanaele=("instagram",), text=text)
                      + _meta_setzen(store, z, AENDERBAR, kanaele=("facebook",), text=ohne_bio(text)))

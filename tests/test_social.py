@@ -371,8 +371,9 @@ def test_redaktion_stoppt_in_der_karenz(store, settings):
 def test_text_aendern_nur_in_der_karenz_fuer_beide_kanaele(store, settings):
     mit_startmarke(store, settings, [post(34)])
     ig = zeilen(store, kanal="instagram")[0]
-    aktionen.text_aendern(store, ig["id"], "Neuer Text #TamilDE", wer="priya")
-    assert {z["text"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {"Neuer Text #TamilDE"}
+    neu = "Neuer Text https://www.tamil.de/beitrag-34/ #TamilDE"   # der Link muss bleiben (Abgleich)
+    aktionen.text_aendern(store, ig["id"], neu, wer="priya")
+    assert {z["text"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {neu}
     assert repo.aktionen_liste(store, aktion="social_text")[0]["wer"] == "priya"
 
 
