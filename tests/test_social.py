@@ -371,8 +371,9 @@ def test_redaktion_stoppt_in_der_karenz(store, settings):
 def test_text_aendern_nur_in_der_karenz_fuer_beide_kanaele(store, settings):
     mit_startmarke(store, settings, [post(34)])
     ig = zeilen(store, kanal="instagram")[0]
-    aktionen.text_aendern(store, ig["id"], "Neuer Text #TamilDE", wer="priya")
-    assert {z["text"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {"Neuer Text #TamilDE"}
+    neu = "Neuer Text https://www.tamil.de/beitrag-34/ #TamilDE"   # der Link muss bleiben (Abgleich)
+    aktionen.text_aendern(store, ig["id"], neu, wer="priya")
+    assert {z["text"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {neu}
     assert repo.aktionen_liste(store, aktion="social_text")[0]["wer"] == "priya"
 
 
@@ -976,7 +977,9 @@ def test_post_paket_kurzer_beitrag_einzelbild_story_und_whatsapp_bild(store, set
     paket = json.loads(ig["paket"])
     assert paket["form"] == "einzelbild" and "nie automatisch" in paket["hinweis"]
     assert [(b["rolle"], b["automatisch"]) for b in paket["bilder"]] == [("feed", True), ("story", False)]
-    assert paket["bilder"][0]["datei"] == ig["bild_datei"] == fb["bild_datei"] and fb["paket"] is None
+    assert paket["bilder"][0]["datei"] == ig["bild_datei"] == fb["bild_datei"]  # Fassung 1: dasselbe Einzelbild
+    assert [(b["rolle"], b["automatisch"]) for b in json.loads(fb["paket"])["bilder"]] == [("feed", True),
+                                                                                         ("facebook", False)]
     assert _groesse(settings, ig["bild_datei"]) == (1080, 1350)
     assert _groesse(settings, paket["bilder"][1]["datei"]) == (1080, 1920)
     wa_paket = json.loads(wa["paket"])

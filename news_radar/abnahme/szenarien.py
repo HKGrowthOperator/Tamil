@@ -444,6 +444,35 @@ SZENARIEN += [
              erwartet={"aufrufe": 0, "stats": {"modus_trocken": 1, "trocken": 2, "ohne_kennung": 2, "paket": 1}}),
 ]
 
+# Social: kanalgerechte Pakete (Wunsch von Luis, 14.12.2026), Nummern 110–115 (bis 119 für diesen Zweig frei)
+SZENARIEN += [
+    Szenario(110, "Social-Kanäle: ein Beitrag ergibt drei kanalgerechte Pakete (Instagram, Facebook, WhatsApp)",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "kanaele_drei"},
+             erwartet={"aufrufe": 0, "stats": {"pakete": 3, "instagram_1080x1350": 1, "instagram_bio": 1,
+                                               "facebook_querbild": 1, "whatsapp_1080x1080": 1, "whatsapp_text": 1,
+                                               "trocken": 2}}),
+    Szenario(111, "Social-Kanäle: Standard bleibt Fassung 1 – Facebook mit demselben Einzelbild und Text (ohne "
+                  "„Link in der Bio“)", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "standard_fassung_1"},
+             erwartet={"aufrufe": 0, "stats": {"fassung_1": 1, "schluessel_standard": 1, "gleiches_bild": 1,
+                                               "gleicher_text": 1, "veroeffentlicht": 2}}),
+    Szenario(112, "Social-Kanäle: facebook_bild = quer – das Querbild 1200 × 630 steht in der Nutzlast", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "facebook_quer"},
+             erwartet={"aufrufe": 0, "stats": {"fassung_2": 1, "nutzlast_querbild": 1, "an_meta_querbild": 1,
+                                               "instagram_einzelbild": 1, "veroeffentlicht": 2}}),
+    Szenario(113, "Social-Kanäle: facebook_text = eigen – Link unter dem Titel, höchstens drei Hashtags", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "facebook_text_eigen"},
+             erwartet={"aufrufe": 0, "stats": {"eigener_text": 1, "link_unter_titel": 1, "hoechstens_3_hashtags": 1,
+                                               "instagram_bio": 1}}),
+    Szenario(114, "Social-Kanäle: WhatsApp nur über den Paket-Weg – nichts nach außen, auch mit Meta-Angaben",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "whatsapp_weg"},
+             erwartet={"aufrufe": 0, "stats": {"paket_weg": 1, "entwurf": 1, "protokoll_von_hand": 1}}),
+    Szenario(115, "Social-Kanäle: /social zeigt je Kanal Bild, Text, „Kopieren“ und „Bild sichern“", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "cockpit_kanaele"},
+             erwartet={"aufrufe": 0, "stats": {"vorschauen": 3, "kopieren": 3, "bild_sichern": 3,
+                                               "bilder_geladen": 3}}),
+]
+
 # Nummer 90 (darunter vergeben parallele Spuren): Gedenk-Sperre gilt seit 13.11.2026 für alle Terminquellen
 # (Entscheidung Luis), nicht nur für Kalender-Schnittstellen. Ein Termin aus einem Feed wird nie automatisch Story.
 GEDENKEN = event("Maaveerar-Gedenken in Bern", "https://swisstamilinfo.ch/bern-gedenken", "Swiss Tamil Info · Events",

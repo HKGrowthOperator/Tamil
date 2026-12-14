@@ -6,6 +6,10 @@ Formate (Bildpunkte der Zielgröße):
   karussell    Titel wie Feed (Fußzeile „1/n  Wischen für mehr“), 2–3 Inhaltsfolien auf Weiß, Schlussfolie
   story        1080 × 1920: roter Grund, Wortmarke unter der oberen Zone, Foto in der Mitte (y 420, 720 hoch)
   whatsapp     Kanalbild 1080 × 1080: wie Feed, Foto 590 hoch, Überschrift 64 px
+  facebook     Querbild 1200 × 630 (1,91 : 1): Foto links 720 × 630, rotes Feld rechts (480) mit weißer Wortmarke,
+               Dachzeile, Überschrift 40 px bis 4 Zeilen und Fußzeile; Bildnachweis rechts unten im Foto. Die Vorlage
+               legt das Foto rechts; links folgt es der Lesefolge der übrigen Formate (erst Foto, dann Überschrift),
+               Wunsch von Luis vom 14.12. („Foto links/oben“). Automatisch nur mit `facebook_bild = "quer"`.
 
 Entscheidungen (Abweichungen von `design/social/` wegen der Farbe, Übergabe Abschnitt 0b):
 - **Wortmarke statt Logo mit Unterzeilen.** Die Muster zeigen das Logo vom 20.11. auf weißer Platte. Seit 8.12. gibt
@@ -65,7 +69,10 @@ FORMATE = {
     "story": {"b": 1080, "h": 1920, "foto_h": 720, "foto_oben": 420, "rand": 64, "logo_b": 256, "logo_oben": 262,
               "titel": (78, 70, 64, 58), "dach": 30, "text_oben": 1190, "fuss_oben": 1518,
               "fuss": "Den ganzen Beitrag lest ihr über den Link"},
+    "facebook": {"b": 1200, "h": 630, "foto_b": 720, "rand": 40, "logo_b": 168, "titel": (40, 36, 32, 30),
+                 "dach": 22, "fuss": "Link im Beitrag"},
 }
+QUER = (1200, 630)
 PLATTE = (16, 20, 14)     # Innenabstand der Logo-Platte oben / seitlich / unten (Vorlage: padding 16px 20px 14px)
 NACHWEIS_PX = 20
 NACHWEIS_ANTEIL = 0.70    # höchstens 70 % der Kartenbreite (Vorlage: max-width 70%)
@@ -134,9 +141,10 @@ def nachweis_zeilen(text: str, breite: int = HINWEIS_MAX) -> list[str]:
     return [zeilen[0], hinweis_passend(" ".join(zeilen[1:]), breite)[0]]
 
 
-def _nachweis(bild: Image.Image, draw: ImageDraw.ImageDraw, k: Karte, rechts: int, unten: int) -> None:
+def _nachweis(bild: Image.Image, draw: ImageDraw.ImageDraw, k: Karte, rechts: int, unten: int,
+              breite: int = HINWEIS_MAX) -> None:
     text = " · ".join(t for t in (k.ki_hinweis, k.nachweis) if t)
-    zeilen = nachweis_zeilen(text)
+    zeilen = nachweis_zeilen(text, breite)
     font = _nachweis_font(text)
     zh = NACHWEIS_PX * 1.25
     farbe = (235, 235, 235)   # Weiß 92 % auf dem dunklen Verlauf
@@ -276,6 +284,29 @@ def feed(k: Karte) -> bytes:
 def whatsapp(k: Karte) -> bytes:
     """Bild für den WhatsApp-Kanal 1080 × 1080 (Text mit Link kommt aus dem Entwurf)."""
     return _titelkarte(k, FORMATE["whatsapp"], FORMATE["whatsapp"]["fuss"])
+
+
+def facebook(k: Karte) -> bytes:
+    """Querbild für Facebook 1200 × 630: Foto links, rotes Feld rechts mit Wortmarke, Überschrift und Fußzeile. Das
+    ganze Bild ist im Feed sichtbar; Text bleibt im Feld, der Nachweis im Foto (höchstens 70 % der Fotobreite)."""
+    f = FORMATE["facebook"]
+    if k.foto is None:
+        return _bildkarte(k, f, f["fuss"])
+    b, h, foto_b, rand = f["b"], f["h"], f["foto_b"], f["rand"]
+    bild = Image.new("RGB", (b, h), g.ROT)
+    _foto_einsetzen(bild, k.foto, 0, 0, foto_b, h, k.fokus)
+    g.verlauf_unten(bild, 0, h - 120, foto_b, 120)
+    draw = ImageDraw.Draw(bild)
+    _nachweis(bild, draw, k, foto_b - 24, h - 18, int(foto_b * NACHWEIS_ANTEIL))
+    if SIGNET:
+        signet(bild, b - 410, 452, 560, g.ROT, g.WEISS)
+    x, breite = foto_b + rand, b - foto_b - 2 * rand
+    _, marke_h = g.wortmarke_setzen(bild, "weiss", x, rand, f["logo_b"])
+    y = _dachzeile(draw, x, rand + marke_h + LUFT_MARKE, k.rubrik, f["dach"], g.WEISS, WEISS_90)
+    fuss_oben = h - rand - 24 * 1.2
+    _ueberschrift(draw, k, k.kurztitel or k.titel, f, x, y, breite, fuss_oben - 32, max_zeilen=4)
+    _fuss(draw, x, fuss_oben, k.link_text, f["fuss"], abstand=24)
+    return _jpeg(bild)
 
 
 def story(k: Karte) -> bytes:

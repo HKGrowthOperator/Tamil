@@ -185,6 +185,14 @@ input[type=file]::file-selector-button { font: inherit; font-weight: 700; font-s
 .paket-bilder img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--linie); background: var(--sand); }
 .paket-bilder span { font-size: 14px; color: var(--tinte-3); }
 .paket textarea { width: 100%; }
+/* je Kanal eine Vorschau: Instagram, Facebook, WhatsApp nebeneinander, schmal untereinander */
+.kanaele { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 8px; }
+.kanal { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--linie); border-radius: 10px; background: var(--weiss); }
+.kanal h4 { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.kanal-bild { margin: 0; }
+.kanal-bild img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--linie); background: var(--sand); }
+.kanal-bild figcaption { font-size: 14px; color: var(--tinte-3); margin-top: 4px; }
+.kanal .knopf { align-self: flex-start; }
 .zwei-spalten { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .zwei-spalten.vier { grid-template-columns: repeat(4, 1fr); }
 table { border-collapse: collapse; font-size: 15px; }
@@ -263,6 +271,7 @@ tr.aus td { color: var(--tinte-3); }
   .editor-grid { grid-template-columns: minmax(0, 1.25fr) minmax(360px, .75fr); }
 }
 @media (max-width: 1240px) { .zwei-spalten.vier { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 1100px) { .kanaele { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 900px) {
   body { grid-template-columns: 1fr; }
   .rail { position: fixed; left: 0; right: 0; bottom: 0; top: auto; height: auto; flex-direction: row; align-items: center; gap: 8px; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--sand-2); z-index: 20; }

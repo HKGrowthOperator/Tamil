@@ -25,6 +25,11 @@ TZ = ZoneInfo("Europe/Berlin")
 DATEI = Path(__file__).with_name("regelwerk.toml")
 REGELN = {"R1": "Rubrik", "R2": "Heikle Themen", "R3": "Alter", "R4": "Bild", "R5": "Menge", "R6": "Ruhezeit",
           "R7": "Dubletten", "R8": "Kennzeichnung", "R9": "Herkunft"}
+# Kanalgerechte Pakete (Wunsch von Luis, 14.12.2026): welches Bild und welcher Text automatisch zu Facebook gehen.
+# Fassung 1 kennt die Schlüssel nicht; der Standard ist genau ihr Verhalten (dasselbe Einzelbild 1080 × 1350 und
+# derselbe Text wie Instagram). Andere Werte gibt es nur mit einer neuen Fassung (und deren Freigabe durch KBS).
+WAHL = {"facebook_bild": ("feed", "quer"), "facebook_text": ("gleich", "eigen")}
+STANDARD_WAHL = {k: v[0] for k, v in WAHL.items()}
 ZAHLEN = {"max_je_tag": (1, 50), "abstand_min": (0, 24 * 60), "ruhe_von": (0, 23), "ruhe_bis": (0, 23),
           "max_alter_stunden": (1, 24 * 14), "karenz_min": (0, 24 * 60)}
 
@@ -44,6 +49,8 @@ class Regelwerk:
     ki_hinweis: str
     hashtags: dict
     hashtags_platzhalter: bool
+    facebook_bild: str = "feed"       # „feed“: Einzelbild wie Instagram (Fassung 1); „quer“: Querbild 1200 × 630
+    facebook_text: str = "gleich"     # „gleich“: Text wie Instagram (Fassung 1); „eigen“: Text für Facebook
     von: str = ""
     freigegeben_von: str = ""
     freigegeben_at: str = ""
@@ -56,6 +63,13 @@ class Regelwerk:
         return d
 
 
+def _wahl(d: dict, schluessel: str) -> str:
+    wert = str(d.get(schluessel) or STANDARD_WAHL[schluessel])
+    if wert not in WAHL[schluessel]:
+        raise ValueError(f"{schluessel}: „{wert}“ ist keiner von {', '.join(WAHL[schluessel])}")
+    return wert
+
+
 def _aus_dict(d: dict, *, fassung: str, datum: str, von: str = "", freigegeben_von: str = "",
               freigegeben_at: str = "") -> Regelwerk:
     return Regelwerk(
@@ -64,7 +78,8 @@ def _aus_dict(d: dict, *, fassung: str, datum: str, von: str = "", freigegeben_v
         abstand_min=int(d["abstand_min"]), ruhe_von=int(d["ruhe_von"]), ruhe_bis=int(d["ruhe_bis"]),
         karenz_min=int(d["karenz_min"]), ki_hinweis=str(d["ki_hinweis"]),
         hashtags={k: list(v) for k, v in dict(d["hashtags"]).items()},
-        hashtags_platzhalter=bool(d.get("hashtags_platzhalter")), von=von, freigegeben_von=freigegeben_von or "",
+        hashtags_platzhalter=bool(d.get("hashtags_platzhalter")), facebook_bild=_wahl(d, "facebook_bild"),
+        facebook_text=_wahl(d, "facebook_text"), von=von, freigegeben_von=freigegeben_von or "",
         freigegeben_at=freigegeben_at or "")
 
 
@@ -83,7 +98,8 @@ def aktuell(store) -> Regelwerk:
 
 
 def speichern(store, aenderung: dict, *, wer: str) -> Regelwerk:
-    """Neue Fassung aus der aktuellen plus `aenderung` (Zahlen, `heikel`, `hashtags`). Prüft Grenzen; ohne Person
+    """Neue Fassung aus der aktuellen plus `aenderung` (Zahlen, `heikel`, `hashtags`, `facebook_bild`,
+    `facebook_text`). Prüft Grenzen; ohne Person
     oder ohne Änderung entsteht keine Fassung. Die Freigabe durch KBS gilt für die neue Fassung nicht mehr."""
     from ..store import now_iso
     from ..workflow import repo
@@ -102,6 +118,11 @@ def speichern(store, aenderung: dict, *, wer: str) -> Regelwerk:
             if not lo <= n <= hi:
                 raise ValueError(f"{k}: {n} liegt nicht zwischen {lo} und {hi}")
             neu[k] = n
+    for k, werte in WAHL.items():
+        if aenderung.get(k) not in (None, ""):
+            if aenderung[k] not in werte:
+                raise ValueError(f"{k}: „{aenderung[k]}“ ist keiner von {', '.join(werte)}")
+            neu[k] = aenderung[k]
     if "heikel" in aenderung:
         liste = [w.strip() for w in aenderung["heikel"] if w.strip()]
         if not liste:
