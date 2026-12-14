@@ -768,8 +768,11 @@ def manifest():
     data = {
         "name": "Tamil.de Radar", "short_name": "Radar", "start_url": "/", "display": "standalone",
         "background_color": "#FFFFFF", "theme_color": "#B52224", "lang": "de",
-        "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}],
+        # dieselben Icons wie die Website (Theme, Byte für Byte); maskierbar mit Sicherheitsrand aus tools/marke_kit.py
+        "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                  {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png",
+                   "purpose": "maskable"}],
     }
     return Response(json.dumps(data), mimetype="application/manifest+json")
 

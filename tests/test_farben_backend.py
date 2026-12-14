@@ -50,8 +50,8 @@ def test_cockpit_tamil_rot_und_theme_color():
 
 
 def test_cockpit_zeigt_die_wortmarke_der_website():
-    """Logo im Cockpit ist die rote Wortmarke aus dem Theme (kopiert, nicht nachgezeichnet) auf hellem Grund. Das
-    App-Icon bleibt vorerst (offene Frage an Luis, Übergabe Abschnitt 0a)."""
+    """Logo im Cockpit ist die rote Wortmarke aus dem Theme (kopiert, nicht nachgezeichnet) auf hellem Grund. Favicon
+    und App-Icons sind seit 14.12.2026 die der Website (`tests/test_marke_icons.py`)."""
     theme = WURZEL / "wordpress" / "themes" / "tamil" / "assets" / "img"
     for name in ("wortmarke.webp", "wortmarke-2x.webp"):
         assert (WEB / "static" / name).read_bytes() == (theme / name).read_bytes(), name
