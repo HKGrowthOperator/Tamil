@@ -190,4 +190,21 @@ def bericht():
         "entwuerfe": entwuerfe,
         "laeufe": store.recent_runs(20),
         "gestoppt": [{"kanal": z["kanal"], "seit": z["seit"]} for z in schalter.aktive(store)],
+        "social": _social_stand(store, seit),
     })
+
+
+SOCIAL_VON_HAND = ("entwurf", "von_hand", "unklar", "pausiert")  # wartet auf einen Menschen (WhatsApp: Posten von Hand)
+
+
+def _social_stand(store, seit: str) -> dict:
+    """Social je Kanal und Status (seit `seit`) und was ein Mensch erledigen muss – ohne Texte und Personendaten."""
+    kanaele: dict[str, dict[str, int]] = {}
+    for r in store.db.execute("SELECT kanal, status, COUNT(*) FROM social_beitraege WHERE erkannt_at >= ? "
+                              "GROUP BY kanal, status ORDER BY kanal, status", (seit,)):
+        kanaele.setdefault(r[0], {})[r[1]] = r[2]
+    platz = ",".join("?" * len(SOCIAL_VON_HAND))
+    von_hand = [dict(r) for r in store.db.execute(
+        f"SELECT id, wp_post_id, kanal, status, titel, erkannt_at FROM social_beitraege WHERE status IN ({platz}) "
+        "ORDER BY erkannt_at DESC, id DESC LIMIT 50", SOCIAL_VON_HAND)]
+    return {"kanaele": kanaele, "von_hand": von_hand}

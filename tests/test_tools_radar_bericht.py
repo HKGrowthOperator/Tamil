@@ -77,3 +77,12 @@ def test_token_nur_ueber_https(monkeypatch, capsys):
     assert gesehen == [] and "https" in capsys.readouterr().err
     for url in ("http://localhost:8787", "http://127.0.0.1:8787", "https://radar.example"):
         assert radar_bericht.main(["--url", url, "--json"]) == 0, url
+
+
+def test_uebersicht_zeigt_social_und_was_von_hand_zu_posten_ist():
+    text = radar_bericht.zusammenfassen({"tage": 7, "storys": [], "entwuerfe": [], "budget": {}, "social": {
+        "kanaele": {"instagram": {"trocken": 2}, "whatsapp": {"entwurf": 1}},
+        "von_hand": [{"id": 5, "wp_post_id": 77, "kanal": "whatsapp", "status": "entwurf", "titel": "Pongal in Hamm",
+                      "erkannt_at": "2026-12-14T09:00:00+00:00"}]}})
+    assert "Social: instagram trocken 2 · whatsapp entwurf 1" in text
+    assert "von Hand: #5 whatsapp [entwurf] Pongal in Hamm" in text

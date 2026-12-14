@@ -44,6 +44,12 @@ def zusammenfassen(b: dict) -> str:
         z.append(f"  #{d.get('id')} [{d.get('status')}] {d.get('typ')}: {d.get('titel')}"
                  + (f"  · {d.get('event_datum')}" if d.get("event_datum") else "")
                  + (f"\n      Hinweise: {hin[:160]}" if hin else ""))
+    social = b.get("social") or {}
+    if social.get("kanaele"):
+        z.append("Social: " + " · ".join(f"{kanal} {status} {n}" for kanal, stand in sorted(social["kanaele"].items())
+                                         for status, n in sorted(stand.items())))
+    for e in social.get("von_hand") or []:
+        z.append(f"  von Hand: #{e.get('id')} {e.get('kanal')} [{e.get('status')}] {e.get('titel')}")
     kosten = b.get("kosten") or {}
     if kosten:
         z.append(f"Kosten: {json.dumps(kosten, ensure_ascii=False)[:400]}")
