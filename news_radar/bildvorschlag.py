@@ -36,6 +36,7 @@ import re
 import sqlite3
 import time
 import unicodedata
+import warnings
 from html import unescape
 from typing import Callable
 from urllib.parse import unquote, urlencode, urljoin, urlsplit
@@ -261,7 +262,9 @@ def _bild_lesen(daten: bytes, *, streng: bool) -> Image.Image:
     if len(daten) > MAX_BYTES:
         raise Abgelehnt(f"Bild größer als {MAX_BYTES // 1_000_000} MB")
     try:
-        img = Image.open(io.BytesIO(daten), formats=sorted(FORMATE))
+        with warnings.catch_warnings():  # die Pixelgrenze prüft diese Funktion selbst (MAX_PIXEL), gleich danach
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            img = Image.open(io.BytesIO(daten), formats=sorted(FORMATE))
     except Image.DecompressionBombError:
         raise Abgelehnt("Bild zu groß (zu viele Pixel)") from None
     except (OSError, ValueError):
