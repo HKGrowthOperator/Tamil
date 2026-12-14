@@ -32,7 +32,7 @@
     {% if darf('social') and z.status in ('karenz', 'geplant') %}
     <form method="post" action="/social/{{ z.id }}/text">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
-      <label>Text (Instagram und Facebook) <textarea name="text" rows="8" maxlength="2200">{{ z.text }}</textarea></label>
+      <label>Text ({{ 'Instagram und Facebook' if z.text_gemeinsam else z.kanal|capitalize }}) <textarea name="text" rows="8" maxlength="2200">{{ z.text }}</textarea></label>
       <button class="knopf">Text speichern</button>
     </form>
     {% else %}<pre class="papier">{{ z.text }}</pre>{% endif %}
@@ -95,11 +95,11 @@
 </section>
 {% else %}{% if not a.whatsapp_aus %}<p class="leise">Keine offenen Entwürfe.</p>{% endif %}{% endfor %}
 
-<h2>Post-Pakete</h2>
-<p class="leise">Je Beitrag der Website die Bilder nach dem Kartensystem und der Text zum Kopieren. Automatisch geht nach dem Regelwerk nur das Einzelbild auf Instagram und Facebook{% if not live %} – im Trockenmodus auch das nicht: nichts geht an Meta{% endif %}. Karussell, Story und WhatsApp postet ihr von Hand.</p>
-{% macro bilder(z, d) %}
+<h2>Post-Pakete je Kanal</h2>
+<p class="leise">Je Beitrag der Website eine Vorschau je Kanal: das Bild, das dort hingehört, und der Text dazu. Automatisch geht nach dem Regelwerk Fassung {{ rw.fassung }} das Einzelbild auf Instagram und {{ 'das Querbild' if rw.facebook_bild == 'quer' else 'dasselbe Einzelbild' }} mit {{ 'eigenem Text' if rw.facebook_text == 'eigen' else 'demselben Text' }} auf Facebook{% if not live %} – im Trockenmodus auch das nicht: nichts geht an Meta{% endif %}. Karussell, Story und WhatsApp postet ihr von Hand.</p>
+{% macro bilder(z, liste) %}
   <ul class="paket-bilder">
-  {% for b in d.bilder %}{% set w, h = (b.groesse or '1080x1350').split('x') %}
+  {% for b in liste %}{% set w, h = (b.groesse or '1080x1350').split('x') %}
     <li>
       <img src="/social/{{ z.id }}/datei/{{ b.datei }}" alt="{{ b.text }}" width="160" height="{{ (160 * h|int / w|int)|int }}" loading="lazy">
       <span>{{ b.text }}{% if not b.automatisch %} · von Hand{% endif %}</span>
@@ -110,26 +110,34 @@
 {% endmacro %}
 {% for p in a.pakete %}
 <section class="karte paket">
-  <div class="meta">
-    {% if p.instagram %}<span class="badge status">Instagram: {{ p.instagram.status_text }}</span>{% endif %}
-    {% if p.whatsapp %}<span class="badge status">WhatsApp: {{ p.whatsapp.status_text }}</span>{% endif %}
-    <span class="leise">erkannt {{ fmt_dt(p.erkannt_at) }}</span>
-  </div>
+  <div class="meta"><span class="leise">erkannt {{ fmt_dt(p.erkannt_at) }}</span></div>
   <h3><a href="{{ p.link|safe_url }}" target="_blank" rel="noopener">{{ p.titel }}</a></h3>
-  {% if p.instagram %}{% set z = p.instagram %}{% set d = z.paket_daten %}
-  <p><b>Instagram und Facebook</b> – {{ 'Karussell mit %d Folien'|format(d.bilder|selectattr('rolle', 'equalto', 'karussell')|list|length) if d.form == 'karussell' else 'Einzelbild' }}{% if d.hinweis %}<br><span class="leise">{{ d.hinweis }}</span>{% endif %}</p>
-  {{ bilder(z, d) }}
-  <label for="paket-{{ z.id }}">Text</label>
-  <textarea id="paket-{{ z.id }}" rows="6" readonly>{{ z.text }}</textarea>
-  <div class="aktionen"><button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button></div>
-  {% endif %}
-  {% if p.whatsapp and not a.whatsapp_aus %}{% set z = p.whatsapp %}{% set d = z.paket_daten %}
-  <p><b>WhatsApp-Kanal</b> – Kanalbild und Text mit Link{% if d.hinweis %}<br><span class="leise">{{ d.hinweis }}</span>{% endif %}</p>
-  {{ bilder(z, d) }}
-  <label for="paket-{{ z.id }}">Text</label>
-  <textarea id="paket-{{ z.id }}" rows="5" readonly>{{ z.text }}</textarea>
-  <div class="aktionen"><button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button></div>
-  {% endif %}
+  <div class="kanaele">
+  {% for kanal, name in (('instagram', 'Instagram'), ('facebook', 'Facebook'), ('whatsapp', 'WhatsApp-Kanal')) %}
+    {% set z = p[kanal] %}
+    {% if z and not (kanal == 'whatsapp' and a.whatsapp_aus) %}{% set d = z.paket_daten %}{% set hb = z.hauptbild %}
+    <article class="kanal kanal-{{ kanal }}" aria-labelledby="kanal-{{ z.id }}">
+      <h4 id="kanal-{{ z.id }}">{{ name }} <span class="badge status">{{ z.status_text }}</span></h4>
+      {% if hb %}{% set w, h = hb.groesse.split('x') %}
+      <figure class="kanal-bild">
+        <img src="/social/{{ z.id }}/datei/{{ hb.datei }}" alt="{{ name }}: {{ hb.text }}" width="{{ w }}" height="{{ h }}" loading="lazy">
+        <figcaption>{{ hb.text }} · {{ 'geht automatisch' if hb.automatisch and kanal != 'whatsapp' else 'von Hand' }}</figcaption>
+      </figure>
+      <a class="knopf" href="/social/{{ z.id }}/datei/{{ hb.datei }}?download=1" download>Bild sichern</a>
+      {% endif %}
+      {% if d.hinweis %}<p class="leise">{{ d.hinweis }}</p>{% endif %}
+      <label for="paket-{{ z.id }}">Text <span class="leise">({{ z.text|length }} Zeichen)</span></label>
+      <textarea id="paket-{{ z.id }}" rows="9" readonly>{{ z.text }}</textarea>
+      <div class="aktionen"><button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button></div>
+      {% if z.weitere_bilder %}
+      <details><summary>Weitere Bilder ({{ z.weitere_bilder|length }}){% if d.form == 'karussell' %}, Karussell{% endif %}</summary>
+        {{ bilder(z, z.weitere_bilder) }}
+      </details>
+      {% endif %}
+    </article>
+    {% endif %}
+  {% endfor %}
+  </div>
 </section>
 {% else %}<p class="leise">Noch keine Post-Pakete: sie entstehen, sobald ein neuer Beitrag auf der Website erkannt ist.</p>{% endfor %}
 
@@ -157,6 +165,7 @@
     <li>R5 {{ regeln.R5 }}: höchstens {{ rw.max_je_tag }} je Kanal und Tag, {{ rw.abstand_min }} Minuten Abstand</li>
     <li>R6 {{ regeln.R6 }}: {{ rw.ruhe_von }} bis {{ rw.ruhe_bis }} Uhr</li>
     <li>R7 {{ regeln.R7 }} · R8 {{ regeln.R8 }} („{{ rw.ki_hinweis }}“) · R9 {{ regeln.R9 }}</li>
+    <li>Facebook: Bild {{ 'Querbild 1200 × 630' if rw.facebook_bild == 'quer' else 'Einzelbild wie Instagram' }} (facebook_bild = „{{ rw.facebook_bild }}“), Text {{ 'eigener Text' if rw.facebook_text == 'eigen' else 'wie Instagram' }} (facebook_text = „{{ rw.facebook_text }}“)</li>
     <li>Hashtags{% if rw.hashtags_platzhalter %} (Platzhalter, KBS liefert){% endif %}: {% for r, t in rw.hashtags.items() %}{{ r }} {{ t|join(' ') }}{{ '; ' if not loop.last }}{% endfor %}</li>
   </ul>
   {% if darf('social_regelwerk') and not freigegeben %}
@@ -180,6 +189,16 @@
     <label>Heikle Themen (Komma; * am Ende = Wortanfang) <textarea name="heikel" rows="3">{{ rw.heikel|join(', ') }}</textarea></label>
     {% for r in rw.rubriken %}<label>Hashtags {{ r }} <input name="hashtags_{{ r }}" value="{{ (rw.hashtags.get(r) or [])|join(' ') }}"></label>{% endfor %}
     <label><input type="checkbox" name="hashtags_von_kbs" value="1"> Hashtags stammen von KBS</label>
+    <div class="zeile">
+      <label>Bild für Facebook <select name="facebook_bild">
+        <option value="feed"{{ ' selected' if rw.facebook_bild == 'feed' }}>Einzelbild wie Instagram (feed)</option>
+        <option value="quer"{{ ' selected' if rw.facebook_bild == 'quer' }}>Querbild 1200 × 630 (quer)</option>
+      </select></label>
+      <label>Text für Facebook <select name="facebook_text">
+        <option value="gleich"{{ ' selected' if rw.facebook_text == 'gleich' }}>wie Instagram (gleich)</option>
+        <option value="eigen"{{ ' selected' if rw.facebook_text == 'eigen' }}>eigener Text (eigen)</option>
+      </select></label>
+    </div>
     <button class="primaer">Als neue Fassung speichern</button>
   </form>
   </details>

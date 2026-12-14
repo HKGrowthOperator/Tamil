@@ -231,3 +231,40 @@ def test_ein_weg_nach_aussen_wird_nach_fassung_1_nie_aufgerufen(store, settings)
     wa = zeilen(store, kanal="whatsapp")[0]
     assert weg.aufrufe == 0 and wa["status"] == "entwurf"
     assert "nicht zugelassen" in repo.aktionen_liste(store, aktion="social_erkannt", kanal="whatsapp")[0]["notiz"]
+
+
+# ---- Cockpit: Vorschau je Kanal -----------------------------------------------------------------------------------
+
+from test_social import app, login  # noqa: E402,F401
+
+
+def test_cockpit_vorschau_je_kanal_mit_bild_text_kopieren_und_bild_sichern(app, store):
+    client, _ = login(app, "lena")
+    seite = client.get("/social").get_data(as_text=True)
+    assert "Post-Pakete je Kanal" in seite and "|safe" not in seite
+    for kanal in ("instagram", "facebook", "whatsapp"):
+        z = zeilen(store, wp_post_id=80, kanal=kanal)[0]
+        assert f'class="kanal kanal-{kanal}"' in seite
+        assert f'data-kopieren="#paket-{z["id"]}"' in seite
+        assert f'/social/{z["id"]}/datei/{z["bild_datei"]}?download=1' in seite
+    quer = json.loads(zeilen(store, wp_post_id=80, kanal="facebook")[0]["paket"])["bilder"][1]
+    fb_id = zeilen(store, wp_post_id=80, kanal="facebook")[0]["id"]
+    antwort = client.get(f"/social/{fb_id}/datei/{quer['datei']}?download=1")
+    assert antwort.status_code == 200 and "facebook-1200x630" in antwort.headers["Content-Disposition"]
+
+
+def test_cockpit_text_wird_escaped(app, store):
+    store._write("UPDATE social_beitraege SET text = '<script>alert(1)</script>' WHERE wp_post_id = 80 AND "
+                 "kanal = 'whatsapp'")
+    client, _ = login(app, "lena")
+    seite = client.get("/social").get_data(as_text=True)
+    assert "<script>alert(1)</script>" not in seite and "&lt;script&gt;alert(1)&lt;/script&gt;" in seite
+
+
+def test_cockpit_admin_stellt_facebook_auf_querbild(app, store):
+    client, token = login(app, "anna")
+    antwort = client.post("/social/regelwerk", data={"_csrf": token, "facebook_bild": "quer"})
+    assert antwort.status_code == 302
+    rw = regelwerk.aktuell(store)
+    assert rw.facebook_bild == "quer" and rw.facebook_text == "gleich" and not regelwerk.freigegeben(rw)
+    assert "facebook_bild = „quer“" in client.get("/social").get_data(as_text=True)

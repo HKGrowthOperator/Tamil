@@ -134,7 +134,7 @@ def regelwerk_aendern():
     store = get_store()
     rw = regelwerk.aktuell(store)
     form = request.form
-    aenderung: dict = {k: form.get(k) for k in regelwerk.ZAHLEN if form.get(k) not in (None, "")}
+    aenderung: dict = {k: form.get(k) for k in (*regelwerk.ZAHLEN, *regelwerk.WAHL) if form.get(k) not in (None, "")}
     if form.get("heikel") is not None:
         aenderung["heikel"] = [w for w in re.split(r"[,\n]", form.get("heikel", "")) if w.strip()]
     tags = {r: form.get(f"hashtags_{r}", "").split() for r in rw.rubriken if form.get(f"hashtags_{r}") is not None}

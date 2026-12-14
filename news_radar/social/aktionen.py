@@ -203,6 +203,7 @@ def ansicht(store, *, historie: int = 100) -> dict:
                 d["gruende"].append(UEBERLAUF_GRUND)   # kein Regelverstoß, aber der Grund für „von Hand“
             d["hashtags_liste"] = json.loads(d.get("hashtags") or "[]")
             d["status_text"] = STATUS_TEXT.get(d["status"], d["status"])
+            d["text_gemeinsam"] = d["kanal"] == "whatsapp" or text_gemeinsam(store, d)
             out.append(d)
         return out
 
@@ -219,9 +220,9 @@ def ansicht(store, *, historie: int = 100) -> dict:
         "historie": liste("SELECT * FROM social_beitraege WHERE status NOT IN ('entwurf', 'von_hand') AND "
                           f"status NOT IN ({marks}) ORDER BY aktualisiert DESC, id DESC LIMIT ?", (*OFFEN, historie)),
         "erledigt": ERLEDIGT,
-        # Post-Pakete: je Beitrag die Instagram-Zeile (Bilder und Text) und der WhatsApp-Entwurf, neueste zuerst
-        "pakete": _pakete(liste("SELECT * FROM social_beitraege WHERE kanal IN ('instagram', 'whatsapp') AND "
-                                "status != 'verworfen' AND wp_post_id IN (SELECT wp_post_id FROM social_beitraege "
+        # Post-Pakete: je Beitrag eine Vorschau je Kanal (Instagram, Facebook, WhatsApp) mit Bild und Text
+        "pakete": _pakete(liste("SELECT * FROM social_beitraege WHERE kanal IN ('instagram', 'facebook', 'whatsapp') "
+                                "AND status != 'verworfen' AND wp_post_id IN (SELECT wp_post_id FROM social_beitraege "
                                 "GROUP BY wp_post_id ORDER BY MAX(id) DESC LIMIT 20) ORDER BY id DESC")),
     }
 
@@ -231,6 +232,9 @@ def _pakete(zeilen: list[dict]) -> list[dict]:
     for z in zeilen:
         b = beitraege.setdefault(z["wp_post_id"], {"wp_post_id": z["wp_post_id"], "titel": z["titel"],
                                                    "link": z["link"], "erkannt_at": z["erkannt_at"]})
-        z["paket_daten"] = paket(z)
+        z["paket_daten"] = d = paket(z)
+        # das Bild, das mit der Zeile hinausgeht (bzw. bei WhatsApp das Kanalbild) groß, die übrigen klein
+        z["hauptbild"] = next((e for e in d["bilder"] if e["datei"] == z.get("bild_datei")), None)
+        z["weitere_bilder"] = [e for e in d["bilder"] if e is not z["hauptbild"]]
         b[z["kanal"]] = z
     return list(beitraege.values())
