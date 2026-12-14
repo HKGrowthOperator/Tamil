@@ -42,7 +42,10 @@ Profilbilder und App-Icons aller Kanäle kommen aus einer Quelle, dem Favicon de
 
 Meta bietet für WhatsApp-Kanäle keine Schnittstelle zum Veröffentlichen (Entscheidung 13.11.2026). Inoffizielle
 Dienste sind ausgeschlossen (Vertrag §3 Abs. 3, Festlegung F4). Der Radar baut deshalb je Beitrag das fertige Paket,
-und jemand postet es mit zwei Klicks. Der Weg ist als austauschbarer Transport gebaut (`WhatsAppTransport`): Bietet
+und jemand postet es mit zwei Klicks. Am Handy geht es mit einem Tipp: „Teilen“ im Cockpit (/social) öffnet das Teilen-Menü des Geräts mit
+Bild und Text (Web Share API), die Redaktion wählt WhatsApp und postet selbst; danach bietet das Cockpit „als
+gepostet markieren“ an, markiert aber nie von allein (dasselbe für Instagram-Story und Karussell, Text in der
+Zwischenablage). Wo der Browser keine Bilder teilen kann, bleiben „Kopieren“ und „Bild sichern“. Der Weg ist als austauschbarer Transport gebaut (`WhatsAppTransport`): Bietet
 Meta eine offizielle Schnittstelle an, wird sie dort eingesteckt, und der Kanal läuft wie Instagram.
 
 Eine Rundsendung über die WhatsApp Business Cloud API an einzelne Abonnenten wäre etwas anderes als der Kanal. Sie
