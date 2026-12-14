@@ -3,7 +3,8 @@
 Agent-Modus übers Netz: GET /api/agent/export und POST /api/agent/import mit `Bearer <RADAR_AGENT_TOKEN>` – dieselbe
 Aufgabenmappe und derselbe Import wie `agent export/import --v2`, mit allen Gates. POST /api/agent/vorschlag nimmt
 Nachtrag-Vorschläge mit Quellen an (`nachtrag.annehmen`, kein Modell); POST /api/agent/bild setzt ein Bild mit
-Nachweis an einem wartenden Entwurf (`bildvorschlag.annehmen`, kein Modell).
+Nachweis an einem wartenden Entwurf (`bildvorschlag.annehmen`, kein Modell; Weg „symbolbild“ mit dem Bild als base64,
+Körper bis 12 MiB).
 
 Nur lesen, kein Login, keine Änderungen. Ohne RADAR_LESE_TOKEN und RADAR_AGENT_TOKEN gibt es den Endpunkt nicht (404).
 Er liefert Storys, Quellen-Dokumente, Claims, Entwürfe, Fassungen mit Belegen, Kosten je Aufruf, Warteschlange und
@@ -131,8 +132,10 @@ def agent_bild():
     """Bild mit Nachweis: der Radar prüft Herkunft und Rechte selbst, holt das Bild und setzt es am wartenden Entwurf."""
     if not _berechtigt(g.settings.agent_token):
         return _abgewiesen()
-    from ..bildvorschlag import WEB_FRIST_GESAMT, WEB_MAX_BILDER, annehmen
+    from ..bildvorschlag import WEB_FRIST_GESAMT, WEB_KOERPER_MAX, WEB_MAX_BILDER, annehmen
 
+    # Weg „symbolbild“ trägt das Bild als base64: für diesen Aufruf mehr als die allgemeinen 8 MiB (erst nach dem Token)
+    request.max_content_length = WEB_KOERPER_MAX
     raw = request.get_json(silent=True)
     if raw is None:
         return jsonify({"fehler": "JSON erwartet"}), 400

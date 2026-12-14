@@ -191,7 +191,12 @@ def _muster(eintrag: str) -> str:
 
 
 def heikel_treffer(b: Beitrag, rw: Regelwerk) -> str:
-    texte = [b.titel, *b.rubriken, *b.schlagworte]
+    return heikel_wort([b.titel, *b.rubriken, *b.schlagworte], rw)
+
+
+def heikel_wort(texte, rw: Regelwerk) -> str:
+    """Erstes Wort aus der Liste heikler Themen (R2) in einem der Texte; leer = keins. Auch für KI-Symbolbilder
+    (Spezifikation Bilder 4.2, Punkt 3: dieselbe Liste wie im F4-Regelwerk)."""
     for eintrag in rw.heikel:
         rx = re.compile(_muster(eintrag), re.IGNORECASE)
         for t in texte:

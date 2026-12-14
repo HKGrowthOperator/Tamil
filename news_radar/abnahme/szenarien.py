@@ -568,3 +568,42 @@ SZENARIEN += [
                        "stats": {"export_storys": 0, "export_nachrecherche": 1, "mit_fehlstellen": 1,
                                  "mit_suchanfragen": 1, "import_abgelehnt": 1}}),
 ]
+
+# Nummern 120–129: KI-Symbolbild aus der Agent-Sitzung (Weg „symbolbild“), dieselben Regeln wie die KI-Stufe
+SYMBOL_PROMPT = "Warm evening light over a temple courtyard with oil lamps and marigold garlands, people from behind"
+SYMBOL = {"weg": "symbolbild", "bild_base64": "png:1600x1200", "alt": "Öllampen im Tempelhof am Abend",
+          "prompt": SYMBOL_PROMPT, "werkzeug": "bildwerkzeug-abnahme"}
+SYMBOL_FREI = {**BILD_BASIS, "bild_ki_freigabe": True, "ki_bilder_je_artikel": 1}
+SZENARIEN += [
+    Szenario(120, "Symbolbild der Agent-Sitzung gesetzt: Nachweis KI, Lizenz-Datensatz ki, Symbolbild-Meta, Prompt im "
+                  "Protokoll, nichts abgerufen", "Bild", [], texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [SYMBOL]},
+             erwartet={"aufrufe": 0, "bild": "ki",
+                       "stats": {"bild_gesetzt": 1, "asset_ki": 1, "nachweis_ki": 1, "nachweis_am_entwurf": 1,
+                                 "lizenz_vollstaendig": 1, "symbolbild_meta": 1, "protokoll_bild": 1,
+                                 "protokoll_prompt": 1, "abrufe": 0}}),
+    Szenario(121, "Symbolbild bei heiklem Thema (Prompt: Polizei, Gericht) abgelehnt, Bildkarte bleibt, Prompt im "
+                  "Protokoll", "Bild", [], texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [
+                 {**SYMBOL, "prompt": "Polizei vor dem Gericht in Hamm, Menschen von hinten"}]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "bild_gesetzt": 0, "grund_heikel": 1, "asset_karte": 1,
+                                 "protokoll_abgelehnt": 1}}),
+    Szenario(122, "Symbolbild: Grenze RADAR_KI_BILDER_JE_ARTIKEL – das zweite Bild derselben Story abgelehnt", "Bild",
+             [], texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [SYMBOL, {**SYMBOL, "bild_base64": "png:1800x1200"}]},
+             erwartet={"aufrufe": 0, "bild": "ki",
+                       "stats": {"bild_gesetzt": 1, "bild_abgelehnt": 1, "grund_grenze": 1, "asset_ki": 1}}),
+    Szenario(123, "Symbolbild: kaputtes Bild (kein base64, GIF, Dekompressionsbombe, zu klein) abgelehnt", "Bild", [],
+             texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [
+                 {**SYMBOL, "bild_base64": "kein base64 !!!"}, {**SYMBOL, "bild_base64": "gif"},
+                 {**SYMBOL, "bild_base64": "bombe"}, {**SYMBOL, "bild_base64": "png:600x400"}]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 4, "bild_gesetzt": 0, "grund_bild": 3, "grund_sonst": 1,
+                                 "asset_karte": 1}}),
+    Szenario(124, "Symbolbild ohne BILD_KI_FREIGABE abgelehnt (Entscheidung „keine KI-Bilder“ bleibt Standard)", "Bild",
+             [], texte=BILD_TEXTE, nachher="bild_vorschlag", einstellungen={**BILD_BASIS, "_bilder": [SYMBOL]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "grund_freigabe": 1, "asset_karte": 1}}),
+]

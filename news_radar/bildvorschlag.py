@@ -3,7 +3,8 @@ Rechte selbst, holt das Bild, legt den Lizenz-Datensatz an und setzt Bild, Nachw
 
   POST /api/agent/bild?von=<name>  (Bearer RADAR_AGENT_TOKEN)   ·   python -m news_radar agent bild --datei b.json
 
-Eingabe: {"bilder": [{story_id, weg: "commons" | "quelle", seite_url, bild_url?, alt?}]} (Web höchstens 5, CLI 100).
+Eingabe: {"bilder": [{story_id, weg: "commons" | "quelle", seite_url, bild_url?, alt?}
+                     | {story_id, weg: "symbolbild", bild_base64, alt, prompt, werkzeug}]} (Web höchstens 5, CLI 100).
 
 - commons: seite_url ist eine Dateiseite auf commons.wikimedia.org. Lizenz, Urheber, Dateityp und Größe liest der
   Radar selbst aus der Commons-API; erlaubt sind nur gemeinfrei/CC0, CC BY und CC BY-SA (feste Positivliste).
@@ -12,6 +13,13 @@ Eingabe: {"bilder": [{story_id, weg: "commons" | "quelle", seite_url, bild_url?,
   (oder einem Host aus `bild_hosts` des Eintrags) liegen; der Nachweis kommt aus dem
   Register, nie aus dem Vorschlag. Soziale Netzwerke und Bildagenturen sind fest gesperrt, Agenturbilder werden am
   Umfeld erkannt und abgelehnt.
+- symbolbild: ein KI-Symbolbild, das die Agent-Sitzung selbst erzeugt hat (Bildwerkzeug der Sitzung). Es gelten
+  dieselben Regeln wie für die eingebaute KI-Stufe (bilder.symbolbild_sperre): nur mit BILD_KI_FREIGABE, nie bei
+  heiklen Themen (Titel, Prompt und Alt-Text werden geprüft), höchstens RADAR_KI_BILDER_JE_ARTIKEL je Story.
+  Nachweis immer „Symbolbild: KI-generiert · Tamil.de“, Lizenz-Datensatz wie lizenz.datensatz für Herkunft `ki`
+  (Kürzel ki-symbolbild, Umfang website,social); Prompt und Werkzeug stehen im Protokoll, der Hash im Datensatz.
+  Ein Bild mit Lizenz am Entwurf wird nie ersetzt (nur Bildkarte, KI- oder Poolbild). Offen: Spezifikation 4.2
+  Punkt 3 (kein KI-Bild bei Berichten über eine bestimmte Person) und Punkt 5 (Tagesgrenze RADAR_KI_BILDER_TAG).
 
 Entscheidung vom 11.11.2026 (docs/entscheidungen.md): keine Agenturfotos, keine KI-Bilder, nichts aus sozialen
 Netzwerken. Die Freigabe bleibt beim Menschen im Cockpit; dort stehen Bild, Nachweis und Lizenz vor der Freigabe.
@@ -20,6 +28,8 @@ Ergebnis je Eintrag: gesetzt · abgelehnt · nicht_bearbeitet (Zeitlimit oder St
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import io
 import logging
@@ -28,13 +38,14 @@ import re
 import sqlite3
 import time
 import unicodedata
+import warnings
 from html import unescape
 from typing import Callable
 from urllib.parse import unquote, urlencode, urljoin, urlsplit
 
 from PIL import Image, ImageOps
 
-from . import images, net, schalter
+from . import bilder, images, net, schalter
 from . import lizenz as lizenz_mod
 from .config import BILD_GESPERRT, BILD_GESPERRT_MARKEN, Bildquelle, Settings, bild_host_gesperrt
 from .images import SIZE, FeaturedImage
@@ -44,6 +55,7 @@ from .workflow import repo
 MAX_BILDER = 100  # CLI je Aufruf
 WEB_MAX_BILDER = 5
 WEB_FRIST_GESAMT = 90.0
+WEB_KOERPER_MAX = 12 * 1024 * 1024  # Aufruf über das Netz: ein Symbolbild bis MAX_BYTES passt als base64 hinein
 FRIST_ABRUF = 20.0
 MAX_BYTES = 8_000_000
 MAX_PIXEL = 40_000_000  # JPEG (wird per draft() verkleinert dekodiert)
@@ -53,7 +65,13 @@ MIN_BREITE = 800
 MIN_KANTE = 400
 VERHAELTNIS = (0.5, 2.4)
 ALT_MAX = 160
-WEGE = ("commons", "quelle")
+WEGE = ("commons", "quelle", "symbolbild")
+SYMBOL_ALT = "Symbolbild: "
+# Bilder, die ein Symbolbild ersetzen darf: keins, Bildkarte, KI- oder Poolbild. Ein Bild mit Lizenz (Commons,
+# Quelle, Archiv, Upload, Stock …) geht vor (Spezifikation Bilder 4.2, Punkt 2).
+ERSETZBAR = ("", "karte", "ki", "pool")
+PROMPT_MAX = 2000  # Zeichen; der Prompt steht im Protokoll, sein Hash im Lizenz-Datensatz
+WERKZEUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._:/+-]{0,59}")
 UMFANG = "website,social,print"  # höchster Umfang bei CC und gemeinfrei (Spezifikation Bilder 3.2); Menge, kein Freitext
 FORMATE = {"JPEG", "PNG", "WEBP"}
 COMMONS_MIME = ("image/jpeg", "image/png", "image/webp")
@@ -250,7 +268,9 @@ def _bild_lesen(daten: bytes, *, streng: bool) -> Image.Image:
     if len(daten) > MAX_BYTES:
         raise Abgelehnt(f"Bild größer als {MAX_BYTES // 1_000_000} MB")
     try:
-        img = Image.open(io.BytesIO(daten), formats=sorted(FORMATE))
+        with warnings.catch_warnings():  # die Pixelgrenze prüft diese Funktion selbst (MAX_PIXEL), gleich danach
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            img = Image.open(io.BytesIO(daten), formats=sorted(FORMATE))
     except Image.DecompressionBombError:
         raise Abgelehnt("Bild zu groß (zu viele Pixel)") from None
     except (OSError, ValueError):
@@ -667,11 +687,80 @@ def _quelle_bild(settings: Settings, eintrag: dict, quelle: Bildquelle, seite, k
             "original_breite": img.info["original_groesse"][0], "original_hoehe": img.info["original_groesse"][1]}
 
 
+# ---- Weg „symbolbild“ ---------------------------------------------------------------------------------
+
+def _base64_bild(wert) -> bytes:
+    """bild_base64 (auch als data:image/…;base64,…) streng dekodieren; Größe vor dem Dekodieren begrenzt."""
+    if not isinstance(wert, str) or not wert.strip():
+        raise Abgelehnt("bild_base64 fehlt (JPEG, PNG oder WebP als base64)")
+    wert = re.sub(r"^data:image/[a-z0-9.+-]+;base64,", "", wert.strip(), flags=re.I)
+    wert = "".join(wert.split())
+    if len(wert) > (MAX_BYTES * 4) // 3 + 4:
+        raise Abgelehnt(f"Bild größer als {MAX_BYTES // 1_000_000} MB")
+    try:
+        daten = base64.b64decode(wert, validate=True)
+    except (ValueError, binascii.Error):
+        raise Abgelehnt("bild_base64 ist kein gültiges base64") from None
+    if len(daten) > MAX_BYTES:
+        raise Abgelehnt(f"Bild größer als {MAX_BYTES // 1_000_000} MB")
+    return daten
+
+
+def _symbolbild_felder(raw: dict) -> tuple[str, str, str]:
+    """(alt, prompt, werkzeug) prüfen. Alt ist Pflicht und beginnt mit „Symbolbild:“ (Spezifikation Bilder 5.5)."""
+    prompt = raw.get("prompt")
+    if not isinstance(prompt, str) or not prompt.strip():
+        raise Abgelehnt("prompt fehlt (Text, mit dem das Bild erzeugt wurde)")
+    prompt = " ".join(prompt.split())
+    if len(prompt) > PROMPT_MAX or not all(c.isprintable() for c in prompt):
+        raise Abgelehnt(f"prompt: höchstens {PROMPT_MAX} druckbare Zeichen")
+    werkzeug = raw.get("werkzeug")
+    if not isinstance(werkzeug, str) or not WERKZEUG.fullmatch(werkzeug.strip()):
+        raise Abgelehnt("werkzeug fehlt oder ungültig (Name des Bildwerkzeugs, höchstens 60 Zeichen, a-z 0-9 . _ : / + -)")
+    alt = _alt(raw.get("alt"))
+    if not alt:
+        raise Abgelehnt("alt fehlt (Pflicht beim Symbolbild)")
+    fehler = lizenz_mod.alt_fehler(alt)
+    if not fehler and not alt.startswith(SYMBOL_ALT):
+        # genau „Symbolbild: “ vorn; ein vorhandenes „Symbolbild“/„symbolbild:“ wird ersetzt, nicht verdoppelt
+        alt = SYMBOL_ALT + re.sub(r"^symbolbild(?![a-zäöüß])\s*:?\s*", "", alt, flags=re.I)
+        if len(alt) > ALT_MAX:
+            fehler = f"Alt-Text muss mit „Symbolbild: “ {lizenz_mod.ALT_MIN} bis {ALT_MAX} Zeichen haben"
+    if fehler:
+        raise Abgelehnt(fehler)
+    return alt, prompt, werkzeug.strip()
+
+
+def _symbolbild(store: Store, settings: Settings, raw: dict, story_id: int, entwurf: dict, alt: str, prompt: str,
+                werkzeug: str, von: str) -> dict:
+    """Prüft Regeln und Datei; liefert die Angaben für _setzen wie die eingebaute KI-Stufe (lizenz.datensatz)."""
+    if (entwurf.get("bild_origin") or "") not in ERSETZBAR:
+        raise Abgelehnt(f"Entwurf hat schon ein Bild mit Lizenz ({entwurf['bild_origin']}) – kein KI-Symbolbild "
+                        "darüber (Spezifikation Bilder 4.2, Punkt 2)")
+    sperre = bilder.symbolbild_sperre(store, settings, story_id,
+                                      (entwurf.get("titel") or "", entwurf.get("teaser") or "",
+                                       entwurf.get("kategorie") or "", prompt, alt))
+    if sperre:
+        raise Abgelehnt(sperre)
+    img = _bild_lesen(_base64_bild(raw.get("bild_base64")), streng=False)
+    breite, hoehe = img.info["original_groesse"]
+    modell = f"claude-code:{werkzeug}"
+    fi = FeaturedImage(b"", "", "image/jpeg", bilder.KI_CREDIT, "ki", prompt=prompt, modell=modell, breite=breite,
+                       hoehe=hoehe)
+    d = lizenz_mod.datensatz(fi, von=f"agent:{von}", alt=alt)
+    return {"img": img, "nachweis": d["attribution"], "rechteinhaber": d["rechteinhaber"], "lizenz": d["lizenz"],
+            "lizenz_kuerzel": d["lizenz_kuerzel"], "umfang": d["umfang"], "herkunft": d["herkunft"], "ki": True,
+            "ki_modell": d["ki_modell"], "prompt_hash": d["prompt_hash"], "prompt": prompt, "werkzeug": werkzeug,
+            "beleg": f"KI-Symbolbild der Agent-Sitzung ({modell}) {now_iso()}", "quelle_url": "", "bild_url": "",
+            "original_breite": breite, "original_hoehe": hoehe}
+
+
 # ---- Entwurf und Ablauf -------------------------------------------------------------------------------
 
 def _wartender_entwurf(store: Store, story_id: int) -> dict:
     rows = [dict(r) for r in store.db.execute(
-        "SELECT id, status, uid, titel, bild_datei, bild_alt FROM drafts WHERE story_id = ? ORDER BY id DESC",
+        "SELECT id, status, uid, titel, teaser, kategorie, bild_datei, bild_alt, bild_origin FROM drafts "
+        "WHERE story_id = ? ORDER BY id DESC",
         (story_id,))]
     offen = [r for r in rows if r["status"] in OPEN_STATES]
     if offen:
@@ -683,7 +772,9 @@ def _wartender_entwurf(store: Store, story_id: int) -> dict:
 
 def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg: str, bild: dict,
             alt: str | None, von: str) -> dict:
-    data = images._encode(ImageOps.fit(bild["img"].convert("RGB"), SIZE, Image.Resampling.LANCZOS))
+    herkunft = bild.get("herkunft") or weg  # symbolbild: Herkunft „ki“ wie bei der eingebauten KI-Stufe
+    ki = bool(bild.get("ki"))
+    data = images._encode(ImageOps.fit(bild["img"].convert("RGB"), SIZE, Image.Resampling.LANCZOS), ki=ki)
     basis = (entwurf.get("bild_datei") or f"{(entwurf.get('uid') or 'bild')[:12]}-{entwurf['id']}.jpg")
     basis = re.sub(r"(?:-e\d+)?-(?:\d+|[0-9a-f]{8})$", "", basis.removesuffix(".jpg"))
     # Entwurfsnummer fest im Namen: zwei Entwürfe teilen nie eine Datei (und nie einen Lizenz-Datensatz)
@@ -691,9 +782,10 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
     original = bild.get("original_breite") or 0, bild.get("original_hoehe") or 0
     if not all(original):  # ohne Angabe der Quelle: Maße der geprüften Datei
         original = bild["img"].info.get("original_groesse") or (0, 0)
-    fi = FeaturedImage(data, f"{stem}.jpg", "image/jpeg", bild["nachweis"], weg, breite=original[0], hoehe=original[1])
+    fi = FeaturedImage(data, f"{stem}.jpg", "image/jpeg", bild["nachweis"], herkunft, breite=original[0],
+                       hoehe=original[1])
     name, thumb = images.save_pair(fi, settings.bilder_dir, stem)
-    felder = {"bild_datei": name, "bild_credit": bild["nachweis"], "bild_origin": weg}
+    felder = {"bild_datei": name, "bild_credit": bild["nachweis"], "bild_origin": herkunft}
     if alt is not None:
         felder["bild_alt"] = alt
     sets = ", ".join(f"{k} = ?" for k in felder)
@@ -708,12 +800,16 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
             if db.in_transaction:
                 db.commit()
             db.execute("BEGIN IMMEDIATE")
+            if ki and bilder.ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:  # zweiter Aufruf parallel
+                raise Abgelehnt(f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story "
+                                "(RADAR_KI_BILDER_JE_ARTIKEL) – schon erreicht")
             asset_id = repo.asset_einfuegen(db, repo.asset_werte(
-                datei=name, herkunft=weg, daten=data, story_id=story_id, draft_id=entwurf["id"],
+                datei=name, herkunft=herkunft, ki=ki, daten=data, story_id=story_id, draft_id=entwurf["id"],
                 rechteinhaber=bild["rechteinhaber"], lizenz=bild["lizenz"], umfang=bild.get("umfang") or "",
                 attribution=bild["nachweis"], quelle_url=bild["quelle_url"], urheber=bild.get("urheber") or "",
                 lizenz_kuerzel=bild.get("lizenz_kuerzel") or "", lizenz_url=bild.get("lizenz_url") or "",
                 bild_url=bild.get("bild_url") or "", bearbeitung="zugeschnitten", beleg=bild.get("beleg") or "",
+                ki_modell=bild.get("ki_modell") or "", prompt_hash=bild.get("prompt_hash") or "",
                 geprueft_von=f"agent:{von}", geprueft_am=now_iso(), original_breite=fi.breite,
                 original_hoehe=fi.hoehe,
                 alt=alt if alt is not None else entwurf.get("bild_alt") or ""))
@@ -753,10 +849,19 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
             (settings.bilder_dir / alt_pfad).unlink(missing_ok=True)
     # Protokoll ohne Personendaten: Host, Asset-Nummer und kurzer Hash; die volle Adresse steht im Lizenz-Datensatz
     host, kurz = _host(bild.get("bild_url", "")), adress_hash(bild.get("bild_url", ""))
-    store.event("bild", id=entwurf["id"], aktion=f"agent_{weg}", origin=weg, von=von, asset=asset_id, bild_host=host,
-                bild_hash=kurz)
+    if weg == "symbolbild":  # kein Abruf: Werkzeug und Prompt-Text ins Protokoll, der Hash steht im Datensatz
+        store.event("bild", id=entwurf["id"], aktion="agent_symbolbild", origin=herkunft, von=von[:60],
+                    asset=asset_id,
+                    werkzeug=bild.get("werkzeug") or "", prompt=bild.get("prompt") or "",
+                    prompt_hash=bild.get("prompt_hash") or "")
+        notiz = (f"Bild mit Nachweis (symbolbild, KI, {bild.get('werkzeug')}): Asset {asset_id}, "
+                 f"Prompt #{(bild.get('prompt_hash') or '')[:10]}")
+    else:
+        store.event("bild", id=entwurf["id"], aktion=f"agent_{weg}", origin=weg, von=von, asset=asset_id,
+                    bild_host=host, bild_hash=kurz)
+        notiz = f"Bild mit Nachweis ({weg}): Asset {asset_id}, {host}, #{kurz}"
     repo.aktion(store, wer=von, aktion="bild", draft_id=entwurf["id"], story_id=story_id, kanal="redaktion",
-                ausloeser="agent", notiz=f"Bild mit Nachweis ({weg}): Asset {asset_id}, {host}, #{kurz}")
+                ausloeser="agent", notiz=notiz)
     return {"ergebnis": "gesetzt", "grund": "Bild gesetzt", "entwurf_id": entwurf["id"],
             "nachweis": bild["nachweis"], "lizenz": bild["lizenz"]}
 
@@ -767,10 +872,16 @@ def _eins(store: Store, settings: Settings, raw, nr: int, von: str, abrufen: Cal
         if not isinstance(raw, dict):
             raise Abgelehnt("Eintrag muss ein Objekt sein")
         if raw.get("weg") not in WEGE:
-            raise Abgelehnt("weg muss „commons“ oder „quelle“ sein")
+            raise Abgelehnt("weg muss „commons“, „quelle“ oder „symbolbild“ sein")
         sid = raw.get("story_id")
         if not isinstance(sid, int) or isinstance(sid, bool):
             raise Abgelehnt("story_id fehlt")
+        if raw["weg"] == "symbolbild":
+            alt, prompt, werkzeug = _symbolbild_felder(raw)
+            entwurf = _wartender_entwurf(store, sid)
+            bild = _symbolbild(store, settings, raw, sid, entwurf, alt, prompt, werkzeug, von)
+            schalter.pruefen(store, "redaktion")  # unmittelbar vor dem Setzen (kein Abruf nach außen)
+            return {**out, **_setzen(store, settings, entwurf, sid, "symbolbild", bild, alt, von)}
         for feld in ("seite_url", "bild_url"):
             wert = raw.get(feld)
             if feld == "bild_url" and wert in (None, ""):
@@ -803,7 +914,9 @@ ERGEBNISSE = ("gesetzt", "abgelehnt", "nicht_bearbeitet")
 def _protokoll_ohne_bild(store: Store, von: str, ergebnis: dict, eintrag, abgerufen: bool) -> None:
     """Protokollzeile für jeden Eintrag, bei dem etwas nach außen abgerufen wurde, auch ohne Bild (gesetzte Bilder
     schreibt _setzen). Nur Ergebnis, Weg und Grund – keine Personendaten (Urhebernamen stehen nie im Grund)."""
-    if not abgerufen or ergebnis["ergebnis"] == "gesetzt":
+    if ergebnis["ergebnis"] == "gesetzt":
+        return
+    if not abgerufen and not (isinstance(eintrag, dict) and eintrag.get("weg") == "symbolbild"):
         return
     try:
         _protokoll_schreiben(store, von, ergebnis, eintrag)
@@ -816,6 +929,12 @@ def _protokoll_schreiben(store: Store, von: str, ergebnis: dict, eintrag) -> Non
     weg = eintrag.get("weg") if isinstance(eintrag, dict) and eintrag.get("weg") in WEGE else "?"
     repo.aktion(store, wer=von, aktion=f"bild_{ergebnis['ergebnis']}", story_id=sid, kanal="redaktion",
                 ausloeser="agent", notiz=f"{weg}: {ergebnis.get('grund') or ''}"[:300])
+    if weg == "symbolbild":  # Prompt-Text auch bei Ablehnung im Protokoll (Prüfung gegen die heiklen Themen)
+        prompt = eintrag.get("prompt") if isinstance(eintrag.get("prompt"), str) else ""
+        werkzeug = eintrag.get("werkzeug").strip() if isinstance(eintrag.get("werkzeug"), str) else ""
+        store.event("bild_symbolbild", story=sid, ergebnis=ergebnis["ergebnis"], von=von[:60],
+                    grund=(ergebnis.get("grund") or "")[:300], prompt=" ".join(prompt.split())[:PROMPT_MAX],
+                    werkzeug=werkzeug if WERKZEUG.fullmatch(werkzeug) else "")
 
 
 def annehmen(store: Store, settings: Settings, raw, *, von: str = "agent", abruf: Callable | None = None,

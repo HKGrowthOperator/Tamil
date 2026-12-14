@@ -842,7 +842,9 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
     stats.update(_agent_v2(ctx, sz, now))
     store = ctx.store
     entwurf = store.list_drafts("neu")[0]
-    eintraege = [{**e, "story_id": entwurf["story_id"]} for e in sz.einstellungen["_bilder"]]
+    eintraege = [{**e, "story_id": entwurf["story_id"], **({"bild_base64": _symbolbild_b64(e["bild_base64"])}
+                                                           if "bild_base64" in e else {})}
+                 for e in sz.einstellungen["_bilder"]]
     abrufe: list[str] = []
     out = annehmen(store, ctx.settings, {"bilder": eintraege}, von="abnahme",
                    abruf=_bild_abruf(sz.einstellungen.get("_bild_seiten", {}), abrufe))
@@ -852,7 +854,10 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
         if e["ergebnis"] == "abgelehnt":
             stats["grund_" + next((k for k, t in (("agentur", "Agenturbild"), ("lizenz", "Lizenz nicht erlaubt"),
                                                   ("register", "nicht im Bildquellen-Register"),
-                                                  ("intern", "interne Adresse"), ("logo", "Logo")) if t in grund), "sonst")] += 1
+                                                  ("intern", "interne Adresse"), ("logo", "Logo"),
+                                                  ("heikel", "heikles Thema"), ("grenze", "RADAR_KI_BILDER_JE_ARTIKEL"),
+                                                  ("freigabe", "BILD_KI_FREIGABE"),
+                                                  ("bild", "Bild")) if t in grund), "sonst")] += 1
     d = store.get_draft(entwurf["id"])
     asset = repo.asset_fuer_datei(store, d.get("bild_datei") or "")
     stats["asset_" + (asset["herkunft"] if asset else "keins")] += 1
@@ -861,7 +866,37 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
     stats["protokoll_bild"] += len([a for a in repo.aktionen(store, d["id"])
                                     if a["aktion"] == "bild" and a["ausloeser"] == "agent"])
     stats["abrufe_intern"] += sum(1 for u in abrufe if "169.254" in u)
+    if any(e.get("weg") == "symbolbild" for e in eintraege):  # KI-Symbolbild der Agent-Sitzung
+        from ..publisher import lizenz_meta
+
+        stats["abrufe"] += len(abrufe)
+        stats["symbolbild_meta"] += int(bool(asset) and lizenz_meta(asset).get("bild_symbolbild") == 1)
+        stats["nachweis_ki"] += int(d.get("bild_credit") == "Symbolbild: KI-generiert · Tamil.de")
+        stats["protokoll_prompt"] += sum(1 for ev in store.iter_log(event="bild")
+                                         if ev.get("aktion") == "agent_symbolbild" and ev.get("prompt"))
+        stats["protokoll_abgelehnt"] += sum(1 for ev in store.iter_log(event="bild_symbolbild")
+                                            if ev.get("ergebnis") == "abgelehnt" and ev.get("prompt"))
     return dict(stats)
+
+
+def _symbolbild_b64(wert: str) -> str:
+    """Testbild für den Weg „symbolbild“: „png:BxH“ (Foto), „bombe“ (108 Mio. Pixel), „gif“, sonst der Wert selbst."""
+    import base64
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    if wert.startswith("png:"):
+        b, h = (int(x) for x in wert[4:].split("x"))
+        rauschen = Image.merge("RGB", [Image.effect_noise((b, h), 80) for _ in range(3)])
+        Image.blend(Image.new("RGB", (b, h), (200, 120, 40)), rauschen, 0.75).save(buf, "PNG")
+    elif wert == "bombe":
+        Image.new("1", (12000, 9000)).save(buf, "PNG")
+    elif wert == "gif":
+        Image.new("RGB", (1600, 1200), (200, 120, 40)).save(buf, "GIF")
+    else:
+        return wert
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 def _lizenz_gate(ctx, sz: Szenario, now: datetime) -> dict:
