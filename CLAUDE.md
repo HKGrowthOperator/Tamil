@@ -76,6 +76,7 @@ python tools/coolify.py status              # Stand beider Apps (Token aus $COOL
 | `/design-ausbau <slug>` | gewählte Richtung als Probeseite mit allen Seitentypen (Tor G3) |
 | `/design-umsetzung` | DESIGN.md + Tokens, Theme und Cockpit parallel umbauen, QA, Release |
 | `/research` | wartende Storys im Agent-Modus gegen den Live-Radar schreiben, dann auswerten |
+| `/redaktion` | Tageslauf über Claude Code: Storys schreiben, Bilder setzen (auch Symbolbilder), Freigabe und Social-Pakete melden (`docs/automatik-kette.md`) |
 | `/website-live` | WordPress in Coolify einrichten, echte Inhalte migrieren, Radar verbinden (Tor G4) |
 | `/release` | prüfen → Code-Review → Commits → Push → PR → Deploy → Gesundheit |
 | `/vertrag-bau <baustein>` | einen Baustein aus dem Vertrag nach bestätigter Festlegung bauen, prüfen, zusammenführen |

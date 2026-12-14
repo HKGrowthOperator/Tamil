@@ -1,0 +1,77 @@
+# Ein Beitrag, alle Kanäle: die Automatik-Kette
+
+Stand 14.12.2026. Ziel von Luis: Ein Beitrag geht auf der Website hinaus, und im selben Zug geht ein passender Post
+nach Instagram, nach Facebook und in den WhatsApp-Kanal – jeder mit eigenem Bild und eigenem Text für die App.
+Vorerst läuft die Redaktion über Claude Code (Agent-Modus); umgeschaltet wird, indem die Zugänge gesetzt werden.
+Am Code ändert sich dafür nichts.
+
+## Die Kette
+
+```
+Quellen ─► Scan (alle 3 Min.) ─► Story ─► Recherche + Text + Prüfung + Bild ─► Entwurf im Cockpit
+                                            │ heute: Claude Code (/redaktion, Agent-Modus)
+                                            │ später: Worker mit ANTHROPIC_API_KEY (gleiche Gates)
+                                                                              │
+                                          ★ Freigabe im Cockpit (Mensch, einziger Handgriff)
+                                                                              ▼
+Website-Beitrag (publisher.py → tamil-radar, sofort beim nächsten Lauf)
+   │  social lauf alle 3 Min. erkennt den neuen Beitrag
+   ▼
+Regelwerk R1–R9 ─► Post-Paket je Kanal ─► 10 Min. Karenz (ändern/stoppen im Cockpit)
+   ├─► Instagram: Feed 1080 × 1350, Text mit Hashtags („Link in der Bio“)        automatisch
+   ├─► Facebook: eigenes Bild und eigener Text mit anklickbarem Link             automatisch
+   └─► WhatsApp-Kanal: Bild 1080 × 1080, kurzer Text mit Link                    Paket, Posten von Hand
+```
+
+Was nicht in die Regeln passt (heikles Thema, kein Bildrecht, Ruhezeit 22–7 Uhr, mehr als sechs am Tag, Überschrift
+zu lang), wartet im Cockpit unter „von Hand entscheiden“. Stopp-Schalter je Kanal und global wirken sofort.
+
+## Bild und Text je App
+
+| Kanal | Bild | Text | Weg |
+|---|---|---|---|
+| Website | Beitragsbild mit vollständigem Nachweis (Foto, sonst Symbolbild mit Kennzeichnung, sonst Titelkarte) | Beitrag mit Belegen | `publisher.py` |
+| Instagram | Feed 1080 × 1350; Story 1080 × 1920 und Karussell nur im Paket (nie automatisch, Regelwerk) | Titel, Vorspann, „Link in der Bio“, Hashtags der Rubrik | Graph API, Content Publishing |
+| Facebook | Querbild 1200 × 630 (ab Fassung 2, Schlüssel `facebook_bild = "quer"`); in Fassung 1 dasselbe Feed-Bild | eigener Text, Link anklickbar, höchstens drei Hashtags (`facebook_text = "eigen"`) | Graph API, Foto der Seite |
+| WhatsApp-Kanal | 1080 × 1080 | *Titel* fett, ein bis zwei Sätze, Link | Paket im Cockpit („Kopieren“, „Bild sichern“) |
+
+Profilbilder und App-Icons aller Kanäle kommen aus einer Quelle, dem Favicon der Website („t.“ auf Tamil-Rot):
+`python tools/marke_kit.py` legt sie mit den Maßen je App ab.
+
+## WhatsApp: warum dort von Hand gepostet wird
+
+Meta bietet für WhatsApp-Kanäle keine Schnittstelle zum Veröffentlichen (Entscheidung 13.11.2026). Inoffizielle
+Dienste sind ausgeschlossen (Vertrag §3 Abs. 3, Festlegung F4). Der Radar baut deshalb je Beitrag das fertige Paket,
+und jemand postet es mit zwei Klicks. Der Weg ist als austauschbarer Transport gebaut (`WhatsAppTransport`): Bietet
+Meta eine offizielle Schnittstelle an, wird sie dort eingesteckt, und der Kanal läuft wie Instagram.
+
+Eine Rundsendung über die WhatsApp Business Cloud API an einzelne Abonnenten wäre etwas anderes als der Kanal. Sie
+braucht Einwilligungen, freigegebene Vorlagen und kostet je Nachricht. Sie fiele unter „kein Newsletter“ und bräuchte
+eine eigene Festlegung. Sie ist nicht gebaut.
+
+## Was zum Umschalten fehlt (alles bei KBS bzw. Luis)
+
+| Schritt | Wer | Was dann läuft | Variable (nur Namen) |
+|---|---|---|---|
+| Anthropic-Konto (Tor B1) | KBS, Luis trägt ein | Recherche, Text, Prüfung im Radar selbst statt über Claude Code | `ANTHROPIC_API_KEY` |
+| Bild-KI (optional) | KBS | Symbolbilder automatisch; bis dahin reicht Claude Code sie ein (`weg: symbolbild`) | `GEMINI_API_KEY`, `BILD_KI_FREIGABE` |
+| Meta-Konten und App | KBS | Instagram und Facebook live | `META_ZUGANG`, `META_IG_USER_ID`, `META_PAGE_ID` |
+| WhatsApp-Kanal | KBS | Link im Paket | `WHATSAPP_KANAL_URL` |
+| Freigabe Regelwerk | KBS, einmalig | Fassung gilt für den Echtbetrieb | Eintrag in `docs/regeln-social.md` |
+| Auftragsverarbeitung, Rechtstexte | KBS, Luis | neue Funktionen im Echtbetrieb an | `RADAR_SOCIAL=an`, `RADAR_SOCIAL_LIVE=an` |
+
+Reihenfolge beim Umschalten: Variablen setzen → Neustart → Cockpit „Social“ zeigt „live“ → ein Testbeitrag nach den
+Tests T1–T3 aus `docs/vertrag/festlegung-social.md` → Abnahme festhalten.
+
+## Vorschlag Fassung 2 des Regelwerks (für Luis, danach einmalig KBS)
+
+Fassung 1 bleibt gültig, bis Luis und KBS Fassung 2 freigeben. Vorgeschlagen:
+
+1. **Facebook eigenes Querbild** 1200 × 630 statt des Instagram-Hochformats (`facebook_bild = "quer"`).
+2. **Facebook eigener Text** mit anklickbarem Link oben und höchstens drei Hashtags (`facebook_text = "eigen"`).
+3. Ablauf Schritt 3 neu beschreiben: Das Bild ist die Feed-Karte nach `design/social` (Foto oben, Überschrift auf
+   Tamil-Rot, Wortmarke, Nachweis), nicht mehr „Foto mit schmaler Logo-Leiste“.
+4. Unverändert: Storys, Karussells, Reels gehen nie automatisch; WhatsApp bleibt Paket.
+
+Offen für Luis: Soll die Freigabe im Cockpit für bestimmte Rubriken entfallen (Beitrag geht nach dem Gate direkt auf
+die Website)? Heute ist sie der eine Handgriff in der Kette (A3 Nr. 4) und bleibt es, bis das entschieden ist.
