@@ -295,7 +295,7 @@ def kanaele_drei(ctx) -> dict:
 
 def standard_fassung_1(ctx) -> dict:
     """Ohne Änderung des Regelwerks bleibt Fassung 1: Facebook bekommt dasselbe Einzelbild und denselben Text wie
-    Instagram, die Nutzlast nennt das Einzelbild; die Freigabe gilt weiter."""
+    Instagram – ohne „Link in der Bio“, mit „Mehr auf tamil.de: <Link>“ wie bisher; die Freigabe gilt weiter."""
     _start(ctx, [_post(1111, "Kochabend im Tempel Hamm", rubrik="kueche")])
     meta = FakeMeta()
     ablauf.senden(ctx.store, ctx.settings, meta, NACH_KARENZ, bild_url=_url)
@@ -306,7 +306,9 @@ def standard_fassung_1(ctx) -> dict:
     return {"fassung_1": int(rw.fassung == "1" and regelwerk.freigegeben(rw)),
             "schluessel_standard": int((rw.facebook_bild, rw.facebook_text) == ("feed", "gleich")),
             "gleiches_bild": int(fb["bild_datei"] == ig["bild_datei"] and fb_aufruf["url"] == ig_aufruf["image_url"]),
-            "gleicher_text": int(fb["text"] == ig["text"] == fb_aufruf["caption"]),
+            "gleicher_text": int(fb["text"] == ablauf.ohne_bio(ig["text"]) == fb_aufruf["caption"]
+                                 and "Link in der Bio" in ig["text"] and "Bio" not in fb["text"]
+                                 and f"Mehr auf tamil.de: {fb['link']}" in fb["text"]),
             "veroeffentlicht": sum(z["status"] == "veroeffentlicht" for z in (ig, fb))}
 
 

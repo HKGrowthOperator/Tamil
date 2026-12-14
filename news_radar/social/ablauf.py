@@ -135,6 +135,12 @@ def _wa_vorspann(vorspann: str, rest: int) -> str:
     return _kuerzen(saetze[0] if saetze else "", rest)
 
 
+def ohne_bio(text: str) -> str:
+    """Facebook im Modus „gleich“: der Instagram-Text ohne „Link in der Bio“; der Verweis steht wie in Fassung 1
+    („Mehr auf tamil.de: <Link>“)."""
+    return (text or "").replace(f"{BIO_HINWEIS}\n", "Mehr auf tamil.de: ").replace(BIO_HINWEIS, "").rstrip()
+
+
 def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool, *, kanal: str = "instagram",
                hashtags: bool = True, whatsapp_url: str = "") -> tuple[str, list[str]]:
     """Text je Kanal; gibt (Text, Hashtags) zurück. Der Link auf tamil.de steht immer als ganzes Wort im Text: der
@@ -319,8 +325,10 @@ def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt:
                          *([f"{UEBERLAUF_GRUND} ({', '.join(p['ueberlauf'])})"] if p["ueberlauf"] else [])])
     art, asset_id, ki = p["art"], p["asset_id"], p["ki"]
     text, tags = text_bauen(b, rw, rubrik, ki, kanal="instagram")
-    # Facebook: nach Fassung 1 derselbe Text wie Instagram; mit facebook_text = „eigen“ der Text für Facebook
-    fb_text, fb_tags = (text, tags) if rw.facebook_text == "gleich" else text_bauen(b, rw, rubrik, ki, kanal="facebook")
+    # Facebook: nach Fassung 1 derselbe Text wie Instagram (ohne „Link in der Bio“, der Verweis wie in Fassung 1);
+    # mit facebook_text = „eigen“ der Text für Facebook
+    fb_text, fb_tags = ((ohne_bio(text), tags) if rw.facebook_text == "gleich"
+                        else text_bauen(b, rw, rubrik, ki, kanal="facebook"))
     wa_text, _ = text_bauen(b, rw, rubrik, ki, kanal="whatsapp", whatsapp_url=whatsapp_url)
     karenz = _iso(jetzt + timedelta(minutes=rw.karenz_min))
     for kanal in KANAELE:

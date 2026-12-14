@@ -10,7 +10,7 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
   im Text, weil der Abgleich nach einem Abbruch den Beitrag darüber findet). Facebook bekommt ein Querbild 1200 × 630
   (Foto links, rotes Feld rechts) und einen Text mit anklickbarem Link unter dem Titel und höchstens drei Hashtags.
   WhatsApp: Kanalbild 1080 × 1080, *Titel* fett, 1–2 Sätze, Link, höchstens 700 Zeichen. **Automatisch zu Facebook
-  geht weiter, was Fassung 1 sagt** (dasselbe Einzelbild, derselbe Text wie Instagram); Querbild und eigener Text
+  geht weiter, was Fassung 1 sagt** (dasselbe Einzelbild, derselbe Text wie Instagram, aber ohne „Link in der Bio“: dort steht wie bisher „Mehr auf tamil.de: <Link>“); Querbild und eigener Text
   nur über die neuen Schlüssel `facebook_bild = "quer"` und `facebook_text = "eigen"`, also mit neuer Fassung des
   Regelwerks und deren Freigabe durch KBS. Bis dahin liegen beide im Post-Paket zum Posten von Hand. WhatsApp geht
   über die Schnittstelle `WhatsAppTransport`; die einzige Umsetzung `PaketTransport` schickt nichts nach außen

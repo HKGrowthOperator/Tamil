@@ -451,7 +451,8 @@ SZENARIEN += [
              erwartet={"aufrufe": 0, "stats": {"pakete": 3, "instagram_1080x1350": 1, "instagram_bio": 1,
                                                "facebook_querbild": 1, "whatsapp_1080x1080": 1, "whatsapp_text": 1,
                                                "trocken": 2}}),
-    Szenario(111, "Social-Kanäle: Standard bleibt Fassung 1 – Facebook mit demselben Einzelbild und Text", "Social", [],
+    Szenario(111, "Social-Kanäle: Standard bleibt Fassung 1 – Facebook mit demselben Einzelbild und Text (ohne "
+                  "„Link in der Bio“)", "Social", [],
              nachher="social", einstellungen={**SOCIAL, "_social": "standard_fassung_1"},
              erwartet={"aufrufe": 0, "stats": {"fassung_1": 1, "schluessel_standard": 1, "gleiches_bild": 1,
                                                "gleicher_text": 1, "veroeffentlicht": 2}}),

@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from .. import schalter
 from ..store import now_iso
 from . import ERLEDIGT, META_KANAELE, OFFEN, regelwerk
-from .ablauf import TEXT_MAX, UEBERLAUF_GRUND, _iso, _protokoll
+from .ablauf import TEXT_MAX, UEBERLAUF_GRUND, _iso, _protokoll, ohne_bio
 
 GRUND_MAX = 300
 STOPPBAR = ("karenz", "geplant", "pausiert")
@@ -53,11 +53,14 @@ def _grund(grund: str) -> str:
 
 
 def text_gemeinsam(store, z: dict) -> bool:
-    """Tragen Instagram und Facebook dieses Beitrags denselben Text? (Fassung 1: ja.)"""
-    texte = {r[0] for r in store.db.execute(
-        "SELECT text FROM social_beitraege WHERE wp_post_id = ? AND kanal IN ('instagram', 'facebook')",
+    """Tragen Instagram und Facebook dieses Beitrags denselben Text? (Fassung 1: ja; Facebook ohne „Link in der
+    Bio“.)"""
+    texte = {r[0]: r[1] for r in store.db.execute(
+        "SELECT kanal, text FROM social_beitraege WHERE wp_post_id = ? AND kanal IN ('instagram', 'facebook')",
         (z["wp_post_id"],))}
-    return len(texte) <= 1
+    if len(texte) < 2:
+        return True
+    return ohne_bio(texte["instagram"]) == ohne_bio(texte["facebook"])
 
 
 def _meta_setzen(store, z: dict, aus: tuple[str, ...], *, kanaele: tuple[str, ...] = META_KANAELE,
@@ -98,8 +101,11 @@ def text_aendern(store, zeile_id: int, text: str, *, wer: str) -> int:
     if len(text) > TEXT_MAX:
         raise ValueError(f"Text länger als {TEXT_MAX} Zeichen (Grenze von Instagram)")
     z = _pflicht(zeile_id, store)
-    kanaele = META_KANAELE if text_gemeinsam(store, z) else (z["kanal"],)
-    geaendert = _meta_setzen(store, z, AENDERBAR, kanaele=kanaele, text=text)
+    if text_gemeinsam(store, z):  # beide Zeilen; Facebook ohne „Link in der Bio“
+        geaendert = (_meta_setzen(store, z, AENDERBAR, kanaele=("instagram",), text=text)
+                     + _meta_setzen(store, z, AENDERBAR, kanaele=("facebook",), text=ohne_bio(text)))
+    else:
+        geaendert = _meta_setzen(store, z, AENDERBAR, kanaele=(z["kanal"],), text=text)
     if not geaendert:
         raise ValueError("Text nur vor dem Senden änderbar (Karenz, geplant, von Hand)")
     for r in geaendert:

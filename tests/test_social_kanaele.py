@@ -103,7 +103,22 @@ def test_whatsapp_text_mit_termin_und_ueberlangem_satz_bleibt_unter_700(store):
 def test_standard_facebook_text_gleich_instagram(store, settings):
     mit_startmarke(store, settings, [post(122)])
     ig, fb = zeilen(store, kanal="instagram")[0], zeilen(store, kanal="facebook")[0]
-    assert fb["text"] == ig["text"] and fb["hashtags"] == ig["hashtags"] and "Link in der Bio" in ig["text"]
+    assert fb["hashtags"] == ig["hashtags"] and "Link in der Bio" in ig["text"]
+    # Facebook: derselbe Text ohne „Link in der Bio“, der Verweis steht wie in Fassung 1
+    assert "Bio" not in fb["text"] and "Mehr auf tamil.de: https://www.tamil.de/beitrag-122/" in fb["text"]
+    assert fb["text"] == ig["text"].replace(f"{ablauf.BIO_HINWEIS}\n", "Mehr auf tamil.de: ")
+    assert ablauf._link_im_text(fb["link"], fb["text"])
+
+
+def test_text_aendern_im_modus_gleich_wirkt_auf_beide_ohne_bio_auf_facebook(store, settings):
+    from news_radar.social import aktionen
+
+    mit_startmarke(store, settings, [post(125)])
+    ig = zeilen(store, kanal="instagram")[0]
+    neu = f"Neu\n\n{ablauf.BIO_HINWEIS}\nhttps://www.tamil.de/beitrag-125/"
+    assert aktionen.text_aendern(store, ig["id"], neu, wer="priya") == 2
+    assert zeilen(store, kanal="instagram")[0]["text"] == neu
+    assert zeilen(store, kanal="facebook")[0]["text"] == "Neu\n\nMehr auf tamil.de: https://www.tamil.de/beitrag-125/"
 
 
 def test_facebook_text_eigen_nach_neuer_fassung(store, settings):
@@ -161,7 +176,7 @@ def test_facebook_bild_quer_geht_als_querbild_mit_eigenem_upload(store, settings
     mit_startmarke(store, settings, [post(131)])
     ig, fb = zeilen(store, kanal="instagram")[0], zeilen(store, kanal="facebook")[0]
     assert fb["bild_datei"] != ig["bild_datei"] and _groesse(settings, fb["bild_datei"]) == (1200, 630)
-    assert json.loads(fb["paket"])["bilder"][1]["automatisch"] and fb["text"] == ig["text"]  # Text bleibt gleich
+    assert json.loads(fb["paket"])["bilder"][1]["automatisch"] and fb["text"] == ablauf.ohne_bio(ig["text"])  # Text wie bisher
     hochgeladen = []
     meta = FakeMeta()
     ablauf.senden(store, settings, meta, START + timedelta(minutes=11),
