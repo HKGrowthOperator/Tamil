@@ -285,3 +285,49 @@ def test_cli_symbolbild(frei, monkeypatch, tmp_path, capsys):
     datei.write_text(json.dumps({"bilder": [eintrag(sid)]}), encoding="utf-8")
     assert main(["agent", "bild", "--datei", str(datei)]) == 0
     assert "1 gesetzt" in capsys.readouterr().out
+
+
+# ---- Export-Mappe: Feld „bild“ je Story ----------------------------------------------------------------
+
+def _offene_story(store, titel, sensibel=False) -> int:
+    from news_radar.workflow import jobs
+
+    sid = repo.story_anlegen(store, typ="news", titel=titel, kategorie="community", sensibel=sensibel)
+    jobs.einreihen(store, sid, "recherche", prio=jobs.PRIO_NEWS, key=f"{sid}:recherche", payload={})
+    return sid
+
+
+def _mappe(store, settings) -> dict:
+    from news_radar.agent_v2 import paket_v2
+    from news_radar.agents import Kontext
+
+    ctx = Kontext(settings=settings, store=store, fetch_text=lambda url: "", suche=lambda q: [])
+    return {p["story_id"]: p for p in paket_v2(store, settings, ctx=ctx)["storys"]}
+
+
+def test_export_nennt_bildstand_und_ob_symbolbild_erlaubt(frei):
+    with Store(frei.db_path) as store:
+        gut = _offene_story(store, "Pongal-Fest im Tempel Hamm")
+        heikel = _offene_story(store, "Abschiebung nach Sri Lanka droht")
+        sensibel = _offene_story(store, "Kulturabend in Bern", sensibel=True)
+        mappe = _mappe(store, frei)
+    b = mappe[gut]["bild"]
+    assert b["hat_bild"] is False and b["herkunft"] == ""
+    assert b["symbolbild"] == {"erlaubt": True, "grund": ""}
+    assert b["bildthema"] and b["motiv"] and b["nachweis"] == bilder.KI_CREDIT
+    assert "symbolbild" in b["weg"] and "bild_base64" in b["weg"]
+    assert mappe[heikel]["bild"]["symbolbild"]["erlaubt"] is False
+    assert "heikles Thema" in mappe[heikel]["bild"]["symbolbild"]["grund"]
+    assert "sensibel" in mappe[sensibel]["bild"]["symbolbild"]["grund"]
+
+
+def test_export_ohne_freigabe_und_mit_vorhandenem_bild(settings):
+    settings.bild_ki_freigabe = False
+    with Store(settings.db_path) as store:
+        sid = _offene_story(store, "Pongal-Fest im Tempel Hamm")
+        store.insert_draft({"uid": f"x-{sid}", "titel": "Pongal", "story_id": sid, "kategorie": "community",
+                            "bild_datei": "p.jpg", "bild_credit": "Foto: X / Wikimedia Commons, CC BY 4.0",
+                            "bild_origin": "commons"})
+        b = _mappe(store, settings)[sid]["bild"]
+    assert b["hat_bild"] is True and b["herkunft"] == "commons"
+    assert b["symbolbild"]["erlaubt"] is False and "BILD_KI_FREIGABE" in b["symbolbild"]["grund"]

@@ -51,6 +51,9 @@ Ungedeckte Nebensätze streicht der Radar, eine ungedeckte Kernaussage schickt d
 wenn die bestätigten Aussagen tragen, einen Beitrag nur aus ihnen (notfalls Kurzmeldung). Bei "letzte_runde": true
 entscheidet der Import endgültig: Beitrag aus bestätigten Claims oder verworfen mit Grund.
 Nachtrag ("herkunft": "nachtrag"): Rückblick auf ein Ereignis vom "ereignis_datum" – in der Vergangenheit erzählen.
+"bild" je Story: hat_bild/herkunft (Bild am wartenden Entwurf; „karte“ = nur die Bildkarte), symbolbild.erlaubt mit
+Grund, bildthema, motiv. Nur wenn erlaubt und kein eigenes Bild da ist: nach dem Import ein KI-Symbolbild nach
+"bildregeln" erzeugen und mit weg "symbolbild" einreichen (siehe bild.weg); sonst kein KI-Bild.
 "vorschlag_hinweise" (bezug, kernfakten, bild_hinweis) sind nur Hinweise: belegt ist allein, was in den Dokumenten steht.
 Termine (typ "event"): im "beitrag" zusätzlich die Felder aus "termin.felder" – event_datum (JJJJ-MM-TT oder
 JJJJ-MM-TTTHH:MM), event_ende, event_ort („Veranstaltungsort, Stadt“), ort (Stadt), event_land (DE/AT/CH),
@@ -250,6 +253,7 @@ def paket_v2(store: Store, settings: Settings, *, limit: int = 10, ctx: Kontext 
             # Stilbeispiele aus dem Altbestand passend zur Art (Nachricht, Kino, Event, Porträt, Küche)
             "stilbeispiele": [{k: b.get(k) for k in ("title", "art", "woerter", "text")}
                               for b in schreiben.stilbeispiele(story["typ"], story["kategorie"] or "", n=2)],
+            "bild": bild_stand(store, settings, story),
         }
         if story["typ"] == "event":
             quelle = _scan_fakten(store, story["id"])
@@ -281,6 +285,32 @@ def paket_v2(store: Store, settings: Settings, *, limit: int = 10, ctx: Kontext 
         "nachrecherche": nachrecherche_liste,
     }
     return data
+
+
+BILD_WEG = ("Nach dem Import (wartender Entwurf): POST /api/agent/bild mit {\"bilder\": [{story_id, weg: "
+             "\"symbolbild\", bild_base64, alt, prompt, werkzeug}]} – oder weg commons bzw. quelle mit seite_url")
+
+
+def bild_stand(store: Store, settings: Settings, story: dict) -> dict:
+    """Bildstand einer Story für die Mappe: Bild am neuesten wartenden Entwurf, ob ein KI-Symbolbild erlaubt ist (mit
+    Grund; dieselbe Prüfung wie beim Einreichen, dort zusätzlich gegen Prompt und Alt-Text), Bildthema und Motiv."""
+    from . import bilder
+    from .store import OPEN_STATES
+
+    marks = ",".join("?" for _ in OPEN_STATES)
+    d = store.db.execute(f"SELECT bild_datei, bild_origin FROM drafts WHERE story_id = ? AND status IN ({marks}) "
+                         "ORDER BY id DESC LIMIT 1", (story["id"], *OPEN_STATES)).fetchone()
+    thema = bilder.gueltiges_thema("", story.get("kategorie") or "", story.get("titel") or "")
+    try:
+        hinweis = (json.loads(story.get("vorschlag") or "{}") or {}).get("bild_hinweis") or ""
+    except (TypeError, ValueError, AttributeError):
+        hinweis = ""
+    sperre = bilder.symbolbild_sperre(store, settings, story["id"])
+    return {"hat_bild": bool(d and d["bild_datei"] and d["bild_origin"] != "karte"),
+            "herkunft": (d["bild_origin"] or "") if d and d["bild_datei"] else "",
+            "symbolbild": {"erlaubt": not sperre, "grund": sperre},
+            "bildthema": thema, "motiv": prompts.motiv_fuer_thema(thema) if thema else "",
+            "bild_hinweis": hinweis if isinstance(hinweis, str) else "", "nachweis": bilder.KI_CREDIT, "weg": BILD_WEG}
 
 
 def _nachrecherche_angaben(store: Store, story: dict) -> dict:
