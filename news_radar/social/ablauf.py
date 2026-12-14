@@ -29,7 +29,8 @@ from ..store import now_iso
 from ..workflow import repo
 from . import ERLEDIGT, KANAELE, META_KANAELE, OFFEN, SYSTEM, bild, quelle, regelwerk
 from .konfig import Konfig
-from .transport import (GraphTransport, MetaFehler, TrockenTransport, UnklarFehler, WarteFehler, ZugangFehler)
+from .transport import (GraphTransport, MetaFehler, PaketTransport, TrockenTransport, UnklarFehler, WarteFehler,
+                        WhatsAppTransport, ZugangFehler)
 
 TEXT_MAX = 2200          # Instagram
 HASHTAGS_MAX = 30
@@ -52,6 +53,21 @@ def transport_fuer(konf: Konfig):
     """Live nur mit RADAR_SOCIAL_LIVE und allen Schlüsseln. Die Freigabe des Regelwerks prüft `senden`: ohne sie
     warten die Zeilen, statt trocken zu enden (sonst gingen sie nach der Freigabe nie mehr live)."""
     return GraphTransport(konf) if konf.live else TrockenTransport()
+
+
+def whatsapp_transport_fuer(konf: Konfig) -> WhatsAppTransport:
+    """Immer `PaketTransport`: für WhatsApp-Kanäle gibt es keinen offiziellen Weg zum Veröffentlichen (Fassung 1:
+    gepostet wird von Hand). Ein künftiger Weg kommt hier hinein – mit neuer Fassung des Regelwerks."""
+    return PaketTransport()
+
+
+def _whatsapp_bereitstellen(store, transport: WhatsAppTransport, zeile: dict) -> str:
+    """Den Entwurf über den WhatsApp-Weg bereitstellen. Ein Weg nach außen wird nach Fassung 1 nie benutzt (Posten
+    im Kanal nur von Hand); er wäre zudem erst nach Stopp-Schalter und Protokoll aufzurufen."""
+    if getattr(transport, "nach_aussen", True):
+        store.event("social_whatsapp_weg_abgelehnt", weg=getattr(transport, "name", "?"))
+        return "Weg nach außen nicht zugelassen (Regelwerk: WhatsApp nur von Hand) – Entwurf bleibt im Cockpit"
+    return transport.bereitstellen(zeile).get("hinweis", "")
 
 
 def _protokoll(store, zeile: dict, aktion: str, notiz: str = "", *, wer: str = SYSTEM, ausloeser: str = "dienst",
@@ -250,7 +266,7 @@ def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
 
 
 def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwerk.Regelwerk | None = None,
-             whatsapp_url: str = "") -> Counter:
+             whatsapp_url: str = "", wa_transport: WhatsAppTransport | None = None) -> Counter:
     """Neue Beiträge der Website holen, prüfen und vorbereiten. Gibt Zählungen zurück."""
     stats: Counter = Counter()
     sperre = schalter.haelt_an(store, KANAELE)
@@ -282,7 +298,8 @@ def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwer
             stats["bekannt"] += 1  # R7: Korrekturen lösen nichts erneut aus
             continue
         try:
-            _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url)
+            _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url,
+                     wa_transport or PaketTransport())
         except Exception as exc:  # noqa: BLE001 – ein kaputter Beitrag hält die übrigen nicht auf
             store.event("social_erkennen_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:300])
             stats["fehler"] += 1
@@ -291,7 +308,8 @@ def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwer
     return stats
 
 
-def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt: datetime, whatsapp_url: str) -> None:
+def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt: datetime, whatsapp_url: str,
+             wa_transport: WhatsAppTransport) -> None:
     pruefung = regelwerk.pruefen(b, rw, jetzt)
     rubrik = regelwerk.rubrik(b, rw)
     p = _paket(store, settings, b, rw, rubrik)
@@ -327,8 +345,10 @@ def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt:
         if cur.rowcount != 1:
             continue
         zeile = _zeile(store, cur.lastrowid)
+        weg = _whatsapp_bereitstellen(store, wa_transport, zeile) if kanal == "whatsapp" else ""
         notiz = {"karenz": f"Karenz bis {karenz}", "von_hand": f"von Hand: {gruende}",
-                 "entwurf": "WhatsApp-Entwurf bereit" + (f" (Hinweis: {gruende})" if gruende else "")}[status]
+                 "entwurf": "WhatsApp-Entwurf bereit" + (f" (Hinweis: {gruende})" if gruende else "")
+                 + (f"; {weg}" if weg else "")}[status]
         _protokoll(store, zeile, "social_erkannt", notiz)
 
 
@@ -769,7 +789,7 @@ def lauf(store, settings, konf: Konfig, jetzt: datetime | None = None, *, abruf:
     if settings.wp_url or abruf is not None:
         try:
             stats.update(erkennen(store, settings, abruf or quelle.wp_abruf(settings), jetzt,
-                                  whatsapp_url=konf.whatsapp_url))
+                                  whatsapp_url=konf.whatsapp_url, wa_transport=whatsapp_transport_fuer(konf)))
         except Exception as exc:  # noqa: BLE001 – Erkennen ist nur Lesen; das Senden hängt nicht davon ab
             store.event("social_erkennen_fehler", fehler=f"{type(exc).__name__}: {exc}"[:300])
             stats["erkennen_fehler"] += 1
@@ -780,4 +800,4 @@ def lauf(store, settings, konf: Konfig, jetzt: datetime | None = None, *, abruf:
     return stats
 
 
-__all__ = ["erkennen", "senden", "lauf", "transport_fuer", "startmarke", "naechster_slot", "text_bauen", "ERLEDIGT"]
+__all__ = ["erkennen", "senden", "lauf", "transport_fuer", "whatsapp_transport_fuer", "startmarke", "naechster_slot", "text_bauen", "ERLEDIGT"]

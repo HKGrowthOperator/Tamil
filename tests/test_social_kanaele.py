@@ -187,3 +187,47 @@ def test_ueberlauf_im_querbild_zaehlt_nur_wenn_es_automatisch_geht(store, settin
     regelwerk.speichern(store, {"facebook_bild": "quer"}, wer="anna")
     ablauf.erkennen(store, settings, lambda p: [post(133)], START + timedelta(minutes=1))
     assert {z["status"] for z in zeilen(store, wp_post_id=133) if z["kanal"] != "whatsapp"} == {"von_hand"}
+
+
+# ---- WhatsApp: austauschbarer Weg, heute nur das Paket -----------------------------------------------------------
+
+from news_radar.social import konfig  # noqa: E402
+from news_radar.social.transport import PaketTransport, WhatsAppTransport  # noqa: E402
+from news_radar.workflow import repo  # noqa: E402
+
+
+def test_whatsapp_weg_ist_immer_das_paket_auch_live():
+    konf = konfig.laden({"RADAR_SOCIAL": "an", "RADAR_SOCIAL_LIVE": "an", "META_ZUGANG": "x", "META_IG_USER_ID": "1",
+                         "META_PAGE_ID": "2"})
+    weg = ablauf.whatsapp_transport_fuer(konf)
+    assert isinstance(weg, PaketTransport) and weg.nach_aussen is False
+    assert isinstance(weg, WhatsAppTransport) and weg.bereitstellen({})["nach_aussen"] is False
+
+
+def test_whatsapp_entwurf_ueber_den_paket_weg_im_protokoll(store, settings):
+    mit_startmarke(store, settings, [post(140)])
+    wa = zeilen(store, kanal="whatsapp")[0]
+    assert wa["status"] == "entwurf" and wa["text"].startswith("*Lichterfest im Tempel Hamm*")
+    notiz = repo.aktionen_liste(store, aktion="social_erkannt", kanal="whatsapp")[0]["notiz"]
+    assert "Posten von Hand" in notiz
+
+
+class WegNachAussen:
+    name = "test-nach-aussen"
+    nach_aussen = True
+
+    def __init__(self):
+        self.aufrufe = 0
+
+    def bereitstellen(self, zeile):
+        self.aufrufe += 1
+        return {}
+
+
+def test_ein_weg_nach_aussen_wird_nach_fassung_1_nie_aufgerufen(store, settings):
+    weg = WegNachAussen()
+    ablauf.erkennen(store, settings, lambda p: [], START - timedelta(hours=1))
+    ablauf.erkennen(store, settings, lambda p: [post(141)], START, wa_transport=weg)
+    wa = zeilen(store, kanal="whatsapp")[0]
+    assert weg.aufrufe == 0 and wa["status"] == "entwurf"
+    assert "nicht zugelassen" in repo.aktionen_liste(store, aktion="social_erkannt", kanal="whatsapp")[0]["notiz"]
