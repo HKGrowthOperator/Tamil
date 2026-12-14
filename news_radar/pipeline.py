@@ -14,7 +14,7 @@ from datetime import datetime, timedelta, timezone
 
 from . import dates, filtering, lizenz, notify, schalter, sources
 from .config import Settings
-from .bilder import beitragsbild
+from .bilder import beitragsbild, symbolbild_sperre
 from .images import save_pair
 from .kino_providers import vereinige_fakten
 from .store import Store
@@ -140,6 +140,7 @@ def process(item: sources.NewsItem, settings: Settings, writer: Writer, store: S
     image = beitragsbild(
         settings, titel=draft.titel, kategorie=draft.kategorie, kategorie_label=category_label(settings, draft.kategorie),
         slug=stem, bild_prompt=draft.bild_prompt, bild_thema=draft.bild_thema, bild_suchbegriff=draft.bild_suchbegriff,
+        ki_sperre=symbolbild_sperre(store, settings, 0, (draft.titel, draft.teaser, draft.kategorie, draft.bild_prompt)),
     )
     bild_datei, _thumb = save_pair(image, settings.bilder_dir, stem)
     zeile = draft_row(item, draft, bild_datei, image, hinweise)

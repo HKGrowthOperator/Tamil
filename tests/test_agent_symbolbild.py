@@ -481,3 +481,22 @@ def test_tagesgrenze_gilt_fuer_ki_stufe(frei):
                       bild_transport=lambda h, b: aufrufe.append(b) or (500, {}))
         bild = media._ki(ctx, sid, "Oil lamps in a temple courtyard", "", "slug", bilder.BildPool(frei.bildpool_dir))
         assert bild is None and aufrufe == []
+
+
+# ---- Review: alter Bildweg (beitragsbild) prüft die Sperre ----------------------------------------------------
+
+def test_beitragsbild_mit_sperre_ruft_die_bild_ki_nicht_auf(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from news_radar import bilder
+    from news_radar.config import load_settings
+    settings = replace(load_settings(), data_dir=tmp_path, bild_ki_freigabe=True, gemini_key="x", bild_modus="ki")
+    aufrufe = []
+    monkeypatch.setattr(bilder, "from_gemini", lambda *a, **k: aufrufe.append(a) or None)
+    bilder.beitragsbild(settings, titel="Polizei ermittelt", kategorie="news", kategorie_label="Nachrichten",
+                        slug="s1", bild_prompt="police car at night", ki_sperre="heikles Thema („Polizei“)",
+                        pool=bilder.BildPool(tmp_path / "pool"))
+    assert aufrufe == []
+    bilder.beitragsbild(settings, titel="Pongal", kategorie="events", kategorie_label="Events", slug="s2",
+                        bild_prompt="festive table", pool=bilder.BildPool(tmp_path / "pool"))
+    assert len(aufrufe) == 1

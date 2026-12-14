@@ -23,7 +23,7 @@ from typing import Callable
 from pydantic import BaseModel, Field, ValidationError
 
 from . import lizenz, prompts, sources
-from .bilder import BildPool, Transport, beitragsbild
+from .bilder import BildPool, Transport, beitragsbild, symbolbild_sperre
 from .config import Settings
 from .images import datei_sicherstellen, save_pair
 from .store import OPEN_STATES, ConflictError, Store
@@ -181,6 +181,8 @@ def import_results(
             kategorie_label=next((c.label for c in settings.categories if c.slug == d.kategorie), d.kategorie),
             slug=stem, bild_prompt=d.bild_prompt, bild_thema=d.bild_thema, bild_suchbegriff=d.bild_suchbegriff,
             transport=transport, pool=pool,
+            ki_sperre=symbolbild_sperre(store, settings, row.get("story_id") or 0,
+                                        (d.titel, d.teaser, d.kategorie, d.bild_prompt)),
         )
         name, thumb = save_pair(image, settings.bilder_dir, f"{stem}-{hashlib.sha256(image.data).hexdigest()[:8]}")
 

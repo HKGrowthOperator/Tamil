@@ -320,9 +320,12 @@ def beitragsbild(
     bild_suchbegriff: str = "",
     transport: Transport | None = None,
     pool: BildPool | None = None,
+    ki_sperre: str = "",
 ) -> FeaturedImage:
     """Immer ein Bild: KI (nur mit Prompt und Schlüssel) → Pool → Stock (nur mit Schlüssel) → Karte.
-    KI und Pool nur mit BILD_KI_FREIGABE (Spezifikation Bilder 4.1, L11); sonst beginnt die Kette bei Stock."""
+    KI und Pool nur mit BILD_KI_FREIGABE (Spezifikation Bilder 4.1, L11); sonst beginnt die Kette bei Stock.
+    `ki_sperre` ist der Grund aus `symbolbild_sperre` (heikles Thema, Grenzen): dann kein neues KI-Bild, weiter beim
+    Pool."""
     modus = settings.bild_modus if settings.bild_modus in MODI else "ki"
     if modus in ("ki", "pool") and not settings.bild_ki_freigabe:
         modus = "stock"
@@ -330,7 +333,9 @@ def beitragsbild(
     if modus == "karte":
         return images.branded_card(titel, kategorie_label, slug, kategorie)
     pool = pool or BildPool(settings.bildpool_dir)
-    if modus == "ki" and bild_prompt.strip() and settings.gemini_key:
+    if modus == "ki" and ki_sperre:
+        log.info("Kein neues KI-Bild für %s: %s", slug, ki_sperre)
+    if modus == "ki" and not ki_sperre and bild_prompt.strip() and settings.gemini_key:
         prompt = prompts.bild_prompt_bauen(bild_prompt, thema)
         image = from_gemini(prompt, settings, slug, transport)
         if image is not None:
