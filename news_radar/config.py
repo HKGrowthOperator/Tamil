@@ -204,6 +204,7 @@ class Settings:
     nachtrag_entwuerfe_tag: int = 60  # Rückblick: höchstens so viele Nachtrag-Entwürfe je Tag (eigene Grenze)
     bild_reihenfolge: tuple[str, ...] = BILD_REIHENFOLGE
     ki_bilder_je_artikel: int = 1
+    ki_bilder_tag: int = 10  # RADAR_KI_BILDER_TAG: neue KI-Symbolbilder je Tag (Europe/Berlin), Spezifikation Bilder 4.2
     recherche_google_news: bool = True  # zweite Quelle über Google-News-RSS suchen (siehe robots-Hinweis im Register)
     modell_aktiv: bool = False  # ANTHROPIC_API_KEY (bzw. RADAR_ANTHROPIC_API_KEY) gesetzt: Worker mit Modell
     kosten_story_usd: float = 1.0  # Kostendeckel je Story (Modellkosten aller Schritte), Dossiers ausgenommen
@@ -354,6 +355,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         nachtrag_entwuerfe_tag=_int("RADAR_NACHTRAG_TAG", 60),
         bild_reihenfolge=_reihenfolge(env("BILD_REIHENFOLGE", "")),
         ki_bilder_je_artikel=_int("RADAR_KI_BILDER_JE_ARTIKEL", 1),
+        ki_bilder_tag=_int("RADAR_KI_BILDER_TAG", 10),
         recherche_google_news=(env("RADAR_RECHERCHE_GOOGLE_NEWS", "1") or "1") not in ("0", "nein", "false"),
         modell_aktiv=bool(os.environ.get("ANTHROPIC_API_KEY", "").strip()),
         kosten_story_usd=_float("RADAR_KOSTEN_STORY_USD", 1.0),

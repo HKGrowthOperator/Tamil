@@ -394,6 +394,13 @@ def bild(draft_id: int):
                 flash(_angehalten_meldung(sperre, "KI-Bilder gehen erst wieder, wenn der Schalter aus ist – Bild "
                                                   "unverändert."), "fehler")
                 return redirect(url_for("ui.entwurf", draft_id=draft_id))
+            # dieselbe Prüfung wie KI-Stufe und Weg „symbolbild“: Freigabe, heikles Thema, je Story, je Tag
+            gesperrt = bilder.symbolbild_sperre(store, settings, row.get("story_id"),
+                                                (row["titel"], row.get("teaser") or "", row.get("kategorie") or "",
+                                                 label, motiv, thema))
+            if gesperrt:
+                flash(f"Kein neues KI-Bild: {gesperrt} – Bild unverändert.", "fehler")
+                return redirect(url_for("ui.entwurf", draft_id=draft_id))
             prompt = prompts.bild_prompt_bauen(motiv, thema)
             image = _ki_bild(store, settings, row, prompt, stem)
             if image is False:

@@ -415,3 +415,88 @@ def test_protokoll_bei_ablehnung_ohne_ungueltiges_werkzeug_und_kurzem_von(frei):
         bildvorschlag.annehmen(store, frei, {"bilder": [eintrag(sid, werkzeug="<script>x")]}, von="a" * 40)
         ev = list(store.iter_log(event="bild_symbolbild"))[-1]
         assert ev["werkzeug"] == "" and len(ev["von"]) <= 60
+
+
+# ---- Tagesgrenze RADAR_KI_BILDER_TAG (Spezifikation Bilder 4.2, Punkt 5) ----
+
+def _ki_asset(store, erstellt: str, herkunft: str = "ki", story_id: int = 999) -> None:
+    store._write("INSERT INTO assets (datei, herkunft, ki, story_id, erstellt) VALUES (?,?,?,?,?)",
+                 (f"tag-{erstellt}-{herkunft}.jpg", herkunft, 1 if herkunft == "ki" else 0, story_id, erstellt))
+
+
+def test_tagesgrenze_standard_zehn():
+    from news_radar.config import load_settings
+
+    assert load_settings().ki_bilder_tag == 10
+
+
+def test_tagesgrenze_ki_bilder_berliner_tag(frei):
+    """Gezählt werden Lizenz-Datensätze mit Herkunft ki des Tages in Europe/Berlin (andere Storys eingeschlossen);
+    Poolbilder und KI-Bilder vom Vortag zählen nicht."""
+    from datetime import datetime, timezone
+
+    jetzt = datetime(2026, 12, 14, 10, 0, tzinfo=timezone.utc)  # 11 Uhr Berlin
+    frei.ki_bilder_tag = 3
+    with Store(frei.db_path) as store:
+        sid, _ = story_mit_entwurf(store)
+        _ki_asset(store, "2026-12-13T22:59:00+00:00")             # 23:59 Berlin am Vortag – zählt nicht
+        _ki_asset(store, "2026-12-13T23:30:00+00:00")             # 00:30 Berlin heute – zählt
+        _ki_asset(store, "2026-12-14T09:00:00+00:00", "pool")     # Poolbild – kein neues KI-Bild
+        _ki_asset(store, "2026-12-14T09:30:00+00:00")
+        assert bilder.ki_bilder_heute(store, jetzt) == 2
+        assert bilder.symbolbild_sperre(store, frei, sid, ["Pongal"], jetzt=jetzt) == ""
+        _ki_asset(store, "2026-12-14T09:45:00+00:00", story_id=998)
+        grund = bilder.symbolbild_sperre(store, frei, sid, ["Pongal"], jetzt=jetzt)
+        assert "RADAR_KI_BILDER_TAG" in grund and "3" in grund
+        # am nächsten Berliner Tag wieder frei
+        assert bilder.symbolbild_sperre(store, frei, sid, ["Pongal"],
+                                        jetzt=datetime(2026, 12, 14, 23, 5, tzinfo=timezone.utc)) == ""
+
+
+def test_tagesgrenze_gilt_fuer_weg_symbolbild(frei):
+    from news_radar.store import now_iso
+
+    frei.ki_bilder_tag = 1
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+        _ki_asset(store, now_iso(), story_id=998)
+        e = eins(store, frei, eintrag(sid))
+        assert e["ergebnis"] == "abgelehnt" and "RADAR_KI_BILDER_TAG" in e["grund"]
+        assert store.get_draft(did)["bild_origin"] == "karte"
+
+
+def test_tagesgrenze_gilt_fuer_ki_stufe(frei):
+    """Die eingebaute KI-Stufe nutzt dieselbe Sperre: Grenze erreicht → kein Aufruf der Bild-KI."""
+    from news_radar.agents import Kontext, media
+    from news_radar.store import now_iso
+    from news_radar.workflow import costs
+
+    frei.ki_bilder_tag = 1
+    frei.gemini_key = "test"
+    aufrufe = []
+    with Store(frei.db_path) as store:
+        sid, _ = story_mit_entwurf(store)
+        _ki_asset(store, now_iso(), story_id=998)
+        ctx = Kontext(settings=frei, store=store, budget=costs.Budget(store, 5, 50),
+                      bild_transport=lambda h, b: aufrufe.append(b) or (500, {}))
+        bild = media._ki(ctx, sid, "Oil lamps in a temple courtyard", "", "slug", bilder.BildPool(frei.bildpool_dir))
+        assert bild is None and aufrufe == []
+
+
+# ---- Review: alter Bildweg (beitragsbild) prüft die Sperre ----------------------------------------------------
+
+def test_beitragsbild_mit_sperre_ruft_die_bild_ki_nicht_auf(tmp_path, monkeypatch):
+    from dataclasses import replace
+
+    from news_radar import bilder
+    from news_radar.config import load_settings
+    settings = replace(load_settings(), data_dir=tmp_path, bild_ki_freigabe=True, gemini_key="x", bild_modus="ki")
+    aufrufe = []
+    monkeypatch.setattr(bilder, "from_gemini", lambda *a, **k: aufrufe.append(a) or None)
+    bilder.beitragsbild(settings, titel="Polizei ermittelt", kategorie="news", kategorie_label="Nachrichten",
+                        slug="s1", bild_prompt="police car at night", ki_sperre="heikles Thema („Polizei“)",
+                        pool=bilder.BildPool(tmp_path / "pool"))
+    assert aufrufe == []
+    bilder.beitragsbild(settings, titel="Pongal", kategorie="events", kategorie_label="Events", slug="s2",
+                        bild_prompt="festive table", pool=bilder.BildPool(tmp_path / "pool"))
+    assert len(aufrufe) == 1
