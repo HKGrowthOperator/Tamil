@@ -4,10 +4,13 @@ Ablauf (docs/regeln-social.md, Festlegung F4, Spezifikation datenmodell.md §15)
 
   quelle.py      neue Beiträge und Termine auf der Website erkennen (nur lesend über /wp/v2/posts); Altbestand nie
   regelwerk.py   Regeln R1–R9 je Beitrag mit Grund; Fassung 1 aus regelwerk.toml, neuere Fassungen in der Datenbank
-  bild.py        Kartensystem design/social in Tamil-Rot: Feed, Karussell, Story, WhatsApp (Foto nur mit „social“)
-  ablauf._paket  Post-Paket je Beitrag (Bilder + Text, V15 `paket`); automatisch nur das Einzelbild
+  bild.py        Kartensystem design/social in Tamil-Rot: Feed, Karussell, Story, WhatsApp, Facebook-Querbild
+                 (Foto nur mit „social“)
+  ablauf._paket  Post-Paket je Beitrag und Kanal (Bilder + Text, V15 `paket`); automatisch nur das Einzelbild, auf
+                 Facebook nach `facebook_bild` (Fassung 1: das Einzelbild); Text je Kanal (`text_bauen(kanal=…)`)
   ablauf.py      erkennen → vorbereiten → Karenz → senden (zuerst Instagram, dann Facebook), Abgleich nach Abbruch
-  transport.py   austauschbarer Weg zu Meta: Trocken (Standard, kein Aufruf) oder Graph API (live); fake.py für Tests
+  transport.py   austauschbarer Weg zu Meta: Trocken (Standard, kein Aufruf) oder Graph API (live); fake.py für Tests;
+                 WhatsAppTransport mit der einzigen Umsetzung PaketTransport (nichts nach außen)
   aktionen.py    was die Redaktion im Cockpit tut (stoppen, Text ändern, freigeben, verwerfen, WhatsApp gepostet)
   konfig.py      Funktionsschalter RADAR_SOCIAL, Live nur mit RADAR_SOCIAL_LIVE und Schlüsseln
 
