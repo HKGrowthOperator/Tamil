@@ -54,7 +54,8 @@ eine eigene Festlegung. Sie ist nicht gebaut.
 | Schritt | Wer | Was dann läuft | Variable (nur Namen) |
 |---|---|---|---|
 | Anthropic-Konto (Tor B1) | KBS, Luis trägt ein | Recherche, Text, Prüfung im Radar selbst statt über Claude Code | `ANTHROPIC_API_KEY` |
-| Bild-KI (optional) | KBS | Symbolbilder automatisch; bis dahin reicht Claude Code sie ein (`weg: symbolbild`) | `GEMINI_API_KEY`, `BILD_KI_FREIGABE` |
+| KI-Symbolbilder freigeben | Luis (Eintrag im Entscheidungslog) | Symbolbilder überhaupt; heute reicht Claude Code sie ein (`weg: symbolbild`), der Radar prüft heikle Themen (deutsch, englisch, tamilisch) und kennzeichnet | `BILD_KI_FREIGABE` |
+| Bild-KI im Radar (optional) | KBS | Symbolbilder ohne Claude Code | `GEMINI_API_KEY` |
 | Meta-Konten und App | KBS | Instagram und Facebook live | `META_ZUGANG`, `META_IG_USER_ID`, `META_PAGE_ID` |
 | WhatsApp-Kanal | KBS | Link im Paket | `WHATSAPP_KANAL_URL` |
 | Freigabe Regelwerk | KBS, einmalig | Fassung gilt für den Echtbetrieb | Eintrag in `docs/regeln-social.md` |
