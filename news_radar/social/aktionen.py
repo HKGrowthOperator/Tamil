@@ -195,6 +195,9 @@ def paket(z: dict) -> dict:
     p["bilder"] = [e for e in map(_bild_eintrag, p["bilder"]) if e is not None]
     for b in p["bilder"]:
         b["text"] = ROLLE_TEXT.get(b.get("rolle"), b.get("rolle", "")) + (f", Folie {b['nr']}" if b.get("nr") else "")
+        # Dateiname beim Sichern und Teilen, z. B. tamil-de-80-karussell-2-1080x1350.jpg
+        teil = b["rolle"] + (f"-{b['nr']}" if b.get("nr") else "")
+        b["name"] = f"tamil-de-{z.get('wp_post_id')}-{teil}-{b['groesse']}.jpg"
     return p
 
 

@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Social{% endblock %}
 {% block content %}
+{# „Teilen“: öffnet am Handy das Teilen-Menü des Geräts mit Bild(ern) und Text (static/app.js, Web Share API).
+   Ohne Unterstützung bleibt der Knopf verborgen; dann gelten „Kopieren“ und „Bild sichern“. Gepostet wird von Hand. #}
+{% macro teilen_knopf(dateien, text_id, beschriftung, danach='', modus='mit') %}
+<button type="button" class="knopf" hidden data-teilen='{{ dateien|tojson }}' data-teilen-text="#{{ text_id }}" data-teilen-modus="{{ modus }}"{% if danach %} data-teilen-danach="#{{ danach }}"{% endif %}>{{ beschriftung }}</button>
+{% endmacro %}
 <header class="topline">
   <div><h1>Social</h1>
   <p class="unter">Instagram und Facebook nach dem Regelwerk Fassung {{ rw.fassung }}, WhatsApp als Entwurf zum Posten von Hand. Neue Beiträge der Website gehen nach {{ rw.karenz_min }} Minuten Karenz hinaus, zuerst Instagram, dann Facebook. Jeder Schritt steht im <a href="/protokoll">Protokoll</a>; die Schalter Instagram, Facebook und WhatsApp wirken sofort.</p></div>
@@ -74,6 +79,7 @@
 
 <h2>WhatsApp-Entwürfe</h2>
 {% if a.whatsapp_aus %}<p class="leise">Der Schalter WhatsApp ist angehalten: Entwürfe sind ausgeblendet.</p>{% endif %}
+{% if a.whatsapp %}<p class="leise" data-teilen-ersatz>Am Handy öffnet „Teilen“ das Teilen-Menü mit Bild und Text. Dieser Browser teilt keine Bilder: Text kopieren, Bild sichern, im Kanal posten.</p>{% endif %}
 {% for z in a.whatsapp %}
 <section class="karte">
   <div class="meta"><span class="badge status">WhatsApp</span><span class="leise">erkannt {{ fmt_dt(z.erkannt_at) }}</span></div>
@@ -84,10 +90,11 @@
     <textarea id="wa-{{ z.id }}" rows="8" readonly>{{ z.text }}</textarea>
   </div>
   <div class="aktionen">
+    {{ teilen_knopf([{'url': '/social/' ~ z.id ~ '/bild', 'name': 'tamil-de-' ~ z.wp_post_id ~ '-whatsapp.jpg'}], 'wa-' ~ z.id, 'Teilen', 'gepostet-' ~ z.id if darf('social') else '') }}
     <button type="button" class="knopf" data-kopieren="#wa-{{ z.id }}">Kopieren</button>
     <a class="knopf" href="/social/{{ z.id }}/bild?download=1" download>Bild sichern</a>
     {% if darf('social') %}
-    <form method="post" action="/social/{{ z.id }}/gepostet" class="inline" data-confirm="Im WhatsApp-Kanal gepostet?">
+    <form method="post" action="/social/{{ z.id }}/gepostet" class="inline" id="gepostet-{{ z.id }}" data-confirm="Im WhatsApp-Kanal gepostet?">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="primaer">Als gepostet markieren</button>
     </form>
     {% endif %}
@@ -97,6 +104,7 @@
 
 <h2>Post-Pakete je Kanal</h2>
 <p class="leise">Je Beitrag der Website eine Vorschau je Kanal: das Bild, das dort hingehört, und der Text dazu. Automatisch geht nach dem Regelwerk Fassung {{ rw.fassung }} das Einzelbild auf Instagram und {{ 'das Querbild' if rw.facebook_bild == 'quer' else 'dasselbe Einzelbild' }} mit {{ 'eigenem Text' if rw.facebook_text == 'eigen' else 'demselben Text' }} auf Facebook{% if not live %} – im Trockenmodus auch das nicht: nichts geht an Meta{% endif %}. Karussell, Story und WhatsApp postet ihr von Hand.</p>
+{% if a.pakete %}<p class="leise" data-teilen-ersatz>Am Handy öffnet „Teilen“ das Teilen-Menü des Geräts mit Bild und Text (WhatsApp, Instagram). Dieser Browser teilt keine Bilder: Text kopieren und Bild sichern.</p>{% endif %}
 {% macro bilder(z, liste) %}
   <ul class="paket-bilder">
   {% for b in liste %}{% set w, h = (b.groesse or '1080x1350').split('x') %}
@@ -128,7 +136,25 @@
       {% if d.hinweis %}<p class="leise">{{ d.hinweis }}</p>{% endif %}
       <label for="paket-{{ z.id }}">Text <span class="leise">({{ z.text|length }} Zeichen)</span></label>
       <textarea id="paket-{{ z.id }}" rows="9" readonly>{{ z.text }}</textarea>
-      <div class="aktionen"><button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button></div>
+      <div class="aktionen">
+        {% if kanal == 'whatsapp' and hb %}{% set offen = darf('social') and z.status == 'entwurf' %}
+        {{ teilen_knopf([{'url': '/social/' ~ z.id ~ '/datei/' ~ hb.datei, 'name': hb.name}], 'paket-' ~ z.id, 'Teilen', 'gepostet-paket-' ~ z.id if offen else '') }}
+        {% elif kanal == 'instagram' %}
+          {% set story = z.weitere_bilder|selectattr('rolle', 'equalto', 'story')|list %}
+          {% set folien = z.weitere_bilder|selectattr('rolle', 'equalto', 'karussell')|sort(attribute='nr')|list %}
+          {% if story %}{{ teilen_knopf([{'url': '/social/' ~ z.id ~ '/datei/' ~ story[0].datei, 'name': story[0].name}], 'paket-' ~ z.id, 'Story teilen', modus='kopieren') }}{% endif %}
+          {% if folien %}{% set ns = namespace(d=[]) %}{% for b in folien %}{% set ns.d = ns.d + [{'url': '/social/' ~ z.id ~ '/datei/' ~ b.datei, 'name': b.name}] %}{% endfor %}
+          {{ teilen_knopf(ns.d, 'paket-' ~ z.id, 'Karussell teilen (' ~ folien|length ~ ' Folien)', modus='kopieren') }}{% endif %}
+        {% endif %}
+        <button type="button" class="knopf" data-kopieren="#paket-{{ z.id }}">Kopieren</button>
+      </div>
+      {% if kanal == 'whatsapp' and hb and offen %}
+      <form method="post" action="/social/{{ z.id }}/gepostet" class="zeile" id="gepostet-paket-{{ z.id }}" hidden data-confirm="Im WhatsApp-Kanal gepostet?">
+        <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+        <span class="leise">Geteilt. Steht der Post im Kanal?</span>
+        <button class="primaer">Als gepostet markieren</button>
+      </form>
+      {% endif %}
       {% if z.weitere_bilder %}
       <details><summary>Weitere Bilder ({{ z.weitere_bilder|length }}){% if d.form == 'karussell' %}, Karussell{% endif %}</summary>
         {{ bilder(z, z.weitere_bilder) }}

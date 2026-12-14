@@ -71,9 +71,8 @@ def paket_datei(zeile_id: int, name: str):
     pfad = current_app.extensions["settings"].data_dir / "social" / name
     if eintrag is None or not pfad.is_file():
         abort(404)
-    teil = eintrag["rolle"] + (f"-{eintrag['nr']}" if eintrag.get("nr") else "")
     return send_file(pfad, mimetype="image/jpeg", as_attachment=bool(request.args.get("download")),
-                     download_name=f"tamil-de-{z['wp_post_id']}-{teil}-{eintrag['groesse']}.jpg", max_age=0)
+                     download_name=eintrag["name"], max_age=0)
 
 
 @social.post("/social/<int:zeile_id>/stoppen")

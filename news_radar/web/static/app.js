@@ -127,3 +127,92 @@ document.querySelectorAll("button[data-kopieren]").forEach((btn) => btn.addEvent
   }
   setTimeout(() => { btn.textContent = vorher; }, 2000);
 }));
+
+// Social: „Teilen“ öffnet das Teilen-Menü des Geräts (Web Share API Level 2) mit Bild(ern) und Text, z. B. für den
+// WhatsApp-Kanal, die Instagram-Story oder das Karussell. Gepostet wird von Hand; nichts wird automatisch markiert.
+// Knopf: data-teilen='[{"url": "/social/…", "name": "….jpg"}, …]' (Reihenfolge = Folien), data-teilen-text="#feld",
+// data-teilen-modus="mit" (Text geht mit) oder "kopieren" (Text in die Zwischenablage, nur Bilder teilen),
+// data-teilen-danach="#form" (nach dem Teilen anbieten: „Als gepostet markieren“). Ohne Unterstützung bleibt der Knopf
+// verborgen und der Hinweis [data-teilen-ersatz] sichtbar („Kopieren“, „Bild sichern“).
+const teilenMoeglich = (() => {
+  try {
+    return typeof navigator.share === "function" && typeof navigator.canShare === "function" &&
+      navigator.canShare({ files: [new File([new Uint8Array([0xff, 0xd8, 0xff])], "probe.jpg", { type: "image/jpeg" })] });
+  } catch (_) {
+    return false;
+  }
+})();
+if (teilenMoeglich) {
+  document.querySelectorAll("[data-teilen-ersatz]").forEach((el) => { el.hidden = true; });
+  document.querySelectorAll("button[data-teilen]").forEach((btn) => {
+    const beschriftung = btn.textContent;
+    let dateien = null;
+    let meldung = null;
+    const melde = (text) => {
+      if (!meldung) {
+        meldung = document.createElement("span");
+        meldung.className = "leise";
+        meldung.setAttribute("role", "status");
+        btn.parentElement.append(meldung);
+      }
+      meldung.textContent = text;
+    };
+    const laden = async () => {
+      let liste = [];
+      try { liste = JSON.parse(btn.getAttribute("data-teilen") || "[]"); } catch (_) { liste = []; }
+      if (!Array.isArray(liste) || !liste.length) throw new Error("keine Bilder");
+      return Promise.all(liste.map(async (d) => {
+        const r = await fetch(d.url, { credentials: "same-origin" });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const blob = await r.blob();
+        return new File([blob], d.name || "tamil-de.jpg", { type: blob.type || "image/jpeg" });
+      }));
+    };
+    btn.hidden = false;
+    btn.addEventListener("click", async () => {
+      if (btn.disabled) return;
+      const feld = document.querySelector(btn.getAttribute("data-teilen-text"));
+      const text = feld ? (feld.value || feld.textContent || "") : "";
+      const mitText = btn.getAttribute("data-teilen-modus") !== "kopieren";
+      if (!mitText && text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      if (!dateien) {
+        btn.disabled = true;
+        btn.textContent = "Bilder laden …";
+        try {
+          dateien = await laden();
+        } catch (_) {
+          dateien = null;
+          melde("Bilder nicht geladen: bitte „Bild sichern“ nutzen.");
+          return;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = beschriftung;
+        }
+      }
+      let daten = mitText && text ? { files: dateien, text } : { files: dateien };
+      if (!navigator.canShare(daten) && daten.text) daten = { files: dateien };
+      if (!navigator.canShare(daten)) {
+        melde(dateien.length > 1 ? "Dieses Gerät teilt nicht alle Folien auf einmal: Folien einzeln sichern."
+          : "Teilen geht hier nicht: Text kopieren, Bild sichern.");
+        return;
+      }
+      try {
+        await navigator.share(daten);
+      } catch (e) {
+        if (e && e.name === "AbortError") return;              // Menü geschlossen: nichts passiert
+        if (e && e.name === "NotAllowedError") { melde("Bilder bereit: bitte noch einmal tippen."); return; }
+        melde("Teilen nicht möglich: Text kopieren, Bild sichern.");
+        return;
+      }
+      const danach = btn.getAttribute("data-teilen-danach") && document.querySelector(btn.getAttribute("data-teilen-danach"));
+      if (!mitText && text) melde("Geteilt. Der Text liegt in der Zwischenablage.");
+      else if (mitText && text && !daten.text) melde("Geteilt, aber ohne Text: bitte „Kopieren“.");
+      else if (!danach || !danach.hidden) melde("Geteilt.");
+      if (danach) {
+        danach.hidden = false;
+        const k = danach.querySelector("button");
+        if (k) k.focus();
+      }
+    });
+  });
+}
