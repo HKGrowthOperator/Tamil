@@ -875,6 +875,7 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
                                                   ("register", "nicht im Bildquellen-Register"),
                                                   ("intern", "interne Adresse"), ("logo", "Logo"),
                                                   ("heikel", "heikles Thema"), ("grenze", "RADAR_KI_BILDER_JE_ARTIKEL"),
+                                                  ("tag", "RADAR_KI_BILDER_TAG"),
                                                   ("freigabe", "BILD_KI_FREIGABE"),
                                                   ("bild", "Bild")) if t in grund), "sonst")] += 1
     d = store.get_draft(entwurf["id"])

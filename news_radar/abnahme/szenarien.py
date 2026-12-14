@@ -605,7 +605,11 @@ SZENARIEN += [
     Szenario(124, "Symbolbild ohne BILD_KI_FREIGABE abgelehnt (Entscheidung „keine KI-Bilder“ bleibt Standard)", "Bild",
              [], texte=BILD_TEXTE, nachher="bild_vorschlag", einstellungen={**BILD_BASIS, "_bilder": [SYMBOL]},
              erwartet={"aufrufe": 0, "bild": "karte",
-                       "stats": {"bild_abgelehnt": 1, "grund_freigabe": 1, "asset_karte": 1}}),
+                       "stats": {"bild_abgelehnt": 1, "grund_freigabe": 1, "asset_karte": 1}}),    Szenario(125, "Symbolbild: Tagesgrenze RADAR_KI_BILDER_TAG erreicht – abgelehnt, Bildkarte bleibt", "Bild", [],
+             texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "ki_bilder_tag": 0, "_bilder": [SYMBOL]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "grund_tag": 1, "asset_karte": 1, "protokoll_abgelehnt": 1}}),
 ]
 
 # Nummern 130–139: „Ein Beitrag, alle Kanäle“ (docs/automatik-kette.md) – die ganze Kette ohne Modell-Schlüssel

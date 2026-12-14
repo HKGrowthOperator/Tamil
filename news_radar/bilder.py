@@ -124,6 +124,19 @@ def ki_bilder(store, story_id: int) -> int:
                             (story_id,)).fetchone()[0]
 
 
+def ki_bilder_heute(store, jetzt: datetime | None = None) -> int:
+    """Neue KI-Bilder (Lizenz-Datensätze mit Herkunft `ki`, alle Storys) am heutigen Tag in Europe/Berlin – für
+    RADAR_KI_BILDER_TAG. Poolbilder zählen nicht (sie sind kein neues Bild)."""
+    from datetime import timedelta
+
+    from .dates import TZ
+
+    tag = (jetzt or datetime.now(timezone.utc)).astimezone(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    von, bis = (t.astimezone(timezone.utc).isoformat(timespec="seconds") for t in (tag, tag + timedelta(days=1)))
+    return store.db.execute("SELECT COUNT(*) FROM assets WHERE herkunft = 'ki' AND erstellt >= ? AND erstellt < ?",
+                            (von, bis)).fetchone()[0]
+
+
 # Zusätzlich zu den deutschen Listen (Gate, Social-Regelwerk): Prompts sind meist englisch, Quellen auch tamilisch.
 # Englisch mit Wortgrenzen (nicht „war“ allein: im Deutschen „das Fest war schön“; nicht „court“ in „courtyard“).
 HEIKEL_EN = re.compile(
@@ -153,15 +166,16 @@ def heikel_mehrsprachig(texte) -> str:
     return ""
 
 
-def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True) -> str:
+def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True,
+                      jetzt: datetime | None = None) -> str:
     """Leer, wenn für diese Story ein neues KI-Symbolbild entstehen darf – sonst der Grund (Spezifikation Bilder 4.2).
     Gemeinsam für die eingebaute KI-Stufe (agents/media.py) und den Weg „symbolbild“ der Agent-Sitzung
     (bildvorschlag.py): 1. BILD_KI_FREIGABE; 3. kein heikles Thema – Story als sensibel markiert, ein Wort aus der
     Liste des Gates (factcheck) oder aus der Liste heikler Themen des Social-Regelwerks (R2) in Titel, Prompt, Alt-Text
     o. Ä., dazu englische und tamilische Kernbegriffe (heikel_mehrsprachig) und die Rubrik; 5. höchstens
-    RADAR_KI_BILDER_JE_ARTIKEL je Story (mit `grenze`).
-    Offen (nicht gebaut): 4.2 Punkt 3 „nicht bei Berichten über eine bestimmte Person“ (nicht sicher erkennbar) und
-    Punkt 5 Tagesgrenze RADAR_KI_BILDER_TAG."""
+    RADAR_KI_BILDER_JE_ARTIKEL je Story und höchstens RADAR_KI_BILDER_TAG am Tag (Europe/Berlin, alle Storys; beides
+    mit `grenze`). Auch „Neu generieren“ im Cockpit prüft hiermit.
+    Offen (nicht gebaut): 4.2 Punkt 3 „nicht bei Berichten über eine bestimmte Person“ (nicht sicher erkennbar)."""
     from .agents.factcheck import sensibel_treffer
     from .social import regelwerk
     from .workflow import repo
@@ -182,6 +196,9 @@ def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, gre
     if grenze and ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:
         return (f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story (RADAR_KI_BILDER_JE_ARTIKEL) – "
                 "schon erreicht")
+    if grenze and ki_bilder_heute(store, jetzt) >= settings.ki_bilder_tag:
+        return (f"höchstens {settings.ki_bilder_tag} KI-Bild(er) je Tag (RADAR_KI_BILDER_TAG) – heute schon "
+                "erreicht, die Bildkarte bleibt")
     return ""
 
 def gueltiges_thema(thema: str, kategorie: str = "", titel: str = "") -> str:
