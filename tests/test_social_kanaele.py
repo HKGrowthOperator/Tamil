@@ -123,3 +123,67 @@ def test_text_aendern_mit_eigenem_facebook_text_nur_die_eine_zeile(store, settin
     assert aktionen.text_aendern(store, fb["id"], "Nur Facebook https://www.tamil.de/beitrag-124/", wer="priya") == 1
     assert zeilen(store, kanal="instagram")[0]["text"] == ig["text"]
     assert zeilen(store, kanal="facebook")[0]["text"].startswith("Nur Facebook")
+
+
+# ---- Bild je Kanal im Post-Paket ----------------------------------------------------------------------------------
+
+from PIL import Image  # noqa: E402
+
+from news_radar.social.fake import FakeMeta  # noqa: E402
+from news_radar.social.transport import TrockenTransport  # noqa: E402
+
+
+def _groesse(settings, datei):
+    with Image.open(settings.data_dir / "social" / datei) as im:
+        return im.size
+
+
+def _url(zeile):
+    return f"https://www.tamil.de/wp-content/uploads/{zeile['bild_datei']}"
+
+
+def test_standard_facebook_bekommt_das_einzelbild_querbild_liegt_von_hand_bereit(store, settings):
+    mit_startmarke(store, settings, [post(130)])
+    ig, fb = zeilen(store, kanal="instagram")[0], zeilen(store, kanal="facebook")[0]
+    assert fb["bild_datei"] == ig["bild_datei"] and _groesse(settings, fb["bild_datei"]) == (1080, 1350)
+    paket = json.loads(fb["paket"])
+    quer = [b for b in paket["bilder"] if b["rolle"] == "facebook"][0]
+    assert paket["bild_regel"] == "feed" and not quer["automatisch"] and quer["groesse"] == "1200x630"
+    assert _groesse(settings, quer["datei"]) == (1200, 630)
+    ablauf.senden(store, settings, TrockenTransport(), START + timedelta(minutes=11))
+    nutzlast = json.loads(zeilen(store, kanal="facebook")[0]["nutzlast"])
+    assert nutzlast["bild_datei"] == ig["bild_datei"]
+
+
+def test_facebook_bild_quer_geht_als_querbild_mit_eigenem_upload(store, settings):
+    regelwerk.speichern(store, {"facebook_bild": "quer"}, wer="anna")
+    kbs_freigabe(store)
+    mit_startmarke(store, settings, [post(131)])
+    ig, fb = zeilen(store, kanal="instagram")[0], zeilen(store, kanal="facebook")[0]
+    assert fb["bild_datei"] != ig["bild_datei"] and _groesse(settings, fb["bild_datei"]) == (1200, 630)
+    assert json.loads(fb["paket"])["bilder"][1]["automatisch"] and fb["text"] == ig["text"]  # Text bleibt gleich
+    hochgeladen = []
+    meta = FakeMeta()
+    ablauf.senden(store, settings, meta, START + timedelta(minutes=11),
+                  bild_url=lambda z: hochgeladen.append(z["bild_datei"]) or _url(z))
+    assert hochgeladen == [ig["bild_datei"], fb["bild_datei"]]
+    fb_aufruf = next(d for n, d in meta.aufrufe if n == "fb_foto")
+    assert fb_aufruf["url"].endswith(fb["bild_datei"])
+    assert json.loads(zeilen(store, kanal="facebook")[0]["nutzlast"])["bild_datei"] == fb["bild_datei"]
+
+
+def test_ueberlauf_im_querbild_zaehlt_nur_wenn_es_automatisch_geht(store, settings, monkeypatch):
+    from news_radar.social import bild
+
+    echt = bild.facebook
+
+    def mit_ueberlauf(k):
+        k.ueberlauf.add("facebook")
+        return echt(k)
+
+    monkeypatch.setattr(bild, "facebook", mit_ueberlauf)
+    mit_startmarke(store, settings, [post(132)])
+    assert {z["status"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {"karenz"}  # Fassung 1 unverändert
+    regelwerk.speichern(store, {"facebook_bild": "quer"}, wer="anna")
+    ablauf.erkennen(store, settings, lambda p: [post(133)], START + timedelta(minutes=1))
+    assert {z["status"] for z in zeilen(store, wp_post_id=133) if z["kanal"] != "whatsapp"} == {"von_hand"}

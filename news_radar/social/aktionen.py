@@ -150,7 +150,7 @@ def gepostet(store, zeile_id: int, *, wer: str) -> None:
 
 
 ROLLE_TEXT = {"feed": "Einzelbild 1080 × 1350", "karussell": "Karussell", "story": "Story 1080 × 1920",
-              "whatsapp": "Kanalbild 1080 × 1080"}
+              "whatsapp": "Kanalbild 1080 × 1080", "facebook": "Querbild 1200 × 630"}
 
 
 _GROESSE = re.compile(r"([1-9][0-9]{0,4})x([1-9][0-9]{0,4})")

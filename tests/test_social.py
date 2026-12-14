@@ -976,7 +976,9 @@ def test_post_paket_kurzer_beitrag_einzelbild_story_und_whatsapp_bild(store, set
     paket = json.loads(ig["paket"])
     assert paket["form"] == "einzelbild" and "nie automatisch" in paket["hinweis"]
     assert [(b["rolle"], b["automatisch"]) for b in paket["bilder"]] == [("feed", True), ("story", False)]
-    assert paket["bilder"][0]["datei"] == ig["bild_datei"] == fb["bild_datei"] and fb["paket"] is None
+    assert paket["bilder"][0]["datei"] == ig["bild_datei"] == fb["bild_datei"]  # Fassung 1: dasselbe Einzelbild
+    assert [(b["rolle"], b["automatisch"]) for b in json.loads(fb["paket"])["bilder"]] == [("feed", True),
+                                                                                         ("facebook", False)]
     assert _groesse(settings, ig["bild_datei"]) == (1080, 1350)
     assert _groesse(settings, paket["bilder"][1]["datei"]) == (1080, 1920)
     wa_paket = json.loads(wa["paket"])

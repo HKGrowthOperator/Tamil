@@ -205,12 +205,21 @@ def _eintrag(datei: str, rolle: str, groesse: tuple[int, int], automatisch: bool
     return e
 
 
+FB_HINWEIS = {"feed": "Automatisch geht nach dem Regelwerk das Einzelbild wie auf Instagram (facebook_bild = „feed“); "
+                      "das Querbild liegt zum Posten von Hand bereit.",
+              "quer": "Automatisch geht nach dem Regelwerk das Querbild 1200 × 630 (facebook_bild = „quer“)."}
+
+
 def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> dict:
     """Post-Paket des Beitrags (Übergabe Abschnitt 1 und 2): Bilder je Kanal nach `design/social/`.
 
-    Instagram und Facebook: das Einzelbild 1080 × 1350 geht nach Regelwerk automatisch (`bild_datei`). Im Paket der
-    Instagram-Zeile liegen dazu – nur zum Posten von Hand – die Story 1080 × 1920 und bei langen Beiträgen die Folien
-    des Karussells. WhatsApp bekommt das Kanalbild 1080 × 1080. Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
+    Instagram: das Einzelbild 1080 × 1350 geht nach Regelwerk automatisch (`bild_datei`); dazu – nur zum Posten von
+    Hand – die Story 1080 × 1920 und bei langen Beiträgen die Folien des Karussells. Facebook: Einzelbild und Querbild
+    1200 × 630; automatisch geht das, was `facebook_bild` sagt (Fassung 1: das Einzelbild). WhatsApp bekommt das
+    Kanalbild 1080 × 1080. Foto nur mit Umfang „social“ (R4), sonst Bildkarte.
+
+    `ueberlauf` zählt nur Formate, die im Paket gelten wie bisher (Feed, Karussell, Story, WhatsApp) und das Querbild
+    nur, wenn es automatisch zu Facebook geht – sonst ändert ein Querbild nichts an „von Hand“."""
     ordner = settings.data_dir / "social"
     k = _karte(store, settings, b, rw, rubrik)
     feed = bild.ablegen(_rendern(store, b, k, bild.feed), ordner)
@@ -223,10 +232,18 @@ def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: 
             ig.append(_eintrag(bild.ablegen(daten, ordner), "karussell", bild.GROESSE, False, nr))
     ig.append(_eintrag(bild.ablegen(_rendern(store, b, k, bild.story), ordner), "story", (1080, 1920), False))
     wa = bild.ablegen(_rendern(store, b, k, bild.whatsapp), ordner)
+    quer = bild.ablegen(_rendern(store, b, k, bild.facebook), ordner)
+    fb_quer = rw.facebook_bild == "quer"
+    ueberlauf = sorted(f for f in k.ueberlauf if f != "facebook" or fb_quer)
     return {
-        "feed": feed, "whatsapp": wa, "art": "foto" if foto else "karte", "ueberlauf": sorted(k.ueberlauf),
-        "asset_id": (b.asset or {}).get("id") if foto else None, "ki": bool(foto and k.ki_hinweis),
-        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS, "ueberlauf": sorted(k.ueberlauf)},
+        "feed": feed, "whatsapp": wa, "facebook": quer if fb_quer else feed, "art": "foto" if foto else "karte",
+        "ueberlauf": ueberlauf, "asset_id": (b.asset or {}).get("id") if foto else None,
+        "ki": bool(foto and k.ki_hinweis),
+        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS, "ueberlauf": ueberlauf},
+        "facebook_paket": {"form": "einzelbild", "bild_regel": rw.facebook_bild, "hinweis": FB_HINWEIS[rw.facebook_bild],
+                           "bilder": [_eintrag(feed, "feed", bild.GROESSE, not fb_quer),
+                                      _eintrag(quer, "facebook", bild.QUER, fb_quer)],
+                           "ueberlauf": sorted(k.ueberlauf & {"facebook"})},
         "whatsapp_paket": {"form": "einzelbild", "bilder": [_eintrag(wa, "whatsapp", (1080, 1080), False)],
                            "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten."},
     }
@@ -292,9 +309,11 @@ def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt:
         if kanal == "whatsapp":
             status, t, h, datei, paket = "entwurf", wa_text, [], p["whatsapp"], p["whatsapp_paket"]
         else:
-            status, datei = ("karenz" if auto else "von_hand"), p["feed"]
-            t, h = (text, tags) if kanal == "instagram" else (fb_text, fb_tags)
-            paket = p["instagram"] if kanal == "instagram" else None
+            status = "karenz" if auto else "von_hand"
+            if kanal == "instagram":
+                t, h, datei, paket = text, tags, p["feed"], p["instagram"]
+            else:
+                t, h, datei, paket = fb_text, fb_tags, p["facebook"], p["facebook_paket"]
         cur = store._write(
             "INSERT OR IGNORE INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, "
             "regelpruefung, titel, rubrik, quelle_datum, event_datum, text, hashtags, link, bild_datei, bild_art, "
@@ -557,8 +576,9 @@ def _eine(store, settings, transport, rw, zeile: dict, jetzt: datetime, bild_url
         if not zeile["bild_url"]:
             _vor_aufruf(store, "website")
             url = bild_url(zeile)
-            store._write("UPDATE social_beitraege SET bild_url = ? WHERE wp_post_id = ? AND bild_url IS NULL",
-                         (url, zeile["wp_post_id"]))
+            # dieselbe Datei nur einmal hochladen (Fassung 1: Instagram und Facebook teilen das Einzelbild)
+            store._write("UPDATE social_beitraege SET bild_url = ? WHERE wp_post_id = ? AND bild_datei = ? AND "
+                         "bild_url IS NULL", (url, zeile["wp_post_id"], zeile["bild_datei"]))
             zeile["bild_url"] = url
         _setzen(store, zeile["id"], nutzlast=json.dumps(_nutzlast(zeile, zeile["bild_url"]), ensure_ascii=False))
         ergebnis = (_instagram if kanal == "instagram" else _facebook)(store, transport, zeile, jetzt, phase)
