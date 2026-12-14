@@ -163,6 +163,7 @@ ROLLE_TEXT = {"feed": "Einzelbild 1080 × 1350", "karussell": "Karussell", "stor
 
 
 _GROESSE = re.compile(r"([1-9][0-9]{0,4})x([1-9][0-9]{0,4})")
+_ROLLE = re.compile(r"[a-z]{1,20}")
 
 
 def _bild_eintrag(b) -> dict | None:
@@ -176,6 +177,9 @@ def _bild_eintrag(b) -> dict | None:
     if nr is not None and (isinstance(nr, bool) or not isinstance(nr, int)):
         return None
     rolle = b.get("rolle") if isinstance(b.get("rolle"), str) else ""
+    rolle = rolle if _ROLLE.fullmatch(rolle) else "bild"  # geht in den Dateinamen (Datei-Route, Teilen)
+    if rolle == "karussell" and nr is None:  # Folien ohne Nummer lassen sich nicht ordnen
+        return None
     return {**b, "rolle": rolle, "groesse": groesse}
 
 
@@ -191,13 +195,15 @@ def paket(z: dict) -> dict:
     if not isinstance(p, dict) or not isinstance(p.get("bilder"), list):
         rolle = "whatsapp" if z.get("kanal") == "whatsapp" else "feed"
         p = {"form": "einzelbild", "hinweis": "", "bilder": [] if not z.get("bild_datei") else [
-            {"rolle": rolle, "datei": z["bild_datei"], "groesse": "1080x1350", "automatisch": rolle == "feed"}]}
+            {"rolle": rolle, "datei": z["bild_datei"], "groesse": "1080x1080" if rolle == "whatsapp" else "1080x1350",
+             "automatisch": rolle == "feed"}]}
     p["bilder"] = [e for e in map(_bild_eintrag, p["bilder"]) if e is not None]
     for b in p["bilder"]:
         b["text"] = ROLLE_TEXT.get(b.get("rolle"), b.get("rolle", "")) + (f", Folie {b['nr']}" if b.get("nr") else "")
         # Dateiname beim Sichern und Teilen, z. B. tamil-de-80-karussell-2-1080x1350.jpg
         teil = b["rolle"] + (f"-{b['nr']}" if b.get("nr") else "")
-        b["name"] = f"tamil-de-{z.get('wp_post_id')}-{teil}-{b['groesse']}.jpg"
+        beitrag = z.get("wp_post_id") if isinstance(z.get("wp_post_id"), int) else "beitrag"
+        b["name"] = f"tamil-de-{beitrag}-{teil}-{b['groesse']}.jpg"
     return p
 
 

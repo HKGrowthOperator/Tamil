@@ -174,7 +174,8 @@ if (teilenMoeglich) {
       const feld = document.querySelector(btn.getAttribute("data-teilen-text"));
       const text = feld ? (feld.value || feld.textContent || "") : "";
       const mitText = btn.getAttribute("data-teilen-modus") !== "kopieren";
-      if (!mitText && text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      let kopiert = null;                                       // Text in die Zwischenablage (Instagram nimmt keinen)
+      if (!mitText && text && navigator.clipboard) kopiert = navigator.clipboard.writeText(text).then(() => true, () => false);
       if (!dateien) {
         btn.disabled = true;
         btn.textContent = "Bilder laden …";
@@ -205,7 +206,8 @@ if (teilenMoeglich) {
         return;
       }
       const danach = btn.getAttribute("data-teilen-danach") && document.querySelector(btn.getAttribute("data-teilen-danach"));
-      if (!mitText && text) melde("Geteilt. Der Text liegt in der Zwischenablage.");
+      if (!mitText && text) melde((kopiert && await kopiert) ? "Geteilt. Der Text liegt in der Zwischenablage."
+        : "Geteilt. Text bitte mit „Kopieren“ übernehmen.");
       else if (mitText && text && !daten.text) melde("Geteilt, aber ohne Text: bitte „Kopieren“.");
       else if (!danach || !danach.hidden) melde("Geteilt.");
       if (danach) {

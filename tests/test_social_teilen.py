@@ -200,3 +200,26 @@ def test_browser_mit_web_share_teilt_bilder_und_bietet_gepostet_an(cockpit, stor
     assert karussell["text"] == ""   # Instagram: Text liegt in der Zwischenablage, geteilt werden nur die Folien
     # nichts wurde automatisch markiert
     assert zeilen(store, wp_post_id=80, kanal="whatsapp")[0]["status"] == "entwurf"
+
+
+# ---- Befunde aus dem Code-Review ------------------------------------------------------------------------------
+
+def test_kaputte_paketeintraege_brechen_weder_seite_noch_dateinamen():
+    import json
+
+    from news_radar.social import aktionen
+    z = {"id": 1, "kanal": "instagram", "wp_post_id": None, "bild_datei": "", "paket": json.dumps({"bilder": [
+        {"rolle": "karussell", "datei": "social-" + "a" * 32 + ".jpg", "groesse": "1080x1350"},  # Folie ohne nr
+        {"rolle": "karussell", "datei": "social-" + "b" * 32 + ".jpg", "groesse": "1080x1350", "nr": 2},
+        {"rolle": "feed\r\nX-Kopf: 1", "datei": "social-" + "c" * 32 + ".jpg", "groesse": "1080x1350"}]})}
+    bilder = aktionen.paket(z)["bilder"]
+    assert [b.get("nr") for b in bilder if b["rolle"] == "karussell"] == [2]
+    assert all(b["rolle"].isalpha() and b["rolle"].islower() for b in bilder)
+    assert all(b["name"].startswith("tamil-de-beitrag-") and "\n" not in b["name"] for b in bilder)
+
+
+def test_alte_whatsapp_zeile_ohne_paket_hat_das_kanalformat():
+    from news_radar.social import aktionen
+    b = aktionen.paket({"id": 2, "kanal": "whatsapp", "wp_post_id": 9, "bild_datei": "social-" + "d" * 32 + ".jpg",
+                        "paket": None})["bilder"][0]
+    assert b["groesse"] == "1080x1080" and b["name"] == "tamil-de-9-whatsapp-1080x1080.jpg"
