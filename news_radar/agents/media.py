@@ -137,13 +137,15 @@ def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
     return None
 
 
-def _ki_bilder(ctx: Kontext, story_id: int) -> int:
-    return ctx.store.db.execute("SELECT COUNT(*) FROM assets WHERE story_id = ? AND herkunft = 'ki'", (story_id,)).fetchone()[0]
-
-
-def _ki(ctx: Kontext, story_id: int, bild_prompt: str, thema: str, slug: str, pool: bilder.BildPool) -> Bild | None:
+def _ki(ctx: Kontext, story_id: int, bild_prompt: str, thema: str, slug: str, pool: bilder.BildPool,
+        texte: tuple[str, ...] = ()) -> Bild | None:
     s = ctx.settings
-    if not s.gemini_key or not bild_prompt.strip() or _ki_bilder(ctx, story_id) >= s.ki_bilder_je_artikel:
+    if not s.gemini_key or not bild_prompt.strip():
+        return None
+    # Freigabe, heikles Thema, Grenze je Story: dieselbe Prüfung wie für Symbolbilder der Agent-Sitzung
+    sperre = bilder.symbolbild_sperre(ctx.store, s, story_id, (*texte, bild_prompt))
+    if sperre:
+        log.info("KI-Bild übersprungen: %s", sperre)
         return None
     betrag = costs.bild_kosten(s.bild_modell, s.bild_groesse)
     story = repo.story(ctx.store, story_id)
@@ -202,7 +204,8 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
             if img:
                 bild = _aus_datensatz(img, lizenz.datensatz(img))
         elif stufe == "ki":
-            bild = _ki(ctx, story["id"], felder.get("bild_prompt") or "", thema, slug, pool)
+            bild = _ki(ctx, story["id"], felder.get("bild_prompt") or "", thema, slug, pool,
+                       texte=(felder.get("titel") or "", felder.get("teaser") or ""))
         elif stufe == "karte":
             bild = karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or "")
         if bild is not None:

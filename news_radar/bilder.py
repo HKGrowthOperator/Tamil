@@ -117,6 +117,38 @@ def from_gemini(prompt: str, settings: Settings, slug: str, transport: Transport
                          modell=settings.bild_modell, breite=original[0], hoehe=original[1])
 
 
+
+def ki_bilder(store, story_id: int) -> int:
+    """Wie viele KI-Bilder (Herkunft `ki`, neu erzeugt) diese Story schon hat – für RADAR_KI_BILDER_JE_ARTIKEL."""
+    return store.db.execute("SELECT COUNT(*) FROM assets WHERE story_id = ? AND herkunft = 'ki'",
+                            (story_id,)).fetchone()[0]
+
+
+def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True) -> str:
+    """Leer, wenn für diese Story ein neues KI-Symbolbild entstehen darf – sonst der Grund (Spezifikation Bilder 4.2).
+    Gemeinsam für die eingebaute KI-Stufe (agents/media.py) und den Weg „symbolbild“ der Agent-Sitzung
+    (bildvorschlag.py): 1. BILD_KI_FREIGABE; 3. kein heikles Thema – Story als sensibel markiert, ein Wort aus der
+    Liste des Gates (factcheck) oder aus der Liste heikler Themen des Social-Regelwerks (R2) in Titel, Prompt, Alt-Text
+    o. Ä.; 5. höchstens RADAR_KI_BILDER_JE_ARTIKEL je Story (mit `grenze`)."""
+    from .agents.factcheck import sensibel_treffer
+    from .social import regelwerk
+    from .workflow import repo
+
+    if not settings.bild_ki_freigabe:
+        return "KI-Symbolbilder nicht freigegeben (BILD_KI_FREIGABE)"
+    story = repo.story(store, story_id) or {}
+    if story.get("sensibel"):
+        return "heikles Thema: Story ist als sensibel markiert – kein KI-Bild, die Bildkarte bleibt"
+    texte = [t for t in (story.get("titel") or "", *texte) if isinstance(t, str) and t.strip()]
+    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
+        texte, regelwerk.aktuell(store))
+    if treffer:
+        return f"heikles Thema („{treffer}“) – kein KI-Bild, die Bildkarte bleibt"
+    if grenze and ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:
+        return (f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story (RADAR_KI_BILDER_JE_ARTIKEL) – "
+                "schon erreicht")
+    return ""
+
 def gueltiges_thema(thema: str, kategorie: str = "", titel: str = "") -> str:
     """Nur Themen aus bildpool.md (das Thema kommt aus der Modellantwort und wird Teil eines Dateipfads)."""
     if thema in prompts.thema_slugs():
