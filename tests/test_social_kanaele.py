@@ -283,3 +283,59 @@ def test_cockpit_admin_stellt_facebook_auf_querbild(app, store):
     rw = regelwerk.aktuell(store)
     assert rw.facebook_bild == "quer" and rw.facebook_text == "gleich" and not regelwerk.freigegeben(rw)
     assert "facebook_bild = „quer“" in client.get("/social").get_data(as_text=True)
+
+
+# ---- Nachbesserungen aus dem Code-Review ----------------------------------------------------------------------------
+
+def test_fehler_im_querbild_blockiert_im_modus_feed_nichts(store, settings, monkeypatch):
+    from news_radar.social import bild
+
+    def kaputt(k):
+        raise RuntimeError("Querbild kaputt")
+
+    monkeypatch.setattr(bild, "facebook", kaputt)
+    mit_startmarke(store, settings, [post(150)])
+    assert {z["kanal"]: z["status"] for z in zeilen(store, wp_post_id=150)} == {
+        "instagram": "karenz", "facebook": "karenz", "whatsapp": "entwurf"}
+    fb = zeilen(store, kanal="facebook")[0]
+    assert fb["bild_datei"] == zeilen(store, kanal="instagram")[0]["bild_datei"]
+    assert [b["rolle"] for b in json.loads(fb["paket"])["bilder"]] == ["feed"]
+    assert any("Querbild" in json.dumps(e, ensure_ascii=False) for e in store.iter_log("social_bild_fehler"))
+
+
+def test_fehler_im_querbild_im_modus_quer_geht_an_einen_menschen(store, settings, monkeypatch):
+    from news_radar.social import bild
+
+    monkeypatch.setattr(bild, "facebook", lambda k: (_ for _ in ()).throw(RuntimeError("kaputt")))
+    regelwerk.speichern(store, {"facebook_bild": "quer"}, wer="anna")
+    mit_startmarke(store, settings, [post(151)])
+    assert not zeilen(store, wp_post_id=151, kanal="facebook")  # Fehler beim Anlegen: im Log, nichts geht automatisch
+
+
+def test_text_aendern_ohne_link_wird_abgelehnt(store, settings):
+    from news_radar.social import aktionen
+
+    mit_startmarke(store, settings, [post(152)])
+    ig = zeilen(store, kanal="instagram")[0]
+    with pytest.raises(ValueError, match="Link"):
+        aktionen.text_aendern(store, ig["id"], "Text ohne Link #TamilDE", wer="priya")
+    with pytest.raises(ValueError, match="Link"):  # nur der Anfang eines längeren Links zählt nicht
+        aktionen.text_aendern(store, ig["id"], "https://www.tamil.de/beitrag-152/teil-2", wer="priya")
+    assert zeilen(store, kanal="instagram")[0]["text"] == ig["text"]
+
+
+def test_redaktion_darf_facebook_bild_nicht_umstellen(app, store):
+    client, token = login(app, "priya")
+    assert client.post("/social/regelwerk", data={"_csrf": token, "facebook_bild": "quer"}).status_code == 403
+    assert regelwerk.aktuell(store).facebook_bild == "feed"
+
+
+def test_cockpit_mit_alter_facebook_zeile_ohne_paket(app, store):
+    store._write("UPDATE social_beitraege SET paket = NULL WHERE kanal = 'facebook'")
+    client, _ = login(app, "lena")
+    antwort = client.get("/social")
+    seite = antwort.get_data(as_text=True)
+    fb = zeilen(store, wp_post_id=80, kanal="facebook")[0]
+    assert antwort.status_code == 200 and 'class="kanal kanal-facebook"' in seite
+    assert f'/social/{fb["id"]}/datei/{fb["bild_datei"]}?download=1' in seite
+    assert client.get(f'/social/{fb["id"]}/datei/{fb["bild_datei"]}').status_code == 200
