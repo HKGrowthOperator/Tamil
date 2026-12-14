@@ -121,7 +121,7 @@
       {% if hb %}{% set w, h = hb.groesse.split('x') %}
       <figure class="kanal-bild">
         <img src="/social/{{ z.id }}/datei/{{ hb.datei }}" alt="{{ name }}: {{ hb.text }}" width="{{ w }}" height="{{ h }}" loading="lazy">
-        <figcaption>{{ hb.text }} · {{ 'geht automatisch' if hb.automatisch and kanal != 'whatsapp' else 'von Hand' }}</figcaption>
+        <figcaption>{{ hb.text }} · {% if kanal == 'whatsapp' or not hb.automatisch %}von Hand{% elif z.status == 'von_hand' %}nach Regelwerk automatisch, hier aber von Hand zu entscheiden{% elif not live %}automatisch nach Regelwerk (im Trockenmodus nichts an Meta){% else %}automatisch nach Regelwerk{% endif %}</figcaption>
       </figure>
       <a class="knopf" href="/social/{{ z.id }}/datei/{{ hb.datei }}?download=1" download>Bild sichern</a>
       {% endif %}
