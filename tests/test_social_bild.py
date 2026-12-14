@@ -173,3 +173,37 @@ def test_normale_ueberschrift_ohne_ueberlauf():
     k = _karte()
     bild.feed(k), bild.story(k), bild.whatsapp(k)
     assert not k.ueberlauf
+
+
+# ---- Facebook-Querbild 1200 × 630 (kanalgerechte Pakete, 14.12.2026) ---------------------------------------------
+
+def test_facebook_querbild_foto_links_rotes_feld_rechts_mit_wortmarke_und_ueberschrift():
+    k = _karte()
+    img = _bild(bild.facebook(k))
+    assert img.size == (1200, 630) and bild.QUER == (1200, 630) and not k.ueberlauf
+    assert _nah(img.getpixel((300, 200)), (30, 110, 60))                  # Foto links
+    assert _nah(img.getpixel((1190, 620)), ROT)                           # Feld in Tamil-Rot
+    marke = img.crop((760, 40, 760 + 168, 100))
+    assert sum(1 for px in marke.get_flattened_data() if min(px) > 235) > 300      # weiße Wortmarke im Feld
+    titel = img.crop((760, 170, 1160, 360))
+    assert sum(1 for px in titel.get_flattened_data() if min(px) > 235) > 2000     # weiße Überschrift
+    nachweis = img.crop((200, 590, 715, 625))
+    assert sum(1 for px in nachweis.get_flattened_data() if min(px) > 200) > 150   # Nachweis unten im Foto
+    _keine_alten_farben(img)
+
+
+def test_facebook_ohne_foto_die_bildkarte_im_querformat():
+    img = _bild(bild.facebook(_karte(foto=None)))
+    assert img.size == (1200, 630) and _nah(img.getpixel((600, 200)), ROT)
+
+
+def test_facebook_tamil_titel_mit_rueckfallschrift_ohne_ueberlauf():
+    k = _karte(titel="தீபாவளி 2026: பெர்லினில் ஒளித் திருவிழா கொண்டாட்டம்")
+    assert _bild(bild.facebook(k)).size == (1200, 630) and not k.ueberlauf
+
+
+def test_facebook_ueberlanger_titel_meldet_ueberlauf_fuer_facebook():
+    k = _karte(titel="Deepavali 2026 in Deutschland: Tausende Tamilinnen und Tamilen feiern das Lichterfest in "
+                     "Berlin, Hamm, Düsseldorf, Stuttgart und München mit Prozessionen, Tänzen, Musik und Essen")
+    bild.facebook(k)
+    assert "facebook" in k.ueberlauf
