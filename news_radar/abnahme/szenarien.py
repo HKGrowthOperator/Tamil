@@ -607,3 +607,28 @@ SZENARIEN += [
              erwartet={"aufrufe": 0, "bild": "karte",
                        "stats": {"bild_abgelehnt": 1, "grund_freigabe": 1, "asset_karte": 1}}),
 ]
+
+# Nummern 130–139: „Ein Beitrag, alle Kanäle“ (docs/automatik-kette.md) – die ganze Kette ohne Modell-Schlüssel
+KETTE = {"_ohne_modell": True, "bild_ki_freigabe": True, "ki_bilder_je_artikel": 1}
+KETTE_SCHRITTE = {
+    "scan_story": 1, "scan_belege": 1, "agent_entwuerfe": 1, "export_symbolbild_erlaubt": 1, "protokoll_import": 1,
+    "import_belege": 1, "import_bildkarte": 1, "symbolbild_gesetzt": 1, "symbolbild_lizenz": 1, "symbolbild_meta": 1,
+    "symbolbild_abrufe": 0, "protokoll_symbolbild": 1, "cockpit_nachweis_ki": 1, "freigegeben": 1,
+    "protokoll_freigabe": 1, "wp_posts": 1, "wp_bild_mit_nachweis": 1, "wp_meta_symbolbild": 1,
+    "protokoll_website": 1, "social_neu": 1, "paket_instagram_1080x1350": 1, "paket_facebook_1080x1350": 1,
+    "paket_facebook_quer_1200x630": 1, "paket_whatsapp_1080x1080": 1, "foto_statt_karte": 3, "r8_kennzeichnung": 3,
+    "link_im_text": 3, "karenz": 2, "whatsapp_entwurf": 1, "protokoll_erkannt": 3, "vor_karenz_meta_aufrufe": 0,
+    "veroeffentlicht": 2, "permalinks": 1, "instagram_zuerst": 1, "an_meta_mit_kennzeichnung": 2,
+    "whatsapp_bleibt_paket": 1, "protokoll_senden": 2, "protokoll_veroeffentlicht": 2}
+SZENARIEN += [
+    Szenario(130, "Ein Beitrag, alle Kanäle: Scan → Agent-Modus → Symbolbild → Freigabe im Cockpit → Website → "
+                  "Instagram und Facebook live (FakeMeta), WhatsApp als Paket", "Kette", [HAMM], texte=HAMM_TEXT,
+             nachher="kette", einstellungen=KETTE,
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1, "bild": "ki", "stats": KETTE_SCHRITTE}),
+    Szenario(131, "Ein Beitrag, alle Kanäle mit Stopp „instagram“: nichts geht an Meta, auch Facebook wartet "
+                  "(zuerst Instagram), Protokoll nennt den Grund; nach dem Lösen gehen beide", "Kette", [HAMM],
+             texte=HAMM_TEXT, nachher="kette", einstellungen={**KETTE, "_kette_stopp": "instagram"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1, "bild": "ki",
+                       "stats": {**KETTE_SCHRITTE, "im_stopp_meta_aufrufe": 0, "im_stopp_veroeffentlicht": 0,
+                                 "protokoll_stopp_grund": 1, "facebook_wartet_auf_instagram": 1}}),
+]

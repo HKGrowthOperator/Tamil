@@ -703,6 +703,41 @@ def _vorschlaege_annehmen(ctx, sz: Szenario, now: datetime) -> Counter:
     return stats
 
 
+class _PluginAntwort:
+    def __init__(self, data):
+        self.status_code, self._data, self.text = 201, data, ""
+
+    def json(self):
+        return self._data
+
+
+class FakePluginSession:
+    """Fake-WordPress mit Plugin tamil-radar (HTTP-Sitzung für TamilRadarClient): nimmt jeden Beitrag an (201,
+    „publish“) und merkt sich die Nutzlast. `rest_posts` antwortet wie `GET /wp/v2/posts?_embed=wp:term` mit den
+    angenommenen Beiträgen – so liest der Social-Ablauf denselben Beitrag wieder, den der Publisher gesendet hat."""
+
+    def __init__(self):
+        self.posts: list[dict] = []
+        self.headers, self.auth = {}, None
+
+    @staticmethod
+    def link(nr: int) -> str:
+        return f"https://www.tamil.de/p/{900 + nr}/"
+
+    def request(self, method, url, timeout=None, json=None, **kw):
+        self.posts.append(json)
+        return _PluginAntwort({"id": 900 + len(self.posts), "link": self.link(len(self.posts)), "status": "publish"})
+
+    def rest_posts(self, datum_gmt: datetime) -> list[dict]:
+        datum = datum_gmt.astimezone(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
+        return [{"id": 900 + nr, "date_gmt": datum, "link": self.link(nr),
+                 "title": {"rendered": p["titel"]}, "excerpt": {"rendered": f"<p>{p['teaser']}</p>"},
+                 "content": {"rendered": p["inhalt"]}, "meta": dict(p["meta"]),
+                 "_embedded": {"wp:term": [[{"taxonomy": "category", "slug": p["kategorie"]}],
+                                           [{"taxonomy": "post_tag", "name": t} for t in p["schlagworte"]]]}}
+                for nr, p in enumerate(self.posts, 1)]
+
+
 def _nachtrag(ctx, sz: Szenario, now: datetime) -> dict:
     return dict(_vorschlaege_annehmen(ctx, sz, now))
 
@@ -714,23 +749,7 @@ def _nachtrag_bis_website(ctx, sz: Szenario, now: datetime) -> dict:
 
     stats = _vorschlaege_annehmen(ctx, sz, now)
     stats.update(_agent_v2(ctx, sz, now))
-
-    class Resp:
-        def __init__(self, data):
-            self.status_code, self._data, self.text = 201, data, ""
-
-        def json(self):
-            return self._data
-
-    class Session:
-        def __init__(self):
-            self.posts, self.headers, self.auth = [], {}, None
-
-        def request(self, method, url, timeout=None, json=None, **kw):
-            self.posts.append(json)
-            return Resp({"id": 900 + len(self.posts), "link": "https://www.tamil.de/p/", "status": "publish"})
-
-    session = Session()
+    session = FakePluginSession()
     store = ctx.store
     for d in store.list_drafts("neu"):
         store.set_status(d["id"], "freigeben", von="abnahme")
@@ -976,6 +995,15 @@ def _social(ctx, sz: Szenario, now: datetime) -> dict:
 
 
 NACHHER["social"] = _social
+
+
+def _kette(ctx, sz: Szenario, now: datetime) -> dict:
+    from . import kette  # „Ein Beitrag, alle Kanäle“ (docs/automatik-kette.md), Szenarien 130–139
+
+    return kette.ausfuehren(ctx, sz, now)
+
+
+NACHHER["kette"] = _kette
 
 
 def alle(nur: list[int] | None = None, basis: Settings | None = None, ordner: Path | None = None,
