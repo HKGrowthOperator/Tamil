@@ -331,3 +331,87 @@ def test_export_ohne_freigabe_und_mit_vorhandenem_bild(settings):
         b = _mappe(store, settings)[sid]["bild"]
     assert b["hat_bild"] is True and b["herkunft"] == "commons"
     assert b["symbolbild"]["erlaubt"] is False and "BILD_KI_FREIGABE" in b["symbolbild"]["grund"]
+
+
+# ---- Befunde aus dem Code-Review ---------------------------------------------------------------------
+
+def test_heikler_teaser_wird_geprueft(frei):
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+        store.update_draft(did, teaser="Polizei ermittelt nach Anschlag")
+        e = eins(store, frei, eintrag(sid))
+        assert e["ergebnis"] == "abgelehnt" and "heikles Thema" in e["grund"], e
+
+
+@pytest.mark.parametrize("herkunft", ["commons", "quelle", "archiv", "upload", "stock", "register"])
+def test_vorhandenes_lizenziertes_bild_wird_nicht_ueberschrieben(frei, herkunft):
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+        store.update_draft(did, bild_origin=herkunft)
+        e = eins(store, frei, eintrag(sid))
+        assert e["ergebnis"] == "abgelehnt" and "schon ein Bild" in e["grund"], e
+        assert store.get_draft(did)["bild_origin"] == herkunft
+
+
+@pytest.mark.parametrize("herkunft", ["karte", "ki", "", None])
+def test_karte_und_ki_bild_duerfen_ersetzt_werden(frei, herkunft):
+    frei.ki_bilder_je_artikel = 5
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+        store.update_draft(did, bild_origin=herkunft)
+        assert eins(store, frei, eintrag(sid))["ergebnis"] == "gesetzt"
+
+
+@pytest.mark.parametrize("prompt", [
+    "A funeral procession with mourners in white", "Hospital corridor at night", "Car crash on a highway",
+    "Police officers at a checkpoint", "A judge in a trial", "Soldiers in a war zone", "Refugee camp at dawn",
+    "Deportation flight at the airport", "Protest march with banners", "A politician giving a speech",
+    "Election posters in a street", "A weapon on a table", "Blood on the floor", "Victims of an accident",
+    "Asylum seekers waiting", "A dead body", "Death in the family", "Court building", "Civil war memorial",
+    "காவல் நிலையம்", "நீதிமன்ற வளாகம்", "மரண ஊர்வலம்", "போர் காட்சி", "அகதி முகாம்",
+])
+def test_englische_und_tamilische_heikle_woerter(frei, prompt):
+    with Store(frei.db_path) as store:
+        sid, _ = story_mit_entwurf(store)
+        e = eins(store, frei, eintrag(sid, prompt=prompt))
+        assert e["ergebnis"] == "abgelehnt" and "heikles Thema" in e["grund"], (prompt, e)
+
+
+@pytest.mark.parametrize("prompt", [
+    "Courtyard of a temple with oil lamps", "Warm light over a market street with fruit stalls",
+    "Dancers on a stage, warm light", "A kitchen with steaming rice and spices", "Cricket field at sunset",
+])
+def test_harmlose_englische_prompts(frei, prompt):
+    with Store(frei.db_path) as store:
+        sid, _ = story_mit_entwurf(store)
+        e = eins(store, frei, eintrag(sid, prompt=prompt))
+        assert e["ergebnis"] == "gesetzt", (prompt, e)
+
+
+@pytest.mark.parametrize("ort", ["story", "entwurf"])
+def test_heikle_rubrik(frei, ort):
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+        if ort == "story":
+            repo.story_setzen(store, sid, kategorie="politik")
+        else:
+            store.update_draft(did, kategorie="justiz")
+        e = eins(store, frei, eintrag(sid))
+        assert e["ergebnis"] == "abgelehnt" and "heikles Thema" in e["grund"], e
+
+
+@pytest.mark.parametrize("alt", ["Symbolbild Öllampen im Tempelhof", "symbolbild: Öllampen im Tempelhof",
+                                 "Symbolbilder von Öllampen"])
+def test_alt_praefix_genau(frei, alt):
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+        assert eins(store, frei, eintrag(sid, alt=alt))["ergebnis"] == "gesetzt"
+        assert store.get_draft(did)["bild_alt"].startswith("Symbolbild: ")
+
+
+def test_protokoll_bei_ablehnung_ohne_ungueltiges_werkzeug_und_kurzem_von(frei):
+    with Store(frei.db_path) as store:
+        sid, _ = story_mit_entwurf(store, titel="Abschiebung droht")
+        bildvorschlag.annehmen(store, frei, {"bilder": [eintrag(sid, werkzeug="<script>x")]}, von="a" * 40)
+        ev = list(store.iter_log(event="bild_symbolbild"))[-1]
+        assert ev["werkzeug"] == "" and len(ev["von"]) <= 60

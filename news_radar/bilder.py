@@ -124,12 +124,44 @@ def ki_bilder(store, story_id: int) -> int:
                             (story_id,)).fetchone()[0]
 
 
+# Zusätzlich zu den deutschen Listen (Gate, Social-Regelwerk): Prompts sind meist englisch, Quellen auch tamilisch.
+# Englisch mit Wortgrenzen (nicht „war“ allein: im Deutschen „das Fest war schön“; nicht „court“ in „courtyard“).
+HEIKEL_EN = re.compile(
+    r"(?<![a-z])(?:funerals?|mourn(?:er|ers|ing)?|deaths?|dead|dying|corpses?|coffins?|graves?|hospitals?|"
+    r"accidents?|crash(?:es|ed)?|disasters?|police(?:man|men|woman|women)?|polic(?:e|ing)|arrest(?:s|ed)?|"
+    r"prisons?|jails?|court(?:s|room|rooms|house|houses)?|trials?|judges?|lawsuits?|"
+    r"war(?:s|fare|time|[- ]zone|[- ]torn|[- ]memorial|[- ]crimes?)|(?:civil|at|the|of|a) war|soldiers?|"
+    r"military|army|troops|refugees?|asylum|deport(?:ed|ation|ations)?|protest(?:s|ers?|ing)?|demonstrators?|"
+    r"riots?|politicians?|politics|political|elections?|voting|parliament|ministers?|weapons?|guns?|rifles?|"
+    r"bomb(?:s|ing|ings)?|explosions?|attacks?|terror(?:ism|ist|ists)?|blood(?:y)?|victims?|injur(?:y|ies|ed)|"
+    r"wounded|killed|killings?|murder(?:s|ed)?|violence|violent)(?![a-z])", re.I)
+# Tamilische Kernbegriffe als Wortanfang (Tamil hängt Endungen an: நீதிமன்றத்தில், மரணம்): Polizei, Gericht, Tod,
+# Krieg, Flüchtling, Abschiebung, Leichnam, Begräbnis, Politik, Wahl, Waffe, Anschlag
+HEIKEL_TA = ("காவல்", "போலீஸ்", "நீதிமன்ற", "நீதிபதி", "மரண", "இறப்பு", "இறந்த", "போர்", "யுத்த", "அகதி",
+             "நாடுகடத்த", "சடலம்", "இறுதிச்சடங்கு", "அரசியல்", "தேர்தல்", "ஆயுத", "தாக்குதல்", "குண்டு")
+
+
+def heikel_mehrsprachig(texte) -> str:
+    """Erstes heikle Wort auf Englisch oder Tamil in den Texten; leer = keins."""
+    for t in texte:
+        m = HEIKEL_EN.search(t or "")
+        if m:
+            return m.group(0)
+        tamil = next((w for w in HEIKEL_TA if re.search(r"(?<![\u0b80-\u0bff])" + w, t or "")), "")
+        if tamil:
+            return tamil
+    return ""
+
+
 def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True) -> str:
     """Leer, wenn für diese Story ein neues KI-Symbolbild entstehen darf – sonst der Grund (Spezifikation Bilder 4.2).
     Gemeinsam für die eingebaute KI-Stufe (agents/media.py) und den Weg „symbolbild“ der Agent-Sitzung
     (bildvorschlag.py): 1. BILD_KI_FREIGABE; 3. kein heikles Thema – Story als sensibel markiert, ein Wort aus der
     Liste des Gates (factcheck) oder aus der Liste heikler Themen des Social-Regelwerks (R2) in Titel, Prompt, Alt-Text
-    o. Ä.; 5. höchstens RADAR_KI_BILDER_JE_ARTIKEL je Story (mit `grenze`)."""
+    o. Ä., dazu englische und tamilische Kernbegriffe (heikel_mehrsprachig) und die Rubrik; 5. höchstens
+    RADAR_KI_BILDER_JE_ARTIKEL je Story (mit `grenze`).
+    Offen (nicht gebaut): 4.2 Punkt 3 „nicht bei Berichten über eine bestimmte Person“ (nicht sicher erkennbar) und
+    Punkt 5 Tagesgrenze RADAR_KI_BILDER_TAG."""
     from .agents.factcheck import sensibel_treffer
     from .social import regelwerk
     from .workflow import repo
@@ -139,9 +171,12 @@ def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, gre
     story = repo.story(store, story_id) or {}
     if story.get("sensibel"):
         return "heikles Thema: Story ist als sensibel markiert – kein KI-Bild, die Bildkarte bleibt"
-    texte = [t for t in (story.get("titel") or "", *texte) if isinstance(t, str) and t.strip()]
+    # Rubrik der Story als Slug und Name (die Rubrik des Entwurfs gibt der Aufrufer in `texte` mit)
+    kategorie = story.get("kategorie") or ""
+    namen = [c.label for c in settings.categories if c.slug == kategorie]
+    texte = [t for t in (story.get("titel") or "", kategorie, *namen, *texte) if isinstance(t, str) and t.strip()]
     treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
-        texte, regelwerk.aktuell(store))
+        texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
     if treffer:
         return f"heikles Thema („{treffer}“) – kein KI-Bild, die Bildkarte bleibt"
     if grenze and ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:
