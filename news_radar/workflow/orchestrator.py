@@ -598,6 +598,19 @@ def weitere_quellen(docs: list) -> list[dict]:
     return out
 
 
+def _termin_fakten(alt: dict, neu: dict, *, ueberschreiben: bool) -> dict:
+    """Termin-Schlüssel (termine.TERMIN_FELDER) aus einer neuen Prüfung in die vorhandenen Fakten eines Entwurfs
+    übernehmen. Leere neue Werte löschen nichts; ohne `ueberschreiben` wird nur ergänzt, was noch leer ist."""
+    out = dict(alt)
+    for key in termine.TERMIN_FELDER:
+        wert = (neu or {}).get(key)
+        if wert in (None, ""):
+            continue
+        if ueberschreiben or out.get(key) in (None, ""):
+            out[key] = wert
+    return out
+
+
 def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *, typ: str, hinweise: list[str],
                        fakten: dict | None, fingerprint: str, uid: str, docs: list, bild: media.Bild, versucht: list,
                        name: str, asset_id: int) -> int | None:
@@ -638,6 +651,10 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
         if existing and existing["status"] in ("neu", "bearbeitet", "zurueckgestellt"):
             draft_id = existing["id"]
             if von_mensch_bearbeitet(existing):
+                if typ == "event":  # neu geprüfte Termin-Angaben nur dort ergänzen, wo noch nichts steht
+                    ergaenzt = _termin_fakten(existing.get("fakten") or {}, row["fakten"], ueberschreiben=False)
+                    if ergaenzt != (existing.get("fakten") or {}):
+                        ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, fakten=ergaenzt)
                 # Die Arbeit der Redaktion nie überschreiben: die neue Fassung liegt in den Fassungen, der Entwurf
                 # bekommt nur einen Hinweis.
                 hinweis = f"Neue Radar-Fassung vom {now_iso()[:16].replace('T', ' ')} (Story {story['id']}) – Text nicht überschrieben, siehe Fassungen"
@@ -650,9 +667,12 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
                 ctx.store.event("entwurf_nicht_ueberschrieben", id=draft_id, story=story["id"], status=existing["status"])
                 _neues_bild_verwerfen(ctx, name, asset_id)
                 return draft_id
+            termin = {}
+            if typ == "event":  # Ende, Veranstalter, Eintritt, Land aus der neuen Prüfung übernehmen
+                termin = {"fakten": _termin_fakten(existing.get("fakten") or {}, row["fakten"], ueberschreiben=True)}
             if not ctx.store.update_draft(draft_id, von="radar", nur_status=OPEN_STATES,
                                           bild_vorher=existing.get("bild_datei"),
-                                          **{k: v for k, v in row.items() if k not in ("uid", "fakten")}):
+                                          **{k: v for k, v in row.items() if k not in ("uid", "fakten")}, **termin):
                 existing = None  # inzwischen freigegeben oder anderes Bild: nicht überschreiben
             else:
                 _alte_datei_aufraeumen(ctx, existing.get("bild_datei"), name)

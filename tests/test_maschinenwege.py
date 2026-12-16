@@ -470,3 +470,41 @@ def test_agent_import_fehlerpfad_loescht_keine_datei_eines_anderen_entwurfs(sett
         datei.write_text(json.dumps({"ergebnisse": [_fertig(a, "Ungesehen")]}), encoding="utf-8")
         assert agent.import_results(store, settings, datei)["uebernommen"] == 0
         assert (settings.bilder_dir / store.get_draft(b)["bild_datei"]).is_file()
+
+
+def test_orchestrator_wiederlauf_uebernimmt_neu_gepruefte_termin_angaben(settings):  # noqa: F811
+    """Ein offener Termin-Entwurf wird neu geschrieben: Ende, Veranstalter, Eintritt und Land aus der neuen Prüfung
+    landen in `fakten`. Hat ein Mensch den Entwurf bearbeitet, wird kein vorhandener Wert überschrieben."""
+    from news_radar.agents import Kontext
+    from news_radar.workflow import orchestrator, repo
+
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="event", titel="Pongal in Bern")
+        repo.dokument_hinzufuegen(store, sid, url="https://www.example.org/pongal", publisher="ex",
+                                  text="Pongal-Fest am 14. November 2027 in der Festhalle Bern, bis 15. November. "
+                                       "Veranstalter ist der Tamil Kulturverein Bern. Eintritt 20 CHF, Kinder frei.")
+        ctx = Kontext(settings, store, fetch_text=lambda u: "")
+        felder = {"titel": "Pongal in Bern", "teaser": "T", "inhalt_html": "<p>Fest</p>", "kategorie": "events",
+                  "event_datum": "2027-11-14T18:00", "event_ort": "Festhalle, Bern", "ort": "Bern"}
+        payload = {"fakten": {"event_datum": "2027-11-14", "event_ort": "Festhalle Bern"}}
+        did = orchestrator.entwurf_anlegen(ctx, repo.story(store, sid), felder, payload, typ="event", hinweise=[])
+        assert "event_veranstalter" not in store.get_draft(did)["fakten"]
+
+        felder2 = {**felder, "event_veranstalter": "Kulturverein Bern", "event_preis": "20 CHF",
+                   "event_land": "CH"}
+        assert orchestrator.entwurf_anlegen(ctx, repo.story(store, sid), felder2, payload, typ="event",
+                                            hinweise=[]) == did
+        fakten = store.get_draft(did)["fakten"]
+        assert (fakten["event_veranstalter"], fakten["event_preis"], fakten["event_land"]) == \
+            ("Kulturverein Bern", "20 CHF", "CH")
+        assert fakten["event_datum"] == "2027-11-14"  # Daten der Quelle bleiben
+
+        store.update_draft(did, von="luis", titel="Von Hand")
+        felder3 = {**felder2, "event_veranstalter": "Tamil Kulturverein Bern", "event_preis": "20 CHF, Kinder frei",
+                   "event_ende": "2027-11-15"}
+        assert orchestrator.entwurf_anlegen(ctx, repo.story(store, sid), felder3, payload, typ="event",
+                                            hinweise=[]) == did
+        d = store.get_draft(did)
+    assert d["titel"] == "Von Hand"
+    assert (d["fakten"]["event_veranstalter"], d["fakten"]["event_preis"]) == ("Kulturverein Bern", "20 CHF")
+    assert d["fakten"]["event_ende"] == "2027-11-15"  # nur Leeres wird ergänzt
