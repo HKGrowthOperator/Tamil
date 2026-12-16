@@ -486,6 +486,20 @@ def test_tagesgrenze_in_der_transaktion_neu_geprueft(frei, monkeypatch):
         assert store.db.execute("SELECT COUNT(*) FROM assets WHERE story_id = ?", (sid,)).fetchone()[0] == 0
 
 
+def test_index_fuer_die_tagesgrenze(frei):
+    from news_radar.workflow import schema
+
+    assert 16 in schema.MIGRATIONS and schema.LATEST >= 16
+    with Store(frei.db_path) as store:
+        assert store.db.execute("PRAGMA user_version").fetchone()[0] == schema.LATEST
+        spalten = [r[2] for r in store.db.execute("PRAGMA index_info(assets_herkunft_erstellt)")]
+        assert spalten == ["herkunft", "erstellt"]
+        plan = " ".join(str(tuple(r)) for r in store.db.execute(
+            "EXPLAIN QUERY PLAN SELECT COUNT(*) FROM assets WHERE herkunft = 'ki' AND erstellt >= ? AND erstellt < ?",
+            ("a", "b")))
+        assert "assets_herkunft_erstellt" in plan
+
+
 def test_tagesgrenze_gilt_fuer_ki_stufe(frei):
     """Die eingebaute KI-Stufe nutzt dieselbe Sperre: Grenze erreicht → kein Aufruf der Bild-KI."""
     from news_radar.agents import Kontext, media
