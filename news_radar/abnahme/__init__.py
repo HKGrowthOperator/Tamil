@@ -1007,6 +1007,15 @@ def _kette(ctx, sz: Szenario, now: datetime) -> dict:
 NACHHER["kette"] = _kette
 
 
+def _bereit(ctx, sz: Szenario, now: datetime) -> dict:
+    from . import bereit_ablauf  # Bereitschafts-Check, Szenario 140
+
+    return bereit_ablauf.ausfuehren(ctx, sz, now)
+
+
+NACHHER["bereit"] = _bereit
+
+
 def alle(nur: list[int] | None = None, basis: Settings | None = None, ordner: Path | None = None,
          behalten: bool = False) -> list[Ergebnis]:
     """Alle (oder die gewählten) Szenarien; die Datenbanken liegen unter <data>/abnahme-laeufe und werden danach

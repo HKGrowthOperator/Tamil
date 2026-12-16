@@ -86,3 +86,15 @@ def test_uebersicht_zeigt_social_und_was_von_hand_zu_posten_ist():
                       "erkannt_at": "2026-12-14T09:00:00+00:00"}]}})
     assert "Social: instagram trocken 2 · whatsapp entwurf 1" in text
     assert "von Hand: #5 whatsapp [entwurf] Pongal in Hamm" in text
+
+
+def test_bereit_eine_zeile_je_automation():
+    b = {"tage": 7, "storys": [], "entwuerfe": [], "budget": {}, "bereit": [
+        {"id": "scan", "automation": "Scan der Quellen", "stand": "läuft", "stand_text": "läuft", "fehlt": []},
+        {"id": "redaktion_modell", "automation": "Redaktion mit Modell (Worker)", "stand": "fehlt",
+         "stand_text": "fehlt etwas", "fehlt": ["ANTHROPIC_API_KEY", "Tor B1"]}]}
+    text = radar_bericht.zusammenfassen(b)
+    assert "Bereitschaft:" in text
+    assert "  Scan der Quellen: läuft" in text
+    assert "  Redaktion mit Modell (Worker): fehlt etwas – ANTHROPIC_API_KEY, Tor B1" in text
+    assert "Bereitschaft" not in radar_bericht.zusammenfassen({"tage": 7})  # älterer Radar ohne Schlüssel

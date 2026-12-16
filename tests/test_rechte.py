@@ -100,7 +100,7 @@ def test_leser_bekommt_bei_jeder_aendernden_route_403(app):
 def test_leser_sieht_alles_ohne_knoepfe(app):
     client, _ = login(app, "lena")
     for seite in ("/", "/entwurf/1", "/recherche", "/dashboard", "/kosten", "/quellen", "/warteschlange?status=tot",
-                  "/protokoll", "/schalter", "/zeitplan", "/vorschau/1"):
+                  "/protokoll", "/schalter", "/zeitplan", "/bereit", "/vorschau/1"):
         assert client.get(seite).status_code == 200, seite
     feed = client.get("/").get_data(as_text=True)
     assert "Beitrag 1" in feed and "Freigeben" not in feed and "Ablehnen" not in feed

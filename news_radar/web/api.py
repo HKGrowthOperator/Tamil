@@ -8,7 +8,8 @@ Körper bis 12 MiB).
 
 Nur lesen, kein Login, keine Änderungen. Ohne RADAR_LESE_TOKEN und RADAR_AGENT_TOKEN gibt es den Endpunkt nicht (404).
 Er liefert Storys, Quellen-Dokumente, Claims, Entwürfe, Fassungen mit Belegen, Kosten je Aufruf, Warteschlange und
-Budget – nie Benutzer, Sitzungen oder Einstellungen.
+Budget und den Bereitschafts-Check (`bereit`: je Automation Stand und fehlende Variablen*namen*) – nie Benutzer,
+Sitzungen oder Werte von Einstellungen.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, g, jsonify, request
 
-from .. import schalter
+from .. import bereit, schalter
 from ..workflow import jobs, repo
 from . import get_store, gleich
 
@@ -194,7 +195,20 @@ def bericht():
         "laeufe": store.recent_runs(20),
         "gestoppt": [{"kanal": z["kanal"], "seit": z["seit"]} for z in schalter.aktive(store)],
         "social": _social_stand(store, seit),
+        "bereit": _bereit(store),
     })
+
+
+def _bereit(store):
+    """Bereitschafts-Check für den Bericht: nur Namen und Stände, ohne Freitext-Gründe der Stopp-Schalter. Scheitert
+    er, bleibt der Bericht erreichbar (Fehlertext ohne Interna)."""
+    import logging
+
+    try:
+        return bereit.pruefen(g.settings, None, store, gruende=False)
+    except Exception:  # noqa: BLE001
+        logging.getLogger(__name__).exception("Bereitschafts-Check im Bericht fehlgeschlagen")
+        return {"fehler": "Bereitschafts-Check nicht verfügbar"}
 
 
 SOCIAL_VON_HAND = ("entwurf", "von_hand", "unklar", "pausiert")  # wartet auf einen Menschen (WhatsApp: Posten von Hand)

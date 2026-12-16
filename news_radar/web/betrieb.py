@@ -1,4 +1,4 @@
-"""Cockpit-Seiten für den Betrieb (Vertrag B1.1): Stopp-Schalter und Zeitplan."""
+"""Cockpit-Seiten für den Betrieb (Vertrag B1.1): Stopp-Schalter, Zeitplan und Bereitschaft."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 
-from .. import dienst, schalter
+from .. import bereit, dienst, schalter
 from . import get_store
 from .rechte import pruefe, recht_noetig
 
@@ -82,3 +82,13 @@ def zeitplan():
     worker = schalter.sperre(store, "redaktion")
     return render_template("zeitplan.html", zeilen=zeilen, worker_sperre=worker,
                            workflow=current_app.extensions["settings"].workflow)
+
+
+# ---- Bereitschaft -------------------------------------------------------------------------------
+
+@betrieb.get("/bereit")
+def bereit_seite():
+    """Lesen dürfen alle Angemeldeten (wie Dashboard, Protokoll, Zeitplan); nur Namen, nie Werte."""
+    eintraege = bereit.pruefen(current_app.extensions["settings"], None, get_store())
+    zahl = {s: sum(1 for e in eintraege if e["stand"] == s) for s in bereit.STAENDE}
+    return render_template("bereit.html", eintraege=eintraege, zahl=zahl)
