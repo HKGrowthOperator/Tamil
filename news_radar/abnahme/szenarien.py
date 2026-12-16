@@ -636,3 +636,15 @@ SZENARIEN += [
                        "stats": {**KETTE_SCHRITTE, "im_stopp_meta_aufrufe": 0, "im_stopp_veroeffentlicht": 0,
                                  "protokoll_stopp_grund": 1, "facebook_wartet_auf_instagram": 1}}),
 ]
+
+# Nummer 140: Bereitschafts-Check (news_radar/bereit.py, „umschalten, sobald die Zugänge da sind“)
+SZENARIEN += [
+    Szenario(140, "Bereitschafts-Check: ohne Zugänge nennt er die fehlenden Namen und Tor B1; mit Zugängen, Freigabe "
+                  "durch KBS und Stopp „instagram“ meldet er „bereit, aber aus“ – ohne einen geheimen Wert",
+             "Betrieb", [], nachher="bereit", einstellungen={"_ohne_modell": True},
+             erwartet={"entwuerfe": 0, "aufrufe": 0,
+                       "stats": {"ohne_scan_laeuft": 1, "ohne_modell_fehlt_b1": 1, "ohne_website_fehlt": 1,
+                                 "ohne_instagram_freigabe_fehlt": 1, "mit_website_laeuft": 1, "mit_agent_laeuft": 1,
+                                 "instagram_bereit_aus": 1, "facebook_wartet": 1, "whatsapp_laeuft": 1,
+                                 "stopps_gemeldet": 1, "geheim_im_ergebnis": 0}}),
+]
