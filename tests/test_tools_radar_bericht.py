@@ -98,3 +98,18 @@ def test_bereit_eine_zeile_je_automation():
     assert "  Scan der Quellen: läuft" in text
     assert "  Redaktion mit Modell (Worker): fehlt etwas – ANTHROPIC_API_KEY, Tor B1" in text
     assert "Bereitschaft" not in radar_bericht.zusammenfassen({"tage": 7})  # älterer Radar ohne Schlüssel
+
+
+def test_abgewiesenes_token_gibt_klare_meldung_statt_traceback(monkeypatch, capsys, tmp_path):
+    import urllib.error
+
+    def holen(url, token=None):
+        if url.endswith("/gesund"):
+            return {"ok": True}
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+    monkeypatch.setattr(radar_bericht, "holen", holen)
+    datei = tmp_path / "token"
+    datei.write_text("lese-geheim\n")
+    assert radar_bericht.main(["--url", "https://radar.example", "--token-datei", str(datei)]) == 2
+    aus = capsys.readouterr()
+    assert "401" in aus.err and "Token" in aus.err and "lese-geheim" not in aus.out + aus.err

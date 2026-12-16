@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from collections import Counter
 from pathlib import Path
@@ -99,7 +100,13 @@ def main(argv=None) -> int:
         print(f"Gesundheit: {json.dumps(gesund, ensure_ascii=False)[:300]}", file=kanal)
     except Exception as e:  # noqa: BLE001 – Übersicht soll trotzdem weiterlaufen
         print(f"Gesundheit: nicht erreichbar ({e})", file=kanal)
-    bericht = holen(f"{basis}/api/bericht?tage={a.tage}", token)
+    try:
+        bericht = holen(f"{basis}/api/bericht?tage={a.tage}", token)
+    except urllib.error.HTTPError as e:
+        hinweis = {401: "Token abgewiesen – RADAR_LESE_TOKEN bzw. RADAR_AGENT_TOKEN prüfen",
+                   404: "Bericht nicht eingerichtet – im Radar ist weder RADAR_LESE_TOKEN noch RADAR_AGENT_TOKEN gesetzt"}
+        print(f"Bericht: HTTP {e.code} – {hinweis.get(e.code, 'Radar antwortet mit Fehler')}", file=sys.stderr)
+        return 2
     print(json.dumps(bericht, ensure_ascii=False, indent=2) if a.json else zusammenfassen(bericht))
     return 0
 
