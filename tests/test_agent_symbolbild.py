@@ -465,6 +465,27 @@ def test_tagesgrenze_gilt_fuer_weg_symbolbild(frei):
         assert store.get_draft(did)["bild_origin"] == "karte"
 
 
+def test_tagesgrenze_in_der_transaktion_neu_geprueft(frei, monkeypatch):
+    """Zwei Aufrufe parallel: zwischen Prüfung und Schreiben legt ein anderer Lauf das letzte KI-Bild des Tages an.
+    Die Grenze gilt dann in der Transaktion noch einmal (wie die Grenze je Story) – kein zweites Bild über der Grenze."""
+    from news_radar.store import now_iso
+
+    frei.ki_bilder_tag = 1
+    echt = bildvorschlag.images.save_pair
+    with Store(frei.db_path) as store:
+        sid, did = story_mit_entwurf(store)
+
+        def parallel(*a, **kw):  # der andere Lauf schreibt, während dieser das Bild speichert
+            _ki_asset(store, now_iso(), story_id=998)
+            return echt(*a, **kw)
+
+        monkeypatch.setattr(bildvorschlag.images, "save_pair", parallel)
+        e = eins(store, frei, eintrag(sid))
+        assert e["ergebnis"] == "abgelehnt" and "RADAR_KI_BILDER_TAG" in e["grund"], e
+        assert store.get_draft(did)["bild_origin"] == "karte"
+        assert store.db.execute("SELECT COUNT(*) FROM assets WHERE story_id = ?", (sid,)).fetchone()[0] == 0
+
+
 def test_tagesgrenze_gilt_fuer_ki_stufe(frei):
     """Die eingebaute KI-Stufe nutzt dieselbe Sperre: Grenze erreicht → kein Aufruf der Bild-KI."""
     from news_radar.agents import Kontext, media
