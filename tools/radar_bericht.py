@@ -3,7 +3,8 @@
     RADAR_LESE_TOKEN=… python tools/radar_bericht.py [--url https://tamil.hk-growthoperator.de] [--tage 7] [--json]
     python tools/radar_bericht.py --token-datei /pfad/lese-token
 
-Zeigt Gesundheit, Budget, Warteschlange, Entwürfe (Status, Typ, Titel, Hinweise), Storys je Status und Kosten. Der
+Zeigt Gesundheit, Budget, Warteschlange, Entwürfe (Status, Typ, Titel, Hinweise), Storys je Status, Bereitschaft je
+Automation und Kosten. Der
 Token wird nie ausgegeben.
 """
 
@@ -50,6 +51,11 @@ def zusammenfassen(b: dict) -> str:
                                          for status, n in sorted(stand.items())))
     for e in social.get("von_hand") or []:
         z.append(f"  von Hand: #{e.get('id')} {e.get('kanal')} [{e.get('status')}] {e.get('titel')}")
+    if b.get("bereit"):  # Bereitschafts-Check (news_radar/bereit.py): nur Namen, nie Werte
+        z.append("Bereitschaft:")
+        for e in b["bereit"]:
+            fehlt = ", ".join(e.get("fehlt") or [])
+            z.append(f"  {e.get('automation')}: {e.get('stand_text') or e.get('stand')}" + (f" – {fehlt}" if fehlt else ""))
     kosten = b.get("kosten") or {}
     if kosten:
         z.append(f"Kosten: {json.dumps(kosten, ensure_ascii=False)[:400]}")
