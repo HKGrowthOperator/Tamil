@@ -54,6 +54,13 @@ eine eigene Festlegung. Sie ist nicht gebaut.
 
 ## Was zum Umschalten fehlt (alles bei KBS bzw. Luis)
 
+Was gerade fehlt, sagt der Radar selbst: `python -m news_radar bereit` (`--json` für Maschinen), im Cockpit die
+Seite `/bereit` (Navigation „Bereitschaft“, alle Angemeldeten) und in `/api/bericht` der Schlüssel `bereit`
+(`tools/radar_bericht.py` zeigt eine Zeile je Automation). Je Automation steht dort **läuft**, **bereit, aber aus**
+(nur ein Funktions- oder Stopp-Schalter ist aus) oder **fehlt etwas** mit den Namen der Variablen, Freigaben und
+Tore – nie Werte. Die Bedingungen kommen aus demselben Code, den der Dienst nutzt (`dienst.plan()`, `Settings`,
+Social-Konfiguration und Regelwerk, Stopp-Schalter, Budget); die Tabelle hier ist nur die Übersicht.
+
 | Schritt | Wer | Was dann läuft | Variable (nur Namen) |
 |---|---|---|---|
 | Anthropic-Konto (Tor B1) | KBS, Luis trägt ein | Recherche, Text, Prüfung im Radar selbst statt über Claude Code | `ANTHROPIC_API_KEY` |
