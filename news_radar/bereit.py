@@ -54,13 +54,13 @@ AV_HINWEIS = "im Echtbetrieb erst nach Auftragsverarbeitung und Rechtstexten ein
 
 
 def _eintrag(id_: str, *, zugaenge: list[str] = (), schalter_aus: list[str] = (), sperre: dict | None = None,
-             hinweis: list[str] = (), schritt: str = "", stand: str | None = None) -> dict:
+             hinweis: list[str] = (), schritt: str = "", stand: str | None = None, gruende: bool = True) -> dict:
     """`zugaenge`: fehlende Zugänge, Freigaben, Tore; `schalter_aus`: ausgeschaltete Funktionsschalter;
     `sperre`: der Stopp-Schalter, der anhält."""
     hinweise = list(hinweis)
     if sperre is not None:
         hinweise.insert(0, f"angehalten durch Stopp-Schalter „{schalter.LABEL[sperre['kanal']]}“"
-                           + (f" ({sperre.get('grund')})" if sperre.get("grund") else ""))
+                           + (f" ({sperre.get('grund')})" if gruende and sperre.get("grund") else ""))
     if stand is None:
         stand = "fehlt" if zugaenge else ("bereit_aus" if schalter_aus or sperre is not None else "läuft")
     if not schritt:
@@ -92,8 +92,11 @@ def _wp_fehlt(settings: Settings) -> list[str]:
                            ("WP_APP_PASSWORD", settings.wp_app_password)) if not w]
 
 
-def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[dict]:
-    """Je Automation ein Eintrag {id, automation, stand, stand_text, fehlt, hinweis, naechster_schritt}."""
+def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende: bool = True) -> list[dict]:
+    """Je Automation ein Eintrag {id, automation, stand, stand_text, fehlt, hinweis, naechster_schritt}.
+
+    `gruende=False` (für /api/bericht): ohne den Freitext-Grund der Stopp-Schalter – der steht nur im Cockpit."""
+    import functools
     from .bilder import BildPool
     from .social import konfig as social_konfig, regelwerk
     from .workflow.providers import budget_fuer
@@ -102,18 +105,22 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
     plan = {e.name: e for e in dienst.plan(settings, env)}
     sperre = lambda kanal: schalter.sperre(store, kanal)  # noqa: E731
     out: list[dict] = []
+    eintrag = functools.partial(_eintrag, gruende=gruende)
 
-    # Scan: immer im Plan; ruht erst, wenn alle seine Kanäle angehalten sind
-    scan = plan["scan"]
-    out.append(_eintrag("scan", zugaenge=[] if settings.sources else ["Quellen in sources.toml (enabled)"],
-                        sperre=schalter.haelt_an(store, scan.kanaele),
-                        hinweis=[f"{len(settings.sources)} Quellen aktiv", _letzter_lauf(store, "scan")]))
+    # Scan: der Lauf startet, solange nicht „redaktion“ und „website“ beide angehalten sind (dienst.plan), ruft bei
+    # Stopp „redaktion“ aber keine Quelle ab und überträgt nur Freigegebenes (pipeline.run, orchestrator.scan)
+    scan_sperre = sperre("redaktion")
+    out.append(eintrag("scan", zugaenge=[] if settings.sources else ["Quellen in sources.toml (enabled)"],
+                        sperre=scan_sperre,
+                        hinweis=[f"{len(settings.sources)} Quellen aktiv", _letzter_lauf(store, "scan"),
+                                 "kein Abruf der Quellen; Freigegebenes wird weiter übertragen"
+                                 if scan_sperre is not None and sperre("website") is None else ""]))
 
     # Redaktion mit Modell: Worker nur mit RADAR_WORKFLOW=v2 (dienst.aufbauen), Modell nur mit Schlüssel
     zug = [] if settings.modell_aktiv else ["ANTHROPIC_API_KEY", "Tor B1"]
     if settings.workflow != "v2":
         zug.append("RADAR_WORKFLOW")
-    out.append(_eintrag(
+    out.append(eintrag(
         "redaktion_modell", zugaenge=zug, sperre=sperre("redaktion"),
         hinweis=["ohne Schlüssel erledigt der Worker nur Kino, Gate und Bild; Recherche-Jobs warten auf den Agent-Modus"
                  if not settings.modell_aktiv else "Worker recherchiert, schreibt und prüft selbst",
@@ -121,12 +128,12 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
         schritt="KBS legt das Anthropic-Konto an, Luis trägt ANTHROPIC_API_KEY in Coolify ein (Tor B1), Neustart"
         if not settings.modell_aktiv else ""))
 
-    out.append(_eintrag("agent_modus", zugaenge=[] if settings.agent_token else ["RADAR_AGENT_TOKEN"],
+    out.append(eintrag("agent_modus", zugaenge=[] if settings.agent_token else ["RADAR_AGENT_TOKEN"],
                         sperre=sperre("redaktion"),
                         hinweis=["/api/agent/* für Claude-Code-Sitzungen (/research, /redaktion), kostet kein API-Budget"]))
 
     b = budget_fuer(settings, store).stand()
-    out.append(_eintrag(
+    out.append(eintrag(
         "budget", stand="bereit_aus" if b["stopp"] else "läuft",
         hinweis=[f"heute {b['tag_usd']:.2f} von {b['tag_limit']:.2f} $, Monat {b['monat_usd']:.2f} von "
                  f"{b['monat_limit']:.2f} $ (RADAR_BUDGET_TAG_USD, RADAR_BUDGET_MONAT_USD)",
@@ -138,7 +145,7 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
     # Bilder (Reihenfolge und Freigabe wie agents/media.besorgen und bilder.symbolbild_sperre)
     frei = [] if settings.bild_ki_freigabe else ["BILD_KI_FREIGABE"]
     frei_hinweis = "" if settings.bild_ki_freigabe else "Freigabe durch Luis (Eintrag im Entscheidungslog)"
-    out.append(_eintrag(
+    out.append(eintrag(
         "bilder_symbol", zugaenge=[] if settings.agent_token else ["RADAR_AGENT_TOKEN"], schalter_aus=frei,
         sperre=sperre("redaktion"),
         hinweis=[frei_hinweis, "Weg „symbolbild“ über /api/agent/bild, nie bei heiklen Themen, höchstens "
@@ -146,20 +153,20 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
     zug = [] if settings.gemini_key else ["GEMINI_API_KEY"]
     if "ki" not in settings.bild_reihenfolge:
         zug.append("BILD_REIHENFOLGE")
-    out.append(_eintrag("bilder_ki", zugaenge=zug, schalter_aus=frei, sperre=sperre("redaktion"),
+    out.append(eintrag("bilder_ki", zugaenge=zug, schalter_aus=frei, sperre=sperre("redaktion"),
                         hinweis=[frei_hinweis, "" if "ki" in settings.bild_reihenfolge else
                                  "BILD_REIHENFOLGE enthält „ki“ nicht"]))
     zug = [] if (settings.pexels_key or settings.unsplash_key) else ["PEXELS_API_KEY"]
     if "stock" not in settings.bild_reihenfolge:
         zug.append("BILD_REIHENFOLGE")
-    out.append(_eintrag("bilder_stock", zugaenge=zug, sperre=sperre("redaktion"),
+    out.append(eintrag("bilder_stock", zugaenge=zug, sperre=sperre("redaktion"),
                         hinweis=["optional; Alternative UNSPLASH_ACCESS_KEY" if not zug else "",
                                  "ohne: Commons, Quellen-Register und Bildkarte"]))
     themen = BildPool(settings.bildpool_dir).themen()
     zug = [] if themen or "bildpool" in plan else ["GEMINI_API_KEY"]
     if "pool" not in settings.bild_reihenfolge:
         zug.append("BILD_REIHENFOLGE")
-    out.append(_eintrag(
+    out.append(eintrag(
         "bilder_pool", zugaenge=zug, schalter_aus=frei,
         sperre=sperre("redaktion"),
         hinweis=[f"{len(themen)} Themen im Pool" if themen else "Pool leer",
@@ -169,7 +176,7 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
     zug = _wp_fehlt(settings)
     if not zug and settings.wp_post_status != "publish":
         zug.append("WP_POST_STATUS")
-    out.append(_eintrag(
+    out.append(eintrag(
         "website", zugaenge=zug, sperre=sperre("website"),
         hinweis=["" if settings.wp_post_status == "publish" else
                  f"WP_POST_STATUS={settings.wp_post_status}: Beiträge kommen nicht öffentlich an",
@@ -177,25 +184,30 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
 
     # Social (F4): Plan, Konfig und Regelwerk wie social/ablauf.py
     konf = social_konfig.laden(env)
-    rw = regelwerk.aktuell(store)
+    try:  # ein kaputtes Regelwerk (JSON in der Datenbank, TOML-Datei) darf den Check nicht lahmlegen
+        rw = regelwerk.aktuell(store)
+        freigabe = [] if regelwerk.freigegeben(rw) else [f"Freigabe Regelwerk Fassung {rw.fassung} durch KBS"]
+    except Exception:  # noqa: BLE001
+        freigabe = ["lesbares Regelwerk"]
     meta = [n for n, w in (("META_ZUGANG", konf.zugang), ("META_IG_USER_ID", konf.ig_user_id),
                            ("META_PAGE_ID", konf.page_id)) if not w]
-    freigabe = [] if regelwerk.freigegeben(rw) else [f"Freigabe Regelwerk Fassung {rw.fassung} durch KBS"]
-    wp = [] if settings.wp_url else ["WP_URL"]
+    wp = [] if settings.wp_url else ["WP_URL"]  # erkennen liest die Website (WhatsApp-Paket)
     social_aus = [n for n, an in (("RADAR_SOCIAL", "social" in plan), ("RADAR_SOCIAL_LIVE", konf.live_gewuenscht))
                   if not an]
     modus = "live" if konf.live else "Trockenmodus: nichts geht an Meta"
     for id_, kanal, extra in (("social_instagram", "instagram", ()), ("social_facebook", "facebook", ("instagram",))):
-        sp = sperre(kanal) or next((sperre(k) for k in extra if sperre(k)), None)
-        out.append(_eintrag(
-            id_, zugaenge=wp + meta + freigabe, schalter_aus=social_aus, sperre=sp,
+        # live lädt der erste Kanal das Bild über WordPress hoch (wp_bild_url): voller Zugang und Schalter „website“
+        pruef = (kanal, *extra, *(("website",) if konf.live_gewuenscht else ()))
+        sp = next((sperre(k) for k in pruef if sperre(k)), None)
+        out.append(eintrag(
+            id_, zugaenge=_wp_fehlt(settings) + meta + freigabe, schalter_aus=social_aus, sperre=sp,
             hinweis=[f"geplant alle 3 Minuten ({modus})" if "social" in plan else "nicht im Zeitplan",
                      "wartet mit, weil Instagram zuerst geht" if sp is not None and sp["kanal"] == "instagram"
                      and kanal == "facebook" else "", AV_HINWEIS if "RADAR_SOCIAL" in social_aus else ""],
             schritt="Reihenfolge: Variablen setzen → Neustart → Cockpit /social zeigt „live“ → Testbeitrag nach T1–T3"
-            if wp + meta + freigabe else ""))
+            if _wp_fehlt(settings) + meta + freigabe else ""))
     # WHATSAPP_KANAL_URL ist optional: das Paket entsteht auch ohne, nur der Kanal-Link fehlt darin
-    wa = _eintrag(
+    wa = eintrag(
         "whatsapp", zugaenge=wp, schalter_aus=[] if "social" in plan else ["RADAR_SOCIAL"], sperre=sperre("whatsapp"),
         hinweis=["Meta bietet für Kanäle keine Schnittstelle: Paket im Cockpit, gepostet wird von Hand",
                  "" if konf.whatsapp_url else "ohne WHATSAPP_KANAL_URL (optional) fehlt der Kanal-Link im Paket"])
@@ -208,30 +220,30 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
     for id_, var in (("eingang", "RADAR_EINGANG"), ("verzeichnis", "RADAR_VERZEICHNIS")):
         an = (env.get(var) or "").strip().lower() in AN
         im_plan = id_ in plan  # dienst.plan(): nur mit eingerichtetem WordPress und Schalter an
-        out.append(_eintrag(
+        out.append(eintrag(
             id_, zugaenge=_wp_fehlt(settings), schalter_aus=[] if an else [var], sperre=sperre(id_),
             hinweis=[_letzter_lauf(store, id_) if im_plan else "nicht im Zeitplan",
                      "" if settings.modell_aktiv else "ohne ANTHROPIC_API_KEY nur Regelprüfung, kein Modellvorschlag",
                      AV_HINWEIS if not an else ""]))
 
     digest = plan["digest"]
-    out.append(_eintrag(
+    out.append(eintrag(
         "digest", sperre=schalter.haelt_an(store, digest.kanaele),
         hinweis=[_letzter_lauf(store, "digest"), "geht an NOTIFY_WEBHOOK_URL" if settings.notify_webhook else
                  "ohne NOTIFY_WEBHOOK_URL nur im Log (optional)"]))
-    out.append(_eintrag("sicherung", hinweis=[_letzter_lauf(store, "sicherung"),
+    out.append(eintrag("sicherung", hinweis=[_letzter_lauf(store, "sicherung"),
                                               "täglich 03:00 nach backup/, läuft auch im Stopp"]))
 
     tokens = [n for n, w in (("RADAR_LESE_TOKEN", settings.lese_token), ("RADAR_AGENT_TOKEN", settings.agent_token)) if w]
-    out.append(_eintrag(
+    out.append(eintrag(
         "bericht", zugaenge=[] if tokens else ["RADAR_LESE_TOKEN", "RADAR_AGENT_TOKEN"],
-        hinweis=[("gesetzt: " + ", ".join(tokens)) if tokens else "eines der beiden genügt; ohne gibt es den Endpunkt nicht",
+        hinweis=["Lesezugang eingerichtet" if tokens else "eines der beiden genügt; ohne gibt es den Endpunkt nicht",
                  "tools/radar_bericht.py"]))
 
     aktive = schalter.aktive(store)
-    out.append(_eintrag(
+    out.append(eintrag(
         "stopps", stand="bereit_aus" if aktive else "läuft",
-        hinweis=["; ".join(f"{z['label']} angehalten ({z['grund']})" for z in aktive) if aktive else
+        hinweis=["; ".join(f"{z['label']} angehalten" + (f" ({z['grund']})" if gruende else "") for z in aktive) if aktive else
                  "kein Stopp-Schalter aktiv"],
         schritt="im Cockpit unter /schalter prüfen und wieder einschalten" if aktive else "–"))
     return out

@@ -215,3 +215,78 @@ def test_digest_ohne_webhook_laeuft_mit_hinweis(leer):
     s, store = leer
     d = _stand(bereit.pruefen(s, {}, store))["digest"]
     assert d["stand"] == "läuft" and d["fehlt"] == [] and "NOTIFY_WEBHOOK_URL" in d["hinweis"]
+
+
+# ---- Code-Review: Social braucht WordPress ganz, Scan ruht bei „redaktion“, kaputtes Regelwerk, Bericht ohne Gründe ----
+
+def test_social_live_braucht_wordpress_ganz_und_ruht_bei_stopp_website(tmp_path, monkeypatch):
+    env = {k: v for k, v in ALLES_AN.items() if k not in ("WP_USER", "WP_APP_PASSWORD")}
+    s = _settings(monkeypatch, tmp_path, env)
+    with Store(s.db_path) as store:
+        regelwerk.freigabe_eintragen(store, wer="anna", freigegeben_von="KBS über Luis", datum="2026-11-14",
+                                     beleg="Mail von Luis")
+        st = _stand(bereit.pruefen(s, env, store))
+        for kanal in ("social_instagram", "social_facebook"):
+            assert st[kanal]["stand"] == "fehlt" and st[kanal]["fehlt"] == ["WP_USER", "WP_APP_PASSWORD"], kanal
+    s = _settings(monkeypatch, tmp_path, ALLES_AN)
+    with Store(s.db_path) as store:
+        schalter.setzen(store, "website", True, wer="anna", grund="Theme-Umbau")
+        st = _stand(bereit.pruefen(s, ALLES_AN, store))
+    for kanal in ("social_instagram", "social_facebook"):
+        assert st[kanal]["stand"] == "bereit_aus" and "Website" in st[kanal]["hinweis"], kanal
+
+
+def test_scan_ruht_schon_bei_stopp_redaktion(leer):
+    s, store = leer
+    schalter.setzen(store, "redaktion", True, wer="anna", grund="Kosten")
+    scan = _stand(bereit.pruefen(s, {}, store))["scan"]
+    assert scan["stand"] == "bereit_aus" and "Freigegebenes" in scan["hinweis"]
+
+
+def test_kaputtes_regelwerk_legt_seite_und_bericht_nicht_lahm(tmp_path, monkeypatch):
+    s = _settings(monkeypatch, tmp_path, ALLES_AN)
+    s.web_user, s.web_password, s.web_secret = "luis", "geheim-passwort-12", "web-secret-GEHEIM-12"
+    with Store(s.db_path) as store:
+        store._write("INSERT INTO social_regelwerk (fassung, inhalt, erstellt, von) VALUES (?,?,?,?)",
+                     (2, "{kaputt", "2026-12-16T00:00:00+00:00", "anna"))
+        st = _stand(bereit.pruefen(s, ALLES_AN, store))
+    assert st["social_instagram"]["stand"] == "fehlt" and "lesbares Regelwerk" in st["social_instagram"]["fehlt"]
+    assert st["website"]["stand"] == "läuft"
+    from news_radar.web import create_app
+
+    client = create_app(s, testing=True).test_client()
+    client.get("/login")
+    with client.session_transaction() as sess:
+        token = sess["csrf"]
+    client.post("/login", data={"user": "luis", "password": "geheim-passwort-12", "_csrf": token})
+    assert client.get("/bereit").status_code == 200
+    antwort = client.get("/api/bericht", headers={"Authorization": f"Bearer {GEHEIM['RADAR_LESE_TOKEN']}"})
+    assert antwort.status_code == 200 and isinstance(antwort.get_json()["bereit"], list)
+
+
+def test_bericht_ohne_freitext_gruende_und_ohne_token_namen(tmp_path, monkeypatch):
+    s = _settings(monkeypatch, tmp_path, ALLES_AN)
+    s.web_user, s.web_password, s.web_secret = "luis", "geheim-passwort-12", "web-secret-GEHEIM-12"
+    with Store(s.db_path) as store:
+        schalter.setzen(store, "website", True, wer="anna", grund="Grund-FREITEXT-xyz")
+        assert "Grund-FREITEXT-xyz" in json.dumps(bereit.pruefen(s, ALLES_AN, store), ensure_ascii=False)
+    from news_radar.web import create_app
+
+    client = create_app(s, testing=True).test_client()
+    teil = json.dumps(client.get("/api/bericht", headers={"Authorization": f"Bearer {GEHEIM['RADAR_LESE_TOKEN']}"})
+                      .get_json()["bereit"], ensure_ascii=False)
+    assert "Grund-FREITEXT-xyz" not in teil and "Website" in teil
+    eintrag = next(e for e in json.loads(teil) if e["id"] == "bericht")
+    assert eintrag["stand"] == "läuft" and "Lesezugang eingerichtet" in eintrag["hinweis"]
+    assert "RADAR_LESE_TOKEN" not in eintrag["hinweis"] and "RADAR_AGENT_TOKEN" not in eintrag["hinweis"]
+
+
+def test_bericht_bleibt_erreichbar_wenn_der_check_scheitert(tmp_path, monkeypatch):
+    s = _settings(monkeypatch, tmp_path, ALLES_AN)
+    monkeypatch.setattr(bereit, "pruefen", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("intern /pfad/x")))
+    from news_radar.web import create_app
+
+    client = create_app(s, testing=True).test_client()
+    antwort = client.get("/api/bericht", headers={"Authorization": f"Bearer {GEHEIM['RADAR_LESE_TOKEN']}"})
+    assert antwort.status_code == 200
+    assert "fehler" in antwort.get_json()["bereit"] and "/pfad/x" not in json.dumps(antwort.get_json()["bereit"])

@@ -51,7 +51,9 @@ def zusammenfassen(b: dict) -> str:
                                          for status, n in sorted(stand.items())))
     for e in social.get("von_hand") or []:
         z.append(f"  von Hand: #{e.get('id')} {e.get('kanal')} [{e.get('status')}] {e.get('titel')}")
-    if b.get("bereit"):  # Bereitschafts-Check (news_radar/bereit.py): nur Namen, nie Werte
+    if isinstance(b.get("bereit"), dict):  # Check im Radar gescheitert
+        z.append(f"Bereitschaft: {b['bereit'].get('fehler') or 'nicht verfügbar'}")
+    elif b.get("bereit"):  # Bereitschafts-Check (news_radar/bereit.py): nur Namen, nie Werte
         z.append("Bereitschaft:")
         for e in b["bereit"]:
             fehlt = ", ".join(e.get("fehlt") or [])
