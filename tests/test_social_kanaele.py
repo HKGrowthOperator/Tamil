@@ -339,3 +339,25 @@ def test_cockpit_mit_alter_facebook_zeile_ohne_paket(app, store):
     assert antwort.status_code == 200 and 'class="kanal kanal-facebook"' in seite
     assert f'/social/{fb["id"]}/datei/{fb["bild_datei"]}?download=1' in seite
     assert client.get(f'/social/{fb["id"]}/datei/{fb["bild_datei"]}').status_code == 200
+
+
+# ---- Überlange Titel: der Link bleibt immer erhalten ---------------------------------------------------------
+
+@pytest.mark.parametrize("kanal, laenge", [("whatsapp", 750), ("instagram", 2300), ("facebook", 2300)])
+@pytest.mark.parametrize("mit_termin", [False, True])
+def test_ueberlanger_titel_der_link_bleibt(store, kanal, laenge, mit_termin):
+    rw = regelwerk.aktuell(store)
+    titel = ("Tamilisches Lichterfest im Tempel Hamm " * 80)[:laenge]
+    b = beitrag_aus_wp(post(122, titel=titel, event="2026-11-28 18:00" if mit_termin else None,
+                            standfirst="Tausende feiern Deepavali in Hamm. " * 20))
+    if mit_termin:
+        b.quelle_typ = "termin"
+    assert len(b.titel) >= laenge - 5
+    grenze = ablauf.WA_TEXT_MAX if kanal == "whatsapp" else ablauf.TEXT_MAX
+    text, _ = ablauf.text_bauen(b, rw, "community", True, kanal=kanal, whatsapp_url="https://whatsapp.com/channel/x")
+    assert len(text) <= grenze
+    assert ablauf._link_im_text("https://www.tamil.de/beitrag-122/", text), text[-300:]
+    assert rw.ki_hinweis in text  # KI-Hinweis bleibt ebenso
+    assert "…" in text and text.lstrip("*").startswith("Tamilisches Lichterfest")
+    if mit_termin:
+        assert "Termin: 28.11.2026, 18:00 Uhr" in text

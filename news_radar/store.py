@@ -318,9 +318,10 @@ class Store:
         return counts
 
     def update_draft(self, draft_id: int, von: str = "", nur_status: Iterable[str] | None = None,
-                     bild_vorher: str | None | object = _OHNE, **fields) -> int:
+                     bild_vorher: str | None | object = _OHNE, stand: int | None = None, **fields) -> int:
         """Felder setzen; gibt die Zahl der geänderten Zeilen zurück. Maschinenwege übergeben `nur_status`
-        (z. B. OPEN_STATES): die Bedingung steht im selben UPDATE, ein inzwischen freigegebener Entwurf bleibt."""
+        (z. B. OPEN_STATES): die Bedingung steht im selben UPDATE, ein inzwischen freigegebener Entwurf bleibt. Mit
+        `stand` nur, wenn der Entwurf noch den gelesenen Stand hat (dazwischen nichts gespeichert)."""
         data = _bereinigen({k: v for k, v in fields.items() if k in DRAFT_COLUMNS and k not in ("uid", "status")})
         for col in JSON_COLUMNS:
             if col in data and not isinstance(data[col], (str, type(None))):
@@ -341,6 +342,8 @@ class Store:
             bedingung, extra = f" AND status IN ({','.join('?' for _ in erlaubt)})", erlaubt
         if bild_vorher is not _OHNE:  # nur, wenn der Entwurf noch das Bild trägt, von dem die Änderung ausging
             bedingung, extra = bedingung + " AND bild_datei IS ?", (*extra, bild_vorher)
+        if stand is not None:
+            bedingung, extra = bedingung + " AND stand = ?", (*extra, stand)
         return self._write(f"UPDATE drafts SET {sets} WHERE id = ?{bedingung}", (*data.values(), draft_id, *extra)).rowcount
 
     def set_status(self, draft_id: int, aktion: str, von: str = "", stand: int | None = None) -> str:

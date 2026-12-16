@@ -267,19 +267,24 @@ V13 = [
 ]
 # V14: Originalmaße des Bildes im Lizenz-Datensatz (Übergabe 6b, 6e e): Breite und Höhe der Datei, wie der Radar sie
 # abgerufen bzw. erzeugt hat (nach EXIF-Drehung), vor dem Zuschnitt auf 1200×675. Daran erkennt das Theme
-# „zugeschnitten“. Leer, wo der Radar die Maße nicht kennt (Altbestand). V15 und V16 sind für andere Zweige reserviert.
+# „zugeschnitten“. Leer, wo der Radar die Maße nicht kennt (Altbestand).
 V14 = [
     "ALTER TABLE assets ADD COLUMN original_breite INTEGER",
     "ALTER TABLE assets ADD COLUMN original_hoehe INTEGER",
 ]
 # V15: Post-Paket je Social-Zeile (Übergabe Abschnitt 1 und 2): JSON {form, bilder[{rolle, nr, datei, groesse,
 # automatisch}], hinweis}. Instagram trägt Feed, bei langen Beiträgen die Karussell-Folien und die Story (beide nur von
-# Hand, Regelwerk Fassung 1), WhatsApp das Kanalbild. 14 und 16 sind für parallele Zweige reserviert.
+# Hand, Regelwerk Fassung 1), WhatsApp das Kanalbild.
 V15 = [
     "ALTER TABLE social_beitraege ADD COLUMN paket TEXT",
 ]
+# V16: Index für die Tagesgrenze der KI-Bilder (RADAR_KI_BILDER_TAG, bilder.ki_bilder_heute zählt je Herkunft und
+# Erstellzeit, auch in der Schreibtransaktion des Wegs „symbolbild“). Nur additiv.
+V16 = [
+    "CREATE INDEX IF NOT EXISTS assets_herkunft_erstellt ON assets(herkunft, erstellt)",
+]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
-                                    14: V14, 15: V15}
+                                    14: V14, 15: V15, 16: V16}
 LATEST = max(MIGRATIONS)
 
 

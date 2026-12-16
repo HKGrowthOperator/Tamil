@@ -18,7 +18,7 @@ import requests
 
 from .config import Settings, Source
 from .sources import NewsItem, USER_AGENT
-from .termine import kino_name
+from .termine import kino_fakten_bereinigt, kino_name
 from .wordpress import slugify
 
 log = logging.getLogger(__name__)
@@ -393,6 +393,12 @@ def _noch_aktuell(k: dict, now: datetime, aktiv, bis: str = "") -> dict | None:
     return None
 
 
+def kino_fingerprint(fakten: dict) -> str:
+    """Fingerprint der Spielorte mit Kinonamen ohne Stadt – vergleichbar mit dem eines neuen Scans, auch wenn der
+    Entwurf noch alte Namen („CineStar Kristall-Palast - Bremen“) trägt."""
+    return _fingerprint(kino_fakten_bereinigt(fakten or {}).get("kinos") or [])
+
+
 def vereinige_fakten(alt: dict, item: NewsItem, now: datetime | None = None) -> tuple[dict, str]:
     """Spielorte eines offenen Entwurfs mit einem neuen Scan vereinigen (Prüfung 11.11.2026, P1).
 
@@ -403,6 +409,7 @@ def vereinige_fakten(alt: dict, item: NewsItem, now: datetime | None = None) -> 
     gelaufen = getattr(item, "quellen_gelaufen", None)
     if gelaufen is None:
         return neu, fingerprint
+    alt = kino_fakten_bereinigt(alt or {})  # ältere Entwürfe: „CineStar … - Bremen“ ist derselbe Spielort (6c)
     gemeldet = {(k.get("kino"), k.get("stadt")) for k in neu.get("kinos") or []}
     now, aktiv = now or datetime.now(TZ), getattr(item, "quellen_aktiv", None)
     bleiben = [k for k in (alt or {}).get("kinos") or []

@@ -119,10 +119,12 @@ BIO_HINWEIS = "Den ganzen Beitrag lest ihr auf tamil.de – Link in der Bio."
 
 
 def _kuerzen(text: str, rest: int) -> str:
-    """Auf `rest` Zeichen kürzen, am Wortende mit „…“ (nur der Vorspann wird gekürzt, nie der Titel)."""
+    """Auf `rest` Zeichen kürzen, am Wortende mit „…“; reicht der Platz nicht einmal dafür, bleibt nichts."""
     if len(text) <= rest:
         return text
-    return text[:max(0, rest - 1)].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
+    if rest < 2:
+        return ""
+    return text[:rest - 1].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
 
 
 def _wa_vorspann(vorspann: str, rest: int) -> str:
@@ -147,7 +149,8 @@ def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool
     Abgleich nach einem Abbruch (`_abgleichen`) findet den Beitrag darüber unter den letzten des Kontos.
 
     instagram  Titel, Termin, Vorspann, „Link in der Bio“ (Instagram macht Links nicht anklickbar), Link, KI-Hinweis,
-               Hashtags der Rubrik; höchstens 2200 Zeichen (der Vorspann wird gekürzt)
+               Hashtags der Rubrik; höchstens 2200 Zeichen (gekürzt wird der Vorspann, bei überlangem Titel
+               auch der Titel – nie Link, Termin oder KI-Hinweis)
     facebook   Titel, in der Zeile darunter der anklickbare Link, Termin, Vorspann, KI-Hinweis, höchstens 3 Hashtags
     whatsapp   *Titel* (fett), Termin, 1–2 Sätze Vorspann, Link, KI-Hinweis, kein Hashtag; höchstens 700 Zeichen
     """
@@ -155,20 +158,24 @@ def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool
     hinweis = rw.ki_hinweis if ki else ""
     if kanal == "whatsapp":
         titel = " ".join(b.titel.replace("*", "").split())
-        kopf = "\n".join(t for t in (f"*{titel}*" if titel else "", termin) if t)
         schluss = "\n".join(t for t in (b.link, hinweis, f"WhatsApp-Kanal: {whatsapp_url}" if whatsapp_url else "")
                             if t)
+        # Link und Hinweis bleiben immer: ein überlanger Titel wird gekürzt (der Vorspann fällt dann zuerst weg)
+        titel = _kuerzen(titel, WA_TEXT_MAX - len(schluss) - (len(termin) + 1 if termin else 0) - 2 - 4)
+        kopf = "\n".join(t for t in (f"*{titel}*" if titel else "", termin) if t)
         vorspann = _wa_vorspann(b.vorspann, WA_TEXT_MAX - len(kopf) - len(schluss) - 4)
         return "\n\n".join(t for t in (kopf, vorspann, schluss) if t)[:WA_TEXT_MAX], []
     grenze = FB_HASHTAGS_MAX if kanal == "facebook" else HASHTAGS_MAX
     tags = list(rw.hashtags.get(rubrik) or [])[:grenze] if hashtags else []
-    if kanal == "facebook":
-        kopf = "\n".join(t for t in (b.titel, b.link, termin) if t)
-        verweis = hinweis
-    else:
-        kopf = "\n".join(t for t in (b.titel, termin) if t)
-        verweis = "\n".join(t for t in (BIO_HINWEIS, b.link, hinweis) if t)
     schluss = " ".join(tags)
+    if kanal == "facebook":
+        rest_kopf, verweis = [b.link, termin], hinweis
+    else:
+        rest_kopf, verweis = [termin], "\n".join(t for t in (BIO_HINWEIS, b.link, hinweis) if t)
+    # Link, Termin und Hinweis bleiben immer: ein überlanger Titel wird gekürzt (der Vorspann fällt zuerst weg)
+    titel = _kuerzen(b.titel, TEXT_MAX - len(verweis) - len(schluss) - 6
+                     - sum(len(t) + 1 for t in rest_kopf if t))
+    kopf = "\n".join(t for t in (titel, *rest_kopf) if t)
     vorspann = _kuerzen(b.vorspann, TEXT_MAX - len(kopf) - len(verweis) - len(schluss) - 6)
     return "\n\n".join(t for t in (kopf, vorspann, verweis, schluss) if t)[:TEXT_MAX], tags
 
@@ -571,7 +578,7 @@ def _eine(store, settings, transport, rw, zeile: dict, jetzt: datetime, bild_url
         ig = store.db.execute("SELECT status FROM social_beitraege WHERE wp_post_id = ? AND kanal = 'instagram'",
                               (zeile["wp_post_id"],)).fetchone()
         if ig is not None and ig["status"] in OFFEN:
-            _warten(store, zeile, "wartet auf Instagram (zuerst Instagram, dann Facebook)")
+            _warten(store, zeile, "wartet auf Instagram (zuerst Instagram, dann Facebook)", protokoll="social_wartet")
             return stats
     if _r3_neu(store, rw, zeile, jetzt):
         stats["von_hand"] += 1

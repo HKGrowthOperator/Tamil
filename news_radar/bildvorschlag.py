@@ -803,6 +803,9 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
             if ki and bilder.ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:  # zweiter Aufruf parallel
                 raise Abgelehnt(f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story "
                                 "(RADAR_KI_BILDER_JE_ARTIKEL) – schon erreicht")
+            if ki and bilder.ki_bilder_heute(store) >= settings.ki_bilder_tag:  # Tagesgrenze ebenso
+                raise Abgelehnt(f"höchstens {settings.ki_bilder_tag} KI-Bild(er) je Tag (RADAR_KI_BILDER_TAG) – "
+                                "heute schon erreicht, die Bildkarte bleibt")
             asset_id = repo.asset_einfuegen(db, repo.asset_werte(
                 datei=name, herkunft=herkunft, ki=ki, daten=data, story_id=story_id, draft_id=entwurf["id"],
                 rechteinhaber=bild["rechteinhaber"], lizenz=bild["lizenz"], umfang=bild.get("umfang") or "",
