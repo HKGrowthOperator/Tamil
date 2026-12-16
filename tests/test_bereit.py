@@ -71,7 +71,8 @@ def test_ohne_zugaenge_nennt_es_die_fehlenden_namen(leer):
     for name in ("META_ZUGANG", "META_IG_USER_ID", "META_PAGE_ID", "WP_URL", "RADAR_SOCIAL", "RADAR_SOCIAL_LIVE"):
         assert name in ig["fehlt"], name
     assert any("Regelwerk" in f and "KBS" in f for f in ig["fehlt"])
-    assert {"RADAR_SOCIAL", "WHATSAPP_KANAL_URL"} <= set(st["whatsapp"]["fehlt"])
+    assert st["whatsapp"]["fehlt"] == ["WP_URL", "RADAR_SOCIAL"]  # Kanal-Link optional: nur Hinweis
+    assert "WHATSAPP_KANAL_URL" in st["whatsapp"]["hinweis"]
     assert {"RADAR_EINGANG", "WP_URL"} <= set(st["eingang"]["fehlt"])
     assert {"RADAR_VERZEICHNIS", "WP_URL"} <= set(st["verzeichnis"]["fehlt"])
     assert set(st["bericht"]["fehlt"]) == {"RADAR_LESE_TOKEN", "RADAR_AGENT_TOKEN"}
@@ -198,3 +199,19 @@ def test_cli_tabelle_nennt_jede_automation(leer, monkeypatch, capsys):
     assert main(["bereit", "--json"]) == 0
     daten = json.loads(capsys.readouterr().out)
     assert [e["id"] for e in daten] == list(bereit.REIHENFOLGE)
+
+
+def test_whatsapp_ohne_kanal_url_laeuft_mit_hinweis(tmp_path, monkeypatch):
+    """Das Paket entsteht auch ohne WHATSAPP_KANAL_URL – fehlt sie, steht sie nur im Hinweis und nächsten Schritt."""
+    env = {k: v for k, v in ALLES_AN.items() if k != "WHATSAPP_KANAL_URL"}
+    s = _settings(monkeypatch, tmp_path, env)
+    with Store(s.db_path) as store:
+        wa = _stand(bereit.pruefen(s, env, store))["whatsapp"]
+    assert wa["stand"] == "läuft" and wa["fehlt"] == []
+    assert "WHATSAPP_KANAL_URL" in wa["hinweis"] and "WHATSAPP_KANAL_URL" in wa["naechster_schritt"]
+
+
+def test_digest_ohne_webhook_laeuft_mit_hinweis(leer):
+    s, store = leer
+    d = _stand(bereit.pruefen(s, {}, store))["digest"]
+    assert d["stand"] == "läuft" and d["fehlt"] == [] and "NOTIFY_WEBHOOK_URL" in d["hinweis"]

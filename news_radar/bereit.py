@@ -194,11 +194,15 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store) -> list[di
                      and kanal == "facebook" else "", AV_HINWEIS if "RADAR_SOCIAL" in social_aus else ""],
             schritt="Reihenfolge: Variablen setzen → Neustart → Cockpit /social zeigt „live“ → Testbeitrag nach T1–T3"
             if wp + meta + freigabe else ""))
-    out.append(_eintrag(
-        "whatsapp", zugaenge=wp + ([] if konf.whatsapp_url else ["WHATSAPP_KANAL_URL"]),
-        schalter_aus=[] if "social" in plan else ["RADAR_SOCIAL"], sperre=sperre("whatsapp"),
+    # WHATSAPP_KANAL_URL ist optional: das Paket entsteht auch ohne, nur der Kanal-Link fehlt darin
+    wa = _eintrag(
+        "whatsapp", zugaenge=wp, schalter_aus=[] if "social" in plan else ["RADAR_SOCIAL"], sperre=sperre("whatsapp"),
         hinweis=["Meta bietet für Kanäle keine Schnittstelle: Paket im Cockpit, gepostet wird von Hand",
-                 "" if konf.whatsapp_url else "ohne WHATSAPP_KANAL_URL fehlt der Kanal-Link im Paket"]))
+                 "" if konf.whatsapp_url else "ohne WHATSAPP_KANAL_URL (optional) fehlt der Kanal-Link im Paket"])
+    if not konf.whatsapp_url:
+        link = "optional: WHATSAPP_KANAL_URL setzen (Link zum Kanal im Paket)"
+        wa["naechster_schritt"] = link if wa["naechster_schritt"] == "–" else f"{wa['naechster_schritt']}; {link}"
+    out.append(wa)
 
     # Eingang (F1) und Verzeichnis (F2): genau dann im Plan, wenn WordPress eingerichtet und der Schalter an ist
     for id_, var in (("eingang", "RADAR_EINGANG"), ("verzeichnis", "RADAR_VERZEICHNIS")):
