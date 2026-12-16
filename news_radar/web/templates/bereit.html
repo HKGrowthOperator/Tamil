@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Bereitschaft{% endblock %}
+{% block content %}
+<header class="topline">
+  <div><h1>Bereitschaft</h1><p class="unter">Je Automation: läuft, bereit, aber aus (Funktions- oder Stopp-Schalter) oder es fehlt etwas. Genannt werden nur Namen von Variablen, Freigaben und Toren, nie ihre Werte. Dieselbe Liste: <code>python -m news_radar bereit</code>.</p></div>
+</header>
+<p class="leise">{{ zahl['läuft'] }} laufen · {{ zahl['bereit_aus'] }} bereit, aber aus · {{ zahl['fehlt'] }} mit Fehlendem</p>
+{% for e in eintraege %}
+<section class="karte">
+  <div class="meta">
+    {% if e.stand == 'läuft' %}<span class="badge status s-veroeffentlicht">läuft</span>
+    {% elif e.stand == 'bereit_aus' %}<span class="badge hinweis">bereit, aber aus</span>
+    {% else %}<span class="badge status s-fehler">fehlt etwas</span>{% endif %}
+  </div>
+  <h2>{{ e.automation }}</h2>
+  {% if e.fehlt %}<p><b>{{ 'Einschalten' if e.stand == 'bereit_aus' else 'Fehlt' }}:</b> {% for f in e.fehlt %}{% if " " in f %}{{ f }}{% else %}<code>{{ f }}</code>{% endif %}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+  {% if e.hinweis %}<p class="leise">{{ e.hinweis }}</p>{% endif %}
+  {% if e.stand != 'läuft' and e.naechster_schritt != '–' %}<p>Nächster Schritt: {{ e.naechster_schritt }}</p>{% endif %}
+</section>
+{% endfor %}
+{% endblock %}
