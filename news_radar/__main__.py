@@ -200,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
     so = sub.add_parser("social", help="Social F4: lauf (erkennen + senden) | status")
     so.add_argument("aktion", choices=("lauf", "status"))
     so.add_argument("--trocken", action="store_true", help="Trockenmodus erzwingen, auch mit RADAR_SOCIAL_LIVE")
+    be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
+    be.add_argument("--json", action="store_true", help="als JSON ausgeben")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
     kosten = sub.add_parser("kosten", help="Kosten je Rolle/Modell/Tag und Budgetstand")
     kosten.add_argument("--tage", type=int, default=30)
@@ -234,6 +236,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if bestanden == len(ergebnisse) else 1
 
     settings = load_settings()
+
+    if args.cmd == "bereit":
+        from . import bereit
+
+        with Store(settings.db_path) as store:
+            eintraege = bereit.pruefen(settings, os.environ, store)
+        print(json.dumps(eintraege, ensure_ascii=False, indent=2) if args.json else bereit.tabelle(eintraege))
+        return 0
 
     if args.cmd == "dienst":
         from .dienst import main as dienst_main
