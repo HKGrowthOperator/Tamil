@@ -348,6 +348,26 @@ def test_stopp_instagram_nichts_geht_hinaus_protokoll_nennt_grund(store, setting
     assert {z["status"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {"veroeffentlicht"}
 
 
+def test_facebook_wartet_auf_instagram_steht_einmal_im_protokoll(store, settings):
+    """Stopp nur für Instagram: Facebook wartet. Das steht einmal im Protokoll (je Zustandswechsel), nicht bei jedem
+    Lauf alle drei Minuten; sonst ändert sich nichts."""
+    schalter.setzen(store, "instagram", True, wer="priya", grund="Konto wird geprüft")
+    mit_startmarke(store, settings, [post(34)])
+    meta = FakeMeta()
+    for minuten in (11, 14, 17, 20):
+        ablauf.senden(store, settings, meta, START + timedelta(minutes=minuten), bild_url=lambda z: "https://cdn/x.jpg")
+    assert meta.aufrufe == []
+    fb = zeilen(store, kanal="facebook")[0]
+    assert "wartet auf Instagram" in fb["wartet_grund"]
+    wartet = repo.aktionen_liste(store, aktion="social_wartet")
+    assert len(wartet) == 1 and wartet[0]["kanal"] == "facebook" and "wartet auf Instagram" in wartet[0]["notiz"]
+    assert [a["kanal"] for a in repo.aktionen_liste(store, aktion="social_angehalten")] == ["instagram"]
+    schalter.setzen(store, "instagram", False, wer="priya")
+    ablauf.senden(store, settings, meta, START + timedelta(minutes=23), bild_url=lambda z: "https://cdn/x.jpg")
+    assert {z["status"] for z in zeilen(store) if z["kanal"] != "whatsapp"} == {"veroeffentlicht"}
+    assert len(repo.aktionen_liste(store, aktion="social_wartet")) == 1
+
+
 def test_stopp_alles_haelt_auch_social_an(store, settings):
     schalter.setzen(store, "alles", True, wer="priya", grund="Notfall")
     mit_startmarke(store, settings, [post(32)])

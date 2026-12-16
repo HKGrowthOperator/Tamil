@@ -571,7 +571,7 @@ def _eine(store, settings, transport, rw, zeile: dict, jetzt: datetime, bild_url
         ig = store.db.execute("SELECT status FROM social_beitraege WHERE wp_post_id = ? AND kanal = 'instagram'",
                               (zeile["wp_post_id"],)).fetchone()
         if ig is not None and ig["status"] in OFFEN:
-            _warten(store, zeile, "wartet auf Instagram (zuerst Instagram, dann Facebook)")
+            _warten(store, zeile, "wartet auf Instagram (zuerst Instagram, dann Facebook)", protokoll="social_wartet")
             return stats
     if _r3_neu(store, rw, zeile, jetzt):
         stats["von_hand"] += 1
