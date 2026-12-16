@@ -651,14 +651,24 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
         if existing and existing["status"] in ("neu", "bearbeitet", "zurueckgestellt"):
             draft_id = existing["id"]
             if von_mensch_bearbeitet(existing):
+                alte_hinweise = existing.get("hinweise") or []
                 if typ == "event":  # neu geprüfte Termin-Angaben nur dort ergänzen, wo noch nichts steht
-                    ergaenzt = _termin_fakten(existing.get("fakten") or {}, row["fakten"], ueberschreiben=False)
-                    if ergaenzt != (existing.get("fakten") or {}):
-                        ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, fakten=ergaenzt)
+                    vorher = existing.get("fakten") or {}
+                    ergaenzt = _termin_fakten(vorher, row["fakten"], ueberschreiben=False)
+                    if ergaenzt != vorher:
+                        namen = [label for k, label in termine.TERMIN_FELDER.items() if ergaenzt.get(k) != vorher.get(k)]
+                        h = f"Termin-Angaben ergänzt: {', '.join(namen)} – bitte vor der Freigabe prüfen"
+                        neu_hinweise = [h] + [x for x in alte_hinweise if not x.startswith("Termin-Angaben ergänzt")]
+                        # nur auf dem gelesenen Stand: speichert jemand dazwischen, bleibt der Entwurf, wie er ist
+                        if ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, stand=existing.get("stand"),
+                                                  fakten=ergaenzt, hinweise=neu_hinweise):
+                            alte_hinweise = neu_hinweise
+                        else:
+                            alte_hinweise = (ctx.store.get_draft(draft_id) or existing).get("hinweise") or []
                 # Die Arbeit der Redaktion nie überschreiben: die neue Fassung liegt in den Fassungen, der Entwurf
                 # bekommt nur einen Hinweis.
                 hinweis = f"Neue Radar-Fassung vom {now_iso()[:16].replace('T', ' ')} (Story {story['id']}) – Text nicht überschrieben, siehe Fassungen"
-                ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, hinweise=[hinweis] + [h for h in existing.get("hinweise") or []
+                ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, hinweise=[hinweis] + [h for h in alte_hinweise
                                                                        if not h.startswith("Neue Radar-Fassung")])
                 repo.fassung_speichern(ctx.store, story["id"], "entwurf_neu", {**felder, **{k: row[k] for k in repo.FASSUNG_FELDER if k in row},
                                                                      "bild_datei": ""},  # Bild wird verworfen

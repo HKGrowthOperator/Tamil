@@ -508,3 +508,34 @@ def test_orchestrator_wiederlauf_uebernimmt_neu_gepruefte_termin_angaben(setting
     assert d["titel"] == "Von Hand"
     assert (d["fakten"]["event_veranstalter"], d["fakten"]["event_preis"]) == ("Kulturverein Bern", "20 CHF")
     assert d["fakten"]["event_ende"] == "2027-11-15"  # nur Leeres wird ergänzt
+    # wer freigibt, sieht die ergänzten Angaben im Hinweis
+    assert "Termin-Angaben ergänzt: Ende – bitte vor der Freigabe prüfen" in d["hinweise"], d["hinweise"]
+    assert any(h.startswith("Neue Radar-Fassung") for h in d["hinweise"])
+
+
+def test_termin_ergaenzung_nur_auf_dem_gelesenen_stand(settings, monkeypatch):  # noqa: F811
+    """Ändert jemand den bearbeiteten Entwurf zwischen Lesen und Schreiben, ergänzt der Radar keine Termin-Angaben."""
+    from news_radar.agents import Kontext
+    from news_radar.workflow import orchestrator, repo
+
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="event", titel="Pongal in Bern")
+        repo.dokument_hinzufuegen(store, sid, url="https://www.example.org/pongal", publisher="ex",
+                                  text="Pongal-Fest am 14. November 2027 in der Festhalle Bern, bis 15. November.")
+        ctx = Kontext(settings, store, fetch_text=lambda u: "")
+        felder = {"titel": "Pongal in Bern", "teaser": "T", "inhalt_html": "<p>Fest</p>", "kategorie": "events",
+                  "event_datum": "2027-11-14T18:00", "event_ort": "Festhalle, Bern", "ort": "Bern"}
+        did = orchestrator.entwurf_anlegen(ctx, repo.story(store, sid), felder, {}, typ="event", hinweise=[])
+        store.update_draft(did, von="luis", titel="Von Hand")
+        echt = orchestrator.von_mensch_bearbeitet
+
+        def dazwischen(existing):  # gelesen, dann speichert jemand im Cockpit
+            store.update_draft(did, von="luis", teaser="Neu von Hand")
+            return echt(existing)
+
+        monkeypatch.setattr(orchestrator, "von_mensch_bearbeitet", dazwischen)
+        orchestrator.entwurf_anlegen(ctx, repo.story(store, sid), {**felder, "event_ende": "2027-11-15"}, {},
+                                     typ="event", hinweise=[])
+        d = store.get_draft(did)
+    assert "event_ende" not in d["fakten"] and d["teaser"] == "Neu von Hand"
+    assert not any(h.startswith("Termin-Angaben ergänzt") for h in d["hinweise"])
