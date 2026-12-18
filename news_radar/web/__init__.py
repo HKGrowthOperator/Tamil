@@ -226,9 +226,18 @@ def create_app(settings: Settings | None = None, testing: bool = False) -> Flask
                 g.stopps = schalter.aktive(get_store())
             return g.stopps
 
+        def autopilot_anzeige(d: dict):
+            """Autopilot am Entwurf: „geht um HH:MM automatisch raus“ bzw. der Grund, warum nicht (nur mit Schalter an)."""
+            from .. import autopilot
+
+            if "autopilot_konf" not in g:
+                g.autopilot_konf = autopilot.konfig(app.extensions.get("autopilot_env"))
+            return autopilot.anzeige(get_store(), d, g.autopilot_konf)
+
         from .rechte import darf
 
         return {
+            "autopilot_anzeige": autopilot_anzeige,
             "darf": darf,
             "schalter_label": lambda k: __import__("news_radar.schalter", fromlist=["LABEL"]).LABEL.get(k, k),
             "stopps": stopps,

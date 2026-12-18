@@ -93,6 +93,32 @@ def stoppen(store, zeile_id: int, *, wer: str, grund: str) -> int:
     return len(geaendert)
 
 
+ZURUECKGEZOGEN_STOPPBAR = ("karenz", "geplant", "pausiert", "von_hand", "entwurf")  # noch nicht hinausgegangen
+
+
+def beitrag_zurueckgezogen(store, wp_post_id: int, *, wer: str, grund: str = "Beitrag zurückgezogen") -> dict:
+    """Der Website-Beitrag wurde zurückgezogen (Festlegung Autopilot, Rückruf): alle Social-Zeilen dazu, die noch nicht
+    hinausgegangen sind (Karenz, geplant, pausiert, von Hand, WhatsApp-Entwurf), auf „gestoppt“ mit Grund und
+    Protokoll. Schon Veröffentlichtes bleibt; gezählt wird es für die Meldung im Cockpit."""
+    wer, grund = _person(wer), _grund(grund)
+    marks = ",".join("?" * len(ZURUECKGEZOGEN_STOPPBAR))
+    zeilen = [dict(r) for r in store.db.execute(
+        f"SELECT * FROM social_beitraege WHERE wp_post_id = ? AND status IN ({marks})",
+        (wp_post_id, *ZURUECKGEZOGEN_STOPPBAR))]
+    gestoppt = 0
+    for r in zeilen:
+        cur = store._write("UPDATE social_beitraege SET status = 'gestoppt', entschieden_von = ?, entscheidung = ?, "
+                           "aktualisiert = ? WHERE id = ? AND status = ?",
+                           (wer, f"gestoppt: {grund}", now_iso(), r["id"], r["status"]))
+        if cur.rowcount == 1:
+            _protokoll(store, r, "social_gestoppt", grund, wer=wer, ausloeser="person")
+            gestoppt += 1
+    draussen = store.db.execute(
+        f"SELECT COUNT(*) FROM social_beitraege WHERE wp_post_id = ? AND status IN ('veroeffentlicht', 'gepostet', "
+        f"'wird_gesendet', 'unklar')", (wp_post_id,)).fetchone()[0]
+    return {"gestoppt": gestoppt, "veroeffentlicht": draussen}
+
+
 def text_aendern(store, zeile_id: int, text: str, *, wer: str) -> int:
     wer = _person(wer)
     text = (text or "").replace("\r\n", "\n").strip()

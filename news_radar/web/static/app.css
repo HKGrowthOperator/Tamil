@@ -101,6 +101,11 @@ h2 small, h1 small { font-weight: 500; font-size: 14px; letter-spacing: 0; margi
 .relevanz.r6 i::after, .relevanz.r7 i::after { background: var(--safran); }
 .leise { color: var(--tinte-3); font-size: 14px; }
 .fehlertext { color: var(--rot-tief); font-size: 15px; }
+/* Autopilot (Festlegung Autopilot): Zeitpunkt bzw. Grund am Entwurf, ruhig, eine Zeile */
+.autopilot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; font-size: 14px; line-height: 1.4; color: var(--tinte-2); overflow-wrap: anywhere; }
+.autopilot b { font-weight: 800; color: var(--tinte); }
+.autopilot.vorgemerkt b { color: var(--gruen); }
+.autopilot.wartet { color: #6B4100; }
 
 /* Knöpfe */
 .aktionen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }

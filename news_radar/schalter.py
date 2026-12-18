@@ -6,6 +6,7 @@ aus ist. Jede Änderung braucht eine Person, ein Stopp zusätzlich einen Grund, 
 (editorial_actions). Ein Kanal ohne Zeile in der Tabelle läuft.
 
 Heute fragen ab: `redaktion` (Scan, Job-Übernahme, Modellaufruf), `website` (Übertragung nach WordPress),
+`autopilot` (Selbst-Freigabe, `autopilot.py`; hält zusätzlich bei „website“),
 `instagram`, `facebook`, `whatsapp` (Baustein F4, `social/ablauf.py`), `eingang` (F1), `verzeichnis`
 (F2, `verzeichnis.py`). Die übrigen Kanäle sind schaltbar und sichtbar;
 spätere Bausteine fragen `gestoppt()` ab. Der Budget-Stopp ist davon unabhängig.
@@ -15,13 +16,14 @@ from __future__ import annotations
 
 from .store import now_iso
 
-KANAELE = ("alles", "redaktion", "website", "eingang", "verzeichnis", "instagram", "facebook", "whatsapp")
-LABEL = {"alles": "Alles", "redaktion": "Redaktion", "website": "Website", "eingang": "Eingang",
+KANAELE = ("alles", "redaktion", "website", "autopilot", "eingang", "verzeichnis", "instagram", "facebook", "whatsapp")
+LABEL = {"alles": "Alles", "redaktion": "Redaktion", "website": "Website", "autopilot": "Autopilot", "eingang": "Eingang",
          "verzeichnis": "Verzeichnis", "instagram": "Instagram", "facebook": "Facebook", "whatsapp": "WhatsApp"}
 HAELT_AN = {
     "alles": "jede automatische Ausführung und jeden Aufruf nach außen",
     "redaktion": "Scan der Quellen und die Agenten-Redaktion (keine Job-Übernahme, kein Modellaufruf)",
     "website": "das Übertragen freigegebener Beiträge nach WordPress",
+    "autopilot": "die Selbst-Freigabe regelkonformer Entwürfe (Festlegung Autopilot); Freigeben von Hand geht weiter",
     "eingang": "Abholen und Vorbereiten von Einsendungen (noch ohne Abnehmer)",
     "verzeichnis": "Abholen und Prüfen von Verzeichnis-Einsendungen und jede Freigabe an die Website",
     "instagram": "Senden an Instagram, auch während der Karenz (Facebook wartet mit, weil Instagram zuerst geht)",

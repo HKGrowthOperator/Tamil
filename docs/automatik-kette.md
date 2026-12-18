@@ -13,6 +13,7 @@ Quellen ─► Scan (alle 3 Min.) ─► Story ─► Recherche + Text + Prüfun
                                             │ später: Worker mit ANTHROPIC_API_KEY (gleiche Gates)
                                                                               │
                                           ★ Freigabe im Cockpit (Mensch, einziger Handgriff)
+                                            oder, mit RADAR_AUTOPILOT=an: Autopilot (A1–A7, 30 Min. Wartezeit)
                                                                               ▼
 Website-Beitrag (publisher.py → tamil-radar, sofort beim nächsten Lauf)
    │  social lauf alle 3 Min. erkennt den neuen Beitrag
@@ -25,6 +26,40 @@ Regelwerk R1–R9 ─► Post-Paket je Kanal ─► 10 Min. Karenz (ändern/stop
 
 Was nicht in die Regeln passt (heikles Thema, kein Bildrecht, Ruhezeit 22–7 Uhr, mehr als sechs am Tag, Überschrift
 zu lang), wartet im Cockpit unter „von Hand entscheiden“. Stopp-Schalter je Kanal und global wirken sofort.
+
+## Mit Autopilot: die Kette ohne den Handgriff
+
+Festlegung `docs/vertrag/festlegung-autopilot.md` (Ja von Luis 18.12.2026, Zustimmung von KBS steht aus). Mit
+`RADAR_AUTOPILOT=an` entfällt die Freigabe im Cockpit für Entwürfe, die jede Regel erfüllen:
+
+```
+Entwurf im Cockpit (Status „neu“)
+   │  autopilot lauf alle 3 Min.: Regeln A1–A7
+   ├─ verletzt ─► „wartet auf Freigabe: <Grund>“ – Freigabe von Hand wie bisher (manuelle Prüfstufe, §8)
+   └─ erfüllt ─► „geht um HH:MM automatisch raus“ (Wartezeit 30 Min., Ruhezeit 23–6 Uhr verschiebt auf 6 Uhr)
+                    │  in der Wartezeit: ändern, zurückstellen, ablehnen oder „Autopilot anhalten“ → bleibt beim Menschen
+                    ▼  nach Ablauf: A1–A7 erneut, Stopp „autopilot“ und „website“ unmittelbar davor
+               Freigabe von „autopilot“ (derselbe Weg wie im Cockpit, Protokoll mit Regelfassung und A1–A7)
+                    ▼
+Website-Beitrag (publisher.py) ─► Social nach Regelwerk wie oben
+```
+
+| Regel | Prüft |
+|---|---|
+| A1 | Redaktion v2: Story fertig, Kernaussagen aus bestätigten Claims, Fassung „pruefung“ der zweiten KI ohne offene P1/P2, Vermerk der zweiten KI am Entwurf |
+| A2 | keine offenen Hinweise (nur Vermerke der Prüfung, P3- und behobene Befunde, Agent-Modus, interne Links gelten als erledigt) |
+| A3 | kein heikles Thema: Story sensibel, Liste des Gates, Liste des Social-Regelwerks, englische und tamilische Begriffe, Rubrik – immer von Hand |
+| A4 | Bild mit vollständigem Lizenz-Datensatz, Titelkarte oder kein Bild; KI-Bild nur mit Kennzeichnung |
+| A5 | Termine mit Datum in der Zukunft; Kino nur mit Spieltagen ab heute |
+| A6 | höchstens `RADAR_AUTOPILOT_TAG` (10) am Tag; nicht 23–6 Uhr |
+| A7 | Budget nicht im Stopp, kein Stopp-Schalter „autopilot“, „website“ oder „alles“ |
+
+Rückruf: Im Cockpit setzt „Zurückziehen“ einen veröffentlichten Beitrag über das Plugin `tamil-radar` in WordPress
+auf „Entwurf“ (Stopp „website“ geprüft, Protokoll). Social-Beiträge dazu, die noch nicht hinausgegangen sind
+(Karenz, geplant, pausiert, von Hand, WhatsApp-Entwurf), stoppt er mit Grund „Beitrag zurückgezogen“; schon
+veröffentlichte bleiben stehen, das Cockpit sagt das. Ruhte der Autopilot länger als zwei Takte (Schalter aus, Dienst
+stand) oder war ein Stopp gesetzt, beginnt die Wartezeit neu. Der Digest
+nennt, was der Autopilot freigegeben hat und was warum wartet; `/bereit` zeigt den Eintrag „Autopilot“.
 
 ## Bild und Text je App
 
@@ -70,6 +105,7 @@ Social-Konfiguration und Regelwerk, Stopp-Schalter, Budget); die Tabelle hier is
 | WhatsApp-Kanal | KBS | Link im Paket | `WHATSAPP_KANAL_URL` |
 | Freigabe Regelwerk | KBS, einmalig | Fassung gilt für den Echtbetrieb | Eintrag in `docs/regeln-social.md` |
 | Auftragsverarbeitung, Rechtstexte | KBS, Luis | neue Funktionen im Echtbetrieb an | `RADAR_SOCIAL=an`, `RADAR_SOCIAL_LIVE=an` |
+| Zustimmung zum Autopilot | KBS über Luis (Eintrag in `docs/abnahme/`) | Selbst-Freigabe ohne Handgriff | `RADAR_AUTOPILOT=an` (optional `RADAR_AUTOPILOT_WARTEN_MIN`, `RADAR_AUTOPILOT_TAG`) |
 
 Reihenfolge beim Umschalten: Variablen setzen → Neustart → Cockpit „Social“ zeigt „live“ → ein Testbeitrag nach den
 Tests T1–T3 aus `docs/vertrag/festlegung-social.md` → Abnahme festhalten.
@@ -84,5 +120,5 @@ Fassung 1 bleibt gültig, bis Luis und KBS Fassung 2 freigeben. Vorgeschlagen:
    Tamil-Rot, Wortmarke, Nachweis), nicht mehr „Foto mit schmaler Logo-Leiste“.
 4. Unverändert: Storys, Karussells, Reels gehen nie automatisch; WhatsApp bleibt Paket.
 
-Offen für Luis: Soll die Freigabe im Cockpit für bestimmte Rubriken entfallen (Beitrag geht nach dem Gate direkt auf
-die Website)? Heute ist sie der eine Handgriff in der Kette (A3 Nr. 4) und bleibt es, bis das entschieden ist.
+Entschieden (Festlegung Autopilot, 18.12.2026): Die Freigabe im Cockpit entfällt mit `RADAR_AUTOPILOT=an` für alle
+Rubriken, auch „Nachrichten“, sobald A1–A7 erfüllt sind; heikle Themen bleiben immer von Hand.

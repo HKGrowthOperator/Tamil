@@ -200,6 +200,8 @@ def main(argv: list[str] | None = None) -> int:
     so = sub.add_parser("social", help="Social F4: lauf (erkennen + senden) | status")
     so.add_argument("aktion", choices=("lauf", "status"))
     so.add_argument("--trocken", action="store_true", help="Trockenmodus erzwingen, auch mit RADAR_SOCIAL_LIVE")
+    ap = sub.add_parser("autopilot", help="Autopilot: lauf (Selbst-Freigabe nach A1–A7) | status")
+    ap.add_argument("aktion", choices=("lauf", "status"))
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
     be.add_argument("--json", action="store_true", help="als JSON ausgeben")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
@@ -522,6 +524,25 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             transport = TrockenTransport() if args.trocken else social_ablauf.transport_fuer(konf)
             stats = social_ablauf.lauf(store, settings, konf, transport=transport)
+            print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
+        return 0
+
+    if args.cmd == "autopilot":
+        from . import autopilot
+
+        konf = autopilot.konfig()
+        with Store(settings.db_path) as store:
+            if args.aktion == "status":
+                b = autopilot.bericht(store)
+                print(f"Funktion {'an' if konf.an else 'aus'} (RADAR_AUTOPILOT) · Wartezeit {konf.warten_min} Min. · "
+                      f"höchstens {konf.tag} am Tag · Startmarke {autopilot.startmarke(store) or '(noch keine)'}")
+                for art in ("freigegeben", "vorgemerkt", "wartet"):
+                    print(f"  {art:12} {len(b[art])}")
+                return 0
+            if not konf.an:
+                print("Autopilot ist aus (Funktionsschalter RADAR_AUTOPILOT) – nichts zu tun.")
+                return 0
+            stats = autopilot.lauf(store, settings, konf)
             print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
         return 0
 

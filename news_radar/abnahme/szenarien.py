@@ -648,3 +648,67 @@ SZENARIEN += [
                                  "instagram_bereit_aus": 1, "facebook_wartet": 1, "whatsapp_laeuft": 1,
                                  "stopps_gemeldet": 1, "geheim_im_ergebnis": 0}}),
 ]
+
+# Nummern 150–159: Autopilot (docs/vertrag/festlegung-autopilot.md) – Selbst-Freigabe nach A1–A7 mit Wartezeit
+KOELN = M("Tamilischer Kulturverein Köln erhält Integrationspreis", "https://www1.wdr.de/koeln-preis", quelle="WDR",
+          zusammenfassung="Preis für tamilischen Verein in Köln")
+GERICHT = M("Gericht stoppt Abschiebung tamilischer Familie aus Hamm", "https://www.wa.de/hamm/gericht", quelle="WA",
+            zusammenfassung="Tamilen in Hamm")
+AP = {"_ohne_modell": True}
+AP_FREI = {"entwuerfe_neu": 1, "agent_entwuerfe": 1, "ungeputzt_wartet_a2": 1, "vorgemerkt": 1, "anzeige_geht_um": 1,
+           "vor_ablauf_freigegeben": 0, "wp_posts": 1, "freigegeben_autopilot": 1, "protokoll_regeln": 1,
+           "protokoll_website": 1, "zustand_freigegeben": 1}
+AP_BLEIBT = {"entwuerfe_neu": 1, "vor_ablauf_freigegeben": 0, "wp_posts": 0, "freigegeben_autopilot": 0,
+             "protokoll_website": 0}
+SZENARIEN += [
+    Szenario(150, "Autopilot: regelkonformer Entwurf geht nach der Wartezeit selbst hinaus (Protokoll mit Agent, "
+                  "Regelfassung, A1–A7) – Publisher an Fake-WordPress", "Autopilot", [HAMM], texte=HAMM_TEXT,
+             nachher="autopilot", einstellungen={**AP, "_autopilot": "regelkonform"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1, "stats": AP_FREI}),
+    Szenario(151, "Autopilot: heikles Thema (Gericht, Abschiebung) bleibt von Hand – wartet mit Grund A3",
+             "Autopilot", [GERICHT], texte={GERICHT["url"]: T.GERICHT}, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "heikel"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 0, "anzeige_wartet": 1, "grund_a3": 1,
+                                 "zustand_wartet": 1}}),
+    Szenario(152, "Autopilot: Mensch bearbeitet den Entwurf in der Wartezeit (Cockpit) – er bleibt beim Menschen",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "mensch"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 1, "anzeige_geht_um": 1, "cockpit_gespeichert": 1,
+                                 "zustand_beim_menschen": 1}}),
+    Szenario(153, "Autopilot: Knopf „Autopilot anhalten“ im Cockpit stellt zurück – keine Selbst-Freigabe",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "anhalten"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 1, "cockpit_zeigt_zeitpunkt": 1, "cockpit_angehalten": 1,
+                                 "zustand_beim_menschen": 1, "status_zurueckgestellt": 1}}),
+    Szenario(154, "Autopilot: Tagesgrenze (RADAR_AUTOPILOT_TAG=1) – der zweite regelkonforme Entwurf wartet (A6)",
+             "Autopilot", [HAMM, KOELN], texte={**HAMM_TEXT, KOELN["url"]: T.KOELN}, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "tagesgrenze", "_autopilot_tag": 1},
+             erwartet={"entwuerfe": 2, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {"entwuerfe_neu": 2, "vorgemerkt": 2, "wp_posts": 1, "freigegeben_autopilot": 1,
+                                 "grund_a6": 1, "zustand_freigegeben": 1, "zustand_wartet": 1}}),
+    Szenario(155, "Autopilot: Ruhezeit 23–6 Uhr – vorgemerkt um 22:50, geht um 06:00 hinaus, nicht vorher",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "ruhezeit"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {**AP_FREI, "in_ruhezeit_freigegeben": 0}}),
+    Szenario(156, "Autopilot: Stopp „autopilot“ hält die Selbst-Freigabe an (A7); nach dem Lösen neue Wartezeit, "
+                  "dann hinaus", "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "stopp_autopilot"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {**AP_FREI, "im_stopp_wp": 0, "grund_a7": 1, "nach_loesen_sofort_frei": 0}}),
+    Szenario(157, "Autopilot: Stopp „website“ hält auch die Selbst-Freigabe an (A7)", "Autopilot", [HAMM],
+             texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "stopp_website"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {**AP_FREI, "im_stopp_wp": 0, "grund_a7": 1, "nach_loesen_sofort_frei": 0}}),
+    Szenario(158, "Autopilot: veröffentlichten Beitrag im Cockpit zurückziehen – WordPress-Status Entwurf über das "
+                  "Plugin, offene Social-Beiträge gestoppt, Protokoll", "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "zurueckziehen"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0,
+                       "stats": {**AP_FREI, "cockpit_knopf_zurueckziehen": 1, "wp_put_entwurf": 1,
+                                 "status_in_wordpress": 1, "protokoll_zurueckgezogen": 1,
+                                 "social_offen_gestoppt": 2, "social_veroeffentlicht_bleibt": 1}}),
+    Szenario(159, "Autopilot aus (Standard): nichts wird vorgemerkt oder freigegeben, keine Aufgabe im Dienst-Plan",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "aus"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 0, "plan_ohne_autopilot": 1, "autopilot_zeilen": 0}}),
+]

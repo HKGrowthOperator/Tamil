@@ -1016,6 +1016,15 @@ def _bereit(ctx, sz: Szenario, now: datetime) -> dict:
 NACHHER["bereit"] = _bereit
 
 
+def _autopilot(ctx, sz: Szenario, now: datetime) -> dict:
+    from . import autopilot_ablauf  # Autopilot (Festlegung Autopilot), Szenarien 150–159
+
+    return autopilot_ablauf.ausfuehren(ctx, sz, now)
+
+
+NACHHER["autopilot"] = _autopilot
+
+
 def alle(nur: list[int] | None = None, basis: Settings | None = None, ordner: Path | None = None,
          behalten: bool = False) -> list[Ergebnis]:
     """Alle (oder die gewählten) Szenarien; die Datenbanken liegen unter <data>/abnahme-laeufe und werden danach

@@ -283,8 +283,25 @@ V15 = [
 V16 = [
     "CREATE INDEX IF NOT EXISTS assets_herkunft_erstellt ON assets(herkunft, erstellt)",
 ]
+# V17: Autopilot (Festlegung Autopilot, Ja von Luis 18.12.2026): je Entwurf der Stand der Selbst-Freigabe – vorgemerkt
+# („geht um HH:MM automatisch raus“), wartet (Gründe A1–A7), freigegeben, beim Menschen – und die Startmarke (Entwürfe
+# bis zu dieser Nummer sind Altbestand und bleiben von Hand). Nur additiv.
+V17 = [
+    """CREATE TABLE IF NOT EXISTS autopilot (
+        draft_id INTEGER PRIMARY KEY,
+        zustand TEXT NOT NULL,                  -- vorgemerkt | wartet | freigegeben | beim_menschen
+        stand INTEGER,                          -- Stand des Entwurfs beim Vormerken
+        faellig_at TEXT,                        -- geht um … automatisch raus (UTC)
+        gruende TEXT NOT NULL DEFAULT '[]',     -- JSON: verletzte Regeln („wartet auf Freigabe: …“)
+        regel_fassung TEXT,
+        geprueft_at TEXT NOT NULL,
+        vorgemerkt_at TEXT,
+        freigegeben_at TEXT)""",
+    "CREATE INDEX IF NOT EXISTS autopilot_zustand ON autopilot(zustand, faellig_at)",
+    "CREATE TABLE IF NOT EXISTS autopilot_stand (schluessel TEXT PRIMARY KEY, wert TEXT, gesetzt TEXT)",
+]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
-                                    14: V14, 15: V15, 16: V16}
+                                    14: V14, 15: V15, 16: V16, 17: V17}
 LATEST = max(MIGRATIONS)
 
 

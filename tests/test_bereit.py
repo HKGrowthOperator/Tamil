@@ -14,7 +14,7 @@ VARIABLEN = ("WP_URL", "WP_USER", "WP_APP_PASSWORD", "WP_POST_STATUS", "GEMINI_A
              "UNSPLASH_ACCESS_KEY", "BILD_KI_FREIGABE", "BILD_POOL_DIR", "BILD_REIHENFOLGE", "NOTIFY_WEBHOOK_URL",
              "ANTHROPIC_API_KEY", "RADAR_ANTHROPIC_API_KEY", "RADAR_AGENT_TOKEN", "RADAR_LESE_TOKEN", "RADAR_WORKFLOW",
              "RADAR_SOCIAL", "RADAR_SOCIAL_LIVE", "META_ZUGANG", "META_IG_USER_ID", "META_PAGE_ID",
-             "WHATSAPP_KANAL_URL", "RADAR_EINGANG", "RADAR_VERZEICHNIS")
+             "WHATSAPP_KANAL_URL", "RADAR_EINGANG", "RADAR_VERZEICHNIS", "RADAR_AUTOPILOT")
 
 # Dummy-Geheimnisse: keiner dieser Werte darf je im Ergebnis, in der CLI, auf der Seite oder im Bericht stehen
 GEHEIM = {"WP_URL": "https://wp-geheim-host.example", "WP_USER": "wpnutzer-geheim", "WP_APP_PASSWORD": "wp-pass-GEHEIM-1",
@@ -24,7 +24,8 @@ GEHEIM = {"WP_URL": "https://wp-geheim-host.example", "WP_USER": "wpnutzer-gehei
           "WHATSAPP_KANAL_URL": "https://whatsapp.com/channel/GEHEIM10",
           "NOTIFY_WEBHOOK_URL": "https://hooks.example/GEHEIM11"}
 ALLES_AN = {**GEHEIM, "WP_POST_STATUS": "publish", "BILD_KI_FREIGABE": "an", "RADAR_WORKFLOW": "v2",
-            "RADAR_SOCIAL": "an", "RADAR_SOCIAL_LIVE": "an", "RADAR_EINGANG": "an", "RADAR_VERZEICHNIS": "an"}
+            "RADAR_SOCIAL": "an", "RADAR_SOCIAL_LIVE": "an", "RADAR_EINGANG": "an", "RADAR_VERZEICHNIS": "an",
+            "RADAR_AUTOPILOT": "an"}
 
 
 def _settings(monkeypatch, tmp_path, env: dict):
