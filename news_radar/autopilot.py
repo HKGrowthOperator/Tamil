@@ -62,6 +62,11 @@ INFO_HINWEISE = (
     re.compile(r"^Agent-Modus \("),
     re.compile(r"^Prüfer-Befund \((?:P3|P[123], behoben)"),
     re.compile(r"^Interner Link möglich: "),
+    # SEO- und Längenhinweise sind nur Information (Luis, 18.12.2026, „Nur Information“)
+    re.compile(r"^Meta-Beschreibung nur \d+ Zeichen"),
+    re.compile(r"^SEO-Vorschlag übersprungen: "),
+    re.compile(r"^Länge: \d+ Wörter, Regel "),
+    re.compile(r"^Langer Text \(\d+ Wörter\) ohne Zwischenüberschrift"),
 )
 
 

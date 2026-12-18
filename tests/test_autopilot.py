@@ -581,3 +581,17 @@ def test_menschliche_freigabe_nutzt_denselben_weg(app, store, monkeypatch):
                                                        f"stand_{did}": str(store.get_draft(did)["stand"])})
     assert r.status_code == 302 and store.get_draft(did)["status"] == "freigegeben"
     assert aufrufe == ["priya"]
+
+
+def test_seo_und_laengenhinweise_halten_den_autopilot_nicht_an():
+    """Luis, 18.12.2026: SEO- und Längenhinweise sind nur Information (A2)."""
+    from news_radar import autopilot
+    info = ["Meta-Beschreibung nur 39 Zeichen (Ziel 120–160)",
+            "SEO-Vorschlag übersprungen: Budget erreicht (Regeln wurden trotzdem angewendet)",
+            "Länge: 520 Wörter, Regel „kurz“ erlaubt höchstens 300",
+            "Länge: 90 Wörter, Regel „mittel“ sieht 250–400 vor – nur mit weiteren belegten Aussagen verlängern",
+            "Langer Text (900 Wörter) ohne Zwischenüberschrift – Abschnitte mit <h2> gliedern"]
+    assert all(any(m.match(h) for m in autopilot.INFO_HINWEISE) for h in info)
+    for offen in ("Zahl „12“ steht in keinem Beleg", "Text zu nah am Quelltext Q1 (40% gleiche 8-Gramme)",
+                  "Termin-Angaben fehlen: Ende", "Quellenzeile fehlt"):
+        assert not any(m.match(offen) for m in autopilot.INFO_HINWEISE)

@@ -31,7 +31,7 @@ Für Inhalte ist KBS verantwortlich (§8 Abs. 3). Deshalb braucht der Autopilot 
 | Nr. | Regel |
 |---|---|
 | A1 | Der Entwurf kommt aus der Redaktion v2 mit allen Gates: Kernaussagen aus bestätigten Claims, Belege je Absatz, Faktencheck, zweite KI-Prüfung ohne offene P1/P2-Befunde |
-| A2 | Keine offenen Hinweise am Entwurf (z. B. „Termin-Angaben fehlen“, „Quelle widerspricht“, ungedeckte Sätze gestrichen) |
+| A2 | Keine offenen Hinweise am Entwurf (z. B. „Termin-Angaben fehlen“, „Quelle widerspricht“, ungedeckte Sätze gestrichen); SEO- und Längenhinweise sind nur Information (Luis, 18.12.) |
 | A3 | Kein heikles Thema (Politik, Justiz, Unglück, Tod, Medizin, Asyl, Polizei, Krieg, Personen der Politik), dieselbe Liste wie Gate und Social-Regelwerk |
 | A4 | Bild mit vollständigem Lizenz-Datensatz, sonst die Titelkarte oder kein Bild; KI-Bilder nur gekennzeichnet |
 | A5 | Termine nur mit Datum in der Zukunft; Kino nur mit Spieltagen ab heute |
