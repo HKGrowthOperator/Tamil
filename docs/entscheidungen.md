@@ -3,6 +3,17 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 18.12.2026
+
+- **KI-Dienste beim Kunden: Text über die Anthropic-API, Bilder über Google Gemini, beides auf Konten von KBS.** · Luis,
+  18.12., im Backend-Chat („Gemini nehmen“; zuvor „Radar selbst per API“). · Der Radar schreibt dauerhaft selbst
+  (`ANTHROPIC_API_KEY`, Tor B1); Claude Code ist nur die Brücke bis dahin, kein Abo-Login für den Server. KI-Symbolbilder
+  über Gemini (`GEMINI_API_KEY`, `BILD_KI_FREIGABE`), echte Fotos (Commons, Quellen, optional Pexels) haben Vorrang.
+  Liste der Konten: `docs/vertrag/zugaenge-kbs/`.
+- **Autopilot: Veröffentlichen ohne Einzelfreigabe.** · Luis, 18.12. („Vorschläge passen“). · `docs/vertrag/festlegung-autopilot.md`,
+  `docs/abnahme/2026-12-18-autopilot.md`. **Hebt auf:** A3 Nr. 4 der Übergabe („Freigabe bleibt Handarbeit“), soweit
+  alle Regeln A1–A7 erfüllt sind; Ausnahmen bleiben beim Menschen (§8 Abs. 1). Echtbetrieb erst mit Zustimmung von KBS.
+
 ## 14.12.2026
 
 - **Social: je Kanal ein eigenes Bild und ein eigener Text (Zweig `claude/dd-kanaele`).** · Wunsch von Luis · Instagram
