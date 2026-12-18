@@ -290,7 +290,9 @@ def plan(settings: Settings, env: Mapping[str, str] | None = None) -> list[PlanE
     from . import autopilot
 
     if autopilot.konfig(env).an:
-        eintraege.append(PlanEintrag("autopilot", ("autopilot", "lauf"), Regel(alle=180), 300, (autopilot.KANAL,),
+        # ohne Stopp-Kanäle: im Stopp läuft er weiter und setzt Vormerkungen auf „wartet“ (A7, Schalter-Prüfung im
+        # Lauf), damit nach dem Lösen eine neue Wartezeit beginnt
+        eintraege.append(PlanEintrag("autopilot", ("autopilot", "lauf"), Regel(alle=180), 300, (),
                                      "Autopilot: regelkonforme Entwürfe (A1–A7) nach der Wartezeit selbst freigeben"))
     if env.get("GEMINI_API_KEY"):
         eintraege.append(PlanEintrag("bildpool", ("bildpool", "fuellen", "--anzahl", "3", "--mit-budget"),

@@ -16,6 +16,11 @@ Ablauf je neuem Entwurf (Status „neu“, nach der Startmarke):
   mit Auslöser „person“, oder ein anderer Status als „neu“), bleibt er beim Menschen. Ändert der Radar selbst den
   Inhalt in der Wartezeit (neuer Stand ohne Person), beginnt die Wartezeit neu.
 
+Ruhte der Lauf länger als zwei Takte (`LUECKE`, Schalter war aus, Dienst stand), beginnt für eine Vormerkung die
+Wartezeit neu – sie geht nie hinaus, ohne dass sie im Cockpit die volle Wartezeit sichtbar war. Ein Stopp „autopilot“
+oder „website“ setzt die Vormerkung auf „wartet“ (A7); nach dem Lösen beginnt die Wartezeit ebenfalls neu. Deshalb
+hat die Dienst-Aufgabe keine Stopp-Kanäle: Sie läuft im Stopp weiter, gibt aber nichts frei.
+
 Startmarke: Beim ersten Lauf merkt sich der Autopilot die höchste Entwurfsnummer; was davor angelegt wurde, ist
 Altbestand und bleibt von Hand (wie R9 im Social-Regelwerk).
 """
@@ -40,6 +45,7 @@ KANAL = "autopilot"
 WER = "autopilot"
 REGEL_FASSUNG = "autopilot-1 (Festlegung 18.12.2026)"
 AN = ("an", "1", "ja")
+LUECKE = timedelta(minutes=10)  # länger ohne Lauf: neue Wartezeit statt sofortiger Freigabe
 STARTMARKE = "startmarke_entwurf"
 REGELN = {
     "A1": "Redaktion v2 mit allen Gates",
@@ -231,6 +237,8 @@ def _tag(wert: str) -> date | None:
 
 
 def _a5(d: dict, jetzt: datetime) -> dict:
+    """Termine nur mit Datum in der Zukunft; ein Termin nur mit Datum (ohne Uhrzeit) von heute gilt als heute, nicht
+    als vergangen. Kino nur, wenn jeder Spielort einen Spieltag (oder eine Laufzeit bis) ab heute hat."""
     from . import termine
 
     heute = jetzt.astimezone(TZ).date()
@@ -242,15 +250,18 @@ def _a5(d: dict, jetzt: datetime) -> dict:
             beginn = datetime.fromisoformat(wert).replace(tzinfo=TZ)
             if beginn <= jetzt:
                 return _r(False, f"Termin {wert.replace('T', ' ')} liegt nicht in der Zukunft")
-        elif _tag(wert) < heute:
+        elif (_tag(wert) or date.min) < heute:
             return _r(False, f"Termin {wert} liegt in der Vergangenheit")
         return _r(True, f"Termin {wert.replace('T', ' ')} in der Zukunft")
     if d.get("typ") == "kino_termine":
-        kinos = (d.get("fakten") or {}).get("kinos") or []
+        fakten = d.get("fakten") if isinstance(d.get("fakten"), dict) else {}
+        kinos = fakten.get("kinos") if isinstance(fakten.get("kinos"), list) else []
         if not kinos:
             return _r(False, "Kino ohne Spielorte")
         for k in kinos:
-            tage = [_tag(t) for t in k.get("termine") or []]
+            if not isinstance(k, dict):
+                return _r(False, "Kino-Spielort nicht lesbar")
+            tage = [_tag(t) for t in k.get("termine") or [] if t]
             bis = _tag(k.get("bis") or "")
             if not any(t and t >= heute for t in tage) and not (bis and bis >= heute):
                 return _r(False, f"Kino „{k.get('kino', '')}“ ohne Spieltag ab heute")
@@ -364,15 +375,21 @@ def _eins(store, settings, d: dict, konf: Konfig, jetzt: datetime, stats: Counte
             _protokoll(store, d, "autopilot_wartet", "; ".join(verletzt))
         stats["wartet"] += 1
         return
-    if a is None or a["zustand"] != "vorgemerkt" or a["stand"] != d["stand"]:
+    zuletzt = _zeit(a["geprueft_at"]) if a else None
+    geruht = a is not None and a["zustand"] == "vorgemerkt" and (zuletzt is None or jetzt - zuletzt > LUECKE)
+    if a is None or a["zustand"] != "vorgemerkt" or a["stand"] != d["stand"] or geruht:
         faellig = faellig_ab(jetzt, konf)
         _setzen(store, d["id"], "vorgemerkt", jetzt, gruende=[], stand=d["stand"], faellig_at=_iso(faellig),
                 vorgemerkt_at=_iso(jetzt))
-        _protokoll(store, d, "autopilot_vorgemerkt", f"A1–A7 erfüllt, geht um {uhrzeit(_iso(faellig))} automatisch raus")
+        notiz = f"A1–A7 erfüllt, geht um {uhrzeit(_iso(faellig))} automatisch raus"
+        if geruht:
+            notiz += f" (Lauf ruhte seit {uhrzeit(a['geprueft_at'])} – neue Wartezeit)"
+        _protokoll(store, d, "autopilot_vorgemerkt", notiz)
         stats["vorgemerkt"] += 1
         return
     faellig = _zeit(a["faellig_at"]) or jetzt
     if jetzt < faellig:
+        _setzen(store, d["id"], "vorgemerkt", jetzt)  # nur „zuletzt geprüft“ (Takt) fortschreiben
         stats["vorgemerkt"] += 1
         return
     if in_ruhe(jetzt, konf):  # Ruhezeit (A6): verschieben auf das Ende der Ruhezeit
@@ -385,10 +402,9 @@ def _eins(store, settings, d: dict, konf: Konfig, jetzt: datetime, stats: Counte
     except schalter.Gestoppt:
         stats["angehalten"] += 1
         return
-    bestanden = "; ".join(f"{k} {v['grund']}" for k, v in p.items())
+    kurz = " · ".join(f"{k} {p[k]['grund'][:50]}" for k in ("A4", "A5", "A6"))
     aktion = freigabe.freigeben(store, settings, d, von=WER, stand=d["stand"], nur_aus=("neu",), ausloeser="agent",
-                                kanal=KANAL, regel_fassung=REGEL_FASSUNG,
-                                notiz=f"Selbst-Freigabe, bestanden: {bestanden}"[:300])
+                                kanal=KANAL, regel_fassung=REGEL_FASSUNG, notiz=f"A1–A7 bestanden · {kurz}")
     if not aktion:  # inzwischen geändert: der nächste Lauf entscheidet neu
         stats["geaendert"] += 1
         return
@@ -413,8 +429,16 @@ def lauf(store, settings, konf: Konfig | None = None, jetzt: datetime | None = N
         (marke,))]
     for draft_id in ids:
         d = store.get_draft(draft_id)
-        if d is not None:
+        if d is None:
+            continue
+        try:  # ein kaputter Entwurf hält die übrigen nicht auf
             _eins(store, settings, d, konf, jetzt, stats)
+        except Exception as exc:  # noqa: BLE001
+            import logging
+
+            logging.getLogger(__name__).exception("Autopilot: Entwurf %s", draft_id)
+            store.event("fehler", id=draft_id, schritt="autopilot", fehler=str(exc)[:300])
+            stats["fehler"] += 1
     return dict(stats)
 
 

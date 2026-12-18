@@ -59,6 +59,15 @@ def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="ar
     return did
 
 
+def takt(store, settings, konf, von, bis):
+    """Der Dienst-Takt: alle 3 Minuten ein Lauf von `von` bis einschließlich `bis`; gibt den letzten Lauf zurück."""
+    t, stats = von, {}
+    while t <= bis:
+        stats = autopilot.lauf(store, settings, konf, jetzt=t)
+        t += timedelta(minutes=3)
+    return stats
+
+
 def zustand(store, did):
     return autopilot.eintrag(store, did) or {}
 
@@ -119,9 +128,9 @@ def test_regelkonform_nach_wartezeit_freigegeben_und_veroeffentlicht(store, sett
     z = zustand(store, did)
     assert z["zustand"] == "vorgemerkt" and z["faellig_at"].startswith("2026-12-21T09:30")  # 10:30 Berlin = 09:30 UTC
     assert autopilot.anzeige(store, store.get_draft(did), AN)["text"] == "geht um 10:30 automatisch raus"
-    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=29))
+    takt(store, settings, AN, MITTAG + timedelta(minutes=3), MITTAG + timedelta(minutes=27))
     assert store.get_draft(did)["status"] == "neu"
-    stats = autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=31))
+    stats = autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=30))
     assert stats["freigegeben"] == 1
     d = store.get_draft(did)
     assert d["status"] == "freigegeben" and d["bearbeitet_von"] == "autopilot"
@@ -130,7 +139,7 @@ def test_regelkonform_nach_wartezeit_freigegeben_und_veroeffentlicht(store, sett
     z = zeile[0]
     assert (z["wer"], z["ausloeser"], z["kanal"], z["regel_fassung"]) == ("autopilot", "agent", "autopilot",
                                                                         autopilot.REGEL_FASSUNG)
-    assert all(r in z["notiz"] for r in ("A1", "A2", "A3", "A4", "A5", "A6", "A7"))
+    assert z["notiz"].startswith("A1–A7 bestanden") and len(z["notiz"]) < 300
     assert z["fassung_hash"] == repo.fassung_hash(d)
     wp = FakeWP()
     publisher.publish_approved(settings, store, wp=wp)
@@ -214,25 +223,23 @@ def test_maschinelle_aenderung_startet_die_wartezeit_neu(store, settings):
     did = entwurf(store)
     autopilot.lauf(store, settings, AN, jetzt=MITTAG)
     store.update_draft(did, von="radar", teaser="Neuer Vorspann vom Radar.")  # z. B. neue Radar-Fassung
-    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=31))
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=3))
     z = zustand(store, did)
-    assert z["zustand"] == "vorgemerkt" and z["faellig_at"].startswith("2026-12-21T10:01")
+    assert z["zustand"] == "vorgemerkt" and z["faellig_at"].startswith("2026-12-21T09:33")
     assert store.get_draft(did)["status"] == "neu"
 
 
 def test_tagesgrenze(store, settings):
     k = autopilot.Konfig(an=True, tag=1)
     a, b = entwurf(store, uid="a"), entwurf(store, uid="b")
-    autopilot.lauf(store, settings, k, jetzt=MITTAG)
-    autopilot.lauf(store, settings, k, jetzt=MITTAG + timedelta(minutes=31))
+    takt(store, settings, k, MITTAG, MITTAG + timedelta(minutes=30))
     staende = sorted(store.get_draft(x)["status"] for x in (a, b))
     assert staende == ["freigegeben", "neu"]
     rest = a if store.get_draft(a)["status"] == "neu" else b
     assert any(g.startswith("A6") for g in zustand(store, rest)["gruende"])
     # am nächsten Tag geht er nach einer neuen Wartezeit
     morgen = MITTAG + timedelta(days=1)
-    autopilot.lauf(store, settings, k, jetzt=morgen)
-    autopilot.lauf(store, settings, k, jetzt=morgen + timedelta(minutes=31))
+    takt(store, settings, k, morgen, morgen + timedelta(minutes=30))
     assert store.get_draft(rest)["status"] == "freigegeben"
 
 
@@ -241,10 +248,9 @@ def test_ruhezeit_verschiebt_auf_sechs_uhr(store, settings):
     abend = datetime(2026, 12, 21, 22, 50, tzinfo=TZ)
     autopilot.lauf(store, settings, AN, jetzt=abend)
     assert autopilot.anzeige(store, store.get_draft(did), AN)["text"].startswith("geht um 06:00 automatisch raus")
-    autopilot.lauf(store, settings, AN, jetzt=abend + timedelta(minutes=31))
-    autopilot.lauf(store, settings, AN, jetzt=datetime(2026, 12, 22, 5, 59, tzinfo=TZ))
+    takt(store, settings, AN, abend + timedelta(minutes=3), datetime(2026, 12, 22, 5, 59, tzinfo=TZ))
     assert store.get_draft(did)["status"] == "neu"
-    autopilot.lauf(store, settings, AN, jetzt=datetime(2026, 12, 22, 6, 1, tzinfo=TZ))
+    autopilot.lauf(store, settings, AN, jetzt=datetime(2026, 12, 22, 6, 2, tzinfo=TZ))
     assert store.get_draft(did)["status"] == "freigegeben"
 
 
@@ -253,12 +259,13 @@ def test_stopp_schalter_haelt_selbst_freigabe_an(store, settings, kanal):
     did = entwurf(store)
     autopilot.lauf(store, settings, AN, jetzt=MITTAG)
     schalter.setzen(store, kanal, True, wer="priya", grund="Test")
-    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=31))
+    takt(store, settings, AN, MITTAG + timedelta(minutes=3), MITTAG + timedelta(minutes=30))
     assert store.get_draft(did)["status"] == "neu"
     assert any(g.startswith("A7") and "Stopp" in g for g in zustand(store, did)["gruende"])
     schalter.setzen(store, kanal, False, wer="priya")
-    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=34))
-    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=65))
+    takt(store, settings, AN, MITTAG + timedelta(minutes=33), MITTAG + timedelta(minutes=60))
+    assert store.get_draft(did)["status"] == "neu"  # nach dem Lösen eine neue Wartezeit
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=63))
     assert store.get_draft(did)["status"] == "freigegeben"
 
 
@@ -293,20 +300,75 @@ def test_protokoll_vormerken_und_warten_ohne_wiederholung(store, settings):
     assert zeilen[0]["regel_fassung"] == autopilot.REGEL_FASSUNG and "A3" in zeilen[0]["notiz"]
 
 
+def test_dienst_ruht_im_stopp_nicht_und_nach_dem_loesen_beginnt_neue_wartezeit(store, settings):
+    """Über den Dienst-Weg: Die Aufgabe hat keine Kanäle, läuft also auch im Stopp „autopilot“ bzw. „alles“ und setzt
+    die Vormerkung auf „wartet“ (A7); nach dem Lösen beginnt die Wartezeit neu."""
+    e = {x.name: x for x in dienst.plan(settings, env={"RADAR_AUTOPILOT": "an"})}["autopilot"]
+    aufgabe = dienst.Aufgabe(e.name, list(e.args), e.regel, kanaele=e.kanaele)
+    d = dienst.Dienst([], [aufgabe], store=store)
+    for kanal in ("autopilot", "alles"):
+        did = entwurf(store, uid=f"d-{kanal}")
+        start = MITTAG + timedelta(hours=2 if kanal == "alles" else 0)
+        autopilot.lauf(store, settings, AN, jetzt=start)
+        schalter.setzen(store, kanal, True, wer="priya", grund="Test")
+        assert d._sperre(aufgabe) is None  # der Dienst startet die Aufgabe trotzdem
+        takt(store, settings, AN, start + timedelta(minutes=3), start + timedelta(minutes=12))
+        assert zustand(store, did)["zustand"] == "wartet"
+        schalter.setzen(store, kanal, False, wer="priya")
+        takt(store, settings, AN, start + timedelta(minutes=15), start + timedelta(minutes=42))
+        z = zustand(store, did)
+        assert store.get_draft(did)["status"] == "neu" and z["zustand"] == "vorgemerkt"
+        assert z["faellig_at"] == autopilot._iso(start + timedelta(minutes=45))
+
+
+def test_ruhender_lauf_gibt_neue_wartezeit_statt_sofort_frei(store, settings):
+    did = entwurf(store)
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    stats = autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=45))  # Dienst stand 45 Minuten
+    z = zustand(store, did)
+    assert store.get_draft(did)["status"] == "neu" and stats.get("freigegeben", 0) == 0
+    assert z["zustand"] == "vorgemerkt" and z["faellig_at"] == autopilot._iso(MITTAG + timedelta(minutes=75))
+    notizen = [a["notiz"] for a in repo.aktionen(store, did) if a["aktion"] == "autopilot_vorgemerkt"]
+    assert len(notizen) == 2 and "neue Wartezeit" in notizen[-1]
+
+
+def test_fehler_bei_einem_entwurf_bricht_den_lauf_nicht_ab(store, settings, monkeypatch):
+    a, b = entwurf(store, uid="a"), entwurf(store, uid="b")
+    echt = autopilot.pruefen
+
+    def kaputt(st, s, d, konf, jetzt):
+        if d["id"] == a:
+            raise RuntimeError("kaputt")
+        return echt(st, s, d, konf, jetzt)
+
+    monkeypatch.setattr(autopilot, "pruefen", kaputt)
+    stats = autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert stats["fehler"] == 1 and zustand(store, b)["zustand"] == "vorgemerkt"
+    assert any(e.get("schritt") == "autopilot" and e.get("id") == a for e in store.iter_log(event="fehler"))
+
+
+def test_a5_robust_und_termin_heute_ohne_uhrzeit():
+    jetzt = MITTAG
+    assert autopilot._a5({"typ": "event", "event_datum": "2026-12-21"}, jetzt)["ok"]  # heute, ohne Uhrzeit
+    assert not autopilot._a5({"typ": "event", "event_datum": "2026-12-20"}, jetzt)["ok"]
+    assert not autopilot._a5({"typ": "event", "event_datum": None}, jetzt)["ok"]
+    for fakten in (None, {"kinos": None}, {"kinos": [None]}, {"kinos": [{"termine": [None, "x"], "bis": None}]}):
+        assert not autopilot._a5({"typ": "kino_termine", "fakten": fakten}, jetzt)["ok"]
+
+
 # ---- Dienst, Digest, Bereitschaft ------------------------------------------------------------------
 
 def test_dienst_plan_nur_mit_schalter(settings):
     assert "autopilot" not in [e.name for e in dienst.plan(settings, env={})]
     e = {x.name: x for x in dienst.plan(settings, env={"RADAR_AUTOPILOT": "an"})}["autopilot"]
-    assert e.args == ("autopilot", "lauf") and e.regel == dienst.Regel(alle=180) and e.kanaele == ("autopilot",)
+    assert e.args == ("autopilot", "lauf") and e.regel == dienst.Regel(alle=180) and e.kanaele == ()
 
 
 def test_digest_abschnitt_autopilot(store, settings):
     a = entwurf(store, uid="a")
     b = entwurf(store, uid="b", titel="Polizei lädt ein")
     jetzt = datetime.now(timezone.utc)
-    autopilot.lauf(store, settings, AN, jetzt=jetzt - timedelta(minutes=40))
-    autopilot.lauf(store, settings, AN, jetzt=jetzt - timedelta(minutes=5))
+    takt(store, settings, AN, jetzt - timedelta(minutes=40), jetzt - timedelta(minutes=5))
     text = notify.digest(settings, store, env={"RADAR_AUTOPILOT": "an"})
     assert "Autopilot" in text and "1 freigegeben" in text and "Polizei lädt ein" in text and "A3" in text
     assert store.get_draft(a)["titel"] in text
@@ -379,7 +441,7 @@ def test_autopilot_anhalten_stellt_zurueck(app, store, settings):
     assert store.get_draft(did)["status"] == "zurueckgestellt"
     assert zustand(store, did)["zustand"] == "beim_menschen"
     assert [a["aktion"] for a in repo.aktionen(store, did) if a["wer"] == "priya"] == ["autopilot_angehalten"]
-    autopilot.lauf(store, settings, AN, jetzt=MITTAG + timedelta(minutes=31))
+    takt(store, settings, AN, MITTAG + timedelta(minutes=3), MITTAG + timedelta(minutes=33))
     assert store.get_draft(did)["status"] == "zurueckgestellt"
 
 
@@ -425,6 +487,58 @@ def test_zurueckziehen_setzt_wordpress_auf_entwurf(app, store):
     assert d["status"] == "in_wordpress" and "action=edit" in d["wp_link"]
     z, = [a for a in repo.aktionen(store, did) if a["aktion"] == "zurueckgezogen"]
     assert (z["wer"], z["kanal"], z["wp_post_id"]) == ("priya", "website", 77)
+
+
+def _social(store, wp_post_id=77):
+    from news_radar.store import now_iso
+
+    ids = {}
+    for kanal, status in (("instagram", "karenz"), ("facebook", "veroeffentlicht"), ("whatsapp", "entwurf")):
+        ids[kanal] = store._write(
+            "INSERT INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, erkannt_at, "
+            "aktualisiert) VALUES (?,?,?,?,?,?,?)", (wp_post_id, "beitrag", kanal, status, "1", now_iso(),
+                                                     now_iso())).lastrowid
+    return ids
+
+
+def _social_status(store):
+    return {r["kanal"]: (r["status"], r["entscheidung"]) for r in store.db.execute("SELECT * FROM social_beitraege")}
+
+
+def test_zurueckziehen_stoppt_offene_social_beitraege(app, store):
+    from news_radar.wordpress import TamilRadarClient
+
+    did = _veroeffentlicht(store)
+    _social(store)
+    app.extensions["wordpress"] = TamilRadarClient("https://www.tamil.de", "u", "p", session=PluginSession())
+    client, token = login(app, "priya")
+    seite = client.post(f"/entwurf/{did}/zurueckziehen", data={"_csrf": token}, follow_redirects=True)
+    st = _social_status(store)
+    assert st["instagram"] == ("gestoppt", "gestoppt: Beitrag zurückgezogen")
+    assert st["whatsapp"] == ("gestoppt", "gestoppt: Beitrag zurückgezogen")
+    assert st["facebook"][0] == "veroeffentlicht"
+    zeilen = repo.aktionen_liste(store, aktion="social_gestoppt")
+    assert len(zeilen) == 2 and all(z["wer"] == "priya" and "Beitrag zurückgezogen" in z["notiz"] for z in zeilen)
+    text = seite.get_data(as_text=True)
+    assert "2 Social-Beiträge gestoppt" in text and "1 schon veröffentlichter Social-Beitrag bleibt" in text
+
+
+def test_zurueckziehen_wordpress_fehler_aendert_nichts(app, store):
+    from news_radar.wordpress import TamilRadarClient
+
+    class Kaputt(PluginSession):
+        def request(self, *a, **kw):
+            raise __import__("requests").ConnectionError("WordPress nicht erreichbar")
+
+    did = _veroeffentlicht(store)
+    _social(store)
+    app.extensions["wordpress"] = TamilRadarClient("https://www.tamil.de", "u", "p", session=Kaputt())
+    client, token = login(app, "priya")
+    seite = client.post(f"/entwurf/{did}/zurueckziehen", data={"_csrf": token}, follow_redirects=True)
+    assert store.get_draft(did)["status"] == "veroeffentlicht"
+    assert _social_status(store)["instagram"][0] == "karenz"
+    assert not [a for a in repo.aktionen(store, did) if a["aktion"] == "zurueckgezogen"]
+    assert "WordPress-Fehler" in seite.get_data(as_text=True)
 
 
 def test_zurueckziehen_im_stopp_ruft_wordpress_nicht(app, store):

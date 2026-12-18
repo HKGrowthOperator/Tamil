@@ -716,7 +716,17 @@ def zurueckziehen(draft_id: int):
     _protokoll("zurueckgezogen", row, fassung=repo.fassung_hash(row), kanal="website",
                wp_post_id=post.get("id") or row["wp_post_id"], notiz="WordPress-Status auf Entwurf")
     store.event("zurueckgezogen", id=draft_id, titel=row["titel"], wp_post_id=row["wp_post_id"], von=_user())
-    flash("Zurückgezogen: der Beitrag ist in WordPress wieder ein Entwurf.", "ok")
+    from ..social import aktionen as social_aktionen
+
+    social = social_aktionen.beitrag_zurueckgezogen(store, row["wp_post_id"], wer=_user())
+    teile = ["Zurückgezogen: der Beitrag ist in WordPress wieder ein Entwurf."]
+    if social["gestoppt"]:
+        teile.append(f"{social['gestoppt']} Social-Beitr{'ag' if social['gestoppt'] == 1 else 'äge'} gestoppt.")
+    if social["veroeffentlicht"]:
+        n = social["veroeffentlicht"]
+        teile.append(f"{n} schon veröffentlichte{'r' if n == 1 else ''} Social-Beitr{'ag bleibt' if n == 1 else 'äge bleiben'}"
+                     " stehen – bitte bei Instagram bzw. Facebook selbst entfernen.")
+    flash(" ".join(teile), "ok")
     return zurueck
 
 

@@ -55,7 +55,10 @@ Website-Beitrag (publisher.py) ─► Social nach Regelwerk wie oben
 | A7 | Budget nicht im Stopp, kein Stopp-Schalter „autopilot“, „website“ oder „alles“ |
 
 Rückruf: Im Cockpit setzt „Zurückziehen“ einen veröffentlichten Beitrag über das Plugin `tamil-radar` in WordPress
-auf „Entwurf“ (Stopp „website“ geprüft, Protokoll). Schon gesendete Social-Posts bleiben davon unberührt. Der Digest
+auf „Entwurf“ (Stopp „website“ geprüft, Protokoll). Social-Beiträge dazu, die noch nicht hinausgegangen sind
+(Karenz, geplant, pausiert, von Hand, WhatsApp-Entwurf), stoppt er mit Grund „Beitrag zurückgezogen“; schon
+veröffentlichte bleiben stehen, das Cockpit sagt das. Ruhte der Autopilot länger als zwei Takte (Schalter aus, Dienst
+stand) oder war ein Stopp gesetzt, beginnt die Wartezeit neu. Der Digest
 nennt, was der Autopilot freigegeben hat und was warum wartet; `/bereit` zeigt den Eintrag „Autopilot“.
 
 ## Bild und Text je App

@@ -7,6 +7,8 @@ Meta-Beschreibung). Ein solcher Entwurf wartet nach A2 (das misst `ungeputzt_war
 einen sauberen Lauf an: Am Entwurf bleiben nur die Vermerke der Prüfung – so wie bei einem Text, den die Redaktion v2
 ohne offene Hinweise liefert.
 
+Gelaufen wird im Dienst-Takt (alle 3 Minuten), wie im Betrieb.
+
 Varianten über `einstellungen["_autopilot"]`: regelkonform, heikel, mensch, anhalten, tagesgrenze, ruhezeit,
 stopp_autopilot, stopp_website, zurueckziehen, aus.
 """
@@ -55,6 +57,14 @@ def _sauber(store, d: dict) -> None:
     """Nur die Vermerke der Prüfung bleiben (siehe Kopf): Hinweise der Textprüfung des Fake-Texts entfernen."""
     bleiben = [h for h in d.get("hinweise") or [] if any(m.match(str(h)) for m in autopilot.INFO_HINWEISE)]
     store.update_draft(d["id"], hinweise=bleiben)
+
+
+def _takt(store, s, konf, von: datetime, bis: datetime) -> None:
+    """Wie der Dienst: alle 3 Minuten ein Lauf (der Autopilot gibt nach einer Lücke nicht sofort frei)."""
+    t = von
+    while t <= bis:
+        autopilot.lauf(store, s, konf, jetzt=t)
+        t += timedelta(minutes=3)
 
 
 def _veroeffentlichen(ctx, stats: Counter, wp) -> None:
@@ -111,11 +121,11 @@ def ausfuehren(ctx, sz, now: datetime) -> dict:
         schalter.setzen(store, kanal, True, wer="abnahme", grund=f"Abnahme: {kanal} angehalten")
 
     # 2. vor und nach Ablauf der Wartezeit
-    autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(minutes=29))
+    _takt(store, s, konf, t0 + timedelta(minutes=4), t0 + timedelta(minutes=28))
     stats["vor_ablauf_freigegeben"] = sum(store.get_draft(d["id"])["status"] == "freigegeben" for d in entwuerfe)
-    autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(minutes=32))
+    autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(minutes=31))
     if variante == "ruhezeit":
-        autopilot.lauf(store, s, konf, jetzt=datetime(2026, 12, 22, 5, 59, tzinfo=TZ))
+        _takt(store, s, konf, t0 + timedelta(minutes=34), datetime(2026, 12, 22, 5, 59, tzinfo=TZ))
         stats["in_ruhezeit_freigegeben"] = sum(store.get_draft(d["id"])["status"] == "freigegeben" for d in entwuerfe)
         autopilot.lauf(store, s, konf, jetzt=datetime(2026, 12, 22, 6, 1, tzinfo=TZ))
     _veroeffentlichen(ctx, stats, wp)
@@ -124,8 +134,9 @@ def ausfuehren(ctx, sz, now: datetime) -> dict:
         stats["grund_a7"] = sum(any(g.startswith("A7") for g in (autopilot.eintrag(store, d["id"]) or {})
                                     .get("gruende", [])) for d in entwuerfe)
         schalter.setzen(store, variante.removeprefix("stopp_"), False, wer="abnahme")
-        autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(minutes=35))   # neu vorgemerkt
-        autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(minutes=66))   # nach neuer Wartezeit frei
+        _takt(store, s, konf, t0 + timedelta(minutes=34), t0 + timedelta(minutes=61))  # neu vorgemerkt, wartet
+        stats["nach_loesen_sofort_frei"] = sum(store.get_draft(d["id"])["status"] == "freigegeben" for d in entwuerfe)
+        autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(minutes=64))   # nach neuer Wartezeit frei
         _veroeffentlichen(ctx, stats, wp)
     if variante in ("heikel", "mensch", "anhalten"):  # auch viel später nicht
         autopilot.lauf(store, s, konf, jetzt=t0 + timedelta(hours=6))
@@ -136,7 +147,7 @@ def ausfuehren(ctx, sz, now: datetime) -> dict:
                                           if a["wer"] == "autopilot"])
     zeilen = [a for a in repo.aktionen_liste(store, aktion="freigeben", limit=None) if a["wer"] == "autopilot"]
     stats["protokoll_regeln"] = sum(a["regel_fassung"] == autopilot.REGEL_FASSUNG and a["ausloeser"] == "agent"
-                                    and all(f"A{i}" in (a["notiz"] or "") for i in range(1, 8)) for a in zeilen)
+                                    and (a["notiz"] or "").startswith("A1–A7 bestanden") for a in zeilen)
     stats["protokoll_website"] = len([a for a in repo.aktionen_liste(store, aktion="veroeffentlicht", kanal="website",
                                                                      limit=None) if a["wer"] == "dienst"])
     zustaende = Counter((autopilot.eintrag(store, d["id"]) or {}).get("zustand", "ohne") for d in entwuerfe)
@@ -150,6 +161,13 @@ def ausfuehren(ctx, sz, now: datetime) -> dict:
 
     if variante == "zurueckziehen":
         client, token = _cockpit(ctx, wp)
+        from ..store import now_iso
+
+        post_id = store.get_draft(erster["id"])["wp_post_id"]
+        for kanal, status in (("instagram", "karenz"), ("facebook", "veroeffentlicht"), ("whatsapp", "entwurf")):
+            store._write("INSERT INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, "
+                         "erkannt_at, aktualisiert) VALUES (?,?,?,?,?,?,?)",
+                         (post_id, "beitrag", kanal, status, "1", now_iso(), now_iso()))
         vorher = len(session.posts)
         seite = client.get(f"/entwurf/{erster['id']}").get_data(as_text=True)
         stats["cockpit_knopf_zurueckziehen"] = int("Zurückziehen" in seite)
@@ -157,6 +175,10 @@ def ausfuehren(ctx, sz, now: datetime) -> dict:
         put = session.posts[vorher:]
         stats["wp_put_entwurf"] = int(put == [{"status": "draft"}])
         stats["status_in_wordpress"] = int(store.get_draft(erster["id"])["status"] == "in_wordpress")
+        social = {r["kanal"]: r["status"] for r in store.db.execute(
+            "SELECT kanal, status FROM social_beitraege WHERE wp_post_id = ?", (post_id,))}
+        stats["social_offen_gestoppt"] = sum(social[k] == "gestoppt" for k in ("instagram", "whatsapp"))
+        stats["social_veroeffentlicht_bleibt"] = int(social["facebook"] == "veroeffentlicht")
         stats["protokoll_zurueckgezogen"] = len([a for a in repo.aktionen(store, erster["id"])
                                                  if a["aktion"] == "zurueckgezogen" and a["wer"] == WER
                                                  and a["kanal"] == "website"])
