@@ -47,3 +47,18 @@ def test_ohne_token_bricht_ab(monkeypatch):
     with pytest.raises(SystemExit) as e:
         coolify.anfrage("GET", "/applications")
     assert "COOLIFY_TOKEN fehlt" in str(e.value)
+
+
+def test_deploy_nutzt_post(monkeypatch):
+    """Coolify v4 (Stand 12/2026): /deploy nimmt nur noch POST an (GET → 405)."""
+    aufrufe = []
+
+    def anfrage(methode, pfad, daten=None, timeout=60):
+        aufrufe.append((methode, pfad))
+        return {"deployments": [{"deployment_uuid": "d1"}]}
+    monkeypatch.setattr(coolify, "anfrage", anfrage)
+    monkeypatch.setattr(coolify, "warten", lambda dep, frist=1800: "finished")
+    import pytest
+    with pytest.raises(SystemExit) as e:
+        coolify.cmd_deploy(type("A", (), {"uuid": "abc", "force": False})())
+    assert e.value.code == 0 and aufrufe == [("POST", "/deploy?uuid=abc&force=false")]
