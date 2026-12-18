@@ -346,12 +346,18 @@ class Store:
             bedingung, extra = bedingung + " AND stand = ?", (*extra, stand)
         return self._write(f"UPDATE drafts SET {sets} WHERE id = ?{bedingung}", (*data.values(), draft_id, *extra)).rowcount
 
-    def set_status(self, draft_id: int, aktion: str, von: str = "", stand: int | None = None) -> str:
+    def set_status(self, draft_id: int, aktion: str, von: str = "", stand: int | None = None,
+                   nur_aus: Iterable[str] | None = None) -> str:
         """Wendet eine Aktion der Status-Maschine an; ConflictError, wenn der Zustand nicht passt. Mit `stand` nur,
-        wenn der Entwurf noch den Stand hat, den die Seite gezeigt hat (Bedingung im selben UPDATE)."""
+        wenn der Entwurf noch den Stand hat, den die Seite gezeigt hat (Bedingung im selben UPDATE). `nur_aus` engt die
+        erlaubten Ausgangszustände weiter ein (Autopilot: nur „neu“)."""
         if aktion not in TRANSITIONS:
             raise ValueError(f"Unbekannte Aktion: {aktion}")
         allowed, target = TRANSITIONS[aktion]
+        if nur_aus is not None:
+            allowed = allowed & frozenset(nur_aus)
+            if not allowed:
+                raise ConflictError(f"Entwurf {draft_id}: Aktion „{aktion}“ aus diesen Zuständen nicht möglich")
         extra = ""
         if target == "freigegeben":
             extra = ", freigegeben_at = ?"

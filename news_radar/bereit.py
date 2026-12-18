@@ -38,6 +38,7 @@ NAMEN = {
     "bilder_stock": "Stockfotos",
     "bilder_pool": "Bildpool",
     "website": "Veröffentlichen auf der Website",
+    "autopilot": "Autopilot",
     "social_instagram": "Instagram",
     "social_facebook": "Facebook",
     "whatsapp": "WhatsApp-Kanal (Paket von Hand)",
@@ -181,6 +182,20 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende
         hinweis=["" if settings.wp_post_status == "publish" else
                  f"WP_POST_STATUS={settings.wp_post_status}: Beiträge kommen nicht öffentlich an",
                  "nach der Freigabe im Cockpit beim nächsten Scan-Lauf"]))
+
+    # Autopilot (Festlegung Autopilot): Selbst-Freigabe braucht die Redaktion v2 mit Modell und die Website
+    from . import autopilot
+
+    ap = autopilot.konfig(env)
+    zug = ([] if settings.modell_aktiv else ["ANTHROPIC_API_KEY"]) + _wp_fehlt(settings)
+    out.append(eintrag(
+        "autopilot", zugaenge=zug, schalter_aus=[] if ap.an else ["RADAR_AUTOPILOT"],
+        sperre=sperre("autopilot") or sperre("website"),
+        hinweis=["Zustimmung von KBS zur Festlegung Autopilot steht aus – erst danach einschalten",
+                 f"Wartezeit {ap.warten_min} Min. (RADAR_AUTOPILOT_WARTEN_MIN), höchstens {ap.tag} am Tag "
+                 f"(RADAR_AUTOPILOT_TAG), nicht {ap.ruhe_von}–{ap.ruhe_bis} Uhr",
+                 "" if settings.modell_aktiv else "ohne ANTHROPIC_API_KEY entstehen Entwürfe nur im Agent-Modus",
+                 AV_HINWEIS if not ap.an else ""]))
 
     # Social (F4): Plan, Konfig und Regelwerk wie social/ablauf.py
     konf = social_konfig.laden(env)

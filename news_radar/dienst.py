@@ -12,6 +12,7 @@ Zeitplan (Europe/Berlin; jeweils als eigener Prozess mit Timeout, nie doppelt):
   bildpool  montags 04:30, nur mit GEMINI_API_KEY (news-radar-bildpool.timer)
   eingang   `eingang lauf` alle 3 Minuten, nur mit WordPress und RADAR_EINGANG=an (Einsendungen F1); `eingang loeschen` täglich 03:30
   verzeichnis `verzeichnis lauf` alle 3 Minuten, nur mit WordPress und RADAR_VERZEICHNIS=an (F2); `verzeichnis loeschen` 03:40
+  autopilot `autopilot lauf` alle 3 Minuten, nur mit RADAR_AUTOPILOT=an (Festlegung Autopilot)
 
 Startet der Container als root, gehört der Datenordner danach dem Nutzer `radar` und der Dienst gibt die Rechte ab
 (Coolify-Volumes gehören anfangs root). SIGTERM (Redeploy) beendet alle Kinder geordnet.
@@ -284,6 +285,13 @@ def plan(settings: Settings, env: Mapping[str, str] | None = None) -> list[PlanE
                                      "Verzeichnis-Einsendungen abholen, prüfen, Prüfung an die Website melden"))
         eintraege.append(PlanEintrag("verzeichnis-frist", ("verzeichnis", "loeschen"), Regel(um=(3, 40)), 300, (),
                                      "Verzeichnis-Einsendungen 90 Tage nach Eingang löschen (läuft auch im Stopp)"))
+    # Autopilot (Festlegung Autopilot): Selbst-Freigabe regelkonformer Entwürfe nach der Wartezeit. Funktionsschalter
+    # RADAR_AUTOPILOT (Standard aus, im Echtbetrieb aus bis zum Ja von KBS, Auftragsverarbeitung und Rechtstexten)
+    from . import autopilot
+
+    if autopilot.konfig(env).an:
+        eintraege.append(PlanEintrag("autopilot", ("autopilot", "lauf"), Regel(alle=180), 300, (autopilot.KANAL,),
+                                     "Autopilot: regelkonforme Entwürfe (A1–A7) nach der Wartezeit selbst freigeben"))
     if env.get("GEMINI_API_KEY"):
         eintraege.append(PlanEintrag("bildpool", ("bildpool", "fuellen", "--anzahl", "3", "--mit-budget"),
                                      Regel(um=(4, 30), wochentag=0), 1800, ("redaktion",),
