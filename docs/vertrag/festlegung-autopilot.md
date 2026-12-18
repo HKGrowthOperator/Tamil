@@ -1,6 +1,6 @@
 # Festlegung Autopilot: Veröffentlichen ohne Einzelfreigabe
 
-Stand: **Entwurf vom 18.12.2026, wartet auf das Ja von Luis** (danach `docs/abnahme/<datum>-autopilot.md`).
+Stand: **Ja von Luis am 18.12.2026 mit allen Vorschlägen** (`docs/abnahme/2026-12-18-autopilot.md`); Zustimmung von KBS steht aus.
 Anlass: Luis am 18.12.2026 im Backend-Chat: Die Beiträge schreibt dauerhaft der Radar selbst über die API, und zwischen
 KI-Text und Veröffentlichung steht kein Mensch mehr („alles automatisch“); Instagram und Facebook automatisch, WhatsApp
 per Tipp. **Ändert:** A3 Nr. 4 der Übergabe („Freigabe bleibt Handarbeit“) und den Ablauf „Freigabe im Cockpit“.
