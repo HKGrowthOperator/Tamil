@@ -50,16 +50,14 @@
     }, { rootMargin: "-1px 0px 0px 0px" }).observe(kopf);
   }
 
-  // Kopf als Glas (4.2.0): ganz oben auf der Seite ist er deckend Tamil-Rot (.kopf--oben); sobald Inhalt darunter
-  // läuft, blendet das Glas ein. Ein passiver Scroll-Handler, gedrosselt auf ein Bild.
+  // Schatten unter dem stehenden Kopf, sobald Inhalt darunter läuft (.kopf--gescrollt). Die Farbe des Kopfs hängt seit
+  // 4.3.1 nicht mehr am Skript. Ein passiver Scroll-Handler, gedrosselt auf ein Bild.
   var kopfLeiste = $(".kopf");
   if (kopfLeiste) {
     var obenGeplant = false;
     var oben = function () {
       obenGeplant = false;
-      var istOben = window.scrollY < 8;
-      kopfLeiste.classList.toggle("kopf--oben", istOben);
-      kopfLeiste.classList.toggle("kopf--gescrollt", !istOben); // Schatten unter der stehenden Leiste
+      kopfLeiste.classList.toggle("kopf--gescrollt", window.scrollY >= 8);
     };
     oben();
     window.addEventListener("scroll", function () { if (!obenGeplant) { obenGeplant = true; requestAnimationFrame(oben); } }, { passive: true });
