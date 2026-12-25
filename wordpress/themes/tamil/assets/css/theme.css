@@ -2543,3 +2543,36 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 @keyframes hero-rein { from { opacity: 0; transform: translateY(12px); } }
 @keyframes mehr-auf { from { opacity: 0; transform: translateY(-8px); } }
+
+/* ---------- Instagram-Bibliothek (4.4.0; Luis, 25.12.2026) ----------
+   Reels und Beiträge des eigenen Kontos: Karten 9 : 16 mit Datum und Titel im Bild und Punktbogen wie überall. Seite /reels/ als
+   Raster (2, 3, 4 Spalten), auf der Startseite eine wischbare Reihe. Das Abspielfeld ist ein <dialog>. */
+.rahmen.r916 { aspect-ratio: 9 / 16; }
+.ig .titel { font-size: 16px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.ig__play {
+  position: absolute; left: 12px; top: 12px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+  background: var(--rot); color: var(--hell);
+}
+.ig__play svg { width: 22px; height: 22px; }
+.ig-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.reels { margin-top: 40px; }
+/* ohne die Klassen „neben karten“: bleibt auf jeder Breite eine wischbare Reihe, wird nicht zum Raster */
+.reels__reihe { margin-top: 10px; scroll-snap-type: x proximity; }
+.reels__reihe > * { flex: 0 0 min(58%, 232px); }
+.ig-hinweis { margin-bottom: 24px; }
+.chip--weg { display: inline-flex; align-items: center; }
+.chip--weg[aria-current] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
+.ig-feld {
+  width: min(440px, calc(100vw - 24px)); max-width: none; height: min(860px, calc(100dvh - 24px)); max-height: none; margin: auto; padding: 0;
+  border: 0; border-radius: var(--radius); overflow: hidden; background: var(--grund); color: var(--tinte);
+}
+.ig-feld[open] { display: flex; flex-direction: column; }
+.ig-feld::backdrop { background: rgb(0 0 0 / 0.72); }
+.ig-feld__leiste { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--linie); }
+.ig-feld__buehne { flex: 1; min-height: 0; }
+.ig-feld iframe { display: block; width: 100%; height: 100%; border: 0; }
+@media (min-width: 600px) { .ig-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; } }
+@media (min-width: 1024px) {
+  .ig-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
+  .ig-raster .titel { font-size: 18px; }
+}

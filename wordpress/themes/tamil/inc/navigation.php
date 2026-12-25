@@ -101,6 +101,13 @@ function tamil_dienste(): array {
 			'aktiv' => is_page( 'werben' ),
 		),
 	);
+	if ( tamil_ig_da() ) {
+		$dienste[] = array(
+			'label' => __( 'Reels', 'tamil' ),
+			'url'   => (string) get_post_type_archive_link( 'tamil_ig' ),
+			'aktiv' => is_post_type_archive( 'tamil_ig' ),
+		);
+	}
 	foreach ( array(
 		'verzeichnis' => __( 'Verzeichnis', 'tamil' ),
 		'production'  => tamil_opt( 'production_titel' ),
