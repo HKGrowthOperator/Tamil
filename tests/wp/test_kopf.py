@@ -105,8 +105,8 @@ def test_kopf_im_browser_gross_ohne_ueberschneidung(wp, pfade):
         desktop, handy = w["breite"] >= 1024, w["breite"] < 600
         assert w["logo"] >= (38 if desktop else 34), w
         assert w["cls"] <= 0.001, w
-        # Milchglas (4.2.0): ganz oben deckend Tamil-Rot, stehend rotes Glas mit Unschärfe
-        assert w["farbeKopf"] == "rgb(181, 34, 36)" and w["farbeSteht"] == "rgba(171, 20, 22, 0.88)" and "blur(20px)" in w["glas"], w
+        # 4.3.1: oben und stehend fest Tamil-Rot, ohne Filter
+        assert w["farbeKopf"] == "rgb(181, 34, 36)" and w["farbeSteht"] == "rgb(181, 34, 36)" and w["glas"] == "none", w
         assert w["farbeNeu"] == ("rgba(0, 0, 0, 0.66)" if w["pfad"] == "/" else "rgb(0, 0, 0)"), w
         # Social-Icons: Handy und Tablet in der Kopfzeile, Desktop in der Zeile „Neu“; Facebook hat keine Adresse
         assert w["folgen"] == [{"ort": "neu" if desktop else "kopf", "netze": ["instagram", "whatsapp"]}], w
@@ -119,8 +119,7 @@ def test_kopf_im_browser_gross_ohne_ueberschneidung(wp, pfade):
 
 def test_rubriken_in_ruhe_ohne_punktrest_bei_doppelter_pixeldichte(wp):
     """Die Punkte der Rubriken (Tamil Dots beim Überfahren) hinterlassen in Ruhe nichts: Das Band ist neben der Schrift
-    reines Tamil-Rot, auch bei deviceScaleFactor 2. Geprüft ganz oben auf der Seite: Dort ist der Kopf deckend
-    Tamil-Rot (.kopf--oben); beim Scrollen wird er rotes Milchglas (Theme 4.2.0)."""
+    reines Tamil-Rot, auch bei deviceScaleFactor 2. """
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
@@ -168,6 +167,42 @@ def test_geoeffnete_rubrik_bleibt_rot_und_wird_nur_beim_ueberfahren_weiss(wp):
         browser.close()
     assert ruhe == ["rgba(0, 0, 0, 0)", "rgb(255, 255, 255)"], ruhe
     assert drauf[1] == "rgb(181, 34, 36)", drauf
+
+
+def test_kopf_ist_rot_auch_ohne_zusatzebenen_und_in_ruhe_ohne_weiss(wp):
+    """Luis, 25.12.2026: Der Kopf soll rot sein und sich beim Draufgehen weiß färben. Die Farbe steht am Kopf selbst:
+    Ohne Skript und ohne jede ::before/::after-Ebene bleibt er rot, oben und gescrollt. Die weiße Punktebene wird in
+    Ruhe nicht gezeichnet und erscheint nur beim Überfahren."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        pytest.skip("Playwright für Python fehlt")
+    farben = """(() => ['.kopf', '.band', '.mehr summary'].map(q => getComputedStyle(document.querySelector(q)).backgroundColor))()"""
+    ebene = "(() => [...document.querySelectorAll('.band__liste a, .mehr summary')].map(a => getComputedStyle(a, '::before').visibility))()"
+    with sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except Exception as fehler:  # noqa: BLE001
+            pytest.skip(f"Chromium fehlt: {fehler}")
+        for breite in (390, 1280):
+            ohne = browser.new_context(viewport={"width": breite, "height": 800}, java_script_enabled=True).new_page()
+            ohne.route("**/assets/js/app.js*", lambda r: r.abort())
+            ohne.goto(wp.url + "/", wait_until="load")
+            ohne.add_style_tag(content=".kopf *::before, .kopf *::after, .kopf::before, .kopf::after { display: none !important; }")
+            for y in (0, 900):
+                ohne.evaluate(f"window.scrollTo(0, {y})")
+                assert ohne.evaluate(farben) == ["rgb(181, 34, 36)"] * 3, (breite, y)
+            ohne.close()
+        seite = browser.new_page(viewport={"width": 1280, "height": 800})
+        seite.goto(wp.url + "/", wait_until="load")
+        seite.mouse.move(5, 700)
+        seite.wait_for_timeout(700)
+        assert set(seite.evaluate(ebene)) == {"hidden"}
+        seite.locator(".band__liste a").first.hover()
+        seite.wait_for_timeout(700)
+        drauf = seite.evaluate(ebene)
+        browser.close()
+    assert drauf[0] == "visible" and set(drauf[1:]) == {"hidden"}, drauf
 
 
 def _folgen(html: str, klasse: str) -> list[tuple[str, str, str]]:

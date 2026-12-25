@@ -81,8 +81,6 @@
   --glas-filter-hero: none;                         /* Zone unter der Schrift im Hero */
   --glas-filter-bild: none;                         /* Zone unter der Schrift großer Bildfelder */
   --glas-filter-schild: none;                       /* Schilder im Bild */
-  --glas-kopf: var(--rot);
-  --glas-deck: var(--rot);                          /* Flächen, die im deckenden Kopf die Rubriken verdecken */
   --glas-neu: var(--schwarz);                       /* Zeile „Neu“, wenn sie über dem Hero liegt */
   --glas-paneel: var(--grund);
   --glas-schatten: none;
@@ -210,22 +208,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
    Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
 :root { --kopf-oben: 56px; --band-logo-breite: 88px; --band-logo-platz: 0px; }
-/* Die Fläche des Kopfs liegt in ::before (seit 4.2.0 rotes Milchglas, Abschnitt „Milchglas“): So ist der Kopf selbst
-   keine Filterfläche, und das Paneel „Mehr“ darin kann seinerseits die Seite dahinter weichzeichnen. */
-.kopf { position: sticky; top: calc(-1 * var(--kopf-oben)); z-index: 20; color: var(--hell); }
-/* Unter der Ruhelage des Kopfs liegt ein Streifen Tamil-Rot auf dem Seitengrund: Ganz oben auf der Seite zeigt das
-   Glas deshalb das volle Rot (86 % Rot auf Rot), erst beim Scrollen scheint der Inhalt durch. */
-.site { background: linear-gradient(var(--rot), var(--rot)) 0 0 / 100% calc(var(--kopf-oben) + var(--band-steht)) no-repeat; }
-.kopf::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: var(--glas-kopf);
-  -webkit-backdrop-filter: var(--glas-filter); backdrop-filter: var(--glas-filter);
-  box-shadow: inset 0 -1px 0 var(--glas-haarlinie);
-}
-/* Ganz oben auf der Seite (app.js setzt .kopf--oben) ist der Kopf deckend Tamil-Rot; das Glas blendet weich ein,
-   sobald Inhalt darunter läuft */
-.kopf--oben::before { background: var(--rot); }
-@media (prefers-reduced-motion: no-preference) { .kopf::before { transition: background-color 0.3s ease-out; } }
+/* Der Kopf ist fest Tamil-Rot (4.3.1; Luis, 25.12.2026: „Der soll rot sein und sich in weiß färben“). Die Farbe steht
+   am Kopf selbst, an der Kopfzeile und an der Rubrikzeile, nicht mehr in einer Zusatzebene mit Milchglas (4.2.0): Fiel die in einem
+   Browser aus, stand weiße Schrift auf hellem Grund. Kein Filter, keine Transparenz, auch nicht beim Scrollen. */
+.kopf { position: sticky; top: calc(-1 * var(--kopf-oben)); z-index: 20; color: var(--hell); background-color: var(--rot); }
 .kopf :focus-visible { outline-color: var(--hell); }
 .kopf__zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .kopf__logo { grid-area: 1 / 1; display: flex; align-items: center; width: max-content; height: var(--kopf-oben); }
@@ -282,14 +268,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* Rubriken: weiß auf Tamil-Rot. Die aktive Rubrik steht auf Schwarz und trägt 3 px Weiß darunter, damit der Zustand
    nicht nur an der Farbe hängt. Am Handy und Tablet ist die Reihe die zweite Zeile des Kopfs über die volle Breite. */
-.band { grid-area: 2 / 1 / 3 / -1; min-width: 0; margin-inline: calc(-1 * var(--rand)); color: var(--hell); }
+.band { grid-area: 2 / 1 / 3 / -1; min-width: 0; margin-inline: calc(-1 * var(--rand)); color: var(--hell); background-color: var(--rot); }
 .band__innen { position: relative; display: flex; align-items: stretch; padding: 0 4px; border-top: 1px solid rgb(255 255 255 / 0.28); }
 /* Kleine weiße Wortmarke in der stehenden Rubrikzeile (Handy und Tablet): bündig links, die Rubriken rücken per
    transform zur Seite (kein Layout-Sprung, CLS 0) und bekommen rechts gleich viel Innenabstand. */
 .band__logo {
   position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
   display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
-  background: var(--glas-deck); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
+  background: var(--rot); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
 .band__logo img { height: 20px; width: auto; }
 .band__logo:focus-visible { outline: 3px solid var(--hell); outline-offset: -3px; }
@@ -334,21 +320,22 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   content: ""; position: absolute; inset: 0; z-index: -1; --punkt: 0;
   background-image: radial-gradient(circle at 50% 50%, var(--hell) calc(var(--punkt) * 6.4px - 0.6px), transparent calc(var(--punkt) * 6.4px));
   background-size: 8px 8px; background-position: 50% 100%;
+  visibility: hidden; /* in Ruhe wird die weiße Ebene gar nicht gezeichnet (4.3.1), egal wie ein Browser den Verlauf bei Radius 0 rechnet */
 }
 /* Überfahren nur mit Maus/Trackpad (Theme 4.2.1, Luis 13.12.2026: „Header ist immer noch weiß“): Auf Handy und
    Tablet bleibt :hover nach dem Antippen kleben, die Rubrik stünde dann weiß. Dort zeigt nur .gedrueckt kurz Weiß. */
 @media (hover: hover) and (pointer: fine) {
   .band__liste a:hover, .mehr summary:hover { color: var(--rot); }
-  .band__liste a:hover::before, .mehr summary:hover::before { --punkt: 1; }
+  .band__liste a:hover::before, .mehr summary:hover::before { --punkt: 1; visibility: visible; }
   .band__liste a[aria-current]:hover { color: var(--rot); }
   .band__liste a[aria-current]:hover::after { background: var(--rot); }
   .folgen a:hover { color: var(--rot); }
   .folgen a:hover::before { background: var(--hell); box-shadow: none; }
 }
 .band__liste a:focus-visible, .mehr summary:focus-visible { color: var(--rot); }
-.band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; }
+.band__liste a:focus-visible::before, .mehr summary:focus-visible::before { --punkt: 1; visibility: visible; }
 @media (prefers-reduced-motion: no-preference) {
-  .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1); }
+  .band__liste a::before, .mehr summary::before { transition: --punkt 0.5s cubic-bezier(0.3, 0, 0.2, 1), visibility 0.5s; } /* sichtbar, bis die Punkte weg sind */
 }
 /* Geöffnete Rubrik (Luis, 12.12.2026): kein weißes Feld; rot wie der Kopf, Schrift weiß, darunter ein weißer Strich.
    Weiß wird eine Rubrik nur beim Überfahren, im Tastaturfokus und beim Drücken (Tamil Dots, Schrift Tamil-Rot). */
@@ -363,7 +350,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 /* .gedrueckt setzt app.js beim Berühren und nimmt es 0,22 s nach dem Loslassen weg: Auch ein ganz kurzes Tippen ist
    so zu sehen (und :active greift auf manchen Geräten erst spät oder gar nicht). */
 .band__liste a:active, .mehr:not([open]) summary:active, .band__liste a.gedrueckt, .mehr:not([open]) summary.gedrueckt { color: var(--rot); transition-duration: 0s; transition-delay: 0s; }
-.band__liste a:active::before, .mehr:not([open]) summary:active::before, .band__liste a.gedrueckt::before, .mehr:not([open]) summary.gedrueckt::before { --punkt: 1; transition-duration: 0.12s; }
+.band__liste a:active::before, .mehr:not([open]) summary:active::before, .band__liste a.gedrueckt::before, .mehr:not([open]) summary.gedrueckt::before { --punkt: 1; visibility: visible; transition-duration: 0.12s; }
 .band__liste a[aria-current]:focus-visible, .band__liste a[aria-current]:active, .band__liste a[aria-current].gedrueckt { color: var(--rot); }
 .band__liste a[aria-current]:focus-visible::after, .band__liste a[aria-current]:active::after, .band__liste a[aria-current].gedrueckt::after { background: var(--rot); }
 .band__liste :focus-visible, .mehr summary:focus-visible { outline-color: var(--rot); outline-offset: -4px; }
@@ -372,7 +359,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* „Mehr“: Dienste, Suche und Social; ohne Skript ein einfaches <details> */
 .mehr { flex: none; border-left: 1px solid rgb(255 255 255 / 0.28); }
-.mehr summary { position: relative; z-index: 1; background: var(--glas-deck); } /* die zur Seite gerückten Rubriken laufen darunter */
+.mehr summary { position: relative; z-index: 1; background: var(--rot); } /* die zur Seite gerückten Rubriken laufen darunter */
 .mehr summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
 .mehr summary::-webkit-details-marker { display: none; }
 .mehr summary::after { content: "+"; font-weight: 400; font-size: 18px; line-height: 1; }
@@ -2451,13 +2438,10 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    Glaswerte, wenn der Browser backdrop-filter kann. Sonst und mit „Transparenz reduzieren“ gelten die deckenden
    Werte aus :root (Kopf Tamil-Rot, „Neu“ schwarz, Paneel weiß, Suchfeld weißer Kasten, Verläufe wie 4.1.2).
    Kontrast, je auf dem ungünstigsten Untergrund gerechnet (hinter dem Glas reines Weiß):
-     Kopf        Tönung rgb(171 20 22) mit 88 %: Tamil-Rot, so weit abgedunkelt, dass das Glas über weißem Inhalt
-                 wieder Tamil-Rot zeigt, rgb(181 48 50), statt eines blassen Rosa (Tamil-Rot selbst mit 86 % ergäbe
-                 rgb(191 65 67)). Weiße Schrift darauf 6,1 : 1 (deckend 6,6 : 1). Ganz oben auf der Seite ist der
-                 Kopf deckend Tamil-Rot (.kopf--oben, setzt app.js; ohne Skript der rote Streifen unter dem Kopf).
-     Suchfeld    Schwarz 16 % auf dem Kopfglas = rgb(152 40 42); weiße Schrift und Platzhalter 7,8 : 1. Ein weiß
+     Kopf        seit 4.3.1 kein Glas mehr, fest Tamil-Rot; weiße Schrift 6,6 : 1
+     Suchfeld    Schwarz 16 % auf dem roten Kopf = rgb(152 40 42); weiße Schrift und Platzhalter 7,8 : 1. Ein weiß
                  getöntes Feld (Weiß 16–20 %) käme mit Platzhalter in Weiß nicht sicher auf 4,5 : 1, deshalb dunkel.
-     Icons       Weiß 14 % auf dem Kopfglas = rgb(191 77 79); weißes Icon 4,8 : 1; auf „Neu“ 5,1 : 1
+     Icons       Weiß 14 % auf dem roten Kopf = rgb(191 77 79); weißes Icon 4,8 : 1; auf „Neu“ 5,1 : 1
      „Neu“       Schwarz 66 % auf Weiß = rgb(87 87 87); weiße Schrift 7,3 : 1 (nur über dem Hero, sonst deckend)
      „Mehr“      Weiß 86 % auf Schwarz = rgb(219 219 219); Schwarz 15,2 : 1, Grau #555 5,4 : 1, Tamil-Rot 4,8 : 1
      Hero        Verlauf 56 % Schwarz, wo die Dachzeile beginnt (--hero-auf = Innenabstand über dem Text): Weiß auf
@@ -2471,8 +2455,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
     --glas-filter-hero: saturate(1.3) blur(14px);
     --glas-filter-bild: saturate(1.3) blur(8px);
     --glas-filter-schild: saturate(1.4) blur(10px);
-    --glas-kopf: rgb(171 20 22 / 0.88);
-    --glas-deck: transparent;
     --glas-neu: rgb(0 0 0 / 0.66);
     --glas-paneel: rgb(255 255 255 / 0.86);
     --glas-schatten: 0 18px 40px -14px rgb(0 0 0 / 0.32), 0 0 0 0.5px var(--glas-haarlinie-dunkel);
@@ -2487,7 +2469,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glas-filter: none; --glas-filter-hell: none; --glas-filter-hero: none; --glas-filter-bild: none; --glas-filter-schild: none;
-    --glas-kopf: var(--rot); --glas-deck: var(--rot); --glas-neu: var(--schwarz); --glas-paneel: var(--grund); --glas-schatten: none;
     --neu-ueber: 0px; --neu-datum: var(--hell-leise);
     --feld-grund: var(--grund); --feld-linie: var(--hell); --feld-schrift: var(--tinte); --feld-leise: var(--leise); --feld-akzent: var(--rot);
     --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.8) 100%);
@@ -2538,8 +2519,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .hero--gewechselt .hero__text.ist-aktiv > .hero__titel { animation-delay: 0.23s; }
   .hero--gewechselt .hero__text.ist-aktiv > .hero__datum { animation-delay: 0.3s; }
 
-  /* Kopf: Schatten unter der stehenden Leiste blendet ein, sobald Inhalt darunter läuft (das Glas selbst blendet über
-     .kopf--oben, Abschnitt „Kopf“) */
+  /* Kopf: Schatten unter der stehenden Leiste blendet ein, sobald Inhalt darunter läuft  */
   .kopf__schatten {
     display: block; position: absolute; left: 0; right: 0; top: 100%; height: 12px; pointer-events: none;
     background: linear-gradient(to bottom, rgb(0 0 0 / 0.13), rgb(0 0 0 / 0)); opacity: 0;

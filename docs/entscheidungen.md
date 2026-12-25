@@ -3,6 +3,14 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 25.12.2026
+
+- **Kopf fest Tamil-Rot, ohne Milchglas (Theme 4.3.1).** · Luis, 25.12.: „Der Header ist immer noch weiß und färbt sich in
+  rot, wenn man draufklickt. Der soll rot sein und sich in weiß färben.“ · **Hebt das Kopfglas vom 12.12. auf** (übriges
+  Milchglas bleibt). Die Farbe steht jetzt am Kopf selbst statt in einer Zusatzebene; die weiße Punktebene der Rubriken
+  wird in Ruhe nicht gezeichnet. In Chromium und WebKitGTK war der Kopf schon vorher rot, die Ursache auf dem Gerät von
+  Luis ist nicht nachgestellt; beseitigt sind die beiden Stellen, an denen ein Browser Weiß zeigen konnte.
+
 ## 18.12.2026
 
 - **KI-Dienste beim Kunden: Text über die Anthropic-API, Bilder über Google Gemini, beides auf Konten von KBS.** · Luis,
