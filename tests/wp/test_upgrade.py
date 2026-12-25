@@ -118,7 +118,7 @@ def test_funktionsschalter_standard_aus(wp_cli):
     """
     r = json.loads(wp_cli(code))
     assert not any(r[n] for n in ("einreichungen", "verzeichnis", "werbung", "zustimmung", "gibtsnicht"))
-    assert r["nach_speichern"] == [True, False, ["einreichungen", "verzeichnis", "werbung", "zustimmung"]]
+    assert r["nach_speichern"] == [True, False, ["einreichungen", "verzeichnis", "werbung", "zustimmung", "instagram"]]
 
 
 def test_einstellungsseite_zeigt_schalter(wp, wp_sitzung):
