@@ -161,6 +161,9 @@ if ( 'ausgabe' !== $tamil_probe ) {
 	get_template_part( 'template-parts/home/woche', null, array( 'woche' => $tamil_a['woche'] ) );
 }
 
+// Instagram-Bibliothek (4.4.0): Reihe der neuesten Reels; ohne Inhalte gibt der Teil nichts aus
+get_template_part( 'template-parts/home/reels' );
+
 if ( $tamil_a['kueche'] ) {
 	get_template_part( 'template-parts/home/kueche', null, array( 'ids' => $tamil_a['kueche'] ) );
 }

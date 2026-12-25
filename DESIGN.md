@@ -465,3 +465,9 @@ ersten Bildschirm von selbst (langsamer Zoom); alles andere dort steht weiter st
 
 Inhalt höchstens 1280 px, Rand 16 / 24 / 40 px (ab 600 / 1024 px). Desktop-Startseite: Aufmacher und 388 px
 Meldungen mit 32 px Abstand; „Diese Woche“ dreispaltig. Brüche bei 600 und 1024 px.
+
+## Instagram-Bibliothek (seit Theme 4.4.0)
+
+Seite `/reels/` und wischbare Reihe „Reels“ auf der Startseite. Karten im Hochformat 9 : 16 mit Datum und Titel im Bild,
+Punktbogen und rundem roten Abspielzeichen oben links (nur Reels). Raster 2 / 3 / 4 Spalten (Handy / Tablet / Desktop).
+Filter Reels, Beiträge, Alle als Verweise. Abspielen in einem Feld über der Seite (`<dialog>`), erst nach Klick.

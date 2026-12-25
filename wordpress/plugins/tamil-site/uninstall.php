@@ -17,6 +17,10 @@ delete_option( 'tamil_site_zustimmung' );
 delete_option( 'tamil_site_einsendungen' );
 delete_option( 'tamil_site_einsendungen_fassungen' );
 wp_clear_scheduled_hook( 'tamil_site_einsendungen_aufraeumen' );
+delete_option( 'tamil_site_ig_stand' );
+delete_option( 'tamil_site_ig_voll' );
+delete_option( 'tamil_site_ig_regeln' );
+wp_clear_scheduled_hook( 'tamil_site_ig_abrufen' );
 
 global $wpdb;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- eigene Tabellen entfernen

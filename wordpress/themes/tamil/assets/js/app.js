@@ -190,6 +190,35 @@
     btn.addEventListener("click", function () { ladeVideo(box, true); });
   });
 
+  // Instagram-Bibliothek (4.4.0): Klick auf eine Karte öffnet das Abspielfeld mit Instagrams offizieller Einbettung. Erst
+  // dann entsteht der Rahmen und es gehen Daten an Instagram; beim Schließen verschwindet er wieder (Ton aus). Mit
+  // Strg, Umschalt oder mittlerer Taste und ohne <dialog> führt der Verweis wie ohne Skript zu Instagram.
+  var igFeld = null;
+  document.addEventListener("click", function (e) {
+    var a = e.target && e.target.closest ? e.target.closest("a[data-ig]") : null;
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !window.HTMLDialogElement) return;
+    e.preventDefault();
+    if (!igFeld) {
+      igFeld = document.createElement("dialog");
+      igFeld.className = "ig-feld";
+      igFeld.innerHTML = '<div class="ig-feld__leiste"><a class="textlink" target="_blank" rel="noopener">Auf Instagram öffnen</a>' +
+        '<button type="button" class="knopf">Schließen</button></div><div class="ig-feld__buehne"></div>';
+      document.body.appendChild(igFeld);
+      $("button", igFeld).addEventListener("click", function () { igFeld.close(); });
+      igFeld.addEventListener("click", function (k) { if (k.target === igFeld) igFeld.close(); });
+      igFeld.addEventListener("close", function () { $(".ig-feld__buehne", igFeld).textContent = ""; });
+    }
+    var titel = $(".titel", a), frame = document.createElement("iframe");
+    frame.src = a.getAttribute("data-ig");
+    frame.title = "Instagram: " + (titel ? titel.textContent : "Beitrag");
+    frame.allow = "autoplay; encrypted-media; picture-in-picture";
+    frame.allowFullscreen = true;
+    igFeld.setAttribute("aria-label", frame.title);
+    $("a", igFeld).href = a.href;
+    $(".ig-feld__buehne", igFeld).appendChild(frame);
+    igFeld.showModal();
+  });
+
   // Wischbare Kartenreihen: eine Karte, die per Tastatur den Fokus bekommt, ganz ins Bild holen (sonst bleibt beim
   // Einrasten jede zweite fast außerhalb, Q2-02); nur der Streifen rollt, die Seite höchstens so weit wie nötig
   $$(".karten--reihe").forEach(function (reihe) {
