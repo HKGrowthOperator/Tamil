@@ -5,7 +5,7 @@
 // Ohne Pfade: Startseite. Je Breite und Pfad:
 //   Maße     Logohöhe, rote Kopffläche, Höhe der Rubrikreihe, Zeile „Neu“, stehender Kopf und sein Logo
 //   Regeln   Logo ist die weiße Wortmarke (Seitenverhältnis 1920 : 519) und groß genug (Desktop ≥ 38 px, Tablet ≥ 40,
-//            Handy ≥ 34 px); der Kopf ist ganz oben deckend Tamil-Rot und stehend rotes Milchglas (Theme 4.2.0), die
+//            Handy ≥ 34 px); der Kopf ist oben und stehend fest Tamil-Rot, ohne Glas (Theme 4.3.1), die
 //            Zeile „Neu“ schwarz oder über dem Hero dunkles Glas; die Social-Icons stehen am Handy und Tablet in der
 //            Kopfzeile, am Desktop in der Zeile „Neu“ (Tippfläche unter 1024 px ≥ 44 × 44 px); im Kopf (Logo, Rubriken, Datum, Suche)
 //            und in der Zeile „Neu“ überschneidet sich nichts und nichts ist abgeschnitten; Rubriken und „Mehr“ liegen
@@ -76,9 +76,9 @@ function lesen() {
     kopf: r(q(".kopf")), flaeche: kzb ? { l: kzb.left, r: kzb.right, t: kzb.top, b: kzb.bottom } : null, such, band: r(q(".band")),
     liste: lb ? { l: lb.left, r: lb.right, scroll: liste.scrollWidth > liste.clientWidth + 1, links: liste.scrollLeft } : null,
     rubriken, zeile, neu,
-    // die Fläche des Kopfs liegt seit 4.2.0 in ::before (Milchglas)
-    farbeKopf: q(".kopf") ? getComputedStyle(q(".kopf"), "::before").backgroundColor : null,
-    glas: q(".kopf") ? (getComputedStyle(q(".kopf"), "::before").backdropFilter || getComputedStyle(q(".kopf"), "::before").webkitBackdropFilter || "none") : null,
+    // die Farbe steht seit 4.3.1 am Kopf selbst
+    farbeKopf: q(".kopf") ? getComputedStyle(q(".kopf")).backgroundColor : null,
+    glas: q(".kopf") ? (getComputedStyle(q(".kopf")).backdropFilter || "none") : null,
     ueberHero: !!q(".kopf__neu + main > .hero"),
     folgen: [...document.querySelectorAll(".folgen")].filter((u) => getComputedStyle(u).display !== "none").map((u) => ({
       ort: u.closest(".kopf__neu") ? "neu" : u.closest(".kopf") ? "kopf" : "sonst",
@@ -162,8 +162,8 @@ function pruefen(m, w) {
 // stehende Leiste: Wortmarke lesbar, verdeckt keine sichtbare Rubrik
 function pruefenSteht(m, w) {
   const f = [];
-  // stehend ist der Kopf rotes Milchglas (ohne backdrop-filter bliebe er deckend Tamil-Rot)
-  if (m.glas && m.glas !== "none" && m.farbeKopf !== "rgba(171, 20, 22, 0.88)") f.push(`stehender Kopf ist ${m.farbeKopf} statt rotes Glas`);
+  // auch stehend ist der Kopf fest Tamil-Rot
+  if (m.farbeKopf !== "rgb(181, 34, 36)" || m.glas !== "none") f.push(`stehender Kopf ist ${m.farbeKopf} (Filter ${m.glas}) statt fest Tamil-Rot`);
   if (w >= 1024) { // die ganze rote Zeile bleibt stehen, mit der Wortmarke; ihre Höhe ändert sich nicht
     if (!m.kopf || Math.abs(m.kopf.t) > 0.5 || Math.abs(m.kopf.h - 64) > 0.5) f.push(`stehender Kopf: top ${m.kopf?.t}, Höhe ${m.kopf?.h} statt 0 / 64`);
     if (!m.logo || m.logo.t < 2 || m.logo.b > 62) f.push("stehender Kopf ohne ganze Wortmarke");

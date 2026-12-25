@@ -78,7 +78,21 @@ Nachrichtenmarken (Teil B, 1), Instagram-Inhalte des eigenen Kontos auf die Webs
 
 ## A4. Was als Nächstes ansteht
 
-In dieser Reihenfolge; Einzelheiten jeweils in Teil B.
+**Stand 16.12.2026 (Backend-Chat):** Punkte 1 bis 8 sind erledigt, Punkt 9 wartet auf Tor G3 für das Cockpit.
+
+| Nr. | Punkt | Stand |
+|---|---|---|
+| 1 | Deploy der Website | erledigt: das Testsystem zeigt Theme 4.3.0; den Webhook in Coolify konnte der Backend-Chat ohne Token nicht ansehen |
+| 2 | Keine neuen Beiträge | Ursache: kein Modell-Schlüssel (B1), der Worker schreibt nicht; 165 Jobs warten (16.12.). Weg bis dahin: `/redaktion` über Claude Code |
+| 3 | Roter Test | erledigt (Datum im Test relativ zu heute) |
+| 4 | Termin- und Kinodaten | erledigt: ISO-Datum, Ende, „Ort, Stadt“, Land DE/AT/CH, Veranstalter, Eintritt nur mit Beleg; Kinoname ohne Stadt, `bis` je Kino; auch im Agent-Modus (`news_radar/termine.py`) |
+| 5 | Slugs | erledigt für neue Beiträge; alte nur auflisten: `python -m news_radar slugs` (Ändern nur mit 301, Entscheidung Luis) |
+| 6 | Bildnachweise | erledigt: alle Felder plus `bild_symbolbild`, `bild_breite`, `bild_hoehe`; keine Logos als Beitragsbild; Nachtrag Altbestand `python -m news_radar bildnachweis nachtragen` (Standard Trockenlauf) |
+| 7 | Farbe und Logo | erledigt: Cockpit, Titelkarte, `tamil-radar/admin.css`, App-Icons („t.“ wie das Favicon), Marken-Kit `tools/marke_kit.py` |
+| 8 | Social | erledigt im Trockenmodus: Bild und Text je Kanal (Instagram, Facebook-Querbild ab Fassung 2, WhatsApp), Post-Pakete und „Teilen“ im Cockpit `/social`; Kette und Umschalten: `docs/automatik-kette.md` |
+| 9 | Cockpit im Look der Website | offen, braucht Tor G3 für das Cockpit |
+
+Ursprüngliche Liste (11.12.):
 
 1. **Deploy der Website reparieren** (A2), damit Theme 4.1.0 auf dem Testsystem läuft.
 2. **Klären, warum keine neuen Beiträge ankommen** (A3, Nr. 1): `/status`, `python tools/radar_bericht.py`, Budget,
@@ -96,6 +110,10 @@ In dieser Reihenfolge; Einzelheiten jeweils in Teil B.
 8. **Social-Bildgenerator an `design/social/` anbinden** (6d), danach Instagram im Trockenmodus (1) und das
    WhatsApp-Paket im Cockpit (2).
 9. **Cockpit im Look der Website** (7), Vorschau `/vorschau/<id>` wie der Artikel im Theme.
+
+**Für den Website-Chat (neue Meta zum Lesen im Theme):** `bild_breite`, `bild_hoehe` (Originalmaße, daran lässt sich
+„zugeschnitten“ und „ab 960 px“ erkennen) und `bild_symbolbild` (jetzt tatsächlich gesendet). Die Stadt steht als
+letzter Teil von `event_ort` und in `ort`, das Land in `event_land`.
 
 ## A5. Schnittstelle zur Website
 

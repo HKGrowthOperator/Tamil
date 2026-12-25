@@ -3,6 +3,38 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 25.12.2026
+
+- **Kopf fest Tamil-Rot, ohne Milchglas (Theme 4.3.1).** · Luis, 25.12.: „Der Header ist immer noch weiß und färbt sich in
+  rot, wenn man draufklickt. Der soll rot sein und sich in weiß färben.“ · **Hebt das Kopfglas vom 12.12. auf** (übriges
+  Milchglas bleibt). Die Farbe steht jetzt am Kopf selbst statt in einer Zusatzebene; die weiße Punktebene der Rubriken
+  wird in Ruhe nicht gezeichnet. In Chromium und WebKitGTK war der Kopf schon vorher rot, die Ursache auf dem Gerät von
+  Luis ist nicht nachgestellt; beseitigt sind die beiden Stellen, an denen ein Browser Weiß zeigen konnte.
+
+## 18.12.2026
+
+- **KI-Dienste beim Kunden: Text über die Anthropic-API, Bilder über Google Gemini, beides auf Konten von KBS.** · Luis,
+  18.12., im Backend-Chat („Gemini nehmen“; zuvor „Radar selbst per API“). · Der Radar schreibt dauerhaft selbst
+  (`ANTHROPIC_API_KEY`, Tor B1); Claude Code ist nur die Brücke bis dahin, kein Abo-Login für den Server. KI-Symbolbilder
+  über Gemini (`GEMINI_API_KEY`, `BILD_KI_FREIGABE`), echte Fotos (Commons, Quellen, optional Pexels) haben Vorrang.
+  Liste der Konten: `docs/vertrag/zugaenge-kbs/`.
+- **Autopilot: Veröffentlichen ohne Einzelfreigabe.** · Luis, 18.12. („Vorschläge passen“). · `docs/vertrag/festlegung-autopilot.md`,
+  `docs/abnahme/2026-12-18-autopilot.md`. **Hebt auf:** A3 Nr. 4 der Übergabe („Freigabe bleibt Handarbeit“), soweit
+  alle Regeln A1–A7 erfüllt sind; Ausnahmen bleiben beim Menschen (§8 Abs. 1). Echtbetrieb erst mit Zustimmung von KBS.
+
+## 14.12.2026
+
+- **Social: je Kanal ein eigenes Bild und ein eigener Text (Zweig `claude/dd-kanaele`).** · Wunsch von Luis · Instagram
+  behält das Einzelbild 1080 × 1350, der Text verweist mit „Link in der Bio“ auf tamil.de (der Link bleibt zusätzlich
+  im Text, weil der Abgleich nach einem Abbruch den Beitrag darüber findet). Facebook bekommt ein Querbild 1200 × 630
+  (Foto links, rotes Feld rechts) und einen Text mit anklickbarem Link unter dem Titel und höchstens drei Hashtags.
+  WhatsApp: Kanalbild 1080 × 1080, *Titel* fett, 1–2 Sätze, Link, höchstens 700 Zeichen. **Automatisch zu Facebook
+  geht weiter, was Fassung 1 sagt** (dasselbe Einzelbild, derselbe Text wie Instagram, aber ohne „Link in der Bio“: dort steht wie bisher „Mehr auf tamil.de: <Link>“); Querbild und eigener Text
+  nur über die neuen Schlüssel `facebook_bild = "quer"` und `facebook_text = "eigen"`, also mit neuer Fassung des
+  Regelwerks und deren Freigabe durch KBS. Bis dahin liegen beide im Post-Paket zum Posten von Hand. WhatsApp geht
+  über die Schnittstelle `WhatsAppTransport`; die einzige Umsetzung `PaketTransport` schickt nichts nach außen
+  (Entscheidung vom 13.11. gilt weiter). Keine Migration nötig (Paket und Fassung liegen in vorhandenen Spalten).
+
 ## 13.12.2026
 
 - **Social-Icons auch im Fuß (Theme 4.3.0).** · Luis, 13.12.: „Arbeite bis 19:00 an der Webseite … du planst, gibst frei, machst alles.“ · Unter „Folgen“ steht vor WhatsApp-Kanal und Instagram derselbe runde Knopf wie im Kopf, Tamil-Rot auf Weiß; Facebook erscheint, sobald die Adresse hinterlegt ist.
