@@ -5,6 +5,11 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 25.12.2026
 
+- **Instagram-Bibliothek /reels/ (Theme 4.4.0, Plugin tamil-site 1.3.0).** · Luis, 25.12.: „Die Reels generell da anzeigen als
+  bibliothekmäßig … wenn ein Reel gepostet worden ist, aktualisiert anzeigen immer direkt.“ und „Ja, so bauen“ zur
+  offiziellen Schnittstelle. · Reels und Beiträge des eigenen Kontos über Metas Graph API, nur lesend, alle fünf Minuten;
+  Vorschaubilder liegen bei uns, Videos laden erst nach Klick von Instagram. Schalter „instagram“ Standard aus; ohne
+  Schalter, Zugang oder Inhalte ist nichts zu sehen. Anleitung: `docs/uebergabe/instagram-zugang.md`.
 - **Kopf fest Tamil-Rot, ohne Milchglas (Theme 4.3.1).** · Luis, 25.12.: „Der Header ist immer noch weiß und färbt sich in
   rot, wenn man draufklickt. Der soll rot sein und sich in weiß färben.“ · **Hebt das Kopfglas vom 12.12. auf** (übriges
   Milchglas bleibt). Die Farbe steht jetzt am Kopf selbst statt in einer Zusatzebene; die weiße Punktebene der Rubriken
