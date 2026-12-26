@@ -442,7 +442,111 @@ function tamil_c_testsystem(): void {
 		}
 		$merker['beispiele'] = gmdate( 'c' );
 	}
+	if ( empty( $merker['instagram_2026_12'] ) && tamil_c_inhalte_einspielen( __DIR__ . '/inhalte/instagram-2026-12' ) ) {
+		update_option( 'tamil_site_funktionen', array_merge( (array) get_option( 'tamil_site_funktionen', array() ), array( 'instagram' => true ) ) );
+		$merker['instagram_2026_12'] = gmdate( 'c' );
+	}
 	update_option( 'tamil_c_testsystem', $merker, false );
+}
+
+/**
+ * Vorbereitete Artikel und Instagram-Einträge aus einem Ordner einspielen (inhalte.json und Bilder). Vorhandenes (gleicher
+ * Slug bzw. gleicher Instagram-Link) bleibt unverändert, auch im Papierkorb.
+ *
+ * @return bool Alles eingespielt oder schon da? Bei false versucht es der nächste Start erneut.
+ */
+function tamil_c_inhalte_einspielen( string $ordner ): bool {
+	$daten = is_readable( $ordner . '/inhalte.json' ) ? json_decode( (string) file_get_contents( $ordner . '/inhalte.json' ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- lokale Datei aus dem Image
+	if ( ! is_array( $daten ) ) {
+		WP_CLI::warning( "Inhalte fehlen oder sind nicht lesbar: {$ordner}" );
+		return false;
+	}
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$lesen = static fn( string $name ): string => '' !== $name && is_readable( $ordner . '/' . basename( $name ) ) ? (string) file_get_contents( $ordner . '/' . basename( $name ) ) : ''; // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- lokale Datei aus dem Image
+	$gut   = true;
+	$nr    = 0;
+	foreach ( (array) ( $daten['artikel'] ?? array() ) as $a ) {
+		++$nr;
+		if ( get_posts(
+			array(
+				'post_type'   => 'post',
+				'post_status' => array( 'publish', 'draft', 'pending', 'private', 'future', 'trash' ),
+				'meta_key'    => '_tamil_c_inhalt', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- einmalig beim Start
+				'meta_value'  => $a['slug'], // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- einmalig beim Start
+				'numberposts' => 1,
+				'fields'      => 'ids',
+			)
+		) || get_page_by_path( $a['slug'], OBJECT, 'post' ) ) {
+			continue;
+		}
+		$bloecke = array_map( static fn( $t ) => "<!-- wp:paragraph -->\n<p>{$t}</p>\n<!-- /wp:paragraph -->", $a['text'] );
+		$links   = array_map( static fn( $q ) => sprintf( '<a href="%s" target="_blank" rel="noopener nofollow">%s</a>', esc_url( $q[1] ), esc_html( $q[0] ) ), $a['quellen'] );
+		$rubrik  = get_term_by( 'slug', $a['rubrik'], 'category' );
+		$id      = wp_insert_post(
+			wp_slash(
+				array(
+					'post_type'     => 'post',
+					'post_status'   => 'publish',
+					'post_name'     => $a['slug'],
+					'post_title'    => $a['titel'],
+					'post_excerpt'  => $a['vorspann'],
+					'post_content'  => implode( "\n\n", $bloecke ) . "\n\n<!-- wp:html -->\n<p class=\"quelle\">Quelle: " . implode( ', ', $links ) . "</p>\n<!-- /wp:html -->",
+					'post_category' => $rubrik ? array( (int) $rubrik->term_id ) : array(),
+					'tags_input'    => $a['schlagworte'],
+					// der erste Artikel der Liste ist der neueste
+					'post_date'     => wp_date( 'Y-m-d H:i:s', time() - $nr * MINUTE_IN_SECONDS ),
+					'post_author'   => (int) ( tamil_c_admin()->ID ?? 1 ),
+					'meta_input'    => array_filter(
+						array(
+							'_tamil_c_inhalt' => $a['slug'],
+							'standfirst'      => $a['vorspann'],
+							'bild_credit'     => $a['nachweis'],
+							'bild_symbolbild' => $a['symbol'] ? '1' : '',
+							'quelle_name'     => $a['quellen'][0][0],
+							'quelle_url'      => $a['quellen'][0][1],
+						)
+					),
+				)
+			),
+			true
+		);
+		if ( is_wp_error( $id ) ) {
+			WP_CLI::warning( "Artikel {$a['slug']}: " . $id->get_error_message() );
+			$gut = false;
+			continue;
+		}
+		$bild = $lesen( (string) $a['bild'] );
+		if ( '' !== $bild ) {
+			$datei = wp_upload_bits( basename( $a['bild'] ), null, $bild );
+			$anh   = empty( $datei['error'] ) ? wp_insert_attachment(
+				array(
+					'post_mime_type' => 'image/jpeg',
+					'post_title'     => $a['titel'],
+					'post_excerpt'   => $a['nachweis'],
+					'post_status'    => 'inherit',
+				),
+				$datei['file'],
+				$id
+			) : 0;
+			if ( $anh ) {
+				wp_update_attachment_metadata( $anh, wp_generate_attachment_metadata( $anh, $datei['file'] ) );
+				update_post_meta( $anh, '_wp_attachment_image_alt', $a['alt'] );
+				set_post_thumbnail( $id, $anh );
+			} else {
+				WP_CLI::warning( "Bild zu {$a['slug']} nicht gespeichert." );
+			}
+		}
+		WP_CLI::log( "Artikel angelegt: {$a['slug']}" );
+	}
+	foreach ( (array) ( $daten['instagram'] ?? array() ) as $i ) {
+		if ( tamil_site_ig_von_hand( $i['link'], $i['text'], (int) $i['zeit'], $i['art'], $lesen( (string) $i['bild'] ) ) ) {
+			WP_CLI::log( "Instagram-Eintrag angelegt: {$i['link']}" );
+		} elseif ( ! tamil_site_ig_finden_link( $i['link'] ) ) {
+			WP_CLI::warning( "Instagram-Eintrag nicht angelegt: {$i['link']}" );
+			$gut = false;
+		}
+	}
+	return $gut;
 }
 
 /**
