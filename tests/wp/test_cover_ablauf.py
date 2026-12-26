@@ -144,7 +144,7 @@ def _aufmacher(wp) -> str:
 
 def test_startseite_zeigt_abgelaufenes_cover_nicht_als_aufmacher(wp, wp_cli, start):
     alt = start.beitrag(30, "Cover-Test Abgelaufen 4711")
-    start.beitrag(0.1, "Cover-Test Neu 4712")
+    start.beitrag(0, "Cover-Test Neu 4712")
     start.lead(f"set_theme_mod( 'tamil_aufmacher_id', {alt} );")
     assert "Cover-Test Abgelaufen 4711" in _aufmacher(wp), "gültig: steht im Aufmacher"
     start.lead(f"update_option( 'tamil_aufmacher_seit', time() - {8 * TAG} );")

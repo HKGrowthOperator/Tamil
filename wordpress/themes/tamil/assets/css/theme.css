@@ -2544,6 +2544,18 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 @keyframes hero-rein { from { opacity: 0; transform: translateY(12px); } }
 @keyframes mehr-auf { from { opacity: 0; transform: translateY(-8px); } }
 
+/* ---------- Aufmacher mit quadratischem oder hohem Bild (4.4.1) ----------
+   Ab Tablet steht das Bild ganz und unbeschnitten rechts und läuft links weich aus; dahinter dasselbe Bild,
+   weichgezeichnet. Am Handy ist der Aufmacher selbst fast quadratisch, dort füllt es wie bisher die Fläche. */
+.hero__grund { display: none; }
+@media (min-width: 600px) {
+  .hero__bild--hoch .hero__grund { display: block; position: absolute; inset: -140px; background-size: cover; background-position: 50% 30%; filter: blur(70px); }
+  .hero__bild--hoch.rahmen img {
+    position: absolute; right: 0; top: 0; width: auto; max-width: none; height: 100%; object-fit: contain; transform-origin: 100% 50%;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 24%); mask-image: linear-gradient(to right, transparent, #000 24%);
+  }
+}
+
 /* ---------- Instagram-Bibliothek (4.4.0; Luis, 25.12.2026) ----------
    Reels und Beiträge des eigenen Kontos: Karten 9 : 16 mit Datum und Titel im Bild und Punktbogen wie überall. Seite /reels/ als
    Raster (2, 3, 4 Spalten), auf der Startseite eine wischbare Reihe. Das Abspielfeld ist ein <dialog>. */

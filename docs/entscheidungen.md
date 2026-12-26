@@ -12,6 +12,10 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
   Tamilen). Beim Artikel zum Rücktritt bei Hertha BSC steht nur, was der Verein mitteilt, ohne Foto. Mit dem
   Meta-Zugang übernimmt der automatische Abruf die Einträge. Umzug: `docs/uebergabe/umzug-wordpress.md`.
 
+- **Quadratische Bilder im Aufmacher ganz zeigen (Theme 4.4.1).** · Befund beim Nachsehen, 26.12.: Das Instagram-Bild von
+  Vijay war im breiten Aufmacher auf Stirn und Augen beschnitten. · Ab Tablet steht ein quadratisches oder hohes Bild ganz
+  rechts, dahinter dasselbe Bild weichgezeichnet. Am Handy unverändert.
+
 ## 25.12.2026
 
 - **Instagram-Bibliothek /reels/ (Theme 4.4.0, Plugin tamil-site 1.3.0).** · Luis, 25.12.: „Die Reels generell da anzeigen als

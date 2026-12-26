@@ -10,8 +10,10 @@ weiterwischt, ohne Pfeile; weiße Schrift unten auf dem Bild, ohne Pause-Knopf (
 
 import pathlib
 import re
+import shlex
 
 import pytest
+from wp_umgebung import WP_CLI
 
 WURZEL = pathlib.Path(__file__).resolve().parents[2]
 THEME = WURZEL / "wordpress" / "themes" / "tamil"
@@ -147,3 +149,26 @@ def test_hero_ohne_wechsel_bei_reduzierter_bewegung(wp, browser):
     seite.locator("[data-hero-strich]").nth(2).click()
     assert seite.evaluate(AKTIV) == 2
     kontext.close()
+
+
+def test_quadratisches_bild_steht_im_aufmacher_ganz(wp, browser):
+    """Theme 4.4.1: Quadratische Bilder (Instagram) werden ab Tablet nicht beschnitten, das Bild steht ganz rechts."""
+    import subprocess
+    if not WP_CLI:
+        pytest.skip("WP_TEST_WP_CLI fehlt")
+    php = lambda c: subprocess.run([*shlex.split(WP_CLI), "eval", c], capture_output=True, text=True, check=True).stdout  # noqa: E731
+    neu = php("$b = imagecreatetruecolor( 1200, 1200 ); imagefill( $b, 0, 0, imagecolorallocate( $b, 30, 120, 90 ) ); ob_start(); imagejpeg( $b );"
+              " $f = wp_upload_bits( 'quadrat.jpg', null, ob_get_clean() ); require_once ABSPATH . 'wp-admin/includes/image.php';"
+              " $p = wp_insert_post( array( 'post_title' => 'Quadratischer Test', 'post_status' => 'publish', 'post_content' => 'Text' ) );"
+              " $a = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'q' ), $f['file'], $p );"
+              " wp_update_attachment_metadata( $a, wp_generate_attachment_metadata( $a, $f['file'] ) ); set_post_thumbnail( $p, $a ); echo $p . ' ' . $a;").split()
+    try:
+        for breite in (820, 1280):
+            s = browser.new_page(viewport={"width": breite, "height": 850})
+            s.goto(wp.url + "/", wait_until="load")
+            m = s.evaluate("""(() => { const r = document.querySelector('.hero__bild--hoch'), i = r.querySelector('img');
+                return { b: i.offsetWidth, h: i.offsetHeight, rahmen: r.clientHeight, rechts: i.offsetLeft + i.offsetWidth - r.clientWidth, quer: document.documentElement.scrollWidth - innerWidth }; })()""")
+            s.close()
+            assert abs(m["b"] - m["h"]) <= 1 and abs(m["h"] - m["rahmen"]) <= 1 and abs(m["rechts"]) <= 1 and m["quer"] <= 0, m
+    finally:
+        php(f"wp_delete_attachment( {int(neu[1])}, true ); wp_delete_post( {int(neu[0])}, true );")

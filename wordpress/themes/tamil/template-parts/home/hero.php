@@ -27,8 +27,19 @@ $tamil_mehrer = $tamil_zahl > 1;
 	<div class="hero__buehne">
 		<div class="hero__spur">
 			<?php foreach ( $tamil_ids as $tamil_i => $tamil_id ) : ?>
+				<?php
+				// Quadratische und hohe Bilder (Instagram) stehen ab Tablet ganz rechts, dahinter dasselbe Bild weichgezeichnet:
+				// Im breiten Aufmacher fiele sonst mehr als die Hälfte weg, bei Porträts das halbe Gesicht (4.4.1).
+				$tamil_wahl  = tamil_bildwahl( $tamil_id );
+				$tamil_mass  = $tamil_wahl['id'] ? wp_get_attachment_metadata( (int) $tamil_wahl['id'] ) : array();
+				$tamil_hoch  = ! empty( $tamil_mass['height'] ) && (int) $tamil_mass['width'] < 1.2 * (int) $tamil_mass['height'];
+				$tamil_grund = $tamil_hoch ? (string) wp_get_attachment_image_url( (int) $tamil_wahl['id'], 'medium' ) : '';
+				?>
 				<?php // Das Bild ist ein zweiter Weg zum selben Beitrag wie der Titel darunter: für Tastatur und Vorleser ausgeblendet ?>
-				<a class="hero__bild rahmen" href="<?php echo esc_url( get_permalink( $tamil_id ) ); ?>" tabindex="-1" aria-hidden="true" data-hero-bild="<?php echo (int) $tamil_i; ?>">
+				<a class="hero__bild rahmen<?php echo $tamil_grund ? ' hero__bild--hoch' : ''; ?>" href="<?php echo esc_url( get_permalink( $tamil_id ) ); ?>" tabindex="-1" aria-hidden="true" data-hero-bild="<?php echo (int) $tamil_i; ?>">
+					<?php if ( $tamil_grund ) : ?>
+						<span class="hero__grund" style="background-image:url('<?php echo esc_url( $tamil_grund ); ?>')"></span>
+					<?php endif; ?>
 					<?php
 					echo tamil_bild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_bild()
 						$tamil_id,
