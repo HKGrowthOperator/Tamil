@@ -3,6 +3,15 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 26.12.2026
+
+- **Neue Instagram-Posts als Artikel und in der Bibliothek (Plugin 1.3.1).** · Luis, 26.12.: „die neuen post nachsehen auf
+  instagram bitte auch direkt auf die live seite bringen und alles schonmal für wordpress aufbauen“. · Fünf Artikel, neu
+  geschrieben und mit Quellen, vier Einträge unter `/reels/`; einmalig beim Start des Testsystems eingespielt
+  (`wordpress/docker/inhalte/instagram-2026-12/`). **Ausgelassen:** Video vom 11.12. (fremdes TikTok-Material, kein Bezug zu
+  Tamilen). Beim Artikel zum Rücktritt bei Hertha BSC steht nur, was der Verein mitteilt, ohne Foto. Mit dem
+  Meta-Zugang übernimmt der automatische Abruf die Einträge. Umzug: `docs/uebergabe/umzug-wordpress.md`.
+
 ## 25.12.2026
 
 - **Instagram-Bibliothek /reels/ (Theme 4.4.0, Plugin tamil-site 1.3.0).** · Luis, 25.12.: „Die Reels generell da anzeigen als

@@ -158,6 +158,30 @@ function tamil_site_ig_seite( string $nach = '' ) {
 }
 
 /**
+ * Vorhandener Eintrag zum Kürzel im Instagram-Link (0 = keiner). So übernimmt der Abruf von Hand eingetragene Beiträge,
+ * deren Nummer in der API noch unbekannt ist. /p/ und /reel/ meinen denselben Beitrag; Groß und klein zählt.
+ */
+function tamil_site_ig_finden_link( string $link ): int {
+	$kuerzel = basename( untrailingslashit( $link ) );
+	foreach ( get_posts(
+		array(
+			'post_type'    => TAMIL_SITE_IG_TYP,
+			'post_status'  => array( 'publish', 'draft', 'private', 'trash' ),
+			'meta_key'     => '_tamil_ig_link', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- kleiner Bestand, nur im Cron
+			'meta_value'   => '/' . $kuerzel . '/', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- kleiner Bestand, nur im Cron
+			'meta_compare' => 'LIKE',
+			'fields'       => 'ids',
+			'numberposts'  => 5,
+		)
+	) as $id ) {
+		if ( basename( untrailingslashit( (string) get_post_meta( $id, '_tamil_ig_link', true ) ) ) === $kuerzel ) {
+			return (int) $id;
+		}
+	}
+	return 0;
+}
+
+/**
  * Vorhandener Eintrag zu einer Instagram-Nummer (0 = keiner).
  */
 function tamil_site_ig_finden( string $ig ): int {
@@ -207,7 +231,13 @@ function tamil_site_ig_bild( int $post_id, string $url, string $alt ): bool {
 	if ( is_wp_error( $antwort ) || 200 !== (int) wp_remote_retrieve_response_code( $antwort ) ) {
 		return false;
 	}
-	$inhalt  = wp_remote_retrieve_body( $antwort );
+	return tamil_site_ig_bild_ablegen( $post_id, wp_remote_retrieve_body( $antwort ), $alt );
+}
+
+/**
+ * Bilddaten prüfen (nur echte JPEG, PNG, WebP) und als Vorschaubild am Eintrag ablegen.
+ */
+function tamil_site_ig_bild_ablegen( int $post_id, string $inhalt, string $alt ): bool {
 	$angaben = getimagesizefromstring( $inhalt );
 	$endung  = array(
 		'image/jpeg' => 'jpg',
@@ -255,11 +285,17 @@ function tamil_site_ig_speichern( array $m ): string {
 	if ( 1 !== preg_match( '/^\d+$/', $ig ) || '' === $link || ! $zeit ) {
 		return 'ausgelassen';
 	}
-	$text   = sanitize_textarea_field( (string) ( $m['caption'] ?? '' ) );
-	$art    = tamil_site_ig_art( $m );
-	$titel  = tamil_site_ig_titel( $text );
-	$titel  = '' !== $titel ? $titel : ( 'reel' === $art ? __( 'Reel auf Instagram', 'tamil-site' ) : __( 'Beitrag auf Instagram', 'tamil-site' ) );
-	$id     = tamil_site_ig_finden( $ig );
+	$text  = sanitize_textarea_field( (string) ( $m['caption'] ?? '' ) );
+	$art   = tamil_site_ig_art( $m );
+	$titel = tamil_site_ig_titel( $text );
+	$titel = '' !== $titel ? $titel : ( 'reel' === $art ? __( 'Reel auf Instagram', 'tamil-site' ) : __( 'Beitrag auf Instagram', 'tamil-site' ) );
+	$id    = tamil_site_ig_finden( $ig );
+	if ( ! $id ) {
+		$id = tamil_site_ig_finden_link( $link );
+		if ( $id ) {
+			update_post_meta( $id, '_tamil_ig_id', $ig ); // von Hand eingetragen: ab jetzt führt ihn der Abruf
+		}
+	}
 	$wartet = $id && '1' === get_post_meta( $id, '_tamil_ig_wartet', true );
 	if ( $id && ! $wartet ) {
 		$alt = get_post( $id );
@@ -307,6 +343,45 @@ function tamil_site_ig_speichern( array $m ): string {
 	delete_post_meta( $id, '_tamil_ig_wartet' );
 	wp_publish_post( $id );
 	return 'neu';
+}
+
+/**
+ * Beitrag von Hand eintragen (solange der Zugang fehlt): Link, Text, Zeit und Vorschaubild liefert der Aufrufer.
+ *
+ * @return int Eintrag; 0, wenn der Link nicht stimmt, das Bild fehlt oder es den Beitrag schon gibt.
+ */
+function tamil_site_ig_von_hand( string $link, string $text, int $zeit, string $art, string $bild ): int {
+	$link = tamil_site_ig_link( $link );
+	if ( '' === $link || $zeit <= 0 || tamil_site_ig_finden_link( $link ) ) {
+		return 0;
+	}
+	$text  = sanitize_textarea_field( $text );
+	$titel = tamil_site_ig_titel( $text );
+	$id    = (int) wp_insert_post(
+		wp_slash(
+			array(
+				'post_type'     => TAMIL_SITE_IG_TYP,
+				'post_status'   => 'draft',
+				'post_name'     => 'ig-' . strtolower( basename( untrailingslashit( $link ) ) ),
+				'post_title'    => '' !== $titel ? $titel : __( 'Beitrag auf Instagram', 'tamil-site' ),
+				'post_content'  => $text,
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', $zeit ),
+				'post_date'     => get_date_from_gmt( gmdate( 'Y-m-d H:i:s', $zeit ) ),
+				'meta_input'    => array(
+					'_tamil_ig_art'  => 'reel' === $art ? 'reel' : 'beitrag',
+					'_tamil_ig_link' => $link,
+				),
+			)
+		)
+	);
+	if ( ! $id || ! tamil_site_ig_bild_ablegen( $id, $bild, $titel ) ) {
+		if ( $id ) {
+			wp_delete_post( $id, true );
+		}
+		return 0;
+	}
+	wp_publish_post( $id );
+	return $id;
 }
 
 /**
