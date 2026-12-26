@@ -55,7 +55,7 @@ def _gesichert(wp_cli):
     yield json.loads(base64.b64decode(sicher))
     alt = json.loads(base64.b64decode(sicher))
     wp_cli(f"$alt = json_decode( base64_decode( '{sicher}' ), true ); global $wpdb;"
-           " foreach ( get_posts( array( 'post_type' => array( 'page', TAMIL_SITE_VZ_TYP ), 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {"
+           " foreach ( get_posts( array( 'post_type' => array( 'page', 'post', 'tamil_ig', 'attachment', TAMIL_SITE_VZ_TYP ), 'post_status' => array_keys( get_post_stati() ), 'numberposts' => -1, 'fields' => 'ids' ) ) as $id ) {"
            f" if ( $id > {int(alt['max'])} ) {{ wp_delete_post( $id, true ); }} }}"
            " foreach ( $alt['seiten'] as $slug => $s ) { if ( $s ) { wp_update_post( array( 'ID' => $s[0], 'post_status' => $s[1] ) ); } }"
            " foreach ( array( 'funktionen' => 'tamil_site_funktionen', 'merker' => 'tamil_c_testsystem' ) as $k => $o ) {"
@@ -192,3 +192,36 @@ def test_sicherung_laesst_die_startseiten_proben_wie_sie_waren(wp_cli):
     finally:
         wp_cli(f"$a = json_decode( '{alt}' ); if ( null === $a ) {{ remove_theme_mod( 'tamil_startseiten_proben' ); }}"
                " else { set_theme_mod( 'tamil_startseiten_proben', $a ); }")
+
+
+INHALTE = ROOT / "wordpress" / "docker" / "inhalte" / "instagram-2026-12"
+EINSPIELEN = ("SELECT ID, post_type, post_status, post_name, post_modified FROM {$wpdb->posts} WHERE post_type IN ('post','tamil_ig','attachment') ORDER BY ID")
+
+
+def test_instagram_inhalte_einmal_eingespielt_und_vom_abruf_uebernommen(wp, wp_cli, testsystem):
+    """Artikel und Einträge vom 26.12.2026: einmal, mit Quellen und Nachweis; ein zweiter Lauf auch ohne Merker legt nichts
+    doppelt an, Entferntes bleibt entfernt; kommt der Meta-Zugang, übernimmt der Abruf die Einträge statt sie zu doppeln."""
+    daten = json.loads((INHALTE / "inhalte.json").read_text(encoding="utf-8"))
+    alles = f"global $wpdb; echo wp_json_encode( $wpdb->get_results( \"{EINSPIELEN}\" ) );"
+    erste = _helfer("testsystem")
+    assert erste.count("Artikel angelegt") == 5 and erste.count("Instagram-Eintrag angelegt") == 4 and "Warning" not in erste, erste
+    assert wp_cli("echo (int) tamil_site_funktion_an( 'instagram' );").strip() == "1"
+    for a in daten["artikel"]:
+        r = requests.get(f"{URL}/{a['slug']}/", timeout=30)
+        assert r.status_code == 200 and all(q[0] in r.text for q in a["quellen"]), a["slug"]
+        assert (a["nachweis"].split(":")[0] in r.text) if a["bild"] else True, a["slug"]
+    assert "Alkohol" not in requests.get(f"{URL}/hertha-bsc-saravanan-sundaram-praesidium-ruecktritt/", timeout=30).text
+    reels = requests.get(f"{URL}/reels/?art=alle", timeout=30).text
+    assert reels.count("data-ig=") == 4 and "Dg0GZ51ItLp" not in reels
+    stand = wp_cli(alles)
+    weg = json.loads(wp_cli("$p = get_page_by_path( 'sc-merzenich-tamil-rolls-challenge', OBJECT, 'post' ); wp_trash_post( $p->ID ); echo $p->ID;"))
+    wp_cli("$m = get_option( 'tamil_c_testsystem' ); unset( $m['instagram_2026_12'] ); update_option( 'tamil_c_testsystem', $m );")
+    assert "angelegt" not in _helfer("testsystem")
+    assert len(json.loads(wp_cli(alles))) == len(json.loads(stand)) and wp_cli(f"echo get_post_status( {weg} );") == "trash"
+
+    from test_instagram import FAKE, TOKEN, medium, seite
+    api = [medium(n, permalink=i["link"].replace("/p/", "/reel/") if n == 1 else i["link"], caption=i["text"]) for n, i in enumerate(daten["instagram"], 1)]
+    wp_cli("delete_option( 'tamil_site_ig_voll' );")
+    r = json.loads(wp_cli(FAKE % (TOKEN, base64.b64encode(json.dumps({"": seite(*api)}).encode()).decode(), "true")))
+    assert r["stand"]["neu"] == 0 and r["stand"]["geloescht"] == 0 and {e["ig"] for e in r["eintraege"]} == {m["id"] for m in api}
+    wp_cli("delete_option( 'tamil_site_ig_voll' ); delete_option( 'tamil_site_ig_stand' ); delete_option( 'rewrite_rules' );")

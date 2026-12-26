@@ -136,7 +136,8 @@ RUN chown -R root:root /usr/src/wordpress \
 
 # Start-Skript (Code-Abgleich, wp-config, Installation, Zugänge) und sein PHP-Helfer
 COPY wordpress/docker/start.sh wordpress/docker/wp-helfer.php /opt/tamil/
-RUN chmod 0755 /opt/tamil/start.sh && chmod 0644 /opt/tamil/wp-helfer.php
+COPY wordpress/docker/inhalte /opt/tamil/inhalte
+RUN chmod 0755 /opt/tamil/start.sh && chmod 0644 /opt/tamil/wp-helfer.php && chmod -R a+rX /opt/tamil/inhalte
 
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
