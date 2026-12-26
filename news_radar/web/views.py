@@ -394,6 +394,13 @@ def bild(draft_id: int):
                 flash(_angehalten_meldung(sperre, "KI-Bilder gehen erst wieder, wenn der Schalter aus ist – Bild "
                                                   "unverändert."), "fehler")
                 return redirect(url_for("ui.entwurf", draft_id=draft_id))
+            # dieselbe Prüfung wie KI-Stufe und Weg „symbolbild“: Freigabe, heikles Thema, je Story, je Tag
+            gesperrt = bilder.symbolbild_sperre(store, settings, row.get("story_id"),
+                                                (row["titel"], row.get("teaser") or "", row.get("kategorie") or "",
+                                                 label, motiv, thema))
+            if gesperrt:
+                flash(f"Kein neues KI-Bild: {gesperrt} – Bild unverändert.", "fehler")
+                return redirect(url_for("ui.entwurf", draft_id=draft_id))
             prompt = prompts.bild_prompt_bauen(motiv, thema)
             image = _ki_bild(store, settings, row, prompt, stem)
             if image is False:
@@ -627,19 +634,11 @@ def _stand(roh: str | None) -> int | None:
 
 
 def _freigeben(store, row: dict, stand: int | None = None) -> str:
-    """Offenen Entwurf freigeben, einen mit Fehler erneut freigeben (mit Protokollzeile). Gibt die tatsächliche
-    Aktion zurück („freigeben“ oder „erneut“); leer, wenn er es schon war oder nicht freigebbar ist."""
-    aktion = "erneut" if row["status"] == "fehler" else "freigeben"
-    if row["status"] not in OPEN_STATES and row["status"] != "fehler":
-        return ""
-    if lizenz.sperre(store, store.get_draft(row["id"]) or row, _settings()):  # Gate auf jedem Freigabeweg
-        return ""
-    try:
-        store.set_status(row["id"], aktion, von=_user(), stand=stand)
-    except ConflictError:
-        return ""
-    _protokoll(aktion, row, fassung=repo.fassung_hash(row))
-    return aktion
+    """Offenen Entwurf freigeben, einen mit Fehler erneut freigeben (mit Protokollzeile) – derselbe Weg wie der
+    Autopilot (freigabe.freigeben). Gibt die tatsächliche Aktion zurück; leer, wenn nicht freigebbar."""
+    from .. import freigabe
+
+    return freigabe.freigeben(store, _settings(), row, von=_user(), stand=stand)
 
 
 def _wartet(row: dict, sperre: dict) -> None:
@@ -660,6 +659,75 @@ def _freigeben_wartend(store, row: dict, sperre: dict, schon_frei: bool = False,
     _wartet(row, sperre)
     flash(_angehalten_meldung(sperre, "Nichts wurde an WordPress übertragen. Der Entwurf ist freigegeben und wartet; "
                                       "er geht beim nächsten Lauf hinaus, sobald der Schalter wieder aus ist."), "fehler")
+
+
+@ui.post("/entwurf/<int:draft_id>/autopilot-anhalten")
+@recht_noetig("freigeben")
+def autopilot_anhalten(draft_id: int):
+    """„Autopilot anhalten“ für diesen Entwurf (Festlegung Autopilot, Punkt 2): zurückstellen; er bleibt beim Menschen."""
+    from .. import autopilot
+
+    store = get_store()
+    row = _draft_or_404(draft_id)
+    ziel = sicheres_ziel(request.form.get("next"), url_for("ui.entwurf", draft_id=draft_id))
+    try:
+        store.set_status(draft_id, "zurueckstellen", von=_user(), nur_aus=("neu",))
+    except ConflictError:
+        flash(f"Nicht angehalten: der Entwurf steht auf „{STATUS_LABELS.get(row['status'], row['status'])}“.", "fehler")
+        return redirect(ziel)
+    jetzt = datetime.now(timezone.utc)
+    autopilot._setzen(store, draft_id, "beim_menschen", jetzt, gruende=[f"Autopilot angehalten von {_user()}"],
+                      faellig_at=None)
+    _protokoll("autopilot_angehalten", row, fassung=repo.fassung_hash(row), kanal=autopilot.KANAL,
+               notiz="zurückgestellt, keine Selbst-Freigabe")
+    store.event("aktion", id=draft_id, aktion="autopilot_angehalten", status="zurueckgestellt", von=_user())
+    flash("Autopilot für diesen Entwurf angehalten – zurückgestellt, die Freigabe bleibt bei Ihnen.", "ok")
+    return redirect(ziel)
+
+
+@ui.post("/entwurf/<int:draft_id>/zurueckziehen")
+@recht_noetig("veroeffentlichen")
+def zurueckziehen(draft_id: int):
+    """Rückruf (Festlegung Autopilot, Punkt 5): veröffentlichten Beitrag in WordPress auf „Entwurf“ setzen, über das
+    Plugin tamil-radar (PUT beitrag/{uid}), mit Stopp-Schalter „website“ unmittelbar davor und Protokoll."""
+    from ..wordpress import TamilRadarClient
+
+    store = get_store()
+    row = _draft_or_404(draft_id)
+    zurueck = redirect(url_for("ui.entwurf", draft_id=draft_id))
+    if row["status"] != "veroeffentlicht" or not row.get("wp_post_id"):
+        flash("Zurückziehen geht nur bei veröffentlichten Beiträgen.", "fehler")
+        return zurueck
+    wp = _wordpress()
+    if not isinstance(wp, TamilRadarClient):
+        flash("Zurückziehen braucht das Plugin tamil-radar in WordPress – nichts geändert.", "fehler")
+        return zurueck
+    try:
+        schalter.pruefen(store, "website")  # unmittelbar vor dem Aufruf an WordPress
+        post = wp.update(row["uid"], {"status": "draft"})
+    except schalter.Gestoppt as exc:
+        flash(_angehalten_meldung(exc.sperre, "Nichts an WordPress gesendet, der Beitrag bleibt online."), "fehler")
+        return zurueck
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Zurückziehen fehlgeschlagen")
+        flash(f"WordPress-Fehler: {str(exc)[:200]} – der Beitrag ist unverändert.", "fehler")
+        return zurueck
+    store.mark_in_wordpress(draft_id, post.get("id") or row["wp_post_id"], wp.edit_link(post))
+    _protokoll("zurueckgezogen", row, fassung=repo.fassung_hash(row), kanal="website",
+               wp_post_id=post.get("id") or row["wp_post_id"], notiz="WordPress-Status auf Entwurf")
+    store.event("zurueckgezogen", id=draft_id, titel=row["titel"], wp_post_id=row["wp_post_id"], von=_user())
+    from ..social import aktionen as social_aktionen
+
+    social = social_aktionen.beitrag_zurueckgezogen(store, row["wp_post_id"], wer=_user())
+    teile = ["Zurückgezogen: der Beitrag ist in WordPress wieder ein Entwurf."]
+    if social["gestoppt"]:
+        teile.append(f"{social['gestoppt']} Social-Beitr{'ag' if social['gestoppt'] == 1 else 'äge'} gestoppt.")
+    if social["veroeffentlicht"]:
+        n = social["veroeffentlicht"]
+        teile.append(f"{n} schon veröffentlichte{'r' if n == 1 else ''} Social-Beitr{'ag bleibt' if n == 1 else 'äge bleiben'}"
+                     " stehen – bitte bei Instagram bzw. Facebook selbst entfernen.")
+    flash(" ".join(teile), "ok")
+    return zurueck
 
 
 @ui.post("/entwurf/<int:draft_id>/veroeffentlichen")
@@ -767,9 +835,12 @@ def gesund():
 def manifest():
     data = {
         "name": "Tamil.de Radar", "short_name": "Radar", "start_url": "/", "display": "standalone",
-        "background_color": "#FDF9F5", "theme_color": "#B5282A", "lang": "de",
-        "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
-                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}],
+        "background_color": "#FFFFFF", "theme_color": "#B52224", "lang": "de",
+        # dieselben Icons wie die Website (Theme, Byte für Byte); maskierbar mit Sicherheitsrand aus tools/marke_kit.py
+        "icons": [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                  {"src": "/static/icon-maskable-512.png", "sizes": "512x512", "type": "image/png",
+                   "purpose": "maskable"}],
     }
     return Response(json.dumps(data), mimetype="application/manifest+json")
 

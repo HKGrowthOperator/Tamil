@@ -12,11 +12,11 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from . import dates, filtering, lizenz, notify, schalter, sources
+from . import dates, filtering, lizenz, notify, schalter, sources, termine
 from .config import Settings
-from .bilder import beitragsbild
+from .bilder import beitragsbild, symbolbild_sperre
 from .images import save_pair
-from .kino_providers import vereinige_fakten
+from .kino_providers import kino_fingerprint, vereinige_fakten
 from .store import Store
 from .wordpress import slugify
 from .writer import Draft, Writer, split_source_suffix
@@ -140,6 +140,7 @@ def process(item: sources.NewsItem, settings: Settings, writer: Writer, store: S
     image = beitragsbild(
         settings, titel=draft.titel, kategorie=draft.kategorie, kategorie_label=category_label(settings, draft.kategorie),
         slug=stem, bild_prompt=draft.bild_prompt, bild_thema=draft.bild_thema, bild_suchbegriff=draft.bild_suchbegriff,
+        ki_sperre=symbolbild_sperre(store, settings, 0, (draft.titel, draft.teaser, draft.kategorie, draft.bild_prompt)),
     )
     bild_datei, _thumb = save_pair(image, settings.bilder_dir, stem)
     zeile = draft_row(item, draft, bild_datei, image, hinweise)
@@ -173,7 +174,11 @@ def refresh_kino(items: list[sources.NewsItem], store: Store, seen: set[str]) ->
         if not existing:
             continue
         facts, fingerprint = vereinige_fakten(existing["fakten"], item)
-        old = {k.get("kino") for k in existing["fakten"].get("kinos", [])}
+        # Alte Kinonamen mit angehängter Stadt wie neue vergleichen: sonst „+Kino X, −Kino X - Bremen“ (6c)
+        alt = termine.kino_fakten_bereinigt(existing["fakten"])
+        if kino_fingerprint(existing["fakten"]) == fingerprint:
+            continue  # nur die Schreibweise der Kinonamen unterscheidet sich: nichts zu melden
+        old = {k.get("kino") for k in alt.get("kinos", [])}
         new = {k.get("kino") for k in facts.get("kinos", [])}
         added, removed = sorted(new - old), sorted(old - new)
         parts = [f"+{k}" for k in added] + [f"−{k}" for k in removed]

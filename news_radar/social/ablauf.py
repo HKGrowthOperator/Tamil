@@ -22,12 +22,15 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
+from PIL import Image
+
 from .. import schalter
 from ..store import now_iso
 from ..workflow import repo
 from . import ERLEDIGT, KANAELE, META_KANAELE, OFFEN, SYSTEM, bild, quelle, regelwerk
 from .konfig import Konfig
-from .transport import (GraphTransport, MetaFehler, TrockenTransport, UnklarFehler, WarteFehler, ZugangFehler)
+from .transport import (GraphTransport, MetaFehler, PaketTransport, TrockenTransport, UnklarFehler, WarteFehler,
+                        WhatsAppTransport, ZugangFehler)
 
 TEXT_MAX = 2200          # Instagram
 HASHTAGS_MAX = 30
@@ -50,6 +53,21 @@ def transport_fuer(konf: Konfig):
     """Live nur mit RADAR_SOCIAL_LIVE und allen Schlüsseln. Die Freigabe des Regelwerks prüft `senden`: ohne sie
     warten die Zeilen, statt trocken zu enden (sonst gingen sie nach der Freigabe nie mehr live)."""
     return GraphTransport(konf) if konf.live else TrockenTransport()
+
+
+def whatsapp_transport_fuer(konf: Konfig) -> WhatsAppTransport:
+    """Immer `PaketTransport`: für WhatsApp-Kanäle gibt es keinen offiziellen Weg zum Veröffentlichen (Fassung 1:
+    gepostet wird von Hand). Ein künftiger Weg kommt hier hinein – mit neuer Fassung des Regelwerks."""
+    return PaketTransport()
+
+
+def _whatsapp_bereitstellen(store, transport: WhatsAppTransport, zeile: dict) -> str:
+    """Den Entwurf über den WhatsApp-Weg bereitstellen. Ein Weg nach außen wird nach Fassung 1 nie benutzt (Posten
+    im Kanal nur von Hand); er wäre zudem erst nach Stopp-Schalter und Protokoll aufzurufen."""
+    if getattr(transport, "nach_aussen", True):
+        store.event("social_whatsapp_weg_abgelehnt", weg=getattr(transport, "name", "?"))
+        return "Weg nach außen nicht zugelassen (Regelwerk: WhatsApp nur von Hand) – Entwurf bleibt im Cockpit"
+    return transport.bereitstellen(zeile).get("hinweis", "")
 
 
 def _protokoll(store, zeile: dict, aktion: str, notiz: str = "", *, wer: str = SYSTEM, ausloeser: str = "dienst",
@@ -95,39 +113,183 @@ def _termin_text(b: quelle.Beitrag) -> str:
     return "Termin: " + " · ".join(t for t in (wann, b.event_ort) if t)
 
 
-def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool, *, hashtags: bool = True,
-               whatsapp_url: str = "") -> tuple[str, list[str]]:
-    """Titel, Termin, Vorspann, Verweis auf tamil.de, KI-Hinweis, feste Hashtags der Rubrik; höchstens 2200 Zeichen
-    (der Vorspann wird gekürzt). Instagram macht den Link nicht anklickbar – der Text verweist trotzdem auf tamil.de."""
-    tags = list(rw.hashtags.get(rubrik) or [])[:HASHTAGS_MAX] if hashtags else []
+FB_HASHTAGS_MAX = 3      # Facebook: höchstens drei Hashtags
+WA_TEXT_MAX = 700        # WhatsApp-Kanal: kurz
+BIO_HINWEIS = "Den ganzen Beitrag lest ihr auf tamil.de – Link in der Bio."
+
+
+def _kuerzen(text: str, rest: int) -> str:
+    """Auf `rest` Zeichen kürzen, am Wortende mit „…“; reicht der Platz nicht einmal dafür, bleibt nichts."""
+    if len(text) <= rest:
+        return text
+    if rest < 2:
+        return ""
+    return text[:rest - 1].rsplit(" ", 1)[0].rstrip(" ,;:–-") + "…"
+
+
+def _wa_vorspann(vorspann: str, rest: int) -> str:
+    """1–2 Sätze des Vorspanns (wörtlich), passend in `rest` Zeichen; sonst der erste Satz gekürzt."""
+    saetze = bild.saetze(" ".join((vorspann or "").split()))
+    for n in (2, 1):
+        teil = " ".join(saetze[:n])
+        if teil and len(teil) <= rest:
+            return teil
+    return _kuerzen(saetze[0] if saetze else "", rest)
+
+
+def ohne_bio(text: str) -> str:
+    """Facebook im Modus „gleich“: der Instagram-Text ohne „Link in der Bio“; der Verweis steht wie in Fassung 1
+    („Mehr auf tamil.de: <Link>“)."""
+    return (text or "").replace(f"{BIO_HINWEIS}\n", "Mehr auf tamil.de: ").replace(BIO_HINWEIS, "").rstrip()
+
+
+def text_bauen(b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str, ki: bool, *, kanal: str = "instagram",
+               hashtags: bool = True, whatsapp_url: str = "") -> tuple[str, list[str]]:
+    """Text je Kanal; gibt (Text, Hashtags) zurück. Der Link auf tamil.de steht immer als ganzes Wort im Text: der
+    Abgleich nach einem Abbruch (`_abgleichen`) findet den Beitrag darüber unter den letzten des Kontos.
+
+    instagram  Titel, Termin, Vorspann, „Link in der Bio“ (Instagram macht Links nicht anklickbar), Link, KI-Hinweis,
+               Hashtags der Rubrik; höchstens 2200 Zeichen (gekürzt wird der Vorspann, bei überlangem Titel
+               auch der Titel – nie Link, Termin oder KI-Hinweis)
+    facebook   Titel, in der Zeile darunter der anklickbare Link, Termin, Vorspann, KI-Hinweis, höchstens 3 Hashtags
+    whatsapp   *Titel* (fett), Termin, 1–2 Sätze Vorspann, Link, KI-Hinweis, kein Hashtag; höchstens 700 Zeichen
+    """
     termin = _termin_text(b) if b.quelle_typ == "termin" else ""
-    kopf = "\n".join(t for t in (b.titel, termin) if t)
-    verweis = "\n".join(t for t in (f"Mehr auf tamil.de: {b.link}", rw.ki_hinweis if ki else "",
-                                    f"WhatsApp-Kanal: {whatsapp_url}" if whatsapp_url else "") if t)
+    hinweis = rw.ki_hinweis if ki else ""
+    if kanal == "whatsapp":
+        titel = " ".join(b.titel.replace("*", "").split())
+        schluss = "\n".join(t for t in (b.link, hinweis, f"WhatsApp-Kanal: {whatsapp_url}" if whatsapp_url else "")
+                            if t)
+        # Link und Hinweis bleiben immer: ein überlanger Titel wird gekürzt (der Vorspann fällt dann zuerst weg)
+        titel = _kuerzen(titel, WA_TEXT_MAX - len(schluss) - (len(termin) + 1 if termin else 0) - 2 - 4)
+        kopf = "\n".join(t for t in (f"*{titel}*" if titel else "", termin) if t)
+        vorspann = _wa_vorspann(b.vorspann, WA_TEXT_MAX - len(kopf) - len(schluss) - 4)
+        return "\n\n".join(t for t in (kopf, vorspann, schluss) if t)[:WA_TEXT_MAX], []
+    grenze = FB_HASHTAGS_MAX if kanal == "facebook" else HASHTAGS_MAX
+    tags = list(rw.hashtags.get(rubrik) or [])[:grenze] if hashtags else []
     schluss = " ".join(tags)
-    rest = TEXT_MAX - len(kopf) - len(verweis) - len(schluss) - 6
-    vorspann = b.vorspann if len(b.vorspann) <= rest else b.vorspann[:max(0, rest - 1)].rsplit(" ", 1)[0] + "…"
+    if kanal == "facebook":
+        rest_kopf, verweis = [b.link, termin], hinweis
+    else:
+        rest_kopf, verweis = [termin], "\n".join(t for t in (BIO_HINWEIS, b.link, hinweis) if t)
+    # Link, Termin und Hinweis bleiben immer: ein überlanger Titel wird gekürzt (der Vorspann fällt zuerst weg)
+    titel = _kuerzen(b.titel, TEXT_MAX - len(verweis) - len(schluss) - 6
+                     - sum(len(t) + 1 for t in rest_kopf if t))
+    kopf = "\n".join(t for t in (titel, *rest_kopf) if t)
+    vorspann = _kuerzen(b.vorspann, TEXT_MAX - len(kopf) - len(verweis) - len(schluss) - 6)
     return "\n\n".join(t for t in (kopf, vorspann, verweis, schluss) if t)[:TEXT_MAX], tags
 
 
-def _bild(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> tuple[str, str, int | None, bool]:
-    """(Dateiname, foto|karte, asset_id, ki_hinweis). Foto nur mit Umfang „social“ (R4), sonst Bildkarte."""
-    ordner = settings.data_dir / "social"
+def _fokus(wert) -> tuple[float, float]:
+    """Bildausschnitt aus dem Lizenz-Datensatz („x,y“ in Prozent); Vorgabe der Vorlage 50 % / 45 %."""
+    try:
+        x, y = (float(t) for t in str(wert or "").replace("%", "").split(","))
+        return max(0.0, min(1.0, x / 100)), max(0.0, min(1.0, y / 100))
+    except ValueError:
+        return 0.5, 0.45
+
+
+def _rubrik_label(settings, rubrik: str) -> str:
+    return next((c.label for c in settings.categories if c.slug == rubrik), rubrik.title() or "Tamil.de")
+
+
+def _karte(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> bild.Karte:
+    """Daten der Karte; das Foto nur mit Umfang „social“ (R4), sonst bleibt es leer und es entsteht die Bildkarte."""
+    k = bild.Karte(titel=b.titel, rubrik=_rubrik_label(settings, rubrik))
     erlaubt, _grund = regelwerk.bild_social(b)
     if erlaubt:
         try:
-            ki = b.bild_ki
-            daten = bild.foto(b.bild_pfad.read_bytes(), nachweis=(b.asset or {}).get("attribution") or "",
-                              ki_hinweis=rw.ki_hinweis if ki else "")
-            return bild.ablegen(daten, ordner), "foto", (b.asset or {}).get("id"), ki
-        except (OSError, ValueError) as exc:  # Datei kaputt: lieber die Karte als nichts
+            k.foto = b.bild_pfad.read_bytes()
+        except OSError as exc:
             store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=str(exc)[:200])
-    label = next((c.label for c in settings.categories if c.slug == rubrik), rubrik.title() or "Tamil.de")
-    return bild.ablegen(bild.karte(b.titel, label, rubrik), ordner), "karte", None, False
+            return k
+        k.nachweis = (b.asset or {}).get("attribution") or ""
+        k.ki_hinweis = rw.ki_hinweis if b.bild_ki else ""
+        k.fokus = _fokus((b.asset or {}).get("fokus"))
+    return k
+
+
+def _rendern(store, b: quelle.Beitrag, k: bild.Karte, fn):
+    """Bild(er) rendern; ist das Foto kaputt oder riesig (Dekompressionsbombe), lieber die Bildkarte als nichts
+    (Ereignis im Log)."""
+    if k.foto is not None:
+        try:
+            return fn(k)
+        except (OSError, ValueError, Image.DecompressionBombError) as exc:
+            store.event("social_bild_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:200])
+            k.foto, k.nachweis, k.ki_hinweis = None, "", ""
+    return fn(k)
+
+
+UEBERLAUF_GRUND = "Bild: Überschrift passt in keine Schriftstufe – Bild prüfen, sonst Titel kürzen"
+
+PAKET_HINWEIS = ("Karussell und Story gehen nach dem Regelwerk nie automatisch hinaus (Storys, Karussells: nur von "
+                 "Hand). Automatisch geht nur das Einzelbild.")
+
+
+def _eintrag(datei: str, rolle: str, groesse: tuple[int, int], automatisch: bool, nr: int | None = None) -> dict:
+    e = {"rolle": rolle, "datei": datei, "groesse": f"{groesse[0]}x{groesse[1]}", "automatisch": automatisch}
+    if nr is not None:
+        e["nr"] = nr
+    return e
+
+
+FB_HINWEIS = {"feed": "Automatisch geht nach dem Regelwerk das Einzelbild wie auf Instagram (facebook_bild = „feed“); "
+                      "das Querbild liegt zum Posten von Hand bereit.",
+              "quer": "Automatisch geht nach dem Regelwerk das Querbild 1200 × 630 (facebook_bild = „quer“)."}
+
+
+def _paket(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, rubrik: str) -> dict:
+    """Post-Paket des Beitrags (Übergabe Abschnitt 1 und 2): Bilder je Kanal nach `design/social/`.
+
+    Instagram: das Einzelbild 1080 × 1350 geht nach Regelwerk automatisch (`bild_datei`); dazu – nur zum Posten von
+    Hand – die Story 1080 × 1920 und bei langen Beiträgen die Folien des Karussells. Facebook: Einzelbild und Querbild
+    1200 × 630; automatisch geht das, was `facebook_bild` sagt (Fassung 1: das Einzelbild). WhatsApp bekommt das
+    Kanalbild 1080 × 1080. Foto nur mit Umfang „social“ (R4), sonst Bildkarte.
+
+    `ueberlauf` zählt nur Formate, die im Paket gelten wie bisher (Feed, Karussell, Story, WhatsApp) und das Querbild
+    nur, wenn es automatisch zu Facebook geht – sonst ändert ein Querbild nichts an „von Hand“. Bewusst so: passt die
+    Überschrift im automatischen Querbild nicht, geht der ganze Beitrag „von Hand“, auch Instagram (wie bei jedem
+    Überlauf; beide Meta-Zeilen entscheidet ein Mensch zusammen). Scheitert das Querbild im Modus „feed“, geht es
+    ohne Querbild weiter (Ereignis im Log)."""
+    ordner = settings.data_dir / "social"
+    k = _karte(store, settings, b, rw, rubrik)
+    feed = bild.ablegen(_rendern(store, b, k, bild.feed), ordner)
+    foto = k.foto is not None
+    form, folien = bild.form(b.inhalt_html)
+    ig = [_eintrag(feed, "feed", bild.GROESSE, True)]
+    if form == "karussell":
+        k.folien = folien
+        for nr, daten in enumerate(_rendern(store, b, k, bild.karussell), 1):
+            ig.append(_eintrag(bild.ablegen(daten, ordner), "karussell", bild.GROESSE, False, nr))
+    ig.append(_eintrag(bild.ablegen(_rendern(store, b, k, bild.story), ordner), "story", (1080, 1920), False))
+    wa = bild.ablegen(_rendern(store, b, k, bild.whatsapp), ordner)
+    fb_quer = rw.facebook_bild == "quer"
+    try:
+        quer = bild.ablegen(_rendern(store, b, k, bild.facebook), ordner)
+    except Exception as exc:  # noqa: BLE001 – im Modus „feed“ nur ein Bild zum Posten von Hand: nichts blockieren
+        if fb_quer:
+            raise  # geht es automatisch, entsteht lieber keine Zeile als eine ohne Bild (Fehler im Log)
+        store.event("social_bild_fehler", wp_post_id=b.wp_post_id,
+                    fehler=f"Querbild: {type(exc).__name__}: {exc}"[:200])
+        quer = None
+    ueberlauf = sorted(f for f in k.ueberlauf if f != "facebook" or fb_quer)
+    return {
+        "feed": feed, "whatsapp": wa, "facebook": quer if fb_quer else feed, "art": "foto" if foto else "karte",
+        "ueberlauf": ueberlauf, "asset_id": (b.asset or {}).get("id") if foto else None,
+        "ki": bool(foto and k.ki_hinweis),
+        "instagram": {"form": form, "bilder": ig, "hinweis": PAKET_HINWEIS, "ueberlauf": ueberlauf},
+        "facebook_paket": {"form": "einzelbild", "bild_regel": rw.facebook_bild, "hinweis": FB_HINWEIS[rw.facebook_bild],
+                           "bilder": [_eintrag(feed, "feed", bild.GROESSE, not fb_quer),
+                                      *([_eintrag(quer, "facebook", bild.QUER, fb_quer)] if quer else [])],
+                           "ueberlauf": sorted(k.ueberlauf & {"facebook"})},
+        "whatsapp_paket": {"form": "einzelbild", "bilder": [_eintrag(wa, "whatsapp", (1080, 1080), False)],
+                           "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten."},
+    }
 
 
 def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwerk.Regelwerk | None = None,
-             whatsapp_url: str = "") -> Counter:
+             whatsapp_url: str = "", wa_transport: WhatsAppTransport | None = None) -> Counter:
     """Neue Beiträge der Website holen, prüfen und vorbereiten. Gibt Zählungen zurück."""
     stats: Counter = Counter()
     sperre = schalter.haelt_an(store, KANAELE)
@@ -158,39 +320,60 @@ def erkennen(store, settings, abruf: quelle.Abruf, jetzt: datetime, rw: regelwer
         if store.db.execute("SELECT 1 FROM social_beitraege WHERE wp_post_id = ? LIMIT 1", (b.wp_post_id,)).fetchone():
             stats["bekannt"] += 1  # R7: Korrekturen lösen nichts erneut aus
             continue
-        _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url)
+        try:
+            _anlegen(store, settings, quelle.anreichern(store, settings, b), rw, jetzt, whatsapp_url,
+                     wa_transport or PaketTransport())
+        except Exception as exc:  # noqa: BLE001 – ein kaputter Beitrag hält die übrigen nicht auf
+            store.event("social_erkennen_fehler", wp_post_id=b.wp_post_id, fehler=f"{type(exc).__name__}: {exc}"[:300])
+            stats["fehler"] += 1
+            continue
         stats["neu"] += 1
     return stats
 
 
-def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt: datetime, whatsapp_url: str) -> None:
+def _anlegen(store, settings, b: quelle.Beitrag, rw: regelwerk.Regelwerk, jetzt: datetime, whatsapp_url: str,
+             wa_transport: WhatsAppTransport) -> None:
     pruefung = regelwerk.pruefen(b, rw, jetzt)
-    auto = regelwerk.automatisch(pruefung)
-    gruende = "; ".join(regelwerk.gruende(pruefung))
     rubrik = regelwerk.rubrik(b, rw)
-    datei, art, asset_id, ki = _bild(store, settings, b, rw, rubrik)
-    text, tags = text_bauen(b, rw, rubrik, ki)
-    wa_text, _ = text_bauen(b, rw, rubrik, ki, hashtags=False, whatsapp_url=whatsapp_url)
+    p = _paket(store, settings, b, rw, rubrik)
+    # Regeln unverändert; passt die Überschrift nicht ins Bild, entscheidet zusätzlich ein Mensch („von Hand“)
+    auto = regelwerk.automatisch(pruefung) and not p["ueberlauf"]
+    gruende = "; ".join([*regelwerk.gruende(pruefung),
+                         *([f"{UEBERLAUF_GRUND} ({', '.join(p['ueberlauf'])})"] if p["ueberlauf"] else [])])
+    art, asset_id, ki = p["art"], p["asset_id"], p["ki"]
+    text, tags = text_bauen(b, rw, rubrik, ki, kanal="instagram")
+    # Facebook: nach Fassung 1 derselbe Text wie Instagram (ohne „Link in der Bio“, der Verweis wie in Fassung 1);
+    # mit facebook_text = „eigen“ der Text für Facebook
+    fb_text, fb_tags = ((ohne_bio(text), tags) if rw.facebook_text == "gleich"
+                        else text_bauen(b, rw, rubrik, ki, kanal="facebook"))
+    wa_text, _ = text_bauen(b, rw, rubrik, ki, kanal="whatsapp", whatsapp_url=whatsapp_url)
     karenz = _iso(jetzt + timedelta(minutes=rw.karenz_min))
     for kanal in KANAELE:
         if kanal == "whatsapp":
-            status, t, h = "entwurf", wa_text, []
+            status, t, h, datei, paket = "entwurf", wa_text, [], p["whatsapp"], p["whatsapp_paket"]
         else:
-            status, t, h = ("karenz" if auto else "von_hand"), text, tags
+            status = "karenz" if auto else "von_hand"
+            if kanal == "instagram":
+                t, h, datei, paket = text, tags, p["feed"], p["instagram"]
+            else:
+                t, h, datei, paket = fb_text, fb_tags, p["facebook"], p["facebook_paket"]
         cur = store._write(
             "INSERT OR IGNORE INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, "
             "regelpruefung, titel, rubrik, quelle_datum, event_datum, text, hashtags, link, bild_datei, bild_art, "
-            "asset_id, ki_hinweis, karenz_bis, fehler, erkannt_at, aktualisiert) VALUES "
-            "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "asset_id, ki_hinweis, karenz_bis, fehler, erkannt_at, aktualisiert, paket) VALUES "
+            "(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (b.wp_post_id, b.quelle_typ, kanal, status, rw.fassung, json.dumps(pruefung, ensure_ascii=False),
              b.titel, rubrik, _iso(b.datum) if b.datum else None, b.event_datum or None, t,
              json.dumps(h, ensure_ascii=False), b.link, datei, art, asset_id, 1 if ki else 0,
-             karenz if status == "karenz" else None, gruende if status == "von_hand" else None, now_iso(), now_iso()))
+             karenz if status == "karenz" else None, gruende if status == "von_hand" else None, now_iso(), now_iso(),
+             json.dumps(paket, ensure_ascii=False) if paket else None))
         if cur.rowcount != 1:
             continue
         zeile = _zeile(store, cur.lastrowid)
+        weg = _whatsapp_bereitstellen(store, wa_transport, zeile) if kanal == "whatsapp" else ""
         notiz = {"karenz": f"Karenz bis {karenz}", "von_hand": f"von Hand: {gruende}",
-                 "entwurf": "WhatsApp-Entwurf bereit" + (f" (Hinweis: {gruende})" if gruende else "")}[status]
+                 "entwurf": "WhatsApp-Entwurf bereit" + (f" (Hinweis: {gruende})" if gruende else "")
+                 + (f"; {weg}" if weg else "")}[status]
         _protokoll(store, zeile, "social_erkannt", notiz)
 
 
@@ -395,7 +578,7 @@ def _eine(store, settings, transport, rw, zeile: dict, jetzt: datetime, bild_url
         ig = store.db.execute("SELECT status FROM social_beitraege WHERE wp_post_id = ? AND kanal = 'instagram'",
                               (zeile["wp_post_id"],)).fetchone()
         if ig is not None and ig["status"] in OFFEN:
-            _warten(store, zeile, "wartet auf Instagram (zuerst Instagram, dann Facebook)")
+            _warten(store, zeile, "wartet auf Instagram (zuerst Instagram, dann Facebook)", protokoll="social_wartet")
             return stats
     if _r3_neu(store, rw, zeile, jetzt):
         stats["von_hand"] += 1
@@ -438,8 +621,9 @@ def _eine(store, settings, transport, rw, zeile: dict, jetzt: datetime, bild_url
         if not zeile["bild_url"]:
             _vor_aufruf(store, "website")
             url = bild_url(zeile)
-            store._write("UPDATE social_beitraege SET bild_url = ? WHERE wp_post_id = ? AND bild_url IS NULL",
-                         (url, zeile["wp_post_id"]))
+            # dieselbe Datei nur einmal hochladen (Fassung 1: Instagram und Facebook teilen das Einzelbild)
+            store._write("UPDATE social_beitraege SET bild_url = ? WHERE wp_post_id = ? AND bild_datei = ? AND "
+                         "bild_url IS NULL", (url, zeile["wp_post_id"], zeile["bild_datei"]))
             zeile["bild_url"] = url
         _setzen(store, zeile["id"], nutzlast=json.dumps(_nutzlast(zeile, zeile["bild_url"]), ensure_ascii=False))
         ergebnis = (_instagram if kanal == "instagram" else _facebook)(store, transport, zeile, jetzt, phase)
@@ -630,7 +814,7 @@ def lauf(store, settings, konf: Konfig, jetzt: datetime | None = None, *, abruf:
     if settings.wp_url or abruf is not None:
         try:
             stats.update(erkennen(store, settings, abruf or quelle.wp_abruf(settings), jetzt,
-                                  whatsapp_url=konf.whatsapp_url))
+                                  whatsapp_url=konf.whatsapp_url, wa_transport=whatsapp_transport_fuer(konf)))
         except Exception as exc:  # noqa: BLE001 – Erkennen ist nur Lesen; das Senden hängt nicht davon ab
             store.event("social_erkennen_fehler", fehler=f"{type(exc).__name__}: {exc}"[:300])
             stats["erkennen_fehler"] += 1
@@ -641,4 +825,4 @@ def lauf(store, settings, konf: Konfig, jetzt: datetime | None = None, *, abruf:
     return stats
 
 
-__all__ = ["erkennen", "senden", "lauf", "transport_fuer", "startmarke", "naechster_slot", "text_bauen", "ERLEDIGT"]
+__all__ = ["erkennen", "senden", "lauf", "transport_fuer", "whatsapp_transport_fuer", "startmarke", "naechster_slot", "text_bauen", "ERLEDIGT"]

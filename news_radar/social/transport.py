@@ -6,6 +6,11 @@
                     eines Fehlers oder Protokolls. Nur mit RADAR_SOCIAL_LIVE und allen Schlüsseln (konfig.py).
   social/fake.py    FakeMeta für Tests und Abnahme (nachgestellte Schnittstelle, kein Netz).
 
+WhatsApp-Kanal: Meta bietet für Kanäle keine Schnittstelle zum Veröffentlichen (Entscheidung 13.11.2026). Damit ein
+offizieller Weg später eingesteckt werden kann, geht der Entwurf über `WhatsAppTransport`; die einzige Umsetzung ist
+`PaketTransport` – sie schickt nichts, das Paket bleibt im Cockpit zum Posten von Hand. Keine inoffiziellen Dienste,
+kein Scraping, keine Rundsendung über die Cloud-API.
+
 Ausnahme zu „Netz nur über net.safe_get“: Meta verlangt POST, und der Host ist fest (keine Adresse von außen), daher
 eine eigene Session mit Timeout. Fehlerklassen steuern den Ablauf:
 
@@ -17,7 +22,7 @@ eine eigene Session mit Timeout. Fehlerklassen steuern den Ablauf:
 
 from __future__ import annotations
 
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 import requests
 
@@ -157,3 +162,27 @@ class GraphTransport:
         d = self._anfrage("GET", f"{self.page}/posts", daten={"fields": "id,message,created_time,permalink_url",
                                                                "limit": 25})
         return list(d.get("data") or [])
+
+
+# ---- WhatsApp-Kanal -----------------------------------------------------------------------------
+
+@runtime_checkable
+class WhatsAppTransport(Protocol):
+    """Weg eines WhatsApp-Entwurfs. `nach_aussen` sagt, ob die Umsetzung etwas aus dem Radar hinausschickt."""
+
+    name: str
+    nach_aussen: bool
+
+    def bereitstellen(self, zeile: dict) -> dict: ...
+
+
+class PaketTransport:
+    """Einzige Umsetzung: nichts geht nach außen. Der Entwurf (Text, Kanalbild, Link) liegt im Cockpit; ein Mensch
+    postet ihn im Kanal und markiert ihn als gepostet."""
+
+    name = "paket"
+    nach_aussen = False
+
+    def bereitstellen(self, zeile: dict) -> dict:
+        return {"weg": self.name, "nach_aussen": False,
+                "hinweis": "Posten von Hand: Text kopieren, Bild sichern, im Kanal posten, als gepostet markieren."}

@@ -176,3 +176,37 @@ def test_kinoheld_100_treffer_sind_ein_teilausfall(settings):
 
     with pytest.raises(kp.Teilausfall):
         kp.fetch_kinoheld(Source(name="kinoheld", type="kino", provider="kinoheld"), settings, http=Http({}))
+
+
+def test_cinestar_karlsruhe_mit_von_und_bis_und_kinoname_ohne_stadt(settings):
+    """Nachtschicht 21.11. (Übergabe 6c, 6e b): „Filmpalast am ZKM - Karlsruhe“ kam nur mit `von`, ohne `bis`, und
+    Kinonamen trugen die Stadt mit Bindestrich. Echter Fall: CineStar liefert für Karlsruhe nur startDate/endDate."""
+    http = FakeHttp({"/api/cinema/12/show/": "cinestar_shows_12.json", "/api/cinema/15/show/": "cinestar_shows_15.json",
+                     "/api/cinema/30/show/": "cinestar_shows_30.json", "/api/cinema/": "cinestar_cinemas.json"})
+    src = Source(name="CineStar", type="kino", provider="cinestar", params={"cinemas": [12, 15, 30]})
+    items = kp.aggregate_shows(kp.fetch_cinestar(src, settings, http=http), NOW)
+    kinos = {k["stadt"]: k for k in next(i for i in items if i.facts["woche"] == "2026-W42").facts["kinos"]}
+    assert kinos["Karlsruhe"]["kino"] == "Filmpalast am ZKM" and kinos["Karlsruhe"]["land"] == "DE"
+    assert kinos["Bremen"]["kino"] == "CineStar Kristall-Palast" and kinos["Dortmund"]["kino"] == "CineStar Dortmund"
+    assert (kinos["Karlsruhe"]["von"], kinos["Karlsruhe"]["bis"]) == ("2026-10-18", "2026-10-25")
+
+
+def test_kinoname_ohne_stadt_nur_wenn_die_stadt_am_ende_steht():
+    assert kp.kino_name("CineStar Kristall-Palast - Bremen", "Bremen") == "CineStar Kristall-Palast"
+    assert kp.kino_name("Filmpalast am ZKM – Karlsruhe", "karlsruhe") == "Filmpalast am ZKM"
+    assert kp.kino_name("CineStar Dortmund", "Dortmund") == "CineStar Dortmund"  # kein Trennstrich: bleibt
+    assert kp.kino_name("Kino-Center Halle", "Halle (Saale)") == "Kino-Center Halle"
+    assert kp.kino_name(" - Bremen", "Bremen") == "- Bremen"  # nie leer
+
+
+def test_alter_kinoentwurf_geht_mit_getrenntem_namen_und_spielzeit_nach_wordpress():
+    """Offene Entwürfe aus der Zeit davor: der Publisher schreibt Name und Stadt getrennt in kino_fakten."""
+    from news_radar import publisher, render
+
+    fakten = {"film": "Jailer 2", "woche": "2026-W42", "kinos": [
+        {"kino": "Filmpalast am ZKM - Karlsruhe", "stadt": "Karlsruhe", "land": "DE", "termine": [],
+         "von": "2026-10-18", "bis": "2026-10-25", "url": "https://www.cinestar.de/x"}]}
+    meta = publisher.radar_meta({"uid": "kino:x", "typ": "kino_termine", "fakten": fakten})
+    assert meta["kino_fakten"]["kinos"][0]["kino"] == "Filmpalast am ZKM"
+    assert fakten["kinos"][0]["kino"] == "Filmpalast am ZKM - Karlsruhe"  # Entwurf selbst unverändert
+    assert "18.10.2026 bis 25.10.2026" in render.render_kino_liste(fakten)

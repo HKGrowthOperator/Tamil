@@ -15,10 +15,18 @@ log = logging.getLogger(__name__)
 
 
 def slugify(text: str, max_len: int = 70) -> str:
+    """Slug aus dem Titel, höchstens `max_len` Zeichen, gekürzt an der letzten Wortgrenze (Befund 6a: nie „…-in-ber“).
+
+    Nur ein Wort, das allein über die Grenze reicht (oder vor dem die Wortgrenze in der ersten Hälfte läge), wird hart
+    gekürzt – sonst schrumpfte der Slug auf ein, zwei kurze Wörter. Bestehende Slugs ändert das nicht (WordPress
+    behält den Slug eines angelegten Beitrags); alte Slugs listet `python -m news_radar slugs` (nur Trockenlauf)."""
     text = text.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
     text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
-    return text[:max_len].rstrip("-") or "beitrag"
+    if len(text) > max_len:
+        grenze = text.rfind("-", 0, max_len + 1)  # Bindestrich direkt hinter der Grenze zählt: ganzes Wort
+        text = text[:grenze] if grenze >= max_len // 2 else text[:max_len]
+    return text.rstrip("-") or "beitrag"
 
 
 class WordPress:

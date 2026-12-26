@@ -434,3 +434,21 @@ def test_cli_agent_export_mit_ids(app, monkeypatch, tmp_path):
     assert main(["agent", "export", "--v2", "--file", str(mappe), "--ids", f"{zu[0]},{offen[0]}"]) == 0
     assert [p["story_id"] for p in json.loads(mappe.read_text(encoding="utf-8"))["storys"]] == [offen[0]]
     assert main(["agent", "export", "--v2", "--file", str(mappe), "--ids", "abc"]) == 2
+
+
+def test_report_api_nennt_den_social_stand_je_kanal(app):
+    """Tageslauf über Claude Code: der Bericht zeigt je Kanal den Stand und was von Hand zu posten ist."""
+    client = app.test_client()
+    app.extensions["settings"].lese_token = "lese-token-mit-genug-zeichen"
+    jetzt = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with _store(app) as store:
+        for kanal, status in (("instagram", "trocken"), ("facebook", "trocken"), ("whatsapp", "entwurf")):
+            store._write("INSERT INTO social_beitraege (wp_post_id, quelle_typ, kanal, status, regel_fassung, titel, "
+                         "erkannt_at, aktualisiert) VALUES (?,?,?,?,?,?,?,?)",
+                         (77, "beitrag", kanal, status, "1", "Pongal in Hamm", jetzt, jetzt))
+    data = client.get("/api/bericht", headers={"Authorization": "Bearer lese-token-mit-genug-zeichen"}).get_json()
+    assert data["social"]["kanaele"] == {"facebook": {"trocken": 1}, "instagram": {"trocken": 1},
+                                         "whatsapp": {"entwurf": 1}}
+    assert [(z["kanal"], z["status"], z["titel"]) for z in data["social"]["von_hand"]] == [
+        ("whatsapp", "entwurf", "Pongal in Hamm")]
+    assert set(data["social"]["von_hand"][0]) == {"id", "wp_post_id", "kanal", "status", "titel", "erkannt_at"}

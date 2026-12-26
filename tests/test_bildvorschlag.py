@@ -28,9 +28,15 @@ COMMONS_SEITE = "https://commons.wikimedia.org/wiki/File:Thaipusam_Zurich_2019.j
 COMMONS_THUMB = "https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/Thaipusam_Zurich_2019.jpg/1600px-x.jpg"
 
 
+def foto(w: int, h: int, farbe=(180, 90, 40)) -> Image.Image:
+    """Fotoähnliches Testbild (Rauschen in allen Kanälen): besteht die Logo-Prüfung (wenige Farben) nicht als Grafik."""
+    rauschen = Image.merge("RGB", [Image.effect_noise((w, h), 80) for _ in range(3)])
+    return Image.blend(Image.new("RGB", (w, h), farbe), rauschen, 0.75)
+
+
 def jpeg(w=1600, h=1000, fmt="JPEG", farbe=(180, 90, 40)) -> bytes:
     buf = io.BytesIO()
-    Image.new("RGB", (w, h), farbe).save(buf, fmt)
+    foto(w, h, farbe).save(buf, fmt)
     return buf.getvalue()
 
 
@@ -150,6 +156,7 @@ def test_commons_cc_by_sa_gesetzt_mit_nachweis_lizenz_und_protokoll(settings):
         assert a["lizenz_url"] == "https://creativecommons.org/licenses/by-sa/4.0/" and a["beleg"].startswith("commons-api")
         assert a["geprueft_von"] == "agent:test" and a["alt"] == "Prozession beim Thaipusam in Zürich"
         assert lizenz.fehlend(a) == []
+        assert (a["original_breite"], a["original_hoehe"]) == (4000, 2500)  # Maße der Datei auf Commons (Übergabe 6e e)
         zeile = repo.aktionen(store, did)[-1]
         assert zeile["aktion"] == "bild" and zeile["wer"] == "test" and zeile["kanal"] == "redaktion"
         assert zeile["ausloeser"] == "agent"
@@ -393,7 +400,8 @@ def test_quelle_bild_url_aus_dem_html(settings):
         e = eins(store, settings, {"story_id": sid, "weg": "quelle", "seite_url": DOK, "bild_url": IMG},
                  {DOK: seite(), IMG: jpeg(2000, 1300)})
         assert e["ergebnis"] == "gesetzt", e
-        assert repo.asset_fuer_datei(store, store.get_draft(did)["bild_datei"])["quelle_url"] == DOK
+        a = repo.asset_fuer_datei(store, store.get_draft(did)["bild_datei"])
+        assert a["quelle_url"] == DOK and (a["original_breite"], a["original_hoehe"]) == (2000, 1300)
         assert "prozession-gross" not in repo.aktionen(store, did)[-1]["notiz"]
 
 

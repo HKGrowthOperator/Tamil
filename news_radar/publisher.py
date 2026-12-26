@@ -14,7 +14,7 @@ import base64
 import logging
 from datetime import datetime, timezone
 
-from . import lizenz, schalter
+from . import lizenz, schalter, termine
 from .config import Settings
 from .images import load_image
 from .render import render_content
@@ -31,9 +31,11 @@ META_FIELDS = (
     ("ticket_url", "ticket_url"),
     # aus dem Lizenz-Datensatz (lizenz_meta): Kürzel, Lizenz-Adresse und Seite der Bildquelle für Links im Theme
     ("bild_lizenz", "bild_lizenz"), ("bild_lizenz_url", "bild_lizenz_url"), ("bild_quelle_url", "bild_quelle_url"),
+    # Symbolbild (1 bei KI- und Poolbildern) und Originalmaße, daran erkennt das Theme „zugeschnitten“ (Übergabe 6b)
+    ("bild_symbolbild", "bild_symbolbild"), ("bild_breite", "bild_breite"), ("bild_hoehe", "bild_hoehe"),
 )
 
-TERMIN_FAKTEN = ("event_ende", "event_veranstalter", "event_preis", "event_land")
+TERMIN_FAKTEN = tuple(termine.TERMIN_FELDER)  # event_ende, event_veranstalter, event_preis, event_land (in `fakten`)
 
 
 def _http(url: str | None) -> str:
@@ -41,12 +43,27 @@ def _http(url: str | None) -> str:
     return url if url.startswith(("https://", "http://")) and len(url) <= 2000 else ""
 
 
+def _pixel(wert) -> int:
+    try:
+        return max(0, int(wert or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def ist_symbolbild(asset: dict | None) -> bool:
+    """KI- und Poolbilder sind Symbolbilder (Spezifikation Bilder G5, 4.8) – nach Herkunft oder Kürzel."""
+    asset = asset or {}
+    return asset.get("herkunft") in ("ki", "pool") or asset.get("lizenz_kuerzel") == "ki-symbolbild"
+
+
 def lizenz_meta(asset: dict | None) -> dict:
-    """Felder aus dem Lizenz-Datensatz, die mit dem Beitrag nach WordPress gehen (L19)."""
+    """Felder aus dem Lizenz-Datensatz, die mit dem Beitrag nach WordPress gehen (L19, Übergabe 6b): Kürzel,
+    Lizenz-Adresse, Dateiseite, Symbolbild (1/0) und Originalmaße (0 = unbekannt, wird nicht gesendet)."""
     if not asset:
         return {}
     return {"bild_lizenz": asset.get("lizenz_kuerzel") or "", "bild_lizenz_url": _http(asset.get("lizenz_url")),
-            "bild_quelle_url": _http(asset.get("quelle_url"))}
+            "bild_quelle_url": _http(asset.get("quelle_url")), "bild_symbolbild": 1 if ist_symbolbild(asset) else 0,
+            "bild_breite": _pixel(asset.get("original_breite")), "bild_hoehe": _pixel(asset.get("original_hoehe"))}
 
 
 def radar_meta(row: dict) -> dict:
@@ -59,13 +76,15 @@ def radar_meta(row: dict) -> dict:
         if value not in (None, "", 0):
             meta[key] = value
     if row.get("typ") == "kino_termine" and row.get("fakten"):
-        meta["kino_fakten"] = row["fakten"]
-    if row.get("typ") == "event":  # Termin aus einer Einsendung (F1): Ende, Veranstalter, Eintritt, Land für den Kalender
-        for key in TERMIN_FAKTEN:
-            value = (row.get("fakten") or {}).get(key)
-            if value not in (None, ""):
-                meta[key] = value
-    if row.get("typ") != "event":
+        meta["kino_fakten"] = termine.kino_fakten_bereinigt(row["fakten"])  # Kinoname ohne Stadt (6c)
+    if row.get("typ") == "event":
+        # Termin (Scan, Agent-Modus oder Einsendung): Beginn, Ende, „Ort, Stadt“, Land, Veranstalter, Eintritt und die
+        # Stadt als `ort` – einheitlich, unbrauchbare Werte fehlen (Übergabe 6, 6e a)
+        for key in ("event_datum", "event_ort", "ort"):
+            meta.pop(key, None)
+        meta.update(termine.termin_meta(row.get("event_datum") or "", row.get("event_ort") or "", row.get("ort") or "",
+                                        row.get("fakten") or {}))
+    else:
         for key in ("event_datum", "event_ort", "ticket_url"):
             meta.pop(key, None)
     return meta

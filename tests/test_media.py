@@ -15,7 +15,8 @@ from news_radar.workflow import costs, repo
 
 def _png(farbe=(200, 30, 30)) -> bytes:
     buf = io.BytesIO()
-    Image.new("RGB", (1600, 900), farbe).save(buf, "PNG")
+    rauschen = Image.merge("RGB", [Image.effect_noise((1600, 900), 80) for _ in range(3)])  # fotoähnlich, kein Logo
+    Image.blend(Image.new("RGB", (1600, 900), farbe), rauschen, 0.75).save(buf, "PNG")
     return buf.getvalue()
 
 
@@ -51,6 +52,7 @@ def test_archive_image_with_license_comes_first_and_expired_is_skipped(ctx):
     name, asset_id = media.speichern(ctx, bild, "s1-tempel", 1)
     asset = repo.asset_fuer_datei(ctx.store, name)
     assert asset["lizenz"] == "Nutzungsrecht tamil.de" and asset["sha256"] and not asset["ki"]
+    assert (asset["original_breite"], asset["original_hoehe"]) == (1600, 900)  # Originalmaße (V14)
 
 
 def test_press_image_only_with_documented_permission(ctx, monkeypatch):
@@ -69,6 +71,7 @@ def test_press_image_only_with_documented_permission(ctx, monkeypatch):
     bild, _ = media.besorgen(ctx, STORY, FELDER, "s1", kategorie_label="Community", quelle=mit,
                              quelle_bild="https://swisstamilmedia.com/bild.jpg")
     assert bild.image.origin == "quelle" and "Mail 10/2026" in bild.lizenz and bild.image.credit == "Foto: Swiss Tamil Media"
+    assert (bild.felder["original_breite"], bild.felder["original_hoehe"]) == (1600, 900)
 
 
 def test_ki_image_at_most_once_per_story_with_budget_and_cost(ctx):

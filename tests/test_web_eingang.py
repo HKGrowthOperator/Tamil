@@ -111,3 +111,15 @@ def test_kooperation_status_und_notiz_ohne_entwurf(umgebung):
         assert store.list_drafts() == []
     assert wp.zeile(v)["status"] == "erledigt"
     assert "Kulturhaus Beispiel" in c.get("/eingang?ansicht=abgeschlossen").get_data(as_text=True)
+
+
+def test_termin_mit_uhrzeit_zeigt_das_cockpit_als_datum_mit_zeit(umgebung):
+    """Befund Code-Review: ein `type=date`-Feld verwirft „JJJJ-MM-TTTHH:MM“, Speichern löschte dann den Beginn."""
+    app, wp, vorgaenge, settings = umgebung
+    c, token = login(app, "priya")
+    r = c.post(f"/eingang/{vorgaenge['event']}/uebernehmen",
+               data={"_csrf": token, "titel": "Pongal-Fest in Essen", "teaser": "Tanz und Musik.",
+                     "text": "Tanz, Musik und Essen.", "event_datum": "2027-01-16T18:30", "event_ort": "Gemeindesaal, Essen",
+                     "ticket_url": EVENT["ticket_link"]})
+    seite = c.get(r.headers["Location"]).get_data(as_text=True)
+    assert 'name="event_datum" type="datetime-local" value="2027-01-16T18:30"' in seite

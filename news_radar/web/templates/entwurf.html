@@ -16,6 +16,8 @@
   <p class="leise">Quelle: <a href="{{ d.quelle_url|safe_url }}" target="_blank" rel="noopener">{{ d.quelle_name }}</a>
     {% for q in d.weitere_quellen %} · <a href="{{ q.url|safe_url }}" target="_blank" rel="noopener">{{ q.name }}</a>{% endfor %}
     · Einschätzung: {{ d.begruendung }}</p>
+  {% set ap = autopilot_anzeige(d) %}
+  {% if ap %}<p class="autopilot {{ ap.art }}"><b>Autopilot</b><span>{{ ap.text }}</span></p>{% endif %}
   {% if d.hinweise %}<ul class="hinweise">{% for h in d.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
   {% if d.fehler %}<p class="fehlertext">{{ d.fehler }}</p>{% endif %}
   {% if d.wp_link %}<p><a class="knopf" href="{{ d.wp_link|safe_url }}" target="_blank" rel="noopener">{{ 'Beitrag auf tamil.de öffnen' if d.status == 'veroeffentlicht' else 'In WordPress öffnen' }}</a></p>{% endif %}
@@ -41,8 +43,19 @@
       </form>
       {% endif %}
     {% endif %}
+    {% if ap and ap.art == 'vorgemerkt' and darf('freigeben') %}
+    <form method="post" action="/entwurf/{{ d.id }}/autopilot-anhalten" class="inline">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="/entwurf/{{ d.id }}">
+      <button class="leise">Autopilot anhalten</button>
+    </form>
+    {% endif %}
+    {% if d.status == 'veroeffentlicht' and d.wp_post_id and wordpress_enabled and darf('veroeffentlichen') %}
+    <form method="post" action="/entwurf/{{ d.id }}/zurueckziehen" class="inline" data-confirm="Beitrag auf tamil.de zurückziehen? Er wird in WordPress wieder zum Entwurf.">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="gefahr" data-busy="Wird zurückgezogen …">Zurückziehen</button>
+    </form>
+    {% endif %}
     {% if darf('bearbeiten') %}
-    {% if d.status in open_states %}
+    {% if d.status in open_states and not (ap and ap.art == 'vorgemerkt' and darf('freigeben')) %}
     <form method="post" action="/entwurf/{{ d.id }}/status?next=/entwurf/{{ d.id }}" class="inline">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="aktion" value="zurueckstellen">
       <button class="leise">Zurückstellen</button>
@@ -95,7 +108,7 @@
     </div>
     {% if d.typ == 'event' %}
     <div class="zeile">
-      <label>Datum <input name="event_datum" type="date" value="{{ d.event_datum or '' }}"></label>
+      <label>Datum {% if d.event_datum and 'T' in d.event_datum %}<input name="event_datum" type="datetime-local" value="{{ d.event_datum[:16] }}">{% else %}<input name="event_datum" type="date" value="{{ d.event_datum or '' }}">{% endif %}</label>
       <label>Ort <input name="event_ort" value="{{ d.event_ort or '' }}"></label>
       <label>Ticket-Link <input name="ticket_url" type="url" value="{{ d.ticket_url or '' }}"></label>
     </div>

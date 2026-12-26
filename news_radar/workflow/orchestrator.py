@@ -23,7 +23,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
-from .. import filtering, images, notify, schalter, sources
+from .. import filtering, images, notify, schalter, sources, termine
 from ..agents import (Kontext, cluster, copydesk, factcheck, media, nachrecherche, pruefer, relevance, research,
                       schreiben, seo)
 from ..config import Settings
@@ -202,7 +202,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                 offen = _offener_entwurf(store, z.story_id)
                 if offen:
                     store.update_draft(offen["id"], hinweise=offen["hinweise"] + [f"Neue Quelle: {publisher} – {item.url}"],
-                                       weitere_quellen=offen["weitere_quellen"] + [{"name": publisher, "url": item.url}],
+                                       weitere_quellen=offen["weitere_quellen"] + [{"name": publisher, "url": item.url,
+                                                                                     "titel": item.title or ""}],
                                        nur_status=OPEN_STATES)
             continue
         typ = {"kino": "kino", "event": "event"}.get(item.kind, "news")
@@ -579,16 +580,52 @@ def entwurf_anlegen(ctx: Kontext, story: dict, felder: dict, payload: dict, *, t
         raise
 
 
+def weitere_quellen(docs: list) -> list[dict]:
+    """Weitere Quellen eines Entwurfs (nach dem Primärdokument): jede Adresse einmal, mit dem Titel des Dokuments,
+    damit gleichnamige Quellen in der Quellenzeile unterscheidbar sind (render.quellen_links)."""
+    from ..render import url_schluessel
+
+    gesehen = {url_schluessel(docs[0].url)} if docs and docs[0].url else set()
+    out = []
+    for d in docs[1:]:
+        if not d.url or d.url.endswith("#daten") or url_schluessel(d.url) in gesehen:
+            continue
+        gesehen.add(url_schluessel(d.url))
+        eintrag = {"name": d.publisher or d.quelle, "url": d.url}
+        if (d.titel or "").strip():
+            eintrag["titel"] = d.titel.strip()[:200]
+        out.append(eintrag)
+    return out
+
+
+def _termin_fakten(alt: dict, neu: dict, *, ueberschreiben: bool) -> dict:
+    """Termin-Schlüssel (termine.TERMIN_FELDER) aus einer neuen Prüfung in die vorhandenen Fakten eines Entwurfs
+    übernehmen. Leere neue Werte löschen nichts; ohne `ueberschreiben` wird nur ergänzt, was noch leer ist."""
+    out = dict(alt)
+    for key in termine.TERMIN_FELDER:
+        wert = (neu or {}).get(key)
+        if wert in (None, ""):
+            continue
+        if ueberschreiben or out.get(key) in (None, ""):
+            out[key] = wert
+    return out
+
+
 def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *, typ: str, hinweise: list[str],
                        fakten: dict | None, fingerprint: str, uid: str, docs: list, bild: media.Bild, versucht: list,
                        name: str, asset_id: int) -> int | None:
     """Entwurf anlegen oder einen wartenden aktualisieren; Lizenz und Fassung verknüpfen (Bild liegt schon)."""
     s = ctx.settings
     primaer = docs[0] if docs else None
-    weitere = [{"name": d.publisher or d.quelle, "url": d.url} for d in docs[1:] if d.url and not d.url.endswith("#daten")]
+    weitere = weitere_quellen(docs)
     if story.get("sensibel"):
         hinweise = ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"] + \
             [h for h in hinweise if not h.startswith("Sensibles Thema")]
+    if typ == "event" and fakten is None:
+        # Ende, Veranstalter, Eintritt, Land aus dem Beitrag nur nach Prüfung gegen die Belege; die strukturierten
+        # Daten der Quelle (Scan) bleiben die Grundlage (Übergabe 6, 6e a)
+        fakten, termin_hinweise = termine.angaben_pruefen(felder, payload.get("fakten") or {}, docs)
+        hinweise = list(hinweise) + [h for h in termin_hinweise if h not in hinweise]
     row = {
         "uid": uid, "typ": typ, "story_id": story["id"],
         "herkunft": story.get("herkunft") or "radar", "ereignis_datum": story.get("ereignis_datum") or "",
@@ -614,10 +651,24 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
         if existing and existing["status"] in ("neu", "bearbeitet", "zurueckgestellt"):
             draft_id = existing["id"]
             if von_mensch_bearbeitet(existing):
+                alte_hinweise = existing.get("hinweise") or []
+                if typ == "event":  # neu geprüfte Termin-Angaben nur dort ergänzen, wo noch nichts steht
+                    vorher = existing.get("fakten") or {}
+                    ergaenzt = _termin_fakten(vorher, row["fakten"], ueberschreiben=False)
+                    if ergaenzt != vorher:
+                        namen = [label for k, label in termine.TERMIN_FELDER.items() if ergaenzt.get(k) != vorher.get(k)]
+                        h = f"Termin-Angaben ergänzt: {', '.join(namen)} – bitte vor der Freigabe prüfen"
+                        neu_hinweise = [h] + [x for x in alte_hinweise if not x.startswith("Termin-Angaben ergänzt")]
+                        # nur auf dem gelesenen Stand: speichert jemand dazwischen, bleibt der Entwurf, wie er ist
+                        if ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, stand=existing.get("stand"),
+                                                  fakten=ergaenzt, hinweise=neu_hinweise):
+                            alte_hinweise = neu_hinweise
+                        else:
+                            alte_hinweise = (ctx.store.get_draft(draft_id) or existing).get("hinweise") or []
                 # Die Arbeit der Redaktion nie überschreiben: die neue Fassung liegt in den Fassungen, der Entwurf
                 # bekommt nur einen Hinweis.
                 hinweis = f"Neue Radar-Fassung vom {now_iso()[:16].replace('T', ' ')} (Story {story['id']}) – Text nicht überschrieben, siehe Fassungen"
-                ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, hinweise=[hinweis] + [h for h in existing.get("hinweise") or []
+                ctx.store.update_draft(draft_id, nur_status=OPEN_STATES, hinweise=[hinweis] + [h for h in alte_hinweise
                                                                        if not h.startswith("Neue Radar-Fassung")])
                 repo.fassung_speichern(ctx.store, story["id"], "entwurf_neu", {**felder, **{k: row[k] for k in repo.FASSUNG_FELDER if k in row},
                                                                      "bild_datei": ""},  # Bild wird verworfen
@@ -626,9 +677,12 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
                 ctx.store.event("entwurf_nicht_ueberschrieben", id=draft_id, story=story["id"], status=existing["status"])
                 _neues_bild_verwerfen(ctx, name, asset_id)
                 return draft_id
+            termin = {}
+            if typ == "event":  # Ende, Veranstalter, Eintritt, Land aus der neuen Prüfung übernehmen
+                termin = {"fakten": _termin_fakten(existing.get("fakten") or {}, row["fakten"], ueberschreiben=True)}
             if not ctx.store.update_draft(draft_id, von="radar", nur_status=OPEN_STATES,
                                           bild_vorher=existing.get("bild_datei"),
-                                          **{k: v for k, v in row.items() if k not in ("uid", "fakten")}):
+                                          **{k: v for k, v in row.items() if k not in ("uid", "fakten")}, **termin):
                 existing = None  # inzwischen freigegeben oder anderes Bild: nicht überschreiben
             else:
                 _alte_datei_aufraeumen(ctx, existing.get("bild_datei"), name)

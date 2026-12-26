@@ -337,7 +337,7 @@ def test_lizenz_meta_nur_http_adressen():
     meta = publisher.lizenz_meta({"lizenz_kuerzel": "cc-by-4.0", "lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
                                   "quelle_url": "javascript:alert(1)"})
     assert meta == {"bild_lizenz": "cc-by-4.0", "bild_lizenz_url": "https://creativecommons.org/licenses/by/4.0/",
-                    "bild_quelle_url": ""}
+                    "bild_quelle_url": "", "bild_symbolbild": 0, "bild_breite": 0, "bild_hoehe": 0}
     assert ("bild_lizenz", "bild_lizenz") in publisher.META_FIELDS
     assert publisher.radar_meta({"uid": "x", "bild_lizenz": "cc-by-4.0", "bild_quelle_url": "https://c/x"}) == \
         {"radar_uid": "x", "bild_lizenz": "cc-by-4.0", "bild_quelle_url": "https://c/x"}

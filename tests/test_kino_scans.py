@@ -147,3 +147,50 @@ def test_laufzeit_ab_faellt_nach_der_kinowoche_weg():
                            quellen_gelaufen=frozenset({"Oft"}), quellen_aktiv=frozenset({"Oft", "Selten"}))
     fakten, _ = kp.vereinige_fakten(alt, neu)
     assert [k["kino"] for k in fakten["kinos"]] == ["Neu"]
+
+
+# ---- Kinonamen ohne Stadt: offene Entwürfe mit altem Namen („CineStar … - Bremen“) ------------------------------
+
+ALT_NAME = "CineStar Kristall-Palast - Bremen"
+
+
+def _alter_entwurf(store, item):
+    """Offener Entwurf von vor der Umstellung: Kinoname mit angehängter Stadt, Fingerprint über den alten Namen."""
+    import copy
+
+    fakten = copy.deepcopy(item.facts)
+    for k in fakten["kinos"]:
+        if k["kino"] == "CineStar Kristall-Palast":
+            k["kino"] = ALT_NAME
+    store.insert_draft(_row(item.uid, item.title, typ="kino_termine", fakten=fakten,
+                            fingerprint=kp._fingerprint(fakten["kinos"]), hinweise=[]))
+
+
+def test_alter_kinoname_mit_stadt_gibt_keinen_irrefuehrenden_hinweis(settings, monkeypatch):
+    programm = Programm([kp.Show("Jailer 2", ALT_NAME, "Bremen", "DE", start=_termin(19))])
+    monkeypatch.setitem(kp.PROVIDERS, "cinestar", programm)
+    settings.sources = [Source(name="CineStar", type="kino", provider="cinestar")]
+    with Store(settings.db_path) as store:
+        [item] = sources.fetch_all(settings, store)
+        assert [k["kino"] for k in item.facts["kinos"]] == ["CineStar Kristall-Palast"]
+        _alter_entwurf(store, item)
+        _scan(settings, store)  # derselbe Spielort, nur ohne Stadt im Namen: keine Änderung
+        assert store.draft_by_uid(item.uid)["hinweise"] == []
+
+        programm.shows.append(kp.Show("Jailer 2", "CineStar Mainz", "Mainz", "DE", start=_termin(20)))
+        _scan(settings, store)
+        hinweise = store.draft_by_uid(item.uid)["hinweise"]
+        assert len(hinweise) == 1 and "+CineStar Mainz" in hinweise[0], hinweise
+        assert "Kristall-Palast" not in hinweise[0]
+        assert _kinos(store, item.uid) == ["CineStar Kristall-Palast", "CineStar Mainz"]
+
+
+def test_vereinige_fakten_fuehrt_alten_und_neuen_kinonamen_nicht_doppelt():
+    morgen = _termin(19).isoformat(timespec="minutes")
+    alt = {"kinos": [{"kino": ALT_NAME, "stadt": "Bremen", "quelle": "CineStar", "termine": [morgen]}]}
+    neu = sources.NewsItem("t", "https://x.example/k", "", "Kinoprogramm", datetime.now(kp.TZ), kind="kino",
+                           facts={"kinos": [{"kino": "CineStar Kristall-Palast", "stadt": "Bremen",
+                                             "quelle": "kinoheld", "termine": [morgen]}]},
+                           quellen_gelaufen=frozenset({"kinoheld"}), quellen_aktiv=frozenset({"kinoheld", "CineStar"}))
+    fakten, _ = kp.vereinige_fakten(alt, neu)
+    assert [k["kino"] for k in fakten["kinos"]] == ["CineStar Kristall-Palast"]

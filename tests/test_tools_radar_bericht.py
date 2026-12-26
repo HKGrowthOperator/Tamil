@@ -77,3 +77,39 @@ def test_token_nur_ueber_https(monkeypatch, capsys):
     assert gesehen == [] and "https" in capsys.readouterr().err
     for url in ("http://localhost:8787", "http://127.0.0.1:8787", "https://radar.example"):
         assert radar_bericht.main(["--url", url, "--json"]) == 0, url
+
+
+def test_uebersicht_zeigt_social_und_was_von_hand_zu_posten_ist():
+    text = radar_bericht.zusammenfassen({"tage": 7, "storys": [], "entwuerfe": [], "budget": {}, "social": {
+        "kanaele": {"instagram": {"trocken": 2}, "whatsapp": {"entwurf": 1}},
+        "von_hand": [{"id": 5, "wp_post_id": 77, "kanal": "whatsapp", "status": "entwurf", "titel": "Pongal in Hamm",
+                      "erkannt_at": "2026-12-14T09:00:00+00:00"}]}})
+    assert "Social: instagram trocken 2 · whatsapp entwurf 1" in text
+    assert "von Hand: #5 whatsapp [entwurf] Pongal in Hamm" in text
+
+
+def test_bereit_eine_zeile_je_automation():
+    b = {"tage": 7, "storys": [], "entwuerfe": [], "budget": {}, "bereit": [
+        {"id": "scan", "automation": "Scan der Quellen", "stand": "läuft", "stand_text": "läuft", "fehlt": []},
+        {"id": "redaktion_modell", "automation": "Redaktion mit Modell (Worker)", "stand": "fehlt",
+         "stand_text": "fehlt etwas", "fehlt": ["ANTHROPIC_API_KEY", "Tor B1"]}]}
+    text = radar_bericht.zusammenfassen(b)
+    assert "Bereitschaft:" in text
+    assert "  Scan der Quellen: läuft" in text
+    assert "  Redaktion mit Modell (Worker): fehlt etwas – ANTHROPIC_API_KEY, Tor B1" in text
+    assert "Bereitschaft" not in radar_bericht.zusammenfassen({"tage": 7})  # älterer Radar ohne Schlüssel
+
+
+def test_abgewiesenes_token_gibt_klare_meldung_statt_traceback(monkeypatch, capsys, tmp_path):
+    import urllib.error
+
+    def holen(url, token=None):
+        if url.endswith("/gesund"):
+            return {"ok": True}
+        raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+    monkeypatch.setattr(radar_bericht, "holen", holen)
+    datei = tmp_path / "token"
+    datei.write_text("lese-geheim\n")
+    assert radar_bericht.main(["--url", "https://radar.example", "--token-datei", str(datei)]) == 2
+    aus = capsys.readouterr()
+    assert "401" in aus.err and "Token" in aus.err and "lese-geheim" not in aus.out + aus.err

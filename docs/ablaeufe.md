@@ -50,6 +50,11 @@ Worktrees; `qa-pruefer` und `design-kritiker` vergleichen mit der Probeseite (Ab
 ### `/research`
 `redakteur` gegen den Live-Radar (`radar-research`), danach `radar-auswertung` → Tabelle an Luis.
 
+### `/redaktion`
+Tageslauf, solange der Radar ohne Modell-Schlüssel läuft: `redakteur` schreibt im Agent-Modus, danach Bilder über
+`/api/agent/bild` (commons, quelle, symbolbild), Bericht mit Freigaben und Social-Paketen. Kette und Umschalten:
+`docs/automatik-kette.md`.
+
 ### `/website-live` → Tor G4
 `coolify-betrieb`: App „tamil-web“ anlegen oder aktualisieren → `migrator`: Altbestand mit Originaldatum, Slug, Bildern,
 Seiten und 301-Weiterleitungen → Radar-Variablen `WP_URL`, `WP_USER=ki-agent`, `WP_APP_PASSWORD`,

@@ -38,6 +38,7 @@ class Beitrag:
     bild_pfad: object = None        # Path der lokalen Datei oder None
     asset: dict | None = None
     bild_ki: bool = False
+    inhalt_html: str = ""           # Beitragstext (content.rendered) – nur für die Karussell-Folien des Post-Pakets
 
 
 def _text(wert) -> str:
@@ -90,6 +91,8 @@ def beitrag_aus_wp(post: dict) -> Beitrag:
         story_id=_int(meta.get("radar_story_id")),
         event_datum=event,
         event_ort=_text(meta.get("event_ort")),
+        inhalt_html=str((post.get("content") or {}).get("rendered") or "") if isinstance(post.get("content"), dict)
+        else "",
     )
 
 

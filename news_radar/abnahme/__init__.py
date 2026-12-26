@@ -473,6 +473,40 @@ def _agent_v2(ctx, sz: Szenario, now: datetime) -> dict:
     return {"agent_entwuerfe": stats["entwuerfe"]}
 
 
+def _agent_termin(ctx, sz: Szenario, now: datetime) -> dict:
+    """Agent-Modus, Termin: Der Export nennt die Termin-Felder, der Import übernimmt nur Belegtes, und die Meta trägt
+    Beginn, „Ort, Stadt“, Land und Veranstalter unter den Namen des Themes (Übergabe 6, 6e a)."""
+    from .. import publisher
+    from ..agent_v2 import import_daten, paket_v2
+
+    stats: Counter = Counter()
+    ergebnisse = []
+    for p in paket_v2(ctx.store, ctx.settings, ctx=ctx)["storys"]:
+        termin = p.get("termin") or {}
+        stats["export_termin_felder"] += int({"event_land", "event_veranstalter", "event_preis", "event_ende"}
+                                             <= set(termin.get("felder") or {}))
+        claims = fake_mod.recherche("<dokumente>\n" + json.dumps(p["dokumente"]) + "\n</dokumente>", "", {})["claims"]
+        beitrag = fake_mod.text("<story>\n" + json.dumps({"titel": p["titel"], "ort": p["ort"], "typ": "event"})
+                                + "\n</story>\n<claims>\n" + json.dumps(claims) + "\n</claims>", "", {})
+        beitrag.update(event_datum=(termin.get("aus_der_quelle") or {}).get("event_datum", ""),
+                       event_ort="Primarschule Lysbüchel", ort=p["ort"], event_land="CH",
+                       event_veranstalter="Verein PMS Basel",
+                       event_preis="Eintritt 25 CHF")  # der Preis steht in keinem Dokument
+        ergebnisse.append({"story_id": p["story_id"], "claims": claims, "beitrag": beitrag,
+                           "pruefung": fake_mod.pruefung_block(beitrag, claims, pruefer="abnahme-pruefer")})
+    out = import_daten(ctx.store, ctx.settings, {"ergebnisse": ergebnisse}, von="cloud-sitzung", ctx=ctx)
+    stats["agent_entwuerfe"] = out["entwuerfe"]
+    for d in ctx.store.list_drafts("neu"):
+        meta = publisher.radar_meta(d)
+        stats["meta_land_ch"] += int(meta.get("event_land") == "CH")
+        stats["meta_ort_mit_stadt"] += int(meta.get("event_ort") == "Primarschule Lysbüchel, Basel"
+                                           and meta.get("ort") == "Basel")
+        stats["meta_veranstalter"] += int(meta.get("event_veranstalter") == "Verein PMS Basel")
+        stats["preis_nicht_uebernommen"] += int("event_preis" not in meta
+                                                and any("Eintritt" in h for h in d.get("hinweise") or []))
+    return dict(stats)
+
+
 def _agent_fremder_claim(ctx, sz: Szenario, now: datetime) -> dict:
     """Agent-Modus: Die Prüferin nennt bei jedem gedeckten Satz zusätzlich einen Claim, der mit dem Satz nichts zu tun
     hat. Der Radar zählt ihn nicht mit; belegte Sätze bleiben gedeckt, der Entwurf entsteht."""
@@ -669,6 +703,41 @@ def _vorschlaege_annehmen(ctx, sz: Szenario, now: datetime) -> Counter:
     return stats
 
 
+class _PluginAntwort:
+    def __init__(self, data):
+        self.status_code, self._data, self.text = 201, data, ""
+
+    def json(self):
+        return self._data
+
+
+class FakePluginSession:
+    """Fake-WordPress mit Plugin tamil-radar (HTTP-Sitzung für TamilRadarClient): nimmt jeden Beitrag an (201,
+    „publish“) und merkt sich die Nutzlast. `rest_posts` antwortet wie `GET /wp/v2/posts?_embed=wp:term` mit den
+    angenommenen Beiträgen – so liest der Social-Ablauf denselben Beitrag wieder, den der Publisher gesendet hat."""
+
+    def __init__(self):
+        self.posts: list[dict] = []
+        self.headers, self.auth = {}, None
+
+    @staticmethod
+    def link(nr: int) -> str:
+        return f"https://www.tamil.de/p/{900 + nr}/"
+
+    def request(self, method, url, timeout=None, json=None, **kw):
+        self.posts.append(json)
+        return _PluginAntwort({"id": 900 + len(self.posts), "link": self.link(len(self.posts)), "status": "publish"})
+
+    def rest_posts(self, datum_gmt: datetime) -> list[dict]:
+        datum = datum_gmt.astimezone(timezone.utc).replace(tzinfo=None).isoformat(timespec="seconds")
+        return [{"id": 900 + nr, "date_gmt": datum, "link": self.link(nr),
+                 "title": {"rendered": p["titel"]}, "excerpt": {"rendered": f"<p>{p['teaser']}</p>"},
+                 "content": {"rendered": p["inhalt"]}, "meta": dict(p["meta"]),
+                 "_embedded": {"wp:term": [[{"taxonomy": "category", "slug": p["kategorie"]}],
+                                           [{"taxonomy": "post_tag", "name": t} for t in p["schlagworte"]]]}}
+                for nr, p in enumerate(self.posts, 1)]
+
+
 def _nachtrag(ctx, sz: Szenario, now: datetime) -> dict:
     return dict(_vorschlaege_annehmen(ctx, sz, now))
 
@@ -680,23 +749,7 @@ def _nachtrag_bis_website(ctx, sz: Szenario, now: datetime) -> dict:
 
     stats = _vorschlaege_annehmen(ctx, sz, now)
     stats.update(_agent_v2(ctx, sz, now))
-
-    class Resp:
-        def __init__(self, data):
-            self.status_code, self._data, self.text = 201, data, ""
-
-        def json(self):
-            return self._data
-
-    class Session:
-        def __init__(self):
-            self.posts, self.headers, self.auth = [], {}, None
-
-        def request(self, method, url, timeout=None, json=None, **kw):
-            self.posts.append(json)
-            return Resp({"id": 900 + len(self.posts), "link": "https://www.tamil.de/p/", "status": "publish"})
-
-    session = Session()
+    session = FakePluginSession()
     store = ctx.store
     for d in store.list_drafts("neu"):
         store.set_status(d["id"], "freigeben", von="abnahme")
@@ -765,7 +818,15 @@ def _bild_abruf(seiten: dict, abrufe: list) -> Callable:
         if wert.startswith("jpeg:"):
             b, h = (int(x) for x in wert[5:].split("x"))
             buf = io.BytesIO()
-            Image.new("RGB", (b, h), (200, 120, 40)).save(buf, "JPEG")
+            rauschen = Image.merge("RGB", [Image.effect_noise((b, h), 80) for _ in range(3)])  # Foto, kein Logo
+            Image.blend(Image.new("RGB", (b, h), (200, 120, 40)), rauschen, 0.75).save(buf, "JPEG")
+            return net.Fetched(url=url, status=200, content=buf.getvalue(), content_type="image/jpeg")
+        if wert.startswith("logo:"):  # Grafik wie ein Firmenlogo: eine Fläche, ein Balken in einer zweiten Farbe
+            b, h = (int(x) for x in wert[5:].split("x"))
+            buf = io.BytesIO()
+            logo = Image.new("RGB", (b, h), (12, 18, 40))
+            logo.paste((230, 0, 40), (b // 6, h * 2 // 5, b * 5 // 6, h // 2))
+            logo.save(buf, "JPEG")
             return net.Fetched(url=url, status=200, content=buf.getvalue(), content_type="image/jpeg")
         if wert.startswith("commons:"):
             lizenz, _, thumb = wert[8:].partition("|")
@@ -800,7 +861,9 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
     stats.update(_agent_v2(ctx, sz, now))
     store = ctx.store
     entwurf = store.list_drafts("neu")[0]
-    eintraege = [{**e, "story_id": entwurf["story_id"]} for e in sz.einstellungen["_bilder"]]
+    eintraege = [{**e, "story_id": entwurf["story_id"], **({"bild_base64": _symbolbild_b64(e["bild_base64"])}
+                                                           if "bild_base64" in e else {})}
+                 for e in sz.einstellungen["_bilder"]]
     abrufe: list[str] = []
     out = annehmen(store, ctx.settings, {"bilder": eintraege}, von="abnahme",
                    abruf=_bild_abruf(sz.einstellungen.get("_bild_seiten", {}), abrufe))
@@ -810,7 +873,11 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
         if e["ergebnis"] == "abgelehnt":
             stats["grund_" + next((k for k, t in (("agentur", "Agenturbild"), ("lizenz", "Lizenz nicht erlaubt"),
                                                   ("register", "nicht im Bildquellen-Register"),
-                                                  ("intern", "interne Adresse")) if t in grund), "sonst")] += 1
+                                                  ("intern", "interne Adresse"), ("logo", "Logo"),
+                                                  ("heikel", "heikles Thema"), ("grenze", "RADAR_KI_BILDER_JE_ARTIKEL"),
+                                                  ("tag", "RADAR_KI_BILDER_TAG"),
+                                                  ("freigabe", "BILD_KI_FREIGABE"),
+                                                  ("bild", "Bild")) if t in grund), "sonst")] += 1
     d = store.get_draft(entwurf["id"])
     asset = repo.asset_fuer_datei(store, d.get("bild_datei") or "")
     stats["asset_" + (asset["herkunft"] if asset else "keins")] += 1
@@ -819,7 +886,37 @@ def _bild_vorschlag_ablauf(ctx, sz: Szenario, now: datetime) -> dict:
     stats["protokoll_bild"] += len([a for a in repo.aktionen(store, d["id"])
                                     if a["aktion"] == "bild" and a["ausloeser"] == "agent"])
     stats["abrufe_intern"] += sum(1 for u in abrufe if "169.254" in u)
+    if any(e.get("weg") == "symbolbild" for e in eintraege):  # KI-Symbolbild der Agent-Sitzung
+        from ..publisher import lizenz_meta
+
+        stats["abrufe"] += len(abrufe)
+        stats["symbolbild_meta"] += int(bool(asset) and lizenz_meta(asset).get("bild_symbolbild") == 1)
+        stats["nachweis_ki"] += int(d.get("bild_credit") == "Symbolbild: KI-generiert · Tamil.de")
+        stats["protokoll_prompt"] += sum(1 for ev in store.iter_log(event="bild")
+                                         if ev.get("aktion") == "agent_symbolbild" and ev.get("prompt"))
+        stats["protokoll_abgelehnt"] += sum(1 for ev in store.iter_log(event="bild_symbolbild")
+                                            if ev.get("ergebnis") == "abgelehnt" and ev.get("prompt"))
     return dict(stats)
+
+
+def _symbolbild_b64(wert: str) -> str:
+    """Testbild für den Weg „symbolbild“: „png:BxH“ (Foto), „bombe“ (108 Mio. Pixel), „gif“, sonst der Wert selbst."""
+    import base64
+
+    from PIL import Image
+
+    buf = io.BytesIO()
+    if wert.startswith("png:"):
+        b, h = (int(x) for x in wert[4:].split("x"))
+        rauschen = Image.merge("RGB", [Image.effect_noise((b, h), 80) for _ in range(3)])
+        Image.blend(Image.new("RGB", (b, h), (200, 120, 40)), rauschen, 0.75).save(buf, "PNG")
+    elif wert == "bombe":
+        Image.new("1", (12000, 9000)).save(buf, "PNG")
+    elif wert == "gif":
+        Image.new("RGB", (1600, 1200), (200, 120, 40)).save(buf, "GIF")
+    else:
+        return wert
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 def _lizenz_gate(ctx, sz: Szenario, now: datetime) -> dict:
@@ -881,7 +978,7 @@ NACHHER: dict[str, Callable] = {
     "nachtrag_pdf": _nachtrag_pdf, "bild_vorschlag": _bild_vorschlag,
     "scan_im_stopp": _scan_im_stopp, "website_stopp": _website_stopp, "lizenz_gate": _lizenz_gate,
     "kino_update": _kino_update, "kino_veroeffentlicht": _kino_nach_veroeffentlichung, "wp_timeout": _wp_timeout,
-    "agent_v2": _agent_v2, "agent_fremder_claim": _agent_fremder_claim, "quelle_ergaenzen": _quelle_ergaenzen, "dossier": _dossier,
+    "agent_v2": _agent_v2, "agent_termin": _agent_termin, "agent_fremder_claim": _agent_fremder_claim, "quelle_ergaenzen": _quelle_ergaenzen, "dossier": _dossier,
     "ergaenzen_scan": _ergaenzen_scan, "agent_nachrecherche": _agent_nachrecherche,
 }
 from .eingang_ablauf import NACHHER as _EINGANG  # noqa: E402 – Szenarien ab 80 (Festlegung F1)
@@ -899,6 +996,33 @@ def _social(ctx, sz: Szenario, now: datetime) -> dict:
 
 
 NACHHER["social"] = _social
+
+
+def _kette(ctx, sz: Szenario, now: datetime) -> dict:
+    from . import kette  # „Ein Beitrag, alle Kanäle“ (docs/automatik-kette.md), Szenarien 130–139
+
+    return kette.ausfuehren(ctx, sz, now)
+
+
+NACHHER["kette"] = _kette
+
+
+def _bereit(ctx, sz: Szenario, now: datetime) -> dict:
+    from . import bereit_ablauf  # Bereitschafts-Check, Szenario 140
+
+    return bereit_ablauf.ausfuehren(ctx, sz, now)
+
+
+NACHHER["bereit"] = _bereit
+
+
+def _autopilot(ctx, sz: Szenario, now: datetime) -> dict:
+    from . import autopilot_ablauf  # Autopilot (Festlegung Autopilot), Szenarien 150–159
+
+    return autopilot_ablauf.ausfuehren(ctx, sz, now)
+
+
+NACHHER["autopilot"] = _autopilot
 
 
 def alle(nur: list[int] | None = None, basis: Settings | None = None, ordner: Path | None = None,

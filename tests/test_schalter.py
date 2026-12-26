@@ -121,8 +121,8 @@ def test_migration_haelt_gleichzeitigen_start_aus(settings):
 # ---- Schalter setzen --------------------------------------------------------------------------
 
 def test_kanaele_und_standard_aus(store):
-    assert schalter.KANAELE == ("alles", "redaktion", "website", "eingang", "verzeichnis", "instagram", "facebook",
-                                "whatsapp")
+    assert schalter.KANAELE == ("alles", "redaktion", "website", "autopilot", "eingang", "verzeichnis", "instagram",
+                                "facebook", "whatsapp")
     assert not any(schalter.gestoppt(store, k) for k in schalter.KANAELE)
     assert [z["kanal"] for z in schalter.stand(store)] == list(schalter.KANAELE)
 

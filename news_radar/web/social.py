@@ -61,6 +61,20 @@ def bild(zeile_id: int):
                      download_name=name, max_age=0)
 
 
+@social.get("/social/<int:zeile_id>/datei/<name>")
+def paket_datei(zeile_id: int, name: str):
+    """Ein Bild aus dem Post-Paket der Zeile („Bild sichern“): nur Dateinamen, die im Paket dieser Zeile stehen."""
+    z = aktionen.zeile(get_store(), zeile_id)
+    if z is None or not BILD_NAME.fullmatch(name):
+        abort(404)
+    eintrag = next((b for b in aktionen.paket(z)["bilder"] if b["datei"] == name), None)
+    pfad = current_app.extensions["settings"].data_dir / "social" / name
+    if eintrag is None or not pfad.is_file():
+        abort(404)
+    return send_file(pfad, mimetype="image/jpeg", as_attachment=bool(request.args.get("download")),
+                     download_name=eintrag["name"], max_age=0)
+
+
 @social.post("/social/<int:zeile_id>/stoppen")
 @recht_noetig("social")
 def stoppen(zeile_id: int):
@@ -119,7 +133,7 @@ def regelwerk_aendern():
     store = get_store()
     rw = regelwerk.aktuell(store)
     form = request.form
-    aenderung: dict = {k: form.get(k) for k in regelwerk.ZAHLEN if form.get(k) not in (None, "")}
+    aenderung: dict = {k: form.get(k) for k in (*regelwerk.ZAHLEN, *regelwerk.WAHL) if form.get(k) not in (None, "")}
     if form.get("heikel") is not None:
         aenderung["heikel"] = [w for w in re.split(r"[,\n]", form.get("heikel", "")) if w.strip()]
     tags = {r: form.get(f"hashtags_{r}", "").split() for r in rw.rubriken if form.get(f"hashtags_{r}") is not None}

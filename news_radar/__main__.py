@@ -154,6 +154,13 @@ def main(argv: list[str] | None = None) -> int:
     pool.add_argument("--mit-budget", action="store_true", help="Kosten messen und am Budget stoppen (für den Timer)")
     lz = sub.add_parser("lizenzen", help="Lizenz-Datensätze der Bilder (Spezifikation Bilder 3)")
     lz.add_argument("aktion", choices=("nachfuehren",))
+    sl = sub.add_parser("slugs", help="Alte, mitten im Wort gekürzte Slugs auflisten (nur Trockenlauf, ändern nur mit 301)")
+    sl.add_argument("--json", action="store_true", help="Liste als JSON")
+    bn = sub.add_parser("bildnachweis", help="Bildnachweise im Altbestand nachtragen (Standard: Trockenlauf)")
+    bn.add_argument("aktion", choices=("nachtragen",))
+    bn.add_argument("--schreiben", action="store_true",
+                    help="fehlende Felder über das Plugin tamil-radar senden (sonst nur anzeigen)")
+    bn.add_argument("--json", action="store_true", help="Ergebnis als JSON")
     quellen = sub.add_parser("quellen", help="Quellen-Register prüfen bzw. anzeigen")
     quellen.add_argument("aktion", choices=("pruefen", "liste"))
     quellen.add_argument("--file", default="data/quellen-pruefung.csv")
@@ -193,6 +200,10 @@ def main(argv: list[str] | None = None) -> int:
     so = sub.add_parser("social", help="Social F4: lauf (erkennen + senden) | status")
     so.add_argument("aktion", choices=("lauf", "status"))
     so.add_argument("--trocken", action="store_true", help="Trockenmodus erzwingen, auch mit RADAR_SOCIAL_LIVE")
+    ap = sub.add_parser("autopilot", help="Autopilot: lauf (Selbst-Freigabe nach A1–A7) | status")
+    ap.add_argument("aktion", choices=("lauf", "status"))
+    be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
+    be.add_argument("--json", action="store_true", help="als JSON ausgeben")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
     kosten = sub.add_parser("kosten", help="Kosten je Rolle/Modell/Tag und Budgetstand")
     kosten.add_argument("--tage", type=int, default=30)
@@ -227,6 +238,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if bestanden == len(ergebnisse) else 1
 
     settings = load_settings()
+
+    if args.cmd == "bereit":
+        from . import bereit
+
+        with Store(settings.db_path) as store:
+            eintraege = bereit.pruefen(settings, os.environ, store)
+        print(json.dumps(eintraege, ensure_ascii=False, indent=2) if args.json else bereit.tabelle(eintraege))
+        return 0
 
     if args.cmd == "dienst":
         from .dienst import main as dienst_main
@@ -508,6 +527,25 @@ def main(argv: list[str] | None = None) -> int:
             print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
         return 0
 
+    if args.cmd == "autopilot":
+        from . import autopilot
+
+        konf = autopilot.konfig()
+        with Store(settings.db_path) as store:
+            if args.aktion == "status":
+                b = autopilot.bericht(store)
+                print(f"Funktion {'an' if konf.an else 'aus'} (RADAR_AUTOPILOT) · Wartezeit {konf.warten_min} Min. · "
+                      f"höchstens {konf.tag} am Tag · Startmarke {autopilot.startmarke(store) or '(noch keine)'}")
+                for art in ("freigegeben", "vorgemerkt", "wartet"):
+                    print(f"  {art:12} {len(b[art])}")
+                return 0
+            if not konf.an:
+                print("Autopilot ist aus (Funktionsschalter RADAR_AUTOPILOT) – nichts zu tun.")
+                return 0
+            stats = autopilot.lauf(store, settings, konf)
+            print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
+        return 0
+
     if args.cmd == "dossier":
         from .workflow.orchestrator import dossier_anlegen
 
@@ -567,6 +605,54 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Bildpool {settings.bildpool_dir}: {sum(s['anzahl'] for s in status.values())} Bilder in {len(status)} Themen")
         for thema, s in status.items():
             print(f"  {thema:20} {s['anzahl']:3} Bilder · {s['genutzt']:3}× genutzt")
+        return 0
+
+    if args.cmd == "slugs":
+        from .slugs import HINWEIS, alte_slugs
+
+        with Store(settings.db_path) as store:
+            liste = alte_slugs(store)
+        if args.json:
+            print(json.dumps({"hinweis": HINWEIS, "slugs": liste}, ensure_ascii=False, indent=1))
+            return 0
+        for e in liste:
+            print(f"Entwurf {e['id']} · Post {e['wp_post_id']}\n  alt: {e['alt']}\n  neu: {e['neu']}")
+        print(f"{len(liste)} Beiträge mit altem Slug. {HINWEIS}")
+        return 0
+
+    if args.cmd == "bildnachweis":
+        from . import schalter
+        from .bildnachweis import HINWEIS, nachtragen
+        from .wordpress import TamilRadarClient
+
+        client = None
+        if args.schreiben:
+            if not (settings.wp_url and settings.wp_user and settings.wp_app_password):
+                print("WordPress ist nicht eingerichtet (WP_URL, WP_USER, WP_APP_PASSWORD) – nichts gesendet.")
+                return 1
+            client = TamilRadarClient(settings.wp_url, settings.wp_user, settings.wp_app_password)
+        with Store(settings.db_path) as store:
+            try:
+                if client is not None:
+                    schalter.pruefen(store, "website")  # vor dem ersten Aufruf nach außen (auch dem Status)
+                    if client.status() is None:
+                        print("Plugin tamil-radar antwortet nicht – nichts gesendet.")
+                        return 1
+                ergebnis = nachtragen(store, client=client, schreiben=args.schreiben)
+            except schalter.Gestoppt as exc:
+                print(f"Angehalten: {exc}")
+                return 1
+        if args.json:
+            print(json.dumps(ergebnis, ensure_ascii=False, indent=1))
+            return 0
+        for e in ergebnis["beitraege"]:
+            felder = ", ".join(f"{k}={v}" for k, v in e["meta"].items())
+            print(f"Entwurf {e['id']} · Post {e['wp_post_id']} · Story {e['story_id']} ({e['herkunft']})"
+                  + (f" → {e['ergebnis']}" if e.get("ergebnis") else "") + f"\n  {felder}")
+        if ergebnis["trocken"]:
+            print(f"{len(ergebnis['beitraege'])} Beiträge mit nachtragbaren Feldern. {HINWEIS}")
+        else:
+            print(f"{ergebnis['gesendet']} Beiträge ergänzt, {ergebnis['fehler']} Fehler.")
         return 0
 
     if args.cmd == "lizenzen":

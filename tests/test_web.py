@@ -307,3 +307,65 @@ def test_embedding_headers_allow_only_wordpress(tmp_path, monkeypatch):
     lokal = create_app(settings, testing=True)
     assert lokal.config["SESSION_COOKIE_SAMESITE"] == "Lax"
     assert lokal.test_client().get("/login").headers["Content-Security-Policy"].endswith("frame-ancestors 'self'")
+
+
+# ---- „Neu generieren“: dieselbe Sperre wie KI-Stufe und Weg „symbolbild“ (Spezifikation Bilder 4.2, Punkte 1, 3, 5) ----
+
+def _ki_bereit(app) -> list:
+    settings = app.extensions["settings"]
+    settings.gemini_key, settings.bild_retry_pause, settings.bild_ki_freigabe = "test-key", 0, True
+    gesendet: list = []
+    app.extensions["bild_transport"] = lambda headers, body: (gesendet.append(body), _ki_antwort())[1]
+    return gesendet
+
+
+def _neu_generieren(client, token, draft_id=1, prompt="Empty cinema hall with red seats before a premiere") -> str:
+    return client.post(f"/entwurf/{draft_id}/bild", data={"_csrf": token, "aktion": "ki", "bild_thema": "kino-saal",
+                                                         "bild_prompt": prompt}, follow_redirects=True
+                       ).get_data(as_text=True)
+
+
+def test_neu_generieren_heikles_thema_gesperrt(client, app):
+    token = login(client)
+    gesendet = _ki_bereit(app)
+    settings = app.extensions["settings"]
+    with Store(settings.db_path) as store:
+        vorher = store.get_draft(1)["bild_datei"]
+    html = _neu_generieren(client, token, prompt="Police officers in front of the court house")
+    assert "heikles Thema" in html and "Bild unverändert" in html
+    assert gesendet == []
+    with Store(settings.db_path) as store:
+        assert store.get_draft(1)["bild_datei"] == vorher
+
+
+def test_neu_generieren_tagesgrenze(client, app):
+    token = login(client)
+    gesendet = _ki_bereit(app)
+    app.extensions["settings"].ki_bilder_tag = 0
+    html = _neu_generieren(client, token)
+    assert "RADAR_KI_BILDER_TAG" in html and gesendet == []
+
+
+def test_neu_generieren_grenze_je_story(client, app):
+    from news_radar.store import now_iso
+    from news_radar.workflow import repo
+
+    token = login(client)
+    gesendet = _ki_bereit(app)
+    settings = app.extensions["settings"]
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="news", titel="Jailer 2 in Mainz", kategorie="kino")
+        store.update_draft(1, story_id=sid)
+        store._write("INSERT INTO assets (datei, herkunft, ki, story_id, erstellt) VALUES (?,?,?,?,?)",
+                     ("frueher.jpg", "ki", 1, sid, now_iso()))
+    html = _neu_generieren(client, token)
+    assert "RADAR_KI_BILDER_JE_ARTIKEL" in html and gesendet == []
+
+
+def test_neu_generieren_ohne_sperre_geht(client, app):
+    token = login(client)
+    gesendet = _ki_bereit(app)
+    _neu_generieren(client, token)
+    assert len(gesendet) == 1
+    with Store(app.extensions["settings"].db_path) as store:
+        assert store.get_draft(1)["bild_origin"] == "ki"

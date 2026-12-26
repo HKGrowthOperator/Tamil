@@ -30,6 +30,12 @@ _SENSIBEL_RE = re.compile(  # feste Wortformen statt Stamm + \w* (â€žgerichtetâ€
 )
 
 
+
+def sensibel_treffer(text: str) -> str:
+    """Erstes sensible Wort im Text (dieselbe Liste, mit der das Gate eine Story als sensibel markiert); leer = keins."""
+    m = _SENSIBEL_RE.search(text or "")
+    return m.group(0) if m else ""
+
 @dataclass
 class GateErgebnis:
     ok: bool

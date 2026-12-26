@@ -108,13 +108,98 @@ def from_gemini(prompt: str, settings: Settings, slug: str, transport: Transport
     try:
         raw = base64.b64decode(block["data"])
         with Image.open(io.BytesIO(raw)) as img:
+            original = img.size
             fitted = ImageOps.fit(img.convert("RGB"), SIZE, Image.Resampling.LANCZOS)
     except (OSError, ValueError, TypeError) as exc:
         log.warning("Bild-KI-Bild unbrauchbar: %s", exc)
         return None
     return FeaturedImage(images._encode(fitted, ki=True), f"{slug}.jpg", "image/jpeg", KI_CREDIT, "ki", prompt=prompt,
-                         modell=settings.bild_modell)
+                         modell=settings.bild_modell, breite=original[0], hoehe=original[1])
 
+
+
+def ki_bilder(store, story_id: int) -> int:
+    """Wie viele KI-Bilder (Herkunft `ki`, neu erzeugt) diese Story schon hat – für RADAR_KI_BILDER_JE_ARTIKEL."""
+    return store.db.execute("SELECT COUNT(*) FROM assets WHERE story_id = ? AND herkunft = 'ki'",
+                            (story_id,)).fetchone()[0]
+
+
+def ki_bilder_heute(store, jetzt: datetime | None = None) -> int:
+    """Neue KI-Bilder (Lizenz-Datensätze mit Herkunft `ki`, alle Storys) am heutigen Tag in Europe/Berlin – für
+    RADAR_KI_BILDER_TAG. Poolbilder zählen nicht (sie sind kein neues Bild)."""
+    from datetime import timedelta
+
+    from .dates import TZ
+
+    tag = (jetzt or datetime.now(timezone.utc)).astimezone(TZ).replace(hour=0, minute=0, second=0, microsecond=0)
+    von, bis = (t.astimezone(timezone.utc).isoformat(timespec="seconds") for t in (tag, tag + timedelta(days=1)))
+    return store.db.execute("SELECT COUNT(*) FROM assets WHERE herkunft = 'ki' AND erstellt >= ? AND erstellt < ?",
+                            (von, bis)).fetchone()[0]
+
+
+# Zusätzlich zu den deutschen Listen (Gate, Social-Regelwerk): Prompts sind meist englisch, Quellen auch tamilisch.
+# Englisch mit Wortgrenzen (nicht „war“ allein: im Deutschen „das Fest war schön“; nicht „court“ in „courtyard“).
+HEIKEL_EN = re.compile(
+    r"(?<![a-z])(?:funerals?|mourn(?:er|ers|ing)?|deaths?|dead|dying|corpses?|coffins?|graves?|hospitals?|"
+    r"accidents?|crash(?:es|ed)?|disasters?|police(?:man|men|woman|women)?|polic(?:e|ing)|arrest(?:s|ed)?|"
+    r"prisons?|jails?|court(?:s|room|rooms|house|houses)?|trials?|judges?|lawsuits?|"
+    r"war(?:s|fare|time|[- ]zone|[- ]torn|[- ]memorial|[- ]crimes?)|(?:civil|at|the|of|a) war|soldiers?|"
+    r"military|army|troops|refugees?|asylum|deport(?:ed|ation|ations)?|protest(?:s|ers?|ing)?|demonstrators?|"
+    r"riots?|politicians?|politics|political|elections?|voting|parliament|ministers?|weapons?|guns?|rifles?|"
+    r"bomb(?:s|ing|ings)?|explosions?|attacks?|terror(?:ism|ist|ists)?|blood(?:y)?|victims?|injur(?:y|ies|ed)|"
+    r"wounded|killed|killings?|murder(?:s|ed)?|violence|violent)(?![a-z])", re.I)
+# Tamilische Kernbegriffe als Wortanfang (Tamil hängt Endungen an: நீதிமன்றத்தில், மரணம்): Polizei, Gericht, Tod,
+# Krieg, Flüchtling, Abschiebung, Leichnam, Begräbnis, Politik, Wahl, Waffe, Anschlag
+HEIKEL_TA = ("காவல்", "போலீஸ்", "நீதிமன்ற", "நீதிபதி", "மரண", "இறப்பு", "இறந்த", "போர்", "யுத்த", "அகதி",
+             "நாடுகடத்த", "சடலம்", "இறுதிச்சடங்கு", "அரசியல்", "தேர்தல்", "ஆயுத", "தாக்குதல்", "குண்டு")
+
+
+def heikel_mehrsprachig(texte) -> str:
+    """Erstes heikle Wort auf Englisch oder Tamil in den Texten; leer = keins."""
+    for t in texte:
+        m = HEIKEL_EN.search(t or "")
+        if m:
+            return m.group(0)
+        tamil = next((w for w in HEIKEL_TA if re.search(r"(?<![\u0b80-\u0bff])" + w, t or "")), "")
+        if tamil:
+            return tamil
+    return ""
+
+
+def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True,
+                      jetzt: datetime | None = None) -> str:
+    """Leer, wenn für diese Story ein neues KI-Symbolbild entstehen darf – sonst der Grund (Spezifikation Bilder 4.2).
+    Gemeinsam für die eingebaute KI-Stufe (agents/media.py) und den Weg „symbolbild“ der Agent-Sitzung
+    (bildvorschlag.py): 1. BILD_KI_FREIGABE; 3. kein heikles Thema – Story als sensibel markiert, ein Wort aus der
+    Liste des Gates (factcheck) oder aus der Liste heikler Themen des Social-Regelwerks (R2) in Titel, Prompt, Alt-Text
+    o. Ä., dazu englische und tamilische Kernbegriffe (heikel_mehrsprachig) und die Rubrik; 5. höchstens
+    RADAR_KI_BILDER_JE_ARTIKEL je Story und höchstens RADAR_KI_BILDER_TAG am Tag (Europe/Berlin, alle Storys; beides
+    mit `grenze`). Auch „Neu generieren“ im Cockpit prüft hiermit.
+    Offen (nicht gebaut): 4.2 Punkt 3 „nicht bei Berichten über eine bestimmte Person“ (nicht sicher erkennbar)."""
+    from .agents.factcheck import sensibel_treffer
+    from .social import regelwerk
+    from .workflow import repo
+
+    if not settings.bild_ki_freigabe:
+        return "KI-Symbolbilder nicht freigegeben (BILD_KI_FREIGABE)"
+    story = repo.story(store, story_id) or {}
+    if story.get("sensibel"):
+        return "heikles Thema: Story ist als sensibel markiert – kein KI-Bild, die Bildkarte bleibt"
+    # Rubrik der Story als Slug und Name (die Rubrik des Entwurfs gibt der Aufrufer in `texte` mit)
+    kategorie = story.get("kategorie") or ""
+    namen = [c.label for c in settings.categories if c.slug == kategorie]
+    texte = [t for t in (story.get("titel") or "", kategorie, *namen, *texte) if isinstance(t, str) and t.strip()]
+    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
+        texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
+    if treffer:
+        return f"heikles Thema („{treffer}“) – kein KI-Bild, die Bildkarte bleibt"
+    if grenze and ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:
+        return (f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story (RADAR_KI_BILDER_JE_ARTIKEL) – "
+                "schon erreicht")
+    if grenze and ki_bilder_heute(store, jetzt) >= settings.ki_bilder_tag:
+        return (f"höchstens {settings.ki_bilder_tag} KI-Bild(er) je Tag (RADAR_KI_BILDER_TAG) – heute schon "
+                "erreicht, die Bildkarte bleibt")
+    return ""
 
 def gueltiges_thema(thema: str, kategorie: str = "", titel: str = "") -> str:
     """Nur Themen aus bildpool.md (das Thema kommt aus der Modellantwort und wird Teil eines Dateipfads)."""
@@ -173,8 +258,10 @@ class BildPool:
         entry["genutzt"] = entry.get("genutzt", 0) + 1
         self._save()
         data = (self.folder / thema / entry["datei"]).read_bytes()
+        breite, hoehe = images.masse(data)
         return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", entry.get("credit") or KI_CREDIT, "pool",
-                             prompt=entry.get("prompt") or "", modell=entry.get("modell") or "")
+                             prompt=entry.get("prompt") or "", modell=entry.get("modell") or "", breite=breite,
+                             hoehe=hoehe)
 
     def fuellen(self, settings: Settings, thema: str | None = None, anzahl: int = 3,
                 transport: Transport | None = None, store=None, budget=None) -> dict[str, int]:
@@ -233,9 +320,12 @@ def beitragsbild(
     bild_suchbegriff: str = "",
     transport: Transport | None = None,
     pool: BildPool | None = None,
+    ki_sperre: str = "",
 ) -> FeaturedImage:
     """Immer ein Bild: KI (nur mit Prompt und Schlüssel) → Pool → Stock (nur mit Schlüssel) → Karte.
-    KI und Pool nur mit BILD_KI_FREIGABE (Spezifikation Bilder 4.1, L11); sonst beginnt die Kette bei Stock."""
+    KI und Pool nur mit BILD_KI_FREIGABE (Spezifikation Bilder 4.1, L11); sonst beginnt die Kette bei Stock.
+    `ki_sperre` ist der Grund aus `symbolbild_sperre` (heikles Thema, Grenzen): dann kein neues KI-Bild, weiter beim
+    Pool."""
     modus = settings.bild_modus if settings.bild_modus in MODI else "ki"
     if modus in ("ki", "pool") and not settings.bild_ki_freigabe:
         modus = "stock"
@@ -243,7 +333,9 @@ def beitragsbild(
     if modus == "karte":
         return images.branded_card(titel, kategorie_label, slug, kategorie)
     pool = pool or BildPool(settings.bildpool_dir)
-    if modus == "ki" and bild_prompt.strip() and settings.gemini_key:
+    if modus == "ki" and ki_sperre:
+        log.info("Kein neues KI-Bild für %s: %s", slug, ki_sperre)
+    if modus == "ki" and not ki_sperre and bild_prompt.strip() and settings.gemini_key:
         prompt = prompts.bild_prompt_bauen(bild_prompt, thema)
         image = from_gemini(prompt, settings, slug, transport)
         if image is not None:

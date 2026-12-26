@@ -369,6 +369,20 @@ SZENARIEN += [
                                  "grund_register": 1, "grund_intern": 1, "abrufe_intern": 0, "protokoll_bild": 0}}),
 ]
 
+# Nummer 96 (Befund 6c, P0): Das Teilbild der Seite ist das Logo des Betreibers („Marke – Claim“ im og:image:alt,
+# wenige Flächenfarben) – wie „KINOPOLIS – Mehr Kino geht nicht“. Abgelehnt, die Bildkarte bleibt mit ihrem Datensatz.
+TEMPEL_LOGO = "https://www.hindutempel-wuppertal.de/media/share.jpg"
+TEMPEL_HTML_LOGO = (f'<html><head><meta property="og:image" content="{TEMPEL_LOGO}"><meta property="og:image:alt" '
+                    'content="Hindu-Tempel Wuppertal – Willkommen im Tempel"></head><body><p>Gemeindehaus</p></body></html>')
+SZENARIEN += [
+    Szenario(96, "Logo als Teilbild der Quelle (Marke – Claim, wenige Farben): abgelehnt, Bildkarte bleibt", "Bild", [],
+             texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**BILD_BASIS, "_bilder": [{"weg": "quelle", "seite_url": TEMPEL_URL}],
+                            "_bild_seiten": {TEMPEL_URL: TEMPEL_HTML_LOGO, TEMPEL_LOGO: "logo:1200x630"}},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "bild_gesetzt": 0, "grund_logo": 1, "asset_karte": 1}}),
+]
+
 # ---- Social (F4, Festlegung T1–T3) im Trockenmodus bzw. mit nachgestellter Schnittstelle (FakeMeta) ----
 # Nummern ab 70: 67–69 bleiben für parallele Bausteine frei.
 SOCIAL = {"_ohne_modell": True}
@@ -405,6 +419,58 @@ SZENARIEN += [
              [], nachher="social", einstellungen={**SOCIAL, "_social": "ohne_freigabe"},
              erwartet={"aufrufe": 0, "stats": {"meta_aufrufe_ohne_freigabe": 0, "ohne_freigabe": 1, "wartend": 2,
                                                "nach_freigabe_live": 2}}),
+]
+
+# Social: Post-Paket im Trockenmodus (Übergabe Abschnitt 1 und 2), Nummern 100–104
+SZENARIEN += [
+    Szenario(100, "Social-Paket: kurzer Beitrag – Einzelbild automatisch, Story von Hand, Text; nichts an Meta",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "paket_kurz"},
+             erwartet={"aufrufe": 0, "stats": {"form_einzelbild": 1, "feed_automatisch": 1, "story_von_hand": 1,
+                                               "groessen_stimmen": 2, "text": 1, "trocken": 2}}),
+    Szenario(101, "Social-Paket: langer Beitrag – Karussell nur von Hand, automatisch nur das Einzelbild", "Social",
+             [], nachher="social", einstellungen={**SOCIAL, "_social": "paket_lang"},
+             erwartet={"aufrufe": 0, "stats": {"form_karussell": 1, "folien": 5, "folien_von_hand": 5,
+                                               "folien_1080x1350": 5, "nutzlast_einzelbild": 1, "trocken": 1}}),
+    Szenario(102, "Social-Paket: WhatsApp-Entwurf mit Kanalbild 1080 × 1080 und Text mit Link", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "whatsapp_paket"},
+             erwartet={"aufrufe": 0, "stats": {"entwurf": 1, "kanalbild_1080": 1, "text_mit_link": 1,
+                                               "protokoll": 1}}),
+    Szenario(103, "Social-Paket im Cockpit unter /social mit „Kopieren“ und „Bild sichern“", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "cockpit_paket"},
+             erwartet={"aufrufe": 0, "stats": {"abschnitt": 1, "kopieren": 2, "bild_sichern": 1,
+                                               "bilder_geladen": 1}}),
+    Szenario(104, "Social: RADAR_SOCIAL_LIVE ohne alle Meta-Angaben bleibt trocken, das Paket entsteht trotzdem",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "live_ohne_schluessel"},
+             erwartet={"aufrufe": 0, "stats": {"modus_trocken": 1, "trocken": 2, "ohne_kennung": 2, "paket": 1}}),
+]
+
+# Social: kanalgerechte Pakete (Wunsch von Luis, 14.12.2026), Nummern 110–115 (bis 119 für diesen Zweig frei)
+SZENARIEN += [
+    Szenario(110, "Social-Kanäle: ein Beitrag ergibt drei kanalgerechte Pakete (Instagram, Facebook, WhatsApp)",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "kanaele_drei"},
+             erwartet={"aufrufe": 0, "stats": {"pakete": 3, "instagram_1080x1350": 1, "instagram_bio": 1,
+                                               "facebook_querbild": 1, "whatsapp_1080x1080": 1, "whatsapp_text": 1,
+                                               "trocken": 2}}),
+    Szenario(111, "Social-Kanäle: Standard bleibt Fassung 1 – Facebook mit demselben Einzelbild und Text (ohne "
+                  "„Link in der Bio“)", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "standard_fassung_1"},
+             erwartet={"aufrufe": 0, "stats": {"fassung_1": 1, "schluessel_standard": 1, "gleiches_bild": 1,
+                                               "gleicher_text": 1, "veroeffentlicht": 2}}),
+    Szenario(112, "Social-Kanäle: facebook_bild = quer – das Querbild 1200 × 630 steht in der Nutzlast", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "facebook_quer"},
+             erwartet={"aufrufe": 0, "stats": {"fassung_2": 1, "nutzlast_querbild": 1, "an_meta_querbild": 1,
+                                               "instagram_einzelbild": 1, "veroeffentlicht": 2}}),
+    Szenario(113, "Social-Kanäle: facebook_text = eigen – Link unter dem Titel, höchstens drei Hashtags", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "facebook_text_eigen"},
+             erwartet={"aufrufe": 0, "stats": {"eigener_text": 1, "link_unter_titel": 1, "hoechstens_3_hashtags": 1,
+                                               "instagram_bio": 1}}),
+    Szenario(114, "Social-Kanäle: WhatsApp nur über den Paket-Weg – nichts nach außen, auch mit Meta-Angaben",
+             "Social", [], nachher="social", einstellungen={**SOCIAL, "_social": "whatsapp_weg"},
+             erwartet={"aufrufe": 0, "stats": {"paket_weg": 1, "entwurf": 1, "protokoll_von_hand": 1}}),
+    Szenario(115, "Social-Kanäle: /social zeigt je Kanal Bild, Text, „Kopieren“ und „Bild sichern“", "Social", [],
+             nachher="social", einstellungen={**SOCIAL, "_social": "cockpit_kanaele"},
+             erwartet={"aufrufe": 0, "stats": {"vorschauen": 3, "kopieren": 3, "bild_sichern": 3,
+                                               "bilder_geladen": 3}}),
 ]
 
 # Nummer 90 (darunter vergeben parallele Spuren): Gedenk-Sperre gilt seit 13.11.2026 für alle Terminquellen
@@ -486,6 +552,13 @@ SZENARIEN += [
              [HAMM], texte=HAMM_TEXT, einstellungen={"_ohne_modell": True}, nachher="agent_fremder_claim",
              erwartet={"entwuerfe": 1, "aufrufe": 0, "status": {"fertig": 1},
                        "stats": {"agent_entwuerfe": 1, "gestrichen": 0}}),
+    Szenario(105, "Termin im Agent-Modus: Export nennt die Felder, Meta mit Stadt, Land und Veranstalter", "Event",
+             [event("Tamil Dance Night Basel", "https://eventfrog.ch/tamil-dance-night-agent", "Eventfrog CH", "+9d",
+                    "Basel", T.BASEL, ort="Basel")],
+             einstellungen={"_ohne_modell": True}, nachher="agent_termin",
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "typ": "event",
+                       "stats": {"export_termin_felder": 1, "agent_entwuerfe": 1, "meta_land_ch": 1,
+                                 "meta_ort_mit_stadt": 1, "meta_veranstalter": 1, "preis_nicht_uebernommen": 1}}),
     Szenario(94, "Ohne Modellschlüssel: Nachrecherche läuft, Export mit eigener Liste, Import nur mit Ergebnis",
              "Nachrecherche",
              [M("Tamilischer Verein in Köln gewinnt Integrationspreis - WDR", "https://news.google.com/rss/articles/k4",
@@ -494,4 +567,148 @@ SZENARIEN += [
              erwartet={"aufrufe": 0, "entwuerfe": 0, "status": {"recherche_erforderlich": 1},
                        "stats": {"export_storys": 0, "export_nachrecherche": 1, "mit_fehlstellen": 1,
                                  "mit_suchanfragen": 1, "import_abgelehnt": 1}}),
+]
+
+# Nummern 120–129: KI-Symbolbild aus der Agent-Sitzung (Weg „symbolbild“), dieselben Regeln wie die KI-Stufe
+SYMBOL_PROMPT = "Warm evening light over a temple courtyard with oil lamps and marigold garlands, people from behind"
+SYMBOL = {"weg": "symbolbild", "bild_base64": "png:1600x1200", "alt": "Öllampen im Tempelhof am Abend",
+          "prompt": SYMBOL_PROMPT, "werkzeug": "bildwerkzeug-abnahme"}
+SYMBOL_FREI = {**BILD_BASIS, "bild_ki_freigabe": True, "ki_bilder_je_artikel": 1}
+SZENARIEN += [
+    Szenario(120, "Symbolbild der Agent-Sitzung gesetzt: Nachweis KI, Lizenz-Datensatz ki, Symbolbild-Meta, Prompt im "
+                  "Protokoll, nichts abgerufen", "Bild", [], texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [SYMBOL]},
+             erwartet={"aufrufe": 0, "bild": "ki",
+                       "stats": {"bild_gesetzt": 1, "asset_ki": 1, "nachweis_ki": 1, "nachweis_am_entwurf": 1,
+                                 "lizenz_vollstaendig": 1, "symbolbild_meta": 1, "protokoll_bild": 1,
+                                 "protokoll_prompt": 1, "abrufe": 0}}),
+    Szenario(121, "Symbolbild bei heiklem Thema (Prompt: Polizei, Gericht) abgelehnt, Bildkarte bleibt, Prompt im "
+                  "Protokoll", "Bild", [], texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [
+                 {**SYMBOL, "prompt": "Polizei vor dem Gericht in Hamm, Menschen von hinten"}]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "bild_gesetzt": 0, "grund_heikel": 1, "asset_karte": 1,
+                                 "protokoll_abgelehnt": 1}}),
+    Szenario(122, "Symbolbild: Grenze RADAR_KI_BILDER_JE_ARTIKEL – das zweite Bild derselben Story abgelehnt", "Bild",
+             [], texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [SYMBOL, {**SYMBOL, "bild_base64": "png:1800x1200"}]},
+             erwartet={"aufrufe": 0, "bild": "ki",
+                       "stats": {"bild_gesetzt": 1, "bild_abgelehnt": 1, "grund_grenze": 1, "asset_ki": 1}}),
+    Szenario(123, "Symbolbild: kaputtes Bild (kein base64, GIF, Dekompressionsbombe, zu klein) abgelehnt", "Bild", [],
+             texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "_bilder": [
+                 {**SYMBOL, "bild_base64": "kein base64 !!!"}, {**SYMBOL, "bild_base64": "gif"},
+                 {**SYMBOL, "bild_base64": "bombe"}, {**SYMBOL, "bild_base64": "png:600x400"}]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 4, "bild_gesetzt": 0, "grund_bild": 3, "grund_sonst": 1,
+                                 "asset_karte": 1}}),
+    Szenario(124, "Symbolbild ohne BILD_KI_FREIGABE abgelehnt (Entscheidung „keine KI-Bilder“ bleibt Standard)", "Bild",
+             [], texte=BILD_TEXTE, nachher="bild_vorschlag", einstellungen={**BILD_BASIS, "_bilder": [SYMBOL]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "grund_freigabe": 1, "asset_karte": 1}}),    Szenario(125, "Symbolbild: Tagesgrenze RADAR_KI_BILDER_TAG erreicht – abgelehnt, Bildkarte bleibt", "Bild", [],
+             texte=BILD_TEXTE, nachher="bild_vorschlag",
+             einstellungen={**SYMBOL_FREI, "ki_bilder_tag": 0, "_bilder": [SYMBOL]},
+             erwartet={"aufrufe": 0, "bild": "karte",
+                       "stats": {"bild_abgelehnt": 1, "grund_tag": 1, "asset_karte": 1, "protokoll_abgelehnt": 1}}),
+]
+
+# Nummern 130–139: „Ein Beitrag, alle Kanäle“ (docs/automatik-kette.md) – die ganze Kette ohne Modell-Schlüssel
+KETTE = {"_ohne_modell": True, "bild_ki_freigabe": True, "ki_bilder_je_artikel": 1}
+KETTE_SCHRITTE = {
+    "scan_story": 1, "scan_belege": 1, "agent_entwuerfe": 1, "export_symbolbild_erlaubt": 1, "protokoll_import": 1,
+    "import_belege": 1, "import_bildkarte": 1, "symbolbild_gesetzt": 1, "symbolbild_lizenz": 1, "symbolbild_meta": 1,
+    "symbolbild_abrufe": 0, "protokoll_symbolbild": 1, "cockpit_nachweis_ki": 1, "freigegeben": 1,
+    "protokoll_freigabe": 1, "wp_posts": 1, "wp_bild_mit_nachweis": 1, "wp_meta_symbolbild": 1,
+    "protokoll_website": 1, "social_neu": 1, "paket_instagram_1080x1350": 1, "paket_facebook_1080x1350": 1,
+    "paket_facebook_quer_1200x630": 1, "paket_whatsapp_1080x1080": 1, "foto_statt_karte": 3, "r8_kennzeichnung": 3,
+    "link_im_text": 3, "karenz": 2, "whatsapp_entwurf": 1, "protokoll_erkannt": 3, "vor_karenz_meta_aufrufe": 0,
+    "veroeffentlicht": 2, "permalinks": 1, "instagram_zuerst": 1, "an_meta_mit_kennzeichnung": 2,
+    "whatsapp_bleibt_paket": 1, "protokoll_senden": 2, "protokoll_veroeffentlicht": 2}
+SZENARIEN += [
+    Szenario(130, "Ein Beitrag, alle Kanäle: Scan → Agent-Modus → Symbolbild → Freigabe im Cockpit → Website → "
+                  "Instagram und Facebook live (FakeMeta), WhatsApp als Paket", "Kette", [HAMM], texte=HAMM_TEXT,
+             nachher="kette", einstellungen=KETTE,
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1, "bild": "ki", "stats": KETTE_SCHRITTE}),
+    Szenario(131, "Ein Beitrag, alle Kanäle mit Stopp „instagram“: nichts geht an Meta, auch Facebook wartet "
+                  "(zuerst Instagram), Protokoll nennt den Grund; nach dem Lösen gehen beide", "Kette", [HAMM],
+             texte=HAMM_TEXT, nachher="kette", einstellungen={**KETTE, "_kette_stopp": "instagram"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1, "bild": "ki",
+                       "stats": {**KETTE_SCHRITTE, "im_stopp_meta_aufrufe": 0, "im_stopp_veroeffentlicht": 0,
+                                 "protokoll_stopp_grund": 1, "facebook_wartet_auf_instagram": 1}}),
+]
+
+# Nummer 140: Bereitschafts-Check (news_radar/bereit.py, „umschalten, sobald die Zugänge da sind“)
+SZENARIEN += [
+    Szenario(140, "Bereitschafts-Check: ohne Zugänge nennt er die fehlenden Namen und Tor B1; mit Zugängen, Freigabe "
+                  "durch KBS und Stopp „instagram“ meldet er „bereit, aber aus“ – ohne einen geheimen Wert",
+             "Betrieb", [], nachher="bereit", einstellungen={"_ohne_modell": True},
+             erwartet={"entwuerfe": 0, "aufrufe": 0,
+                       "stats": {"ohne_scan_laeuft": 1, "ohne_modell_fehlt_b1": 1, "ohne_website_fehlt": 1,
+                                 "ohne_instagram_freigabe_fehlt": 1, "mit_website_laeuft": 1, "mit_agent_laeuft": 1,
+                                 "instagram_bereit_aus": 1, "facebook_wartet": 1, "whatsapp_laeuft": 1,
+                                 "stopps_gemeldet": 1, "geheim_im_ergebnis": 0}}),
+]
+
+# Nummern 150–159: Autopilot (docs/vertrag/festlegung-autopilot.md) – Selbst-Freigabe nach A1–A7 mit Wartezeit
+KOELN = M("Tamilischer Kulturverein Köln erhält Integrationspreis", "https://www1.wdr.de/koeln-preis", quelle="WDR",
+          zusammenfassung="Preis für tamilischen Verein in Köln")
+GERICHT = M("Gericht stoppt Abschiebung tamilischer Familie aus Hamm", "https://www.wa.de/hamm/gericht", quelle="WA",
+            zusammenfassung="Tamilen in Hamm")
+AP = {"_ohne_modell": True}
+AP_FREI = {"entwuerfe_neu": 1, "agent_entwuerfe": 1, "ungeputzt_wartet_a2": 1, "vorgemerkt": 1, "anzeige_geht_um": 1,
+           "vor_ablauf_freigegeben": 0, "wp_posts": 1, "freigegeben_autopilot": 1, "protokoll_regeln": 1,
+           "protokoll_website": 1, "zustand_freigegeben": 1}
+AP_BLEIBT = {"entwuerfe_neu": 1, "vor_ablauf_freigegeben": 0, "wp_posts": 0, "freigegeben_autopilot": 0,
+             "protokoll_website": 0}
+SZENARIEN += [
+    Szenario(150, "Autopilot: regelkonformer Entwurf geht nach der Wartezeit selbst hinaus (Protokoll mit Agent, "
+                  "Regelfassung, A1–A7) – Publisher an Fake-WordPress", "Autopilot", [HAMM], texte=HAMM_TEXT,
+             nachher="autopilot", einstellungen={**AP, "_autopilot": "regelkonform"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1, "stats": AP_FREI}),
+    Szenario(151, "Autopilot: heikles Thema (Gericht, Abschiebung) bleibt von Hand – wartet mit Grund A3",
+             "Autopilot", [GERICHT], texte={GERICHT["url"]: T.GERICHT}, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "heikel"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 0, "anzeige_wartet": 1, "grund_a3": 1,
+                                 "zustand_wartet": 1}}),
+    Szenario(152, "Autopilot: Mensch bearbeitet den Entwurf in der Wartezeit (Cockpit) – er bleibt beim Menschen",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "mensch"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 1, "anzeige_geht_um": 1, "cockpit_gespeichert": 1,
+                                 "zustand_beim_menschen": 1}}),
+    Szenario(153, "Autopilot: Knopf „Autopilot anhalten“ im Cockpit stellt zurück – keine Selbst-Freigabe",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "anhalten"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 1, "cockpit_zeigt_zeitpunkt": 1, "cockpit_angehalten": 1,
+                                 "zustand_beim_menschen": 1, "status_zurueckgestellt": 1}}),
+    Szenario(154, "Autopilot: Tagesgrenze (RADAR_AUTOPILOT_TAG=1) – der zweite regelkonforme Entwurf wartet (A6)",
+             "Autopilot", [HAMM, KOELN], texte={**HAMM_TEXT, KOELN["url"]: T.KOELN}, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "tagesgrenze", "_autopilot_tag": 1},
+             erwartet={"entwuerfe": 2, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {"entwuerfe_neu": 2, "vorgemerkt": 2, "wp_posts": 1, "freigegeben_autopilot": 1,
+                                 "grund_a6": 1, "zustand_freigegeben": 1, "zustand_wartet": 1}}),
+    Szenario(155, "Autopilot: Ruhezeit 23–6 Uhr – vorgemerkt um 22:50, geht um 06:00 hinaus, nicht vorher",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "ruhezeit"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {**AP_FREI, "in_ruhezeit_freigegeben": 0}}),
+    Szenario(156, "Autopilot: Stopp „autopilot“ hält die Selbst-Freigabe an (A7); nach dem Lösen neue Wartezeit, "
+                  "dann hinaus", "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "stopp_autopilot"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {**AP_FREI, "im_stopp_wp": 0, "grund_a7": 1, "nach_loesen_sofort_frei": 0}}),
+    Szenario(157, "Autopilot: Stopp „website“ hält auch die Selbst-Freigabe an (A7)", "Autopilot", [HAMM],
+             texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "stopp_website"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 1,
+                       "stats": {**AP_FREI, "im_stopp_wp": 0, "grund_a7": 1, "nach_loesen_sofort_frei": 0}}),
+    Szenario(158, "Autopilot: veröffentlichten Beitrag im Cockpit zurückziehen – WordPress-Status Entwurf über das "
+                  "Plugin, offene Social-Beiträge gestoppt, Protokoll", "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot",
+             einstellungen={**AP, "_autopilot": "zurueckziehen"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0,
+                       "stats": {**AP_FREI, "cockpit_knopf_zurueckziehen": 1, "wp_put_entwurf": 1,
+                                 "status_in_wordpress": 1, "protokoll_zurueckgezogen": 1,
+                                 "social_offen_gestoppt": 2, "social_veroeffentlicht_bleibt": 1}}),
+    Szenario(159, "Autopilot aus (Standard): nichts wird vorgemerkt oder freigegeben, keine Aufgabe im Dienst-Plan",
+             "Autopilot", [HAMM], texte=HAMM_TEXT, nachher="autopilot", einstellungen={**AP, "_autopilot": "aus"},
+             erwartet={"entwuerfe": 1, "aufrufe": 0, "veroeffentlicht": 0,
+                       "stats": {**AP_BLEIBT, "vorgemerkt": 0, "plan_ohne_autopilot": 1, "autopilot_zeilen": 0}}),
 ]

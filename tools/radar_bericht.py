@@ -3,7 +3,8 @@
     RADAR_LESE_TOKEN=… python tools/radar_bericht.py [--url https://tamil.hk-growthoperator.de] [--tage 7] [--json]
     python tools/radar_bericht.py --token-datei /pfad/lese-token
 
-Zeigt Gesundheit, Budget, Warteschlange, Entwürfe (Status, Typ, Titel, Hinweise), Storys je Status und Kosten. Der
+Zeigt Gesundheit, Budget, Warteschlange, Entwürfe (Status, Typ, Titel, Hinweise), Storys je Status, Bereitschaft je
+Automation und Kosten. Der
 Token wird nie ausgegeben.
 """
 
@@ -13,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+import urllib.error
 import urllib.request
 from collections import Counter
 from pathlib import Path
@@ -44,6 +46,19 @@ def zusammenfassen(b: dict) -> str:
         z.append(f"  #{d.get('id')} [{d.get('status')}] {d.get('typ')}: {d.get('titel')}"
                  + (f"  · {d.get('event_datum')}" if d.get("event_datum") else "")
                  + (f"\n      Hinweise: {hin[:160]}" if hin else ""))
+    social = b.get("social") or {}
+    if social.get("kanaele"):
+        z.append("Social: " + " · ".join(f"{kanal} {status} {n}" for kanal, stand in sorted(social["kanaele"].items())
+                                         for status, n in sorted(stand.items())))
+    for e in social.get("von_hand") or []:
+        z.append(f"  von Hand: #{e.get('id')} {e.get('kanal')} [{e.get('status')}] {e.get('titel')}")
+    if isinstance(b.get("bereit"), dict):  # Check im Radar gescheitert
+        z.append(f"Bereitschaft: {b['bereit'].get('fehler') or 'nicht verfügbar'}")
+    elif b.get("bereit"):  # Bereitschafts-Check (news_radar/bereit.py): nur Namen, nie Werte
+        z.append("Bereitschaft:")
+        for e in b["bereit"]:
+            fehlt = ", ".join(e.get("fehlt") or [])
+            z.append(f"  {e.get('automation')}: {e.get('stand_text') or e.get('stand')}" + (f" – {fehlt}" if fehlt else ""))
     kosten = b.get("kosten") or {}
     if kosten:
         z.append(f"Kosten: {json.dumps(kosten, ensure_ascii=False)[:400]}")
@@ -85,7 +100,13 @@ def main(argv=None) -> int:
         print(f"Gesundheit: {json.dumps(gesund, ensure_ascii=False)[:300]}", file=kanal)
     except Exception as e:  # noqa: BLE001 – Übersicht soll trotzdem weiterlaufen
         print(f"Gesundheit: nicht erreichbar ({e})", file=kanal)
-    bericht = holen(f"{basis}/api/bericht?tage={a.tage}", token)
+    try:
+        bericht = holen(f"{basis}/api/bericht?tage={a.tage}", token)
+    except urllib.error.HTTPError as e:
+        hinweis = {401: "Token abgewiesen – RADAR_LESE_TOKEN bzw. RADAR_AGENT_TOKEN prüfen",
+                   404: "Bericht nicht eingerichtet – im Radar ist weder RADAR_LESE_TOKEN noch RADAR_AGENT_TOKEN gesetzt"}
+        print(f"Bericht: HTTP {e.code} – {hinweis.get(e.code, 'Radar antwortet mit Fehler')}", file=sys.stderr)
+        return 2
     print(json.dumps(bericht, ensure_ascii=False, indent=2) if a.json else zusammenfassen(bericht))
     return 0
 

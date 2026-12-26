@@ -104,7 +104,7 @@ def warten(dep: str, frist: int = 1800) -> str:
 
 
 def cmd_deploy(args):
-    r = anfrage("GET", f"/deploy?uuid={urllib.parse.quote(args.uuid)}&force={'true' if args.force else 'false'}")
+    r = anfrage("POST", f"/deploy?uuid={urllib.parse.quote(args.uuid)}&force={'true' if args.force else 'false'}")
     deps = (r or {}).get("deployments") or []
     if not deps:
         sys.exit(f"Kein Deploy gestartet: {schwaerzen(r)}")
