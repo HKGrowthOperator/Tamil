@@ -30,3 +30,7 @@ Je Zeile: Datum des Laufs, Link, Datei. Ein Beitrag wird nicht doppelt bearbeite
 - 2026-11-21 12:12 | https://tamil-web.167.233.76.202.sslip.io/jana-nayagan-vijays-moeglicher-abschiedsfilm-kam-nach-verschiebung-im/
 - 2026-11-21 12:12 | https://tamil-web.167.233.76.202.sslip.io/oesterreich-asylbehoerde-bfa-legt-laenderinformation-zu-sri-lanka-vor/
 - 2026-11-21 16:44 | https://tamil-web.167.233.76.202.sslip.io/schweizerische-fluechtlingshilfe-bericht-zu-personen-mit-ltte-bezug-in/ | kein KI-Bild (Asyl, Politik): braucht ein echtes Foto oder die Bildkarte
+- 2026-12-26 16:44 | https://tamil-web.167.233.76.202.sslip.io/hertha-bsc-saravanan-sundaram-praesidium-ruecktritt/ | kein KI-Bild (heikel, reale Person): braucht ein echtes Foto oder die Bildkarte
+- 2026-12-26 16:44 | https://tamil-web.167.233.76.202.sslip.io/vijay-world-economic-forum-davos-januar-2027/ | kein KI-Bild (reale Person): braucht ein echtes Foto
+- 2026-12-26 16:44 | https://tamil-web.167.233.76.202.sslip.io/bruecke-indien-sri-lanka-vorstudie/ | vorhandenes Symbolbild passt
+- 2026-12-26 16:44 | https://tamil-web.167.233.76.202.sslip.io/sc-merzenich-tamil-rolls-challenge/ | vorhandenes Bild passt
