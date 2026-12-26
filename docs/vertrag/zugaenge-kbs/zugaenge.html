@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>tamil.de – Zugänge und Angaben für die Automatisierung</title>
+<style>
+@font-face { font-family: "Libre Franklin"; src: url("libre-franklin-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; }
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+:root { --rot: #B52224; --grau: #5a5a5a; --linie: #d9d9d9; }
+* { box-sizing: border-box; }
+body { font-family: "Libre Franklin", Arial, sans-serif; font-size: 9.6pt; line-height: 1.42; color: #111; margin: 0; }
+.kopf { background: var(--rot); color: #fff; padding: 9mm 9mm 8mm; border-radius: 6px; }
+.kopf img { height: 11mm; display: block; margin-bottom: 6mm; }
+.kopf h1 { font-size: 20pt; line-height: 1.15; margin: 0 0 2mm; font-weight: 800; }
+.kopf p { margin: 0; font-size: 10pt; }
+h2 { font-size: 13pt; margin: 7mm 0 2mm; color: var(--rot); font-weight: 800; break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 4mm 0 1.5mm; font-weight: 700; break-after: avoid; }
+p { margin: 0 0 2mm; }
+ul { margin: 0 0 2mm; padding-left: 5mm; }
+li { margin-bottom: 0.8mm; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; break-inside: auto; }
+th, td { text-align: left; vertical-align: top; padding: 1.6mm 2mm; border-bottom: 1px solid var(--linie); }
+th { font-size: 8.6pt; text-transform: uppercase; letter-spacing: .03em; color: var(--grau); font-weight: 700; border-bottom: 1.5px solid #111; }
+tr { break-inside: avoid; }
+.prio { display: inline-block; font-size: 8pt; font-weight: 700; padding: 0.3mm 1.6mm; border-radius: 3px; color: #fff; background: var(--rot); white-space: nowrap; }
+.prio.mittel { background: #111; }
+.prio.opt { background: #fff; color: #111; border: 1px solid #111; }
+.kasten { border: 1.5px solid var(--rot); border-radius: 6px; padding: 3mm 4mm; margin: 3mm 0; break-inside: avoid; }
+.kasten.grau { border-color: var(--linie); background: #f6f6f6; }
+.block { border: 1px solid var(--linie); border-radius: 6px; padding: 3.5mm 4mm 2mm; margin: 0 0 4mm; break-inside: avoid; }
+.block h2 { margin-top: 0; }
+.meta { color: var(--grau); font-size: 8.8pt; margin-bottom: 2mm; }
+.feld td:first-child { width: 42%; color: #222; }
+.feld td:last-child { border-bottom: 1px solid #999; height: 7mm; }
+.check { font-size: 11pt; margin-right: 1.5mm; }
+.klein { font-size: 8.6pt; color: var(--grau); }
+.seitenumbruch { break-before: page; }
+code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.4pt; background: #f1f1f1; padding: 0 1mm; border-radius: 2px; }
+.fuss { margin-top: 6mm; font-size: 8.4pt; color: var(--grau); border-top: 1px solid var(--linie); padding-top: 2mm; }
+</style>
+</head>
+<body>
+
+<div class="kopf">
+  <img src="wortmarke-weiss.png" alt="tamil.de">
+  <h1>Zugänge und Angaben für die Automatisierung</h1>
+  <p>Was wir von KBS brauchen, wofür, und wie es sicher übergeben wird · Stand 18.12.2026 · über Luis (HK Growth Operator)</p>
+</div>
+
+<h2>Worum es geht</h2>
+<p>Die neue tamil.de ist technisch fertig vorbereitet. Ein Beitrag geht nach der Freigabe in der Redaktion automatisch auf
+die Website, danach nach Instagram und Facebook; für den WhatsApp-Kanal liegt ein fertiges Paket bereit. Recherche, Text
+und Prüfung übernehmen KI-Agenten. Damit das im Echtbetrieb läuft, fehlen Konten, Zugänge und einige Angaben von KBS.
+Alle laufenden Kosten laufen über Konten von KBS (Vertrag §3 Abs. 2).</p>
+
+<div class="kasten">
+  <h3 style="margin-top:0">So übergeben Sie Zugänge sicher – bitte unbedingt beachten</h3>
+  <ul>
+    <li><b>Keine Passwörter und keine Schlüssel in dieses Dokument, in E-Mails, WhatsApp oder Chats schreiben.</b></li>
+    <li><b>Am liebsten einladen statt Passwort weitergeben:</b> Luis als Mitglied, Administrator oder Partner in das jeweilige
+      Konto einladen (das ist bei Anthropic, Meta, Stripe und WhatsApp möglich). Dann brauchen wir kein Passwort.</li>
+    <li><b>Schlüssel (API-Keys, Tokens):</b> entweder trägt Luis sie direkt mit Ihnen zusammen ein (Bildschirmfreigabe), oder
+      Sie teilen sie über einen Passwort-Manager mit Freigabe-Funktion (z. B. 1Password, Bitwarden Send) mit Ablaufdatum.
+      Die Schlüssel landen nur in den geschützten Einstellungen des Servers, nirgends sonst.</li>
+    <li>In dieses Dokument gehören nur <b>Namen, Adressen, Kontonamen, IDs und Entscheidungen</b>.</li>
+  </ul>
+</div>
+
+<h2>Übersicht</h2>
+<table>
+  <tr><th>Nr.</th><th>Bereich</th><th>Was es freischaltet</th><th>Wichtigkeit</th></tr>
+  <tr><td>1</td><td>Anthropic (Claude) – KI-Redaktion</td><td>Recherche, Text und Prüfung laufen selbstständig, ohne Handarbeit</td><td><span class="prio">sofort</span></td></tr>
+  <tr><td>2</td><td>Meta: Instagram und Facebook</td><td>Automatisches Posten jedes Beitrags auf Instagram und Facebook</td><td><span class="prio">sofort</span></td></tr>
+  <tr><td>3</td><td>WhatsApp-Kanal</td><td>Link im fertigen Paket, Posten mit einem Tipp</td><td><span class="prio">sofort</span></td></tr>
+  <tr><td>4</td><td>Rechtliches (Auftragsverarbeitung, Impressum, Datenschutz, Cookie-Texte)</td><td>Echtbetrieb aller Funktionen mit Personendaten, Livegang</td><td><span class="prio">sofort</span></td></tr>
+  <tr><td>5</td><td>Angaben und Entscheidungen der Redaktion</td><td>Hashtags, Rollen, Kontaktangaben, Bildrechte, Regelwerk</td><td><span class="prio">sofort</span></td></tr>
+  <tr><td>6</td><td>Domain tamil.de</td><td>Umschalten auf die neue Website (Livegang)</td><td><span class="prio mittel">zum Livegang</span></td></tr>
+  <tr><td>7</td><td>Stripe – Online-Zahlung</td><td>Werbebuchung mit Bezahlung auf der Website</td><td><span class="prio mittel">später</span></td></tr>
+  <tr><td>8</td><td>Google AI Studio (Gemini)</td><td>KI-Symbolbilder automatisch (nur falls gewünscht)</td><td><span class="prio opt">optional</span></td></tr>
+  <tr><td>9</td><td>Pexels</td><td>Lizenzfreie Stockfotos als Beitragsbilder</td><td><span class="prio opt">optional</span></td></tr>
+</table>
+
+<div class="block">
+  <h2>1 · Anthropic (Claude) – die KI-Redaktion</h2>
+  <p class="meta">Wofür: Die Agenten recherchieren, schreiben und prüfen die Beiträge selbst. Heute wartet die Redaktion auf
+  diesen Schlüssel (rund 165 Arbeitsschritte stehen an). Kosten: nach Nutzung, begrenzt durch ein Limit, das Sie festlegen;
+  im Radar gibt es zusätzlich ein Tages- und Monatsbudget.</p>
+  <h3>Was KBS tut</h3>
+  <ul>
+    <li>Konto auf <b>console.anthropic.com</b> auf KBS anlegen, Zahlungsmittel hinterlegen.</li>
+    <li><b>Ausgabenlimit</b> setzen (Vorschlag zum Start: 50 $ im Monat).</li>
+    <li>Luis als Mitglied in die Organisation einladen. Er legt den Schlüssel „tamil-radar“ an und trägt ihn direkt im Server ein.</li>
+  </ul>
+  <table class="feld">
+    <tr><td>Name der Organisation bei Anthropic</td><td></td></tr>
+    <tr><td>Monatliches Ausgabenlimit (in $)</td><td></td></tr>
+    <tr><td>Luis eingeladen (E-Mail, an die die Einladung ging)</td><td></td></tr>
+    <tr><td>Erledigt am / von</td><td></td></tr>
+  </table>
+</div>
+
+<div class="block">
+  <h2>2 · Meta: Instagram und Facebook</h2>
+  <p class="meta">Wofür: Jeder freigegebene Beitrag geht nach festen Regeln automatisch als Post auf Instagram (Hochformat
+  1080 × 1350) und auf die Facebook-Seite. Gepostet wird nur über die offizielle Schnittstelle von Meta. Profilbilder und
+  Titelbild in Tamil-Rot liefern wir fertig mit.</p>
+  <h3>Was KBS tut</h3>
+  <ul>
+    <li><b>Instagram-Konto</b> auf „Professionell“ (Business) umstellen.</li>
+    <li><b>Facebook-Seite</b> von tamil.de mit dem Instagram-Konto verknüpfen.</li>
+    <li><b>Business-Portfolio</b> in der Meta Business Suite (business.facebook.com) anlegen bzw. nennen; Instagram-Konto und
+      Facebook-Seite darin aufnehmen.</li>
+    <li>Luis bzw. HK Growth Operator im Business-Portfolio als <b>Administrator oder Partner</b> hinzufügen.</li>
+    <li>Eine <b>App bei Meta</b> (developers.facebook.com) im Business-Portfolio von KBS anlegen lassen oder zulassen, dass Luis sie
+      dort anlegt; KBS bleibt Eigentümer. Falls Meta es verlangt: <b>Unternehmensverifizierung</b> (Handelsregister o. Ä.) –
+      das kann einige Wochen dauern, deshalb bitte früh starten.</li>
+  </ul>
+  <table class="feld">
+    <tr><td>Instagram-Name (@…)</td><td></td></tr>
+    <tr><td>Adresse der Facebook-Seite</td><td></td></tr>
+    <tr><td>Name / ID des Business-Portfolios</td><td></td></tr>
+    <tr><td>Luis als Admin/Partner hinzugefügt am</td><td></td></tr>
+    <tr><td>Unternehmensverifizierung nötig? Stand</td><td></td></tr>
+    <tr><td>Ist in der Instagram-Bio ein Link auf tamil.de? (ja / nein)</td><td></td></tr>
+  </table>
+  <p class="klein">Die technischen Kennungen (Instagram-Nutzer-ID, Seiten-ID, Zugangsschlüssel) ermitteln wir selbst, sobald wir
+  im Business-Portfolio sind.</p>
+</div>
+
+<div class="block">
+  <h2>3 · WhatsApp-Kanal</h2>
+  <p class="meta">Wofür: Für jeden Beitrag liegt im Redaktions-Cockpit ein fertiges Paket (Bild und Text). Am Handy wird es
+  mit einem Tipp geteilt. Meta bietet für Kanäle keine Schnittstelle zum automatischen Posten an; inoffizielle Dienste
+  nutzen wir nicht.</p>
+  <ul>
+    <li>WhatsApp-Kanal von tamil.de anlegen (falls noch nicht vorhanden) und den <b>Link zum Kanal</b> nennen.</li>
+    <li>Die Personen, die posten sollen, als <b>Administratoren</b> des Kanals hinzufügen.</li>
+  </ul>
+  <table class="feld">
+    <tr><td>Link zum WhatsApp-Kanal</td><td></td></tr>
+    <tr><td>Wer postet (Namen), als Admin hinzugefügt?</td><td></td></tr>
+  </table>
+</div>
+
+<div class="block">
+  <h2>4 · Rechtliches – Voraussetzung für den Echtbetrieb</h2>
+  <p class="meta">Wofür: Funktionen mit Personendaten (Einsendungen, Verzeichnis, Werbebuchung, Social) bleiben im Echtbetrieb
+  ausgeschaltet, bis diese Unterlagen vorliegen. Eine rechtliche Prüfung ist nicht Teil unseres Auftrags.</p>
+  <table>
+    <tr><th></th><th>Unterlage</th><th>Hinweis</th></tr>
+    <tr><td class="check">☐</td><td>Vereinbarung zur Auftragsverarbeitung (Art. 28 DSGVO)</td><td>zwischen KBS und HK Growth Operator</td></tr>
+    <tr><td class="check">☐</td><td>Impressum</td><td>das Impressum der alten Seite ist leer</td></tr>
+    <tr><td class="check">☐</td><td>Datenschutzerklärung</td><td>neu, inkl. KI-Einsatz, Instagram, Facebook, WhatsApp, Stripe</td></tr>
+    <tr><td class="check">☐</td><td>Text des Cookie-Hinweises</td><td>wir liefern eine Vorlage, KBS gibt frei</td></tr>
+    <tr><td class="check">☐</td><td>Einwilligungstexte der Formulare</td><td>Einsendungen und Verzeichnis</td></tr>
+  </table>
+</div>
+
+<div class="block seitenumbruch">
+  <h2>5 · Angaben und Entscheidungen der Redaktion</h2>
+  <h3>5.1 Freigabe des Regelwerks für Instagram und Facebook (einmalig)</h3>
+  <p class="meta">Nach diesen Regeln geht ein Post ohne zweite Freigabe hinaus. Alles andere landet im Cockpit unter „von Hand
+  entscheiden“.</p>
+  <ul>
+    <li>alle acht Rubriken; heikle Themen (Politik, Justiz, Unglück, Tod, Medizin) nie automatisch</li>
+    <li>nur Beiträge der letzten 48 Stunden; Termine nur, wenn sie in der Zukunft liegen</li>
+    <li>Bild nur mit Recht zur Nutzung in sozialen Netzen, sonst eine Grafikkarte</li>
+    <li>höchstens sechs Posts je Kanal und Tag, mindestens 60 Minuten Abstand; Ruhezeit 22 bis 7 Uhr</li>
+    <li>zehn Minuten Wartezeit vor jedem Post zum Ändern oder Stoppen; KI-Bilder sind als „Symbolbild“ gekennzeichnet</li>
+    <li>Storys, Reels und Karussells gehen nie automatisch; Kommentare werden nie automatisch beantwortet</li>
+  </ul>
+  <table class="feld">
+    <tr><td>Regelwerk freigegeben (Name, Datum, Unterschrift)</td><td></td></tr>
+    <tr><td>Auf Facebook ein eigenes Querbild mit anklickbarem Link statt des Instagram-Bilds? (ja / nein)</td><td></td></tr>
+  </table>
+
+  <h3>5.2 Hashtags je Rubrik</h3>
+  <p class="meta">Vorschlag, bitte ergänzen oder ändern (höchstens fünf je Rubrik).</p>
+  <table>
+    <tr><th>Rubrik</th><th>Vorschlag</th><th>Ihre Hashtags</th></tr>
+    <tr><td>Nachrichten</td><td>#TamilDE #Tamil #Nachrichten</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Community</td><td>#TamilDE #TamilCommunity #Diaspora</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Entertainment</td><td>#TamilDE #TamilEntertainment</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Kino</td><td>#TamilDE #Kollywood #TamilKino</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Events</td><td>#TamilDE #Tamil #Termine</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Küche</td><td>#TamilDE #TamilKüche</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Sport</td><td>#TamilDE #TamilSport</td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td>Kultur</td><td>#TamilDE #TamilKultur</td><td style="border-bottom:1px solid #999"></td></tr>
+  </table>
+
+  <h3>5.3 Wer arbeitet im Redaktions-Cockpit?</h3>
+  <p class="meta">Rollen: <b>admin</b> (alles, auch Regeln und Nutzer), <b>redaktion</b> (prüfen, bearbeiten, freigeben, posten),
+  <b>leser</b> (nur ansehen). Zugangsdaten vergeben wir persönlich.</p>
+  <table>
+    <tr><th>Name</th><th>Rolle</th><th>Verbindliche Abnahme durch diese Person? (ja / nein)</th></tr>
+    <tr><td style="height:8mm;border-bottom:1px solid #999"></td><td style="border-bottom:1px solid #999"></td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td style="height:8mm;border-bottom:1px solid #999"></td><td style="border-bottom:1px solid #999"></td><td style="border-bottom:1px solid #999"></td></tr>
+    <tr><td style="height:8mm;border-bottom:1px solid #999"></td><td style="border-bottom:1px solid #999"></td><td style="border-bottom:1px solid #999"></td></tr>
+  </table>
+
+  <h3>5.4 Kontaktangaben für die Website</h3>
+  <table class="feld">
+    <tr><td>Telefon</td><td></td></tr>
+    <tr><td>E-Mail der Redaktion</td><td></td></tr>
+    <tr><td>WhatsApp-Nummer (falls öffentlich)</td><td></td></tr>
+  </table>
+
+  <h3>5.5 Bilder und KI</h3>
+  <table class="feld">
+    <tr><td>Dürfen KI-Symbolbilder verwendet werden? Gekennzeichnet als „Symbolbild“, nie bei heiklen Themen, höchstens 10 am Tag (ja / nein)</td><td></td></tr>
+    <tr><td>Eigene Archiv- und Pressefotos: Wer hat die Rechte, welcher Bildnachweis?</td><td></td></tr>
+    <tr><td>Konzertfoto A.R. Rahman (Archiv, Medien-ID 2424): Fotograf, Nutzung für Eigenwerbung erlaubt?</td><td></td></tr>
+  </table>
+</div>
+
+<div class="block">
+  <h2>6 · Domain tamil.de (zum Livegang)</h2>
+  <p class="meta">Wofür: Die neue Website läuft heute unter einer Testadresse. Zum Livegang zeigt tamil.de auf den neuen Server.
+  Den Termin stimmen wir gemeinsam ab.</p>
+  <table class="feld">
+    <tr><td>Bei welchem Anbieter liegt die Domain (Registrar / DNS)?</td><td></td></tr>
+    <tr><td>Wer kann dort Einträge ändern (Name, Kontakt)?</td><td></td></tr>
+    <tr><td>Laufen E-Mail-Adressen über tamil.de? (ja / nein, Anbieter)</td><td></td></tr>
+  </table>
+  <p class="klein">Wichtig: Bestehende E-Mail-Einträge (MX) bleiben beim Umschalten unverändert; wir ändern nur die Einträge für die Website.</p>
+</div>
+
+<div class="block">
+  <h2>7 · Stripe – Online-Zahlung für Werbebuchungen (später)</h2>
+  <p class="meta">Wofür: Werbekunden buchen und bezahlen ihre Anzeige direkt auf der Website. Die Identitätsprüfung bei Stripe
+  dauert einige Tage. Gebaut und getestet wird im Testmodus.</p>
+  <ul>
+    <li>Stripe-Konto als Unternehmen auf KBS anlegen, Identitätsprüfung abschließen.</li>
+    <li>Luis als Teammitglied (Rolle Entwickler) einladen.</li>
+  </ul>
+  <table class="feld">
+    <tr><td>Name des Stripe-Kontos</td><td></td></tr>
+    <tr><td>Luis eingeladen am</td><td></td></tr>
+  </table>
+</div>
+
+<div class="block">
+  <h2>8 · Google AI Studio – Gemini (optional)</h2>
+  <p class="meta">Nur wenn KI-Symbolbilder gewünscht sind (5.5) und sie ohne Handarbeit entstehen sollen.</p>
+  <ul>
+    <li>Projekt in Google AI Studio auf KBS mit Abrechnung und Budgetwarnung; Luis als Mitglied hinzufügen.</li>
+  </ul>
+  <table class="feld"><tr><td>Projektname, Budgetwarnung bei (Betrag)</td><td></td></tr></table>
+</div>
+
+<div class="block">
+  <h2>9 · Pexels (optional, kostenlos)</h2>
+  <p class="meta">Lizenzfreie Stockfotos mit sauberem Bildnachweis, wenn kein eigenes Foto vorhanden ist.</p>
+  <table class="feld"><tr><td>Pexels-Konto angelegt (E-Mail des Kontos)</td><td></td></tr></table>
+</div>
+
+<h2>Checkliste zum Abhaken</h2>
+<table>
+  <tr><th></th><th>Punkt</th><th>Erledigt am</th></tr>
+  <tr><td class="check">☐</td><td>1 · Anthropic-Konto, Limit, Luis eingeladen</td><td></td></tr>
+  <tr><td class="check">☐</td><td>2 · Instagram Business, Facebook-Seite verknüpft, Business-Portfolio, Luis als Admin, App bei Meta</td><td></td></tr>
+  <tr><td class="check">☐</td><td>3 · WhatsApp-Kanal und Link</td><td></td></tr>
+  <tr><td class="check">☐</td><td>4 · Auftragsverarbeitung, Impressum, Datenschutz, Cookie- und Einwilligungstexte</td><td></td></tr>
+  <tr><td class="check">☐</td><td>5 · Regelwerk freigegeben, Hashtags, Rollen, Kontaktangaben, Bildrechte, KI-Bilder ja/nein</td><td></td></tr>
+  <tr><td class="check">☐</td><td>6 · Domain: Anbieter und Ansprechpartner</td><td></td></tr>
+  <tr><td class="check">☐</td><td>7 · Stripe-Konto (später)</td><td></td></tr>
+  <tr><td class="check">☐</td><td>8 / 9 · Gemini, Pexels (optional)</td><td></td></tr>
+</table>
+
+<div class="kasten grau">
+  <b>Was danach passiert:</b> Luis trägt die Zugänge in die geschützten Einstellungen des Servers ein. Eine Prüfseite im
+  Redaktions-Cockpit („Bereitschaft“) zeigt je Automation, ob sie läuft oder was noch fehlt. Danach folgen je Kanal ein
+  Testbeitrag und die Abnahme, und erst dann wird der Echtbetrieb eingeschaltet.
+</div>
+
+<div class="fuss">tamil.de · Zugänge und Angaben für die Automatisierung · Stand 18.12.2026 · Rückfragen an Luis (HK Growth Operator).
+Bitte keine Passwörter oder Schlüssel in dieses Dokument eintragen.</div>
+
+</body>
+</html>
