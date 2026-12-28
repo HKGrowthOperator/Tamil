@@ -282,12 +282,17 @@ def gnews_url(query: str, country: str, lang: str = "de") -> str:
 
 
 def region_queries(source: Source, settings: Settings) -> list[str]:
-    """Eine Google-News-RSS-URL je Land (de + en) und je Stadt; Reihenfolge = Priorität aus [regions]."""
+    """Google-News-RSS-URLs: je Land (de + en), je Thema und Land, tamilische Schreibweisen, je Ort. Reihenfolge = Priorität;
+    ein Lauf fragt nur `per_run` davon ab (rotation), mehr Abfragen heißt also längere Runde, nicht mehr Abrufe."""
     base = source.query or "(Tamil OR tamilisch OR Tamilen)"
     when = source.params.get("when", "2d")
     urls = [gnews_url(f"{base} {COUNTRY_NAMES[land]} when:{when}", land) for land in ("DE", "CH", "AT")]
     urls += [gnews_url(f"Tamil {COUNTRY_NAMES_EN[land]} when:{when}", land, "en") for land in ("DE", "CH", "AT")]
-    urls += [gnews_url(f"{base} {stadt} when:{when}", land) for stadt, land in settings.regions.staedte.items()]
+    urls += [gnews_url(f"{thema} {COUNTRY_NAMES[land]} when:{when}", land)
+             for thema in source.params.get("themen", []) for land in ("DE", "CH", "AT")]
+    urls += [gnews_url(f"{thema} when:{when}", "IN", "ta") for thema in source.params.get("themen_ta", [])]
+    orte = {**settings.regions.staedte, **settings.regions.suchorte}
+    urls += [gnews_url(f"{base} {ort} when:{when}", land) for ort, land in orte.items()]
     return urls[: int(source.params.get("max_queries", 32))]
 
 
