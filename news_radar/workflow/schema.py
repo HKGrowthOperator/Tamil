@@ -300,8 +300,21 @@ V17 = [
     "CREATE INDEX IF NOT EXISTS autopilot_zustand ON autopilot(zustand, faellig_at)",
     "CREATE TABLE IF NOT EXISTS autopilot_stand (schluessel TEXT PRIMARY KEY, wert TEXT, gesetzt TEXT)",
 ]
+# V18: Fundspeicher (Person, 28.12.2026: „jeden Fund festhalten“): Meldungen, die am Tageslimit keine Story wurden, samt der
+# ganzen Meldung (JSON), damit sie an einem späteren Tag drankommen. Nur additiv.
+V18 = [
+    """CREATE TABLE IF NOT EXISTS funde (
+        uid TEXT PRIMARY KEY,
+        art TEXT NOT NULL,                      -- tageslimit | grauzone
+        status TEXT NOT NULL DEFAULT 'offen',   -- offen | erledigt (verarbeitet, siehe seen) | abgelaufen
+        titel TEXT, url TEXT, quelle TEXT, kind TEXT NOT NULL,
+        veroeffentlicht TEXT NOT NULL,          -- UTC
+        meldung TEXT NOT NULL,                  -- NewsItem als JSON
+        erstellt TEXT NOT NULL, aktualisiert TEXT NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS funde_status ON funde(status, veroeffentlicht)",
+]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
-                                    14: V14, 15: V15, 16: V16, 17: V17}
+                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18}
 LATEST = max(MIGRATIONS)
 
 

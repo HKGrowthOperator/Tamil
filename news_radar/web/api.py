@@ -19,7 +19,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Blueprint, abort, g, jsonify, request
 
 from .. import bereit, schalter
-from ..workflow import jobs, repo
+from ..workflow import funde, jobs, repo
 from . import get_store, gleich
 
 api = Blueprint("api", __name__)
@@ -188,6 +188,7 @@ def bericht():
         "tage": tage,
         "budget": budget_stand(store),
         "warteschlange": jobs.zaehlen(store),
+        "funde": funde.zaehlen(store),
         "kosten": repo.kosten_bericht(store, tage=tage),
         "aufrufe": repo.usage_zeilen(store, tage=tage),
         "storys": storys,

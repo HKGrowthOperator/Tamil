@@ -31,7 +31,7 @@ from ..pipeline import Result, category_label, quelle_name, refresh_kino, stale_
 from ..store import OPEN_STATES, Store, now_iso
 from ..wordpress import slugify
 from ..writer import split_source_suffix
-from . import costs, jobs, repo
+from . import costs, funde, jobs, repo
 from .providers import Claude, budget_fuer, usage_protokollieren
 
 log = logging.getLogger(__name__)
@@ -150,15 +150,31 @@ def scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
 def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     s, store = ctx.settings, ctx.store
     now = ctx.uhr()
+    aussortiert_alt = funde.aussortieren(store, s, now, lambda story, docs: termin_vorbei(ctx, story, docs))
+    funde.abgleichen(store, s, now)
     items = items if items is not None else sources.fetch_all(s, store)
-    seen = store.seen_uids()
+    gespeichert = funde.offene(store)
+    # gespeicherte Funde belegen keine Plätze je Quelle und werden nicht bei jedem Scan neu zugeordnet
+    seen = store.seen_uids() | gespeichert.keys()
     stats: Counter = Counter(gesammelt=len(items))
+    stats["veraltet_wartend"] = aussortiert_alt
     stats["kino_aktualisiert"] = len(refresh_kino(items, store, seen))
     # Ähnliche Titel nicht verwerfen (wie v1), sondern dem Clustering geben: sie reichern bestehende Storys an
     aussortiert: Counter = Counter()
     picked = filtering.select(items, s, seen, [], now=now, zaehler=aussortiert)
     bezahlt = repo.bezahlte_storys_heute(store, costs.tag_start(now).astimezone(timezone.utc).isoformat(timespec="seconds"))
-    grau = relevance.grauzone(items, s, seen, {i.uid for i in picked}, now) if bezahlt < s.entwuerfe_tag else []
+    platz = bezahlt < s.entwuerfe_tag
+    grau = relevance.grauzone(items, s, seen, {i.uid for i in picked}, now)
+    if platz:  # gespeicherte Funde kommen zurück in die Auswahl, die besten zuerst
+        da = {i.uid for i in [*picked, *grau]}
+        zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da), reverse=True, key=lambda x: (
+            x[1].dach_score > 0, x[1].score + x[1].dach_score, x[1].published))
+        grau += [i for art, i in zurueck if art == "grauzone"][:relevance.BUENDEL]
+        picked += [i for art, i in zurueck if art != "grauzone"][:3 * (s.entwuerfe_tag - bezahlt)]
+    else:
+        for item in grau:
+            funde.merken(store, item, "grauzone")
+        grau = []
     stats["grauzone"] = len(grau)
     if grau:
         aus_grauzone, beurteilt = relevance.pruefen(ctx, grau)
@@ -168,6 +184,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         for item in grau:  # nur, was Haiku wirklich beurteilt und abgelehnt hat, gilt als gesehen
             if item.uid in beurteilt and item.uid not in angenommen:
                 store.mark(item.uid, item.title, item.url, item.source, "irrelevant")
+            elif item.uid not in beurteilt:  # Modell fehlt oder ausgefallen: Fund behalten
+                funde.merken(store, item, "grauzone")
     stats["relevant"] = len(picked)
     stats.update(aussortiert)  # termin_veraltet, ausland, ohne_bezug – in der Laufnotiz nur, wenn größer 0
     limit_gemeldet = False
@@ -183,7 +201,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
             # den Grenzfall zugeordnet hat
             ziel = neue_storys.get(z.bezug) or zuordnungen[z.bezug].story_id
             if not ziel:
-                continue  # die erste Meldung wurde nicht angelegt (Tageslimit/veraltet): diese auch nicht
+                funde.merken(store, item)  # die erste Meldung wurde nicht angelegt (Tageslimit/veraltet): diese auch nicht
+                continue
             z.story_id = ziel
         if item.kind == "event":
             vergangen = stale_event_date(item, "", s, now=now)
@@ -212,7 +231,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
             if not limit_gemeldet:
                 store.event("tageslimit", limit=s.entwuerfe_tag, offen=len(picked))
                 limit_gemeldet = True
-            continue  # nicht als gesehen markieren: kommt morgen wieder dran, wenn es dann noch frisch ist
+            funde.merken(store, item)  # nicht als gesehen markieren: kommt dran, sobald wieder Platz ist
+            continue
         signal = getattr(item, "signal", None) or {}
         relevanz = signal.get("relevanz") or relevance.heuristik(item, s)
         prio = (jobs.PRIO_EVENT_BALD if typ == "event" and _event_bald(item, now)
@@ -777,6 +797,13 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
         store._write("UPDATE workflow_jobs SET status = 'fertig', fehler = ?, aktualisiert = ? WHERE id = ?",
                      (f"Story ist {story_jetzt['status']} – Schritt entfällt", now_iso(), job["id"]))
         return "entfallen"
+    if story_jetzt and job["schritt"] == "recherche":  # vor dem ersten bezahlten Aufruf: nichts Veraltetes schreiben
+        grund = funde.veraltet_grund(store, ctx.settings, story_jetzt, ctx.uhr())
+        if grund:
+            _verwerfen(ctx, story_jetzt, grund)
+            store._write("UPDATE workflow_jobs SET status = 'fertig', fehler = ?, aktualisiert = ? WHERE id = ?",
+                         (grund, now_iso(), job["id"]))
+            return "veraltet"
     # Die zweite KI hat einen eigenen Anteil; jeder bezahlte Schritt startet nur, wenn er mit Schätzung hineinpasst
     grund = (kostendeckel_grund(ctx, story_jetzt["id"], job["schritt"])
              if story_jetzt and ctx.claude is not None and job["schritt"] in BEZAHLT and story_jetzt["typ"] != "dossier"
