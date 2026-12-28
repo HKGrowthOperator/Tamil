@@ -205,6 +205,10 @@ def main(argv: list[str] | None = None) -> int:
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
     be.add_argument("--json", action="store_true", help="als JSON ausgeben")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
+    mw = sub.add_parser("messwoche", help="Kosten und Qualität je Beitrag (Regeln A1–A5, Hochrechnung auf den Monat)")
+    mw.add_argument("--tage", type=int, default=7)
+    sp = sub.add_parser("suchprobe", help="Prüfen, welche von Hand gesuchten Meldungen der Radar kennt")
+    sp.add_argument("datei", help="je Zeile eine Adresse oder Überschrift")
     kosten = sub.add_parser("kosten", help="Kosten je Rolle/Modell/Tag und Budgetstand")
     kosten.add_argument("--tage", type=int, default=30)
     kosten.add_argument("--csv", help="alle Aufrufe des Zeitraums als CSV (Fremdkostenabrechnung)")
@@ -527,6 +531,24 @@ def main(argv: list[str] | None = None) -> int:
             print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
         return 0
 
+    if args.cmd == "messwoche":
+        from . import messwoche
+
+        with Store(settings.db_path) as store:
+            m = messwoche.bericht(store, settings, args.tage)
+        print("\n".join(messwoche.text(m)))
+        return 0
+
+    if args.cmd == "suchprobe":
+        from . import suchprobe
+
+        with Store(settings.db_path) as store:
+            p = suchprobe.pruefen(store, Path(args.datei).read_text(encoding="utf-8"))
+        for z in p["zeilen"]:
+            print(f"  {'ja  ' if z['gefunden'] else 'nein'} {z['eintrag'][:120]}" + (f"  ({z['wo']})" if z["wo"] else ""))
+        print(f"{p['gefunden']} von {p['gesamt']} gefunden")
+        return 0
+
     if args.cmd == "autopilot":
         from . import autopilot
 
@@ -536,6 +558,9 @@ def main(argv: list[str] | None = None) -> int:
                 b = autopilot.bericht(store)
                 print(f"Funktion {'an' if konf.an else 'aus'} (RADAR_AUTOPILOT) · Wartezeit {konf.warten_min} Min. · "
                       f"höchstens {konf.tag} am Tag · Startmarke {autopilot.startmarke(store) or '(noch keine)'}")
+                gesperrt = autopilot.zielsperre(store, settings, konf)
+                if gesperrt:
+                    print(f"  gesperrt     {gesperrt}")
                 for art in ("freigegeben", "vorgemerkt", "wartet"):
                     print(f"  {art:12} {len(b[art])}")
                 return 0

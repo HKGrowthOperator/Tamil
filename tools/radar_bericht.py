@@ -35,6 +35,13 @@ def zusammenfassen(b: dict) -> str:
              f"{bud.get('monat_usd', 0):.2f}/{bud.get('monat_limit', 0):.2f} $"
              + ("  · STOPP" if bud.get("stopp") else "") + ("  · Warnung" if bud.get("warnung") else ""))
     z.append(f"Warteschlange: {json.dumps(b.get('warteschlange') or {}, ensure_ascii=False)}")
+    if b.get("funde"):
+        z.append("Gespeicherte Funde: " + ", ".join(f"{k} {n}" for k, n in b["funde"].items()))
+    m = b.get("messwoche") or {}
+    if m.get("entwuerfe"):
+        z.append(f"Messung: {m.get('bestanden')} von {m['entwuerfe']} Entwürfen bestehen die Regeln A1–A5"
+                 + (f" · {m['je_entwurf_usd']:.3f} $ je Entwurf, rund {m['monat_bei_tageslimit_usd']:.2f} $ im Monat"
+                    if m.get("je_entwurf_usd") else ""))
     storys = b.get("storys") or []
     z.append(f"Storys ({b.get('tage')} Tage): {len(storys)} · " + ", ".join(
         f"{k} {v}" for k, v in Counter(s.get("status") for s in storys).most_common()))

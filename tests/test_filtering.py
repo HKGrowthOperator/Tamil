@@ -8,6 +8,7 @@ import pytest
 from news_radar import filtering, sources
 from news_radar.agents import relevance
 from news_radar.config import Source, load_settings
+from news_radar.filtering import gedenktermin, select
 from news_radar.sources import NewsItem
 
 NOW = datetime(2026, 10, 16, 12, tzinfo=timezone.utc)
@@ -391,3 +392,29 @@ def test_fund_1211_romandie_ist_dach_hinweis(settings):
     for t in ("Sionist groups protest Sri Lanka visit", "Sionkowski urges Sri Lanka to act"):
         raus = item(t, t, source="Tamil Guardian")
         assert filtering.ohne_dach_grund(raus, settings, None) == "ausland", t
+
+
+def test_swissnews7_nur_mit_tamilischem_bezug():
+    """28.12.2026: Der Feed bringt vor allem allgemeine Schweizer Nachrichten; sie belegten Plätze am Tageslimit."""
+    s = load_settings()
+    jetzt = datetime(2026, 12, 28, 4, 40, tzinfo=timezone.utc)
+
+    def meldung(titel):
+        return NewsItem(title=titel, url=f"https://swissnews7.com/{abs(hash(titel))}", summary="", source="SwissNews7",
+                        published=jetzt - timedelta(hours=3), language="ta")
+    allgemein = meldung("குடிநீர் குழாய்கள் வெடித்து கட்டடங்கள், வீதிகளில் வெள்ளம்.")
+    tamilisch = meldung("சூரிச்சில் தமிழ் பள்ளி மாணவர்களின் விழா")
+    assert select([allgemein, tamilisch], s, set(), [], now=jetzt) == [tamilisch]
+
+
+def test_gedenktermine_aus_dem_feed_von_swisstamilmedia_gesperrt():
+    s = load_settings()
+
+    def termin(titel):
+        return NewsItem(title=titel, url="https://swisstamilmedia.com/1", summary="", kind="event", language="ta",
+                        source="SwissTamilMedia · Events", published=datetime.now(timezone.utc))
+    for titel in ("சுவிசில் நடைபெற்ற “தேசத்தின் குரல்” அன்ரன் பாலசிங்கம் நினைவுகள் சுமந்த வணக்க நிகழ்வானது",
+                  "அடிக்கற்கள் – நினைவு சுமந்த எழுச்சி வணக்க நிகழ்வு 2027", "இவர்டோன் நகரில் நடுகல் வழிபாடு 2026"):
+        assert gedenktermin(termin(titel), s), titel
+    for titel in ("சுவிட்சர்லாந்தின் பெர்ன் நகரில் இரு தமிழ் நூல்களின் அறிமுக நிகழ்வு!", "Konzert mit S. Balasingham in Bern"):
+        assert not gedenktermin(termin(titel), s), titel

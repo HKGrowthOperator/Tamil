@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, g, jsonify, request
 
-from .. import bereit, schalter
+from .. import bereit, messwoche, schalter
 from ..workflow import funde, jobs, repo
 from . import get_store, gleich
 
@@ -189,6 +189,7 @@ def bericht():
         "budget": budget_stand(store),
         "warteschlange": jobs.zaehlen(store),
         "funde": funde.zaehlen(store),
+        "messwoche": messwoche.bericht(store, g.settings, tage),
         "kosten": repo.kosten_bericht(store, tage=tage),
         "aufrufe": repo.usage_zeilen(store, tage=tage),
         "storys": storys,

@@ -21,6 +21,9 @@ Wartezeit neu – sie geht nie hinaus, ohne dass sie im Cockpit die volle Wartez
 oder „website“ setzt die Vormerkung auf „wartet“ (A7); nach dem Lösen beginnt die Wartezeit ebenfalls neu. Deshalb
 hat die Dienst-Aufgabe keine Stopp-Kanäle: Sie läuft im Stopp weiter, gibt aber nichts frei.
 
+Zielseite: Zeigt WP_URL (oder der letzte veröffentlichte Beitrag) auf tamil.de, wartet alles beim Menschen, bis KBS
+zugestimmt hat (`RADAR_AUTOPILOT_KBS=ja`). Auf dem Testsystem reicht `RADAR_AUTOPILOT=an` (Luis, 28.12.2026).
+
 Startmarke: Beim ersten Lauf merkt sich der Autopilot die höchste Entwurfsnummer; was davor angelegt wurde, ist
 Altbestand und bleibt von Hand (wie R9 im Social-Regelwerk).
 """
@@ -34,6 +37,7 @@ from collections import Counter
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Mapping
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from . import schalter
@@ -77,6 +81,7 @@ class Konfig:
     tag: int = 10
     ruhe_von: int = 23
     ruhe_bis: int = 6
+    kbs: bool = False  # Zustimmung von KBS liegt vor (RADAR_AUTOPILOT_KBS): erst dann auch auf der echten tamil.de
 
 
 def _zahl(wert, standard: int, minimum: int = 0) -> int:
@@ -93,7 +98,33 @@ def konfig(env: Mapping[str, str] | None = None) -> Konfig:
     env = os.environ if env is None else env
     return Konfig(an=(env.get("RADAR_AUTOPILOT") or "").strip().lower() in AN,
                   warten_min=_zahl(env.get("RADAR_AUTOPILOT_WARTEN_MIN"), 30),
-                  tag=_zahl(env.get("RADAR_AUTOPILOT_TAG"), 10))
+                  tag=_zahl(env.get("RADAR_AUTOPILOT_TAG"), 10),
+                  kbs=(env.get("RADAR_AUTOPILOT_KBS") or "").strip().lower() in AN)
+
+
+# ---- Zielseite ----------------------------------------------------------------------------------
+
+def _echte_seite(url: str | None) -> bool:
+    """Zeigt die Adresse auf tamil.de (oder eine Unteradresse davon)?"""
+    url = (url or "").strip()
+    try:
+        host = (urlsplit(url if "://" in url else f"//{url}").hostname or "").rstrip(".").lower()
+    except ValueError:
+        return True  # unlesbare Adresse: im Zweifel gesperrt
+    return host == "tamil.de" or host.endswith(".tamil.de")
+
+
+def zielsperre(store, settings, konf: Konfig) -> str:
+    """Grund, warum der Autopilot auf dieser Zielseite nichts freigibt, sonst leer. Entscheidung Luis 28.12.2026: auf dem
+    Testsystem ja, auf der echten tamil.de erst mit dem Ja von KBS. Neben WP_URL zählt die Adresse, die WordPress dem
+    zuletzt veröffentlichten Beitrag gab: Zieht die Domain um und WP_URL bleibt stehen, greift die Sperre trotzdem."""
+    if konf.kbs:
+        return ""
+    row = store.db.execute("SELECT wp_link FROM drafts WHERE status = 'veroeffentlicht' AND COALESCE(wp_link, '') != '' "
+                           "ORDER BY veroeffentlicht_at DESC, id DESC LIMIT 1").fetchone()
+    if _echte_seite(settings.wp_url) or (row and _echte_seite(row["wp_link"])):
+        return "Zielseite tamil.de: erst mit Zustimmung von KBS (RADAR_AUTOPILOT_KBS)"
+    return ""
 
 
 # ---- Zeit ---------------------------------------------------------------------------------------
@@ -374,6 +405,9 @@ def _eins(store, settings, d: dict, konf: Konfig, jetzt: datetime, stats: Counte
         return
     p = pruefen(store, settings, d, konf, jetzt)
     verletzt = gruende(p)
+    gesperrt = zielsperre(store, settings, konf)
+    if gesperrt:
+        verletzt.append(gesperrt)
     if verletzt:
         if a is None or a["zustand"] != "wartet" or a["gruende"] != verletzt:
             _setzen(store, d["id"], "wartet", jetzt, gruende=verletzt, faellig_at=None, stand=d["stand"])

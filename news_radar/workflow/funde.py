@@ -85,6 +85,14 @@ def zaehlen(store) -> dict[str, int]:
     return out
 
 
+def liste(store, status: str | None = None, limit: int = 200) -> list[dict]:
+    """Für das Cockpit: gespeicherte Funde, jüngste zuerst (ohne den Meldungstext)."""
+    wo, params = ("WHERE status = ? ", (status,)) if status else ("", ())
+    return [dict(r) for r in store.db.execute(
+        f"SELECT uid, art, status, titel, url, quelle, kind, veroeffentlicht, erstellt FROM funde {wo}"
+        "ORDER BY veroeffentlicht DESC, uid LIMIT ?", (*params, limit))]
+
+
 # ---- Altersgrenze -------------------------------------------------------------------------------
 
 def veraltet_grund(store, s: Settings, story: dict, now: datetime) -> str:

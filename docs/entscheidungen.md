@@ -5,6 +5,24 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 28.12.2026
 
+- **Eigener Anthropic-Schlüssel von Luis bis zur Übergabe.** · Luis, 28.12. („Vorerst eigener Schlüssel“) · Ändert
+  vorläufig den Eintrag vom 18.12. (Konten bei KBS): Die Modellkosten trägt bis zur Übergabe Luis, danach stellt KBS
+  den Schlüssel.
+- **Autopilot auf dem Testsystem vor dem Ja von KBS.** · Luis, 28.12. („Ja, auf dem Testsystem“) ·
+  `docs/abnahme/2026-12-28-autopilot-testsystem.md`. Für die echte tamil.de bleibt er gesperrt: Zeigt `WP_URL` oder der
+  zuletzt veröffentlichte Beitrag auf tamil.de, gibt der Radar nichts selbst frei, bis `RADAR_AUTOPILOT_KBS=ja` steht.
+- **Restliche Schritte des Backend-Plans vorbereitet.** · Luis, 28.12. („setzt im bestehenden Repository alles so um“) ·
+  Cockpit-Seite `/funde` mit Suchprobe, Messung je Beitrag unter `/kosten` (`messwoche`), Anleitung
+  `docs/uebergabe/radar-einschalten.md`.
+- **SwissNews7 nur noch mit tamilischem Bezug.** · Befund beim Nachsehen, 28.12. · Der Feed bringt vor allem allgemeine
+  Schweizer Nachrichten (Davos, Gotthardstau); sie belegten Plätze am Tageslimit. Rückweg: `bezug_noetig` entfernen.
+- **Gedenk-Sperre ergänzt.** · Befund, 28.12. · Im Termin-Feed von SwissTamilMedia standen Ehrungen für Anton
+  Balasingham und „எழுச்சி வணக்க நிகழ்வு“ ohne Sperrbegriff. Gleiche Linie wie am 12. und 13.11.
+- **Quellen nachgesehen.** · 28.12. · Tamil Guardian, SwissTamilMedia, SwissNews7 und dein-dein antworten und haben
+  aktuelle Einträge. The Hindu war von hier nicht prüfbar. Neue örtliche Quellen: keine aufgenommen, Prüfliste in
+  `docs/uebergabe/radar-einschalten.md`. Bezahlte Nachrichtendienste: nicht gebucht (GNews ab 49 $, NewsAPI ab 449 $ im
+  Monat).
+
 - **Altersgrenze für wartende Meldungen.** · Luis, 28.12. („ja“ zu Aufräumen und Ausbau der Suche) · Nachrichten, deren
   jüngste Quelle älter als 72 Stunden ist (`RADAR_STORY_MAX_ALTER_STUNDEN`, 0 = aus), werden vor dem ersten bezahlten
   Schritt mit Grund verworfen; der Scan räumt auch die bestehende Warteschlange auf. Termine zählen nach dem
