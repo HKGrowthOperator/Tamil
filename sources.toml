@@ -142,6 +142,7 @@ url = "https://swissnews7.com/?cat=26&feed=rss2"
 language = "ta"
 country = "CH"
 min_score = 0
+bezug_noetig = true  # 28.12.2026: Der Feed bringt vor allem allgemeine Schweizer Nachrichten (Davos, Gotthardstau)
 max_items = 2
 
 [[source]]
@@ -835,6 +836,10 @@ termine = ["maaveerar", "maveerar", "mahaveerar", "mahaaveerar", "mavirar", "maa
            "thamilselvan", "tamilselvan", "tamil selvan", "tamilchelvan", "thamil selvan", "தமிழ்ச்செல்வன்",
            "brigadier", "பிரிகேடியர்", "thileepan", "திலீபன்", "annai poopathi", "annai poopathy", "அன்னை பூபதி",
            "prabhakaran", "பிரபாகரன்",
+           # 28.12.2026: im Feed SwissTamilMedia · Events gesehen (Anton Balasingham, „Stimme der Nation“, Märtyrer-Ehrung);
+           # der Nachname Balasingham allein ist häufig und sperrt nicht
+           "anton balasingham", "அன்ரன் பாலசிங்க", "அன்டன் பாலசிங்க", "தேசத்தின் குரல்", "எழுச்சி வணக்க", "வீரவணக்க",
+           "நடுகல் வழிபாடு",
            # Kasusformen von கிட்டு (கிட்டுவின், கிட்டுவுக்கு); das Verb கிட்டும் trifft nicht (கிட்டு selbst: termine_wort)
            "கிட்டுவ"]  # Wortanfang, ohne Formatzeichen, Apostrophe und Diakritika; „national heroes“ nicht bei „Museum“ im Titel
 # wie `termine`, aber nur als ganzes Wort: „Kittu“, nicht „Kittur“; „கிட்டு“, nicht „கிட்டும்“ (Verb „wird zuteil“)
