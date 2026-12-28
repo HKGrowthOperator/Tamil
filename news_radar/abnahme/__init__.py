@@ -17,13 +17,14 @@ import re
 import tempfile
 import traceback
 from collections import Counter
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
 from .. import lizenz as lizenz_mod
-from .. import sources
+from .. import net, sources
 from ..config import Settings, load_settings
 from ..store import Store
 from ..workflow import costs, jobs, orchestrator, repo
@@ -203,7 +204,23 @@ def _zeitraffer(ctx, runden: int = 8) -> Counter:
 
 # ---- Ausführen und messen --------------------------------------------------------------------------
 
+@contextmanager
+def _ohne_dns():
+    """Szenarien laufen ohne Netz: Hosts gelten als öffentlich auflösbar. IP-Adressen prüft net.check_url weiter selbst."""
+    alt = net._resolve
+    net._resolve = lambda host: ["93.184.216.34"]
+    try:
+        yield
+    finally:
+        net._resolve = alt
+
+
 def ausfuehren(sz: Szenario, basis: Settings | None = None, ordner: Path | None = None) -> Ergebnis:
+    with _ohne_dns():
+        return _ausfuehren(sz, basis, ordner)
+
+
+def _ausfuehren(sz: Szenario, basis: Settings | None = None, ordner: Path | None = None) -> Ergebnis:
     basis = basis or load_settings()
     now = datetime.now(timezone.utc)
     tmp = Path(tempfile.mkdtemp(prefix=f"abnahme-{sz.nr:02d}-", dir=ordner))
