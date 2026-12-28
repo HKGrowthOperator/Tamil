@@ -282,6 +282,56 @@ def test_budget_stopp_ist_a7(store, settings, monkeypatch):
     assert any(g.startswith("A7") and "Budget" in g for g in zustand(store, did)["gruende"])
 
 
+# ---- Zielseite: echte tamil.de erst mit KBS (Entscheidung 28.12.2026) ------------------------------
+
+@pytest.mark.parametrize("adresse, gesperrt", [
+    ("https://www.tamil.de", True), ("https://TAMIL.de./", True), ("tamil.de", True), ("https://neu.tamil.de:443", True),
+    ("https://tamil-web.example.sslip.io", False), ("https://nichttamil.de", False),
+    ("https://tamil.de.example.com", False), ("", False)])
+def test_zielsperre_erkennt_die_echte_seite(store, settings, adresse, gesperrt):
+    settings.wp_url = adresse
+    assert bool(autopilot.zielsperre(store, settings, AN)) is gesperrt
+    assert not autopilot.zielsperre(store, settings, autopilot.Konfig(an=True, kbs=True))
+
+
+def test_auf_tamil_de_wartet_alles_bis_kbs_zustimmt(store, settings):
+    did = entwurf(store)
+    settings.wp_url = "https://testsystem.example"
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert zustand(store, did)["zustand"] == "vorgemerkt"
+    settings.wp_url = "https://www.tamil.de"  # Umzug mitten in der Wartezeit
+    takt(store, settings, AN, MITTAG + timedelta(minutes=3), MITTAG + timedelta(minutes=60))
+    z = zustand(store, did)
+    assert z["zustand"] == "wartet" and "KBS" in " ".join(z["gruende"])
+    assert store.get_draft(did)["status"] == "neu"
+    mit = autopilot.Konfig(an=True, kbs=True)
+    takt(store, settings, mit, MITTAG + timedelta(minutes=63), MITTAG + timedelta(minutes=99))
+    assert store.get_draft(did)["status"] == "freigegeben"
+
+
+def test_umgezogene_domain_sperrt_auch_ohne_neue_wp_url(store, settings):
+    settings.wp_url = "https://testsystem.example"
+    alt = entwurf(store, uid="alt")
+    store._write("UPDATE drafts SET status = 'veroeffentlicht', wp_link = 'https://www.tamil.de/fest/', "
+                 "veroeffentlicht_at = '2026-12-20T10:00:00+00:00' WHERE id = ?", (alt,))
+    did = entwurf(store, uid="neu")
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert zustand(store, did)["zustand"] == "wartet"
+
+
+def test_kbs_schalter_nur_mit_ausdruecklichem_ja():
+    assert autopilot.konfig({"RADAR_AUTOPILOT_KBS": "ja"}).kbs
+    assert not any(autopilot.konfig({"RADAR_AUTOPILOT_KBS": w}).kbs for w in ("", "nein", "aus", "true?"))
+
+
+def test_bereit_meldet_die_sperre(store, settings):
+    from news_radar import bereit
+
+    settings.wp_url = "https://www.tamil.de"
+    e = {x["id"]: x for x in bereit.pruefen(settings, {"RADAR_AUTOPILOT": "an"}, store)}["autopilot"]
+    assert e["stand"] == "fehlt" and "Zustimmung von KBS" in e["fehlt"]
+
+
 def test_altbestand_vor_der_startmarke_bleibt_unberuehrt(settings):
     with Store(settings.db_path) as st:
         alt = entwurf(st)

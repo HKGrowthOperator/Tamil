@@ -126,7 +126,8 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende
         hinweis=["ohne Schlüssel erledigt der Worker nur Kino, Gate und Bild; Recherche-Jobs warten auf den Agent-Modus"
                  if not settings.modell_aktiv else "Worker recherchiert, schreibt und prüft selbst",
                  "" if settings.workflow == "v2" else "RADAR_WORKFLOW=v2 nötig (Rollen, Belege, Worker)"],
-        schritt="KBS legt das Anthropic-Konto an, Luis trägt ANTHROPIC_API_KEY in Coolify ein (Tor B1), Neustart"
+        schritt="Luis trägt vorerst einen eigenen ANTHROPIC_API_KEY in Coolify ein (Tor B1, bis zur Übergabe an KBS), "
+                "Neustart"
         if not settings.modell_aktiv else ""))
 
     out.append(eintrag("agent_modus", zugaenge=[] if settings.agent_token else ["RADAR_AGENT_TOKEN"],
@@ -187,11 +188,14 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende
     from . import autopilot
 
     ap = autopilot.konfig(env)
-    zug = ([] if settings.modell_aktiv else ["ANTHROPIC_API_KEY"]) + _wp_fehlt(settings)
+    ziel = autopilot.zielsperre(store, settings, ap)
+    zug = (([] if settings.modell_aktiv else ["ANTHROPIC_API_KEY"]) + _wp_fehlt(settings)
+           + (["Zustimmung von KBS", "RADAR_AUTOPILOT_KBS"] if ziel else []))
     out.append(eintrag(
         "autopilot", zugaenge=zug, schalter_aus=[] if ap.an else ["RADAR_AUTOPILOT"],
         sperre=sperre("autopilot") or sperre("website"),
-        hinweis=["Zustimmung von KBS zur Festlegung Autopilot steht aus – erst danach einschalten",
+        hinweis=[ziel or ("Zustimmung von KBS eingetragen" if ap.kbs else
+                          "auf dem Testsystem erlaubt; auf tamil.de gesperrt, bis KBS zustimmt"),
                  f"Wartezeit {ap.warten_min} Min. (RADAR_AUTOPILOT_WARTEN_MIN), höchstens {ap.tag} am Tag "
                  f"(RADAR_AUTOPILOT_TAG), nicht {ap.ruhe_von}–{ap.ruhe_bis} Uhr",
                  "" if settings.modell_aktiv else "ohne ANTHROPIC_API_KEY entstehen Entwürfe nur im Agent-Modus",
