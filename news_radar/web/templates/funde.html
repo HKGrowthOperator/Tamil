@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Gespeicherte Funde{% endblock %}
+{% block content %}
+<h1>Gespeicherte Funde</h1>
+<p class="leise">Meldungen, die am Tageslimit noch keine Story wurden. Offene kommen dran, sobald Platz ist. Zu alte bleiben als „Abgelaufen“ stehen, gelöscht wird nichts.</p>
+<div class="reiter">
+  <a href="/warteschlange">Warteschlange</a>
+  <a href="/funde" class="{{ 'aktiv' if not filt }}">Alle Funde</a>
+  {% for key, label in (('offen', 'Offen'), ('erledigt', 'Verarbeitet'), ('abgelaufen', 'Abgelaufen')) %}
+  <a href="/funde?status={{ key }}" class="{{ 'aktiv' if filt == key }}">{{ label }} <span class="count">{{ zaehler.get(key, 0) }}</span></a>
+  {% endfor %}
+</div>
+{% if probe is defined %}
+<section class="karte"><h2>Ergebnis der Suchprobe</h2>
+  {% if probe.gesamt %}<p><b>{{ probe.gefunden }} von {{ probe.gesamt }}</b> hat der Radar gefunden.{% if probe.ziel_erreicht %} Das Ziel (neun von zehn) ist erreicht.{% else %} Das Ziel sind neun von zehn.{% endif %}</p>
+  <table class="voll kompakt"><tr><th>Eintrag</th><th>Gefunden</th><th>Wo</th></tr>
+  {% for z in probe.zeilen %}<tr><td>{{ z.eintrag[:160] }}</td><td>{{ 'ja' if z.gefunden else 'nein' }}</td><td class="leise">{{ z.wo }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="leise">Keine Einträge erkannt.</p>{% endif %}
+</section>
+{% endif %}
+<section class="karte">
+<table class="voll kompakt">
+  <tr><th>Meldung</th><th>Quelle</th><th>Erschienen</th><th>Stand</th></tr>
+  {% for f in funde %}
+  <tr><td>{% if f.url and f.url.startswith(('https://', 'http://')) %}<a href="{{ f.url }}" target="_blank" rel="noopener noreferrer">{{ f.titel }}</a>{% else %}{{ f.titel }}{% endif %}</td><td class="leise">{{ f.quelle }}</td><td>{{ fmt_dt(f.veroeffentlicht) }}</td><td>{{ {'offen': 'offen', 'erledigt': 'verarbeitet', 'abgelaufen': 'abgelaufen'}[f.status] }}</td></tr>
+  {% else %}<tr><td colspan="4" class="leise">Keine Funde.</td></tr>{% endfor %}
+</table>
+</section>
+{% if darf('bearbeiten') %}<section class="karte"><h2>Suchprobe</h2>
+  <p class="leise">Einmal in der Woche: rund 20 Meldungen über Tamilen in Deutschland, Österreich und der Schweiz von Hand suchen und hier einfügen, je Zeile eine Adresse oder Überschrift. Der Radar zeigt, was er davon kennt.</p>
+  <form method="post" action="/funde/suchprobe"><input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+    <label>Meldungen <textarea name="liste" rows="6">{{ text|default('') }}</textarea></label>
+    <button class="knopf">Prüfen</button></form>
+</section>{% endif %}
+{% endblock %}

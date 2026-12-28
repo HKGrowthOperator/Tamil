@@ -9,8 +9,8 @@ import re
 
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
 
-from .. import net
-from ..workflow import jobs, orchestrator, repo
+from .. import messwoche, net, suchprobe
+from ..workflow import funde, jobs, orchestrator, repo
 from ..workflow.providers import budget_fuer
 from . import get_store
 from .rechte import recht_noetig
@@ -175,6 +175,7 @@ def kosten():
     from ..workflow.costs import PRICE_VERSION
 
     return render_template("kosten.html", bericht=repo.kosten_bericht(store, tage_n), stand=budget_stand(store), tage=tage_n,
+                           messung=messwoche.bericht(store, _settings(), tage_n),
                            preis_version=PRICE_VERSION)
 
 
@@ -209,6 +210,28 @@ def warteschlange():
         abort(404)
     return render_template("warteschlange.html", jobs=jobs.liste(store, filt, limit=150), zaehler=jobs.zaehlen(store),
                            filt=filt, stand=budget_stand(store))
+
+
+# ---- Gespeicherte Funde und Suchprobe -------------------------------------------------------------
+
+@red.get("/funde")
+def funde_seite():
+    filt = request.args.get("status") or None
+    if filt and filt not in ("offen", "erledigt", "abgelaufen"):
+        abort(404)
+    return _funde_seite(filt)
+
+
+@red.post("/funde/suchprobe")
+@recht_noetig("bearbeiten")
+def suchprobe_pruefen():
+    text = request.form.get("liste", "")[:suchprobe.ZEICHEN_MAX]
+    return _funde_seite(None, probe=suchprobe.pruefen(get_store(), text), text=text)
+
+
+def _funde_seite(filt, **mehr):
+    store = get_store()
+    return render_template("funde.html", funde=funde.liste(store, filt), zaehler=funde.zaehlen(store), filt=filt, **mehr)
 
 
 @red.post("/job/<int:job_id>/erneut")

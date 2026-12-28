@@ -8,6 +8,7 @@
   {% for key, label in (('offen', 'Offen'), ('laeuft', 'Läuft'), ('wartet_budget', 'Wartet aufs Budget'), ('tot', 'Abgebrochen'), ('fertig', 'Fertig')) %}
   <a href="/warteschlange?status={{ key }}" class="{{ 'aktiv' if filt == key }}">{{ label }} <span class="count">{{ zaehler.get(key, 0) }}</span></a>
   {% endfor %}
+  <a href="/funde">Gespeicherte Funde</a>
 </div>
 <section class="karte">
 <table class="voll kompakt">
