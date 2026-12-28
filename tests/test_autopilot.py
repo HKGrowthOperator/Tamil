@@ -103,7 +103,7 @@ def test_konfig_standard_aus_und_nur_an_1_ja():
 
 
 def test_migration_v17_ist_additiv(store):
-    assert schema.LATEST == 17 == store.db.execute("PRAGMA user_version").fetchone()[0]
+    assert schema.LATEST >= 17 and schema.LATEST == store.db.execute("PRAGMA user_version").fetchone()[0]
     tabellen = {r[0] for r in store.db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     assert {"autopilot", "autopilot_stand"} <= tabellen
     assert all(sql.upper().lstrip().startswith("CREATE") for sql in schema.V17)

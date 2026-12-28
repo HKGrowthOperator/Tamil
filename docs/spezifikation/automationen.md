@@ -41,7 +41,7 @@ Job.
 | | |
 |---|---|
 | Auslöser | Dienst `scan`, alle 3 Min. |
-| Regel | Quellen-Register (`sources.toml`: `enabled`, `interval_minutes`, `max_items`, Schwellen), Vorfilter (`filtering.select`: Alter `RADAR_MAX_AGE_HOURS` 36, Termin-Alter `RADAR_EVENT_MAX_ALTER_TAGE` 30, Ausland-Regel, Sperrlisten, DACH-Bezug), Pilot-Grenze `RADAR_ENTWUERFE_TAG` |
+| Regel | Quellen-Register (`sources.toml`: `enabled`, `interval_minutes`, `max_items`, Schwellen), Vorfilter (`filtering.select`: Alter `RADAR_MAX_AGE_HOURS` 36, Termin-Alter `RADAR_EVENT_MAX_ALTER_TAGE` 30, Ausland-Regel, Sperrlisten, DACH-Bezug), Pilot-Grenze `RADAR_ENTWUERFE_TAG` (Überzähliges wartet in `funde`), Altersgrenze wartender Nachrichten `RADAR_STORY_MAX_ALTER_STUNDEN` 72 |
 | Stopp | `redaktion` vor dem Abruf und vor jeder Meldung (ganz oder gar nicht); Unverarbeitetes bleibt ungesehen |
 | Protokoll | `runs` (Zählwerte, Laufnotiz), `log` (`story_angereichert`, `tageslimit`, `kino_aktualisiert` …), `source_status` |
 | Karenz | – |

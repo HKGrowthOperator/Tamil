@@ -25,8 +25,18 @@ robots = "verboten"
 notiz = "Google-News-RSS widerspricht robots.txt (Disallow: /rss) – nur Hinweisquelle, Artikeltext immer von der Verlagsseite; Entscheidung Luis offen"
 rechtlich_geprueft = ""
 type = "gnews_region"
-query = "(Tamil OR tamilisch OR Tamilen)"
-params = { when = "2d", max_queries = 32, per_run = 6 }
+query = "(Tamil OR tamilisch OR tamilische OR Tamilen OR Tamilin)"
+# per_run bleibt 6: mehr Orte und Themen verlängern nur die Runde, es gehen nicht mehr Abrufe an Google
+[source.params]
+when = "2d"
+max_queries = 150
+per_run = 6
+themen = ['(Tamilschule OR "tamilische Schule" OR "tamilischer Verein" OR "Tamil Sangam")',
+          '("tamilischer Tempel" OR "Tamil-Tempel" OR Kamadchi OR Murugan OR Thaipusam)',
+          '(Bharatanatyam OR Arangetram OR Pongal OR Deepavali)',
+          '(tamilisch OR Tamile OR Tamilen) (Gericht OR Asyl OR Abschiebung OR Polizei)',
+          '(tamilisch OR Tamile OR Tamilen) (Sport OR Cricket OR Fußball OR Musik OR Restaurant)']
+themen_ta = ["தமிழர் ஜெர்மனி", "தமிழர் ஜேர்மனி", "தமிழர் சுவிஸ்", "தமிழர் ஆஸ்திரியா"]
 
 [[source]]
 name = "Google News · Tempel & Kino"
@@ -675,9 +685,19 @@ interval_minutes = 120
 
 # ---- Regionen: DACH-Bezug und Orte (Reihenfolge = Priorität für Google-News-Abfragen) ----
 [regions.staedte]
-de = ["Berlin", "Hamburg", "Köln", "Düsseldorf", "Dortmund", "Essen", "Frankfurt", "Stuttgart", "München", "Nürnberg", "Hannover", "Bielefeld", "Paderborn", "Hamm", "Bremen", "Leipzig", "Dresden", "Gummersbach"]
-ch = ["Zürich", "Bern", "Basel", "Luzern", "St. Gallen", "Winterthur", "Aargau"]
-at = ["Wien", "Graz", "Linz", "Salzburg"]
+de = ["Berlin", "Hamburg", "Köln", "Düsseldorf", "Dortmund", "Essen", "Frankfurt", "Stuttgart", "München", "Nürnberg", "Hannover", "Bielefeld", "Paderborn", "Hamm", "Bremen", "Leipzig", "Dresden", "Gummersbach",
+      # 28.12.2026: weitere Großstädte und Orte im Ruhrgebiet, Rheinland, Südwesten und Norden
+      "Duisburg", "Bochum", "Wuppertal", "Krefeld", "Mönchengladbach", "Oberhausen", "Gelsenkirchen", "Mülheim",
+      "Solingen", "Leverkusen", "Bonn", "Aachen", "Münster", "Osnabrück", "Karlsruhe", "Mannheim", "Heidelberg",
+      "Ludwigshafen", "Freiburg", "Heilbronn", "Pforzheim", "Reutlingen", "Backnang", "Augsburg", "Würzburg", "Ulm",
+      "Mainz", "Wiesbaden", "Darmstadt", "Offenbach", "Kassel", "Saarbrücken", "Koblenz", "Kiel", "Lübeck",
+      "Braunschweig", "Wolfsburg", "Oldenburg", "Göttingen", "Kevelaer", "Lüdenscheid", "Iserlohn"]
+ch = ["Zürich", "Bern", "Basel", "Luzern", "St. Gallen", "Winterthur", "Aargau", "Solothurn", "Olten", "Schaffhausen", "Thun", "Burgdorf", "Langenthal"]
+at = ["Wien", "Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "St. Pölten"]
+
+# Nur Suchorte für Google News, nicht im Ranking (siehe dach_hinweise: Genf bringt viele UN-Meldungen)
+[regions.suchorte]
+ch = ["Genf", "Lausanne", "Biel", "Fribourg", "Neuenburg", "Chur"]
 
 [regions.laender]
 de = ["Deutschland", "Germany", "NRW", "Nordrhein-Westfalen", "Hessen", "Bayern", "Baden-Württemberg", "ஜெர்மனி"]

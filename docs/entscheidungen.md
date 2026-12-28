@@ -3,6 +3,20 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 28.12.2026
+
+- **Altersgrenze für wartende Meldungen.** · Luis, 28.12. („ja“ zu Aufräumen und Ausbau der Suche) · Nachrichten, deren
+  jüngste Quelle älter als 72 Stunden ist (`RADAR_STORY_MAX_ALTER_STUNDEN`, 0 = aus), werden vor dem ersten bezahlten
+  Schritt mit Grund verworfen; der Scan räumt auch die bestehende Warteschlange auf. Termine zählen nach dem
+  Termindatum. Entwürfe, Nachträge, Dossiers und von Hand ergänzte Storys bleiben. Sonst hätte der Radar mit dem neuen
+  Schlüssel zuerst Meldungen vom November geschrieben.
+- **Fundspeicher (`funde`, Migration 18).** · Luis, 28.12. · Was am Tageslimit keine Story wird, bleibt gespeichert und
+  kommt dran, sobald Platz ist. Nach der Altersgrenze gilt es als abgelaufen, gelöscht wird nichts. Zahlen in
+  `/api/bericht` unter `funde`.
+- **Mehr Orte und Themen in der Suche.** · Luis, 28.12. · Google News bekommt mehr Suchorte, fünf Themen und tamilische
+  Schreibweisen. Die Zahl der Abrufe je Lauf bleibt gleich (6), nur die Runde dauert länger. Die Frage zur robots.txt von
+  Google News bleibt offen (siehe `sources.toml`).
+
 ## 26.12.2026
 
 - **Neue Instagram-Posts als Artikel und in der Bibliothek (Plugin 1.3.1).** · Luis, 26.12.: „die neuen post nachsehen auf

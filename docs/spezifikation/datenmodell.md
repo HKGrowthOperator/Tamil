@@ -937,3 +937,15 @@ Sperren, Rollenwechsel und Abmelden wirken sofort, auch auf kopierte Cookies. Co
 | `ergebnis` | Text | `ok`, `fehler (Code n)`, `timeout`, `abgebrochen`, `angehalten (<kanal>)` |
 
 Ansicht `/zeitplan`: Takt, letzter Lauf, nächster Lauf, Ergebnis.
+
+## 21. Fund (`funde`, Migration 18)
+
+Meldungen, die am Tageslimit oder ohne Urteil zur Grauzone keine Story wurden (`workflow/funde.py`).
+
+| Feld | Typ | Bedeutung |
+|---|---|---|
+| `uid` | Text, Schlüssel | Kennung der Meldung wie in `seen` |
+| `art` | Text | `tageslimit`, `grauzone` |
+| `status` | Text | `offen`, `erledigt` (inzwischen verarbeitet), `abgelaufen` (zu alt, bleibt gespeichert) |
+| `titel`, `url`, `quelle`, `kind`, `veroeffentlicht` | Text, Zeit (UTC) | Angaben der Quelle |
+| `meldung` | JSON | ganze Meldung, damit sie später ohne neuen Abruf in den Scan zurückkommt |

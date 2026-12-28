@@ -63,6 +63,7 @@ class Regions:
     herkunft: list[str] = field(default_factory=list)  # Länder/Regionen (Sri Lanka, Tamil Nadu): nur für Nachrichten
     dach_hinweise: list[str] = field(default_factory=list)  # German, Schweizer, ஜேர்மனி …: nur gegen die Ausland-Regel
     dach_hinweise_wort: list[str] = field(default_factory=list)  # wie dach_hinweise, nur als ganzes Wort (Sion)
+    suchorte: dict[str, str] = field(default_factory=dict)  # Ort -> Land: nur für die Suche, nicht im Ranking (Genf)
 
 
 # Bildquellen: fest gesperrt, auch wenn jemand sie ins Register schreibt (Host selbst oder eine Subdomain davon)
@@ -186,6 +187,7 @@ class Settings:
     max_articles: int = 5
     max_drafts_per_day: int = 40
     max_age_hours: int = 36
+    story_max_alter_stunden: int = 72  # wartende Nachrichten mit älterer jüngster Quelle werden verworfen, 0 = aus
     event_max_alter_tage: int = 30  # Termin-Berichte, die laut Quelle älter sind, fallen ohne Datum in der Zukunft heraus
     min_score: int = 4
     min_score_dach: int = 2
@@ -292,6 +294,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         herkunft=list(reg.get("herkunft", [])),
         dach_hinweise=list(reg.get("dach_hinweise", [])),
         dach_hinweise_wort=list(reg.get("dach_hinweise_wort", [])),
+        suchorte={ort: land.upper() for land, orte in reg.get("suchorte", {}).items() for ort in orte},
     )
     categories = [
         Category(slug=slug, label=c["label"], hints=[h.lower() for h in c.get("hints", [])])
@@ -339,6 +342,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         max_articles=_int("RADAR_MAX_ARTICLES", 5),
         max_drafts_per_day=_int("RADAR_MAX_DRAFTS_PER_DAY", 40),
         max_age_hours=_int("RADAR_MAX_AGE_HOURS", 36),
+        story_max_alter_stunden=max(0, _int("RADAR_STORY_MAX_ALTER_STUNDEN", 72)),
         event_max_alter_tage=_int("RADAR_EVENT_MAX_ALTER_TAGE", 30),
         min_score=_int("RADAR_MIN_SCORE", 4),
         min_score_dach=_int("RADAR_MIN_SCORE_DACH", 2),

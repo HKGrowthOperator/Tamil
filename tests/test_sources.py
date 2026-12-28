@@ -154,8 +154,13 @@ def test_parse_de_date():
 def test_region_queries_and_rotation(settings):
     src = next(s for s in settings.sources if s.type == "gnews_region")
     urls = sources.region_queries(src, settings)
-    assert len(urls) == 32 and all("when%3A2d" in u for u in urls)
-    assert "gl=DE&ceid=DE:de" in urls[0] and "hl=en&gl=CH" in urls[4] and "Berlin" in urls[6]
+    orte = {**settings.regions.staedte, **settings.regions.suchorte}
+    assert all("when%3A2d" in u for u in urls) and len(urls) == len(set(urls)) == 6 + 5 * 3 + 4 + len(orte)
+    assert "gl=DE&ceid=DE:de" in urls[0] and "hl=en&gl=CH" in urls[4]
+    for ort in ("Berlin", "Graz", "Linz", "Salzburg", "Duisburg", "Genf"):  # früher schnitt max_queries Graz bis Salzburg ab
+        assert any(sources.quote_plus(f" {ort} when") in u for u in urls), ort
+    assert "Genf" not in settings.regions.staedte  # nur Suche, nicht Ranking
+    assert any("hl=ta" in u for u in urls)
     covered = set()
     for minute in range(0, 18, 3):
         picks = sources.rotation(32, 6, minute)
