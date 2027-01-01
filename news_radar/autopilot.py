@@ -79,7 +79,7 @@ INFO_HINWEISE = (
     re.compile(r"^Recherche: Claim verworfen – "),
     re.compile(r"^Nachrecherche Runde \d+ von \d+: "),
 )
-# Nur mit RADAR_AUTOPILOT_UMFANG=weit: Angaben, die die Quelle nicht nennt (der Text behauptet dazu nichts), und
+# Nur auf dem Testsystem (Umfang „weit“, abschaltbar mit RADAR_AUTOPILOT_UMFANG=eng): Angaben, die die Quelle nicht nennt (der Text behauptet dazu nichts), und
 # Kinolisten aus den Programmen der Kinos. Fehlen Beginn, Stadt oder Land eines Termins, wartet er weiter.
 WEIT_HINWEISE = (
     re.compile(r"^Fehlt: "),
@@ -96,7 +96,7 @@ class Konfig:
     ruhe_von: int = 23
     ruhe_bis: int = 6
     kbs: bool = False  # Zustimmung von KBS liegt vor (RADAR_AUTOPILOT_KBS): erst dann auch auf der echten tamil.de
-    weit: bool = False  # RADAR_AUTOPILOT_UMFANG=weit: kleine Lücken und Kinolisten halten nicht an (Ja von Luis nötig)
+    weit: bool = False  # kleine Lücken und Kinolisten halten nicht an; wirkt nie auf tamil.de (siehe `umfang_weit`)
 
 
 def _zahl(wert, standard: int, minimum: int = 0) -> int:
@@ -115,7 +115,7 @@ def konfig(env: Mapping[str, str] | None = None) -> Konfig:
                   warten_min=_zahl(env.get("RADAR_AUTOPILOT_WARTEN_MIN"), 30),
                   tag=_zahl(env.get("RADAR_AUTOPILOT_TAG"), 10),
                   kbs=(env.get("RADAR_AUTOPILOT_KBS") or "").strip().lower() in AN,
-                  weit=(env.get("RADAR_AUTOPILOT_UMFANG") or "").strip().lower() == "weit")
+                  weit=(env.get("RADAR_AUTOPILOT_UMFANG") or "weit").strip().lower() == "weit")
 
 
 # ---- Zielseite ----------------------------------------------------------------------------------
@@ -130,15 +130,24 @@ def _echte_seite(url: str | None) -> bool:
     return host == "tamil.de" or host.endswith(".tamil.de")
 
 
-def zielsperre(store, settings, konf: Konfig) -> str:
-    """Grund, warum der Autopilot auf dieser Zielseite nichts freigibt, sonst leer. Entscheidung Luis 28.12.2026: auf dem
-    Testsystem ja, auf der echten tamil.de erst mit dem Ja von KBS. Neben WP_URL zählt die Adresse, die WordPress dem
-    zuletzt veröffentlichten Beitrag gab: Zieht die Domain um und WP_URL bleibt stehen, greift die Sperre trotzdem."""
-    if konf.kbs:
-        return ""
+def _ziel_tamil_de(store, settings) -> bool:
+    """Zielt der Radar auf die echte tamil.de? Neben WP_URL zählt die Adresse, die WordPress dem zuletzt
+    veröffentlichten Beitrag gab: Zieht die Domain um und WP_URL bleibt stehen, greift die Sperre trotzdem."""
     row = store.db.execute("SELECT wp_link FROM drafts WHERE status = 'veroeffentlicht' AND COALESCE(wp_link, '') != '' "
                            "ORDER BY veroeffentlicht_at DESC, id DESC LIMIT 1").fetchone()
-    if _echte_seite(settings.wp_url) or (row and _echte_seite(row["wp_link"])):
+    return _echte_seite(settings.wp_url) or bool(row and _echte_seite(row["wp_link"]))
+
+
+def umfang_weit(store, settings, konf: Konfig) -> bool:
+    """Gelten die weiteren Regeln? Nur auf dem Testsystem (01.01.2027); auf tamil.de bleiben die bestätigten Regeln,
+    auch mit dem Ja von KBS."""
+    return konf.weit and not _ziel_tamil_de(store, settings)
+
+
+def zielsperre(store, settings, konf: Konfig) -> str:
+    """Grund, warum der Autopilot auf dieser Zielseite nichts freigibt, sonst leer. Entscheidung Luis 28.12.2026: auf dem
+    Testsystem ja, auf der echten tamil.de erst mit dem Ja von KBS."""
+    if not konf.kbs and _ziel_tamil_de(store, settings):
         return "Zielseite tamil.de: erst mit Zustimmung von KBS (RADAR_AUTOPILOT_KBS)"
     return ""
 
@@ -345,7 +354,8 @@ def _a7(store, settings) -> dict:
 
 def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str, dict]:
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
-    return {"A1": _a1(store, d, story, konf.weit), "A2": _a2(d, konf.weit), "A3": _a3(store, settings, d, story),
+    weit = umfang_weit(store, settings, konf)
+    return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story),
             "A4": _a4(store, settings, d), "A5": _a5(d, jetzt), "A6": _a6(store, konf, jetzt),
             "A7": _a7(store, settings)}
 

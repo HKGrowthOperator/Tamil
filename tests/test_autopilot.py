@@ -652,10 +652,18 @@ def test_seo_und_laengenhinweise_halten_den_autopilot_nicht_an():
 WEIT = autopilot.Konfig(an=True, weit=True)
 
 
-def test_umfang_nur_ausdruecklich():
-    assert not autopilot.konfig({"RADAR_AUTOPILOT": "an"}).weit
-    assert not autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_UMFANG": "an"}).weit
-    assert autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_UMFANG": " Weit "}).weit
+def test_umfang_abschaltbar_und_nie_auf_tamil_de(store, settings):
+    assert autopilot.konfig({"RADAR_AUTOPILOT": "an"}).weit
+    for wert in ("eng", "aus", "irgendwas"):
+        assert not autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_UMFANG": wert}).weit
+    mit_kbs = autopilot.Konfig(an=True, weit=True, kbs=True)
+    did = entwurf(store, hinweise=[KOPF, "Fehlt: Eintritt"])
+    settings.wp_url = "https://tamil.de"
+    autopilot.lauf(store, settings, mit_kbs, jetzt=MITTAG)
+    assert zustand(store, did)["zustand"] == "wartet"  # die bestätigten Regeln, auch mit dem Ja von KBS
+    settings.wp_url = "https://test.example"
+    autopilot.lauf(store, settings, mit_kbs, jetzt=MITTAG + timedelta(minutes=3))
+    assert zustand(store, did)["zustand"] == "vorgemerkt"
 
 
 @pytest.mark.parametrize("hinweis, geht", [

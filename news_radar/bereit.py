@@ -198,6 +198,8 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende
                           "auf dem Testsystem erlaubt; auf tamil.de gesperrt, bis KBS zustimmt"),
                  f"Wartezeit {ap.warten_min} Min. (RADAR_AUTOPILOT_WARTEN_MIN), höchstens {ap.tag} am Tag "
                  f"(RADAR_AUTOPILOT_TAG), nicht {ap.ruhe_von}–{ap.ruhe_bis} Uhr",
+                 "Umfang: " + ("auch Kinolisten und Beiträge mit kleinen Lücken (abschaltbar: RADAR_AUTOPILOT_UMFANG=eng)"
+                               if autopilot.umfang_weit(store, settings, ap) else "nur lückenlose Beiträge"),
                  "" if settings.modell_aktiv else "ohne ANTHROPIC_API_KEY entstehen Entwürfe nur im Agent-Modus",
                  AV_HINWEIS if not ap.an else ""]))
 

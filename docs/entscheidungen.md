@@ -3,6 +3,21 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 01.01.2027
+
+- **Lektorat arbeitet seine Vorschläge selbst ein.** · Befund beim Durchlauf, 01.01. · Bisher hielt fast jeder Vorschlag
+  den Autopilot an (Regel A2), obwohl ihn niemand einarbeitete. Jetzt ersetzt oder streicht das Lektorat die Stelle
+  selbst; Zahlen, Links und beanstandete Sätze bleiben geschützt. Was offen bleibt, steht weiter als Hinweis am Entwurf.
+- **Autopilot auf dem Testsystem: auch Kinolisten und kleine Lücken.** · Projektkoordination, 01.01. (nicht Luis, nicht
+  KBS; gilt, bis Luis etwas anderes sagt) · Es fehlen dürfen Ende, Veranstalter und Eintritt, nie Beginn, Stadt oder
+  Land. Heikle Themen, Wartezeit und Tagesgrenze unverändert. Rückweg: `RADAR_AUTOPILOT_UMFANG=eng`. Auf tamil.de gelten
+  immer die Regeln vom 18.12., auch mit dem Ja von KBS.
+- **Suche ohne Ortsangabe, dazu Romandie und Tessin.** · Auftrag Luis („möglichst jede Information über Tamilen im
+  DACH-Raum“), 01.01. · Google News wurde nur mit Land oder gelistetem Ort gefragt; ein Bericht aus Konz fehlte. Jetzt
+  zuerst deutsche Wortformen ohne Ort, dazu Schweizer Verlage auf Französisch und Italienisch. Weiter 6 Abrufe je Lauf.
+- **Deutsche Meldungen nur über Tamil Nadu oder Sri Lanka fallen heraus,** wenn sie keine Tamilen nennen · 01.01. ·
+  präzisiert den Eintrag vom 12.11. (deutscher Text zählt als DACH-Bezug).
+
 ## 28.12.2026
 
 - **Eigener Anthropic-Schlüssel von Luis bis zur Übergabe.** · Luis, 28.12. („Vorerst eigener Schlüssel“) · Ändert

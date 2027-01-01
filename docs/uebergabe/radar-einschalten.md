@@ -37,7 +37,9 @@ Danach Tageslimit und Budget nach den gemessenen Zahlen anpassen.
 2. `RADAR_AUTOPILOT` auf `an` setzen, neu starten.
 3. Der Radar gibt nur Entwürfe frei, die alle Regeln bestehen, 30 Minuten nach dem Vormerken, höchstens 10 am Tag, nicht
    zwischen 23 und 6 Uhr. Heikle Themen warten immer auf einen Menschen.
-4. Anhalten: Cockpit → **Schalter** → „autopilot“. Fertig ist der Test nach sieben Tagen ohne falschen Beitrag.
+4. Auf dem Testsystem gehen auch Kinolisten und Beiträge hinaus, denen Ende, Veranstalter oder Eintritt fehlen. Der Text
+   erfindet nichts dazu. Datum, Stadt und Land bleiben Pflicht. Abschalten: `RADAR_AUTOPILOT_UMFANG=eng`.
+5. Anhalten: Cockpit → **Schalter** → „autopilot“. Fertig ist der Test nach sieben Tagen ohne falschen Beitrag.
 
 ## 5. Echte tamil.de
 
@@ -56,6 +58,10 @@ Braucht den Meta-Zugang und die Freigabe des Regelwerks durch KBS: `instagram-zu
 | SwissTamilMedia · Events | Feed gültig, jüngster Eintrag vom 21.12. |
 | dein-dein | Seite lädt, nächste Vorstellung 31.12. in Heidelberg |
 | The Hindu | von hier nicht prüfbar; ob der Radar abgewiesen wird, zeigt Cockpit → **Quellen** |
+
+**01.01.2027, tamillocal.com** (Kalender von Vannitec, am 01.01. rund 19 kommende Termine in Deutschland, darunter Pongal
+in Essen und Hamm): inhaltlich sehr gut, aber die Nutzungsbedingungen verbieten automatisches Auslesen ohne schriftliche
+Zustimmung. Nicht eingebaut. Nächster Schritt: Luis oder KBS fragt den Betreiber nach einer Erlaubnis oder Partnerschaft.
 
 Der Abruf lief nicht vom Server des Radars. Zeigt Cockpit → Quellen dort einen Fehler, sperrt der Anbieter den Server.
 
