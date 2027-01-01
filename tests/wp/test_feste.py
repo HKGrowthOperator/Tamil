@@ -53,3 +53,10 @@ def test_ohne_termin_steht_das_naechste_fest_da(wp_cli):
     r = json.loads(wp_cli("""$vor = static fn( $tage ) => static fn() => wp_date( 'Y-m-d', time() + $tage * DAY_IN_SECONDS ) . ' | Qf Fest';
         $nah = $vor( 3 ); add_filter( 'theme_mod_tamil_feste', $nah ); $a = tamil_termin_leer(); $erst = array_key_first( tamil_feste() ); echo wp_json_encode( array( $a, tamil_feste()[ $erst ]['name'] ) );"""))
     assert f"Nächstes Fest: {r[1]}" in r[0] and "/feste/" in r[0]
+
+
+def test_nahes_fest_im_wochenueberblick_und_als_verweis(wp_cli):
+    r = json.loads(wp_cli("""$t = wp_date( 'Y-m-d', time() + 2 * DAY_IN_SECONDS ); add_filter( 'theme_mod_tamil_feste', static fn() => $t . ' | Qf Nahfest' );
+        echo wp_json_encode( array( tamil_site_woche_text( tamil_site_woche() ), tamil_fest_verweis() ) );"""))
+    assert "*Tamilische Feste*" in r[0] and ": Qf Nahfest" in r[0] and "/feste/" in r[0]
+    assert "in 2 Tagen" in r[1] and "/feste/" in r[1]

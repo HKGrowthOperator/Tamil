@@ -32,6 +32,7 @@ $tamil_zeitraum = $tamil_ein_tag ? $tamil_zeit( $tamil_tage[0], 'l, j. F' ) : sp
 				<a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></a>
 			<?php endif; ?>
 			<a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a>
+			<?php echo tamil_fest_verweis(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_fest_verweis() ?>
 		</p>
 	</header>
 

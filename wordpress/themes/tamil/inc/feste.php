@@ -28,6 +28,20 @@ function tamil_fest_bald( string $tag ): string {
 }
 
 /**
+ * Textlink auf das nächste Fest, wenn es in höchstens zwei Wochen ist („Thai Pongal am 15. Januar, in 14 Tagen“).
+ */
+function tamil_fest_verweis(): string {
+	$tag = (string) array_key_first( tamil_feste() );
+	if ( '' === $tag || $tag > wp_date( 'Y-m-d', time() + 14 * DAY_IN_SECONDS ) ) {
+		return '';
+	}
+	$datum = (string) wp_date( 'j. F', (int) ( new DateTimeImmutable( $tag . ' 12:00', wp_timezone() ) )->getTimestamp() );
+	/* translators: 1: Fest, 2: Tag, 3: „heute“, „morgen“, „in 9 Tagen“ */
+	$text = sprintf( __( '%1$s am %2$s, %3$s', 'tamil' ), tamil_feste()[ $tag ]['name'], $datum, tamil_fest_bald( $tag ) );
+	return '<a class="textlink" href="' . esc_url( tamil_eigene_url( 'feste' ) ) . '">' . esc_html( $text ) . '</a>';
+}
+
+/**
  * Bildkachel, wenn kein Termin im Kalender steht: das nächste Fest in den kommenden zwei Monaten, sonst die Bitte um
  * einen Termin.
  */
