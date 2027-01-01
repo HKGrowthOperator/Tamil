@@ -136,17 +136,63 @@ def row_to_draft(row: sqlite3.Row | None) -> dict | None:
     return d
 
 
+class Ergebnis:
+    """Zeilen einer Anweisung, schon ganz gelesen; verhält sich wie ein Cursor."""
+
+    def __init__(self, cur: sqlite3.Cursor):
+        self.rowcount, self.lastrowid, self.description = cur.rowcount, cur.lastrowid, cur.description
+        self._zeilen = iter(cur.fetchall() if cur.description else ())
+
+    def __iter__(self) -> Iterator[sqlite3.Row]:
+        return self._zeilen
+
+    def __next__(self) -> sqlite3.Row:
+        return next(self._zeilen)
+
+    def fetchone(self) -> sqlite3.Row | None:
+        return next(self._zeilen, None)
+
+    def fetchall(self) -> list[sqlite3.Row]:
+        return list(self._zeilen)
+
+
+class Verbindung(sqlite3.Connection):
+    """Eine Verbindung für mehrere Threads: Jede Anweisung läuft samt Lesen der Zeilen unter dem Lock. Ohne das teilen
+    sich zwei Threads mit derselben Abfrage eine vorbereitete Anweisung, und SQLite bricht ab und zu mit „bad parameter
+    or other API misuse“ ab (gefunden am 01.01.2027 beim parallelen Nachlesen von Artikeln)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.lock = threading.RLock()
+
+    def execute(self, *args) -> Ergebnis:  # type: ignore[override]
+        with self.lock:
+            return Ergebnis(super().execute(*args))
+
+    def executemany(self, *args) -> sqlite3.Cursor:
+        with self.lock:
+            return super().executemany(*args)
+
+    def commit(self) -> None:
+        with self.lock:
+            super().commit()
+
+    def rollback(self) -> None:
+        with self.lock:
+            super().rollback()
+
+
 class Store:
     def __init__(self, path: Path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
-        self.db = sqlite3.connect(path, check_same_thread=False, timeout=5)
+        self.db = sqlite3.connect(path, check_same_thread=False, timeout=5, factory=Verbindung)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA busy_timeout=5000")
         self.db.execute("PRAGMA synchronous=NORMAL")
-        self.lock = threading.RLock()  # Schreibzugriffe aus mehreren Threads eines Prozesses (wiedereintrittsfähig)
+        self.lock = self.db.lock  # Schreibzugriffe aus mehreren Threads eines Prozesses (wiedereintrittsfähig)
         self._transaktion = False
         self.migrate()
 

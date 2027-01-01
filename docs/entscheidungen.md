@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Datenbank: jede Anweisung unter einem Lock.** · Fund 01.01. · Ein Test scheiterte nur manchmal. Ursache: Mehrere
+  Threads teilten sich eine SQLite-Verbindung, gelesen wurde ohne Lock. Dabei fiel ein Artikel still aus oder eine
+  Abfrage lieferte nichts. `store.Verbindung` führt jetzt jede Anweisung samt Lesen der Zeilen unter dem Lock aus.
 - **Neue Terminquelle myThirai (mythirai.com).** · Eigene Suche, 01.01. · Kalender aus Stuttgart mit Terminen
   tamilischer Vereine, Konzerten und Turnieren in DE, AT und CH; robots.txt erlaubt das Lesen, Nutzungsbedingungen gibt
   es nicht. Übernommen werden nur Fakten, keine Texte und Bilder. Die Seiten haben vermutlich keine strukturierten
