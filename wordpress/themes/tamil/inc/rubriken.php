@@ -72,6 +72,28 @@ function tamil_rubriken_standard(): array {
 }
 
 /**
+ * Die Kategorien aller Rubriken mit ihrer Meta in einem Zug (der Kopf braucht sie auf jeder Seite).
+ *
+ * @return array<string,WP_Term>
+ */
+function tamil_rubrik_terme(): array {
+	static $terme = null;
+	if ( null === $terme ) {
+		$liste = get_terms(
+			array(
+				'taxonomy'               => 'category',
+				'slug'                   => array_keys( tamil_rubriken_standard() ),
+				'hide_empty'             => false,
+				'update_term_meta_cache' => false,
+			)
+		);
+		$terme = is_array( $liste ) ? array_column( $liste, null, 'slug' ) : array();
+		update_termmeta_cache( array_map( static fn( WP_Term $t ): int => $t->term_id, array_values( $terme ) ) );
+	}
+	return $terme;
+}
+
+/**
  * Eine Rubrik mit den Werten aus WordPress (Name, Beschreibung, Term-Meta „tamil“) über den Standards.
  *
  * @return array{slug:string,label:string,tamil:string,beschreibung:string,chips:array<string,string>,url:string,term:?WP_Term}
@@ -87,7 +109,7 @@ function tamil_rubrik( string $slug ): array {
 		'beschreibung' => '',
 		'chips'        => array(),
 	);
-	$term     = get_category_by_slug( $slug );
+	$term     = tamil_rubrik_terme()[ $slug ] ?? get_category_by_slug( $slug );
 	$term     = $term instanceof WP_Term ? $term : null;
 	$out      = array_merge(
 		$standard,

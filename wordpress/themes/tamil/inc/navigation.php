@@ -89,7 +89,16 @@ function tamil_nav_aktiv( string $url ): bool {
  * @return array<int,array{label:string,url:string,aktiv:bool}>
  */
 function tamil_dienste(): array {
-	$dienste = array(
+	$dienste = array();
+	if ( tamil_staedte_da() ) {
+		$dienste[] = array(
+			'label' => __( 'Programm je Stadt', 'tamil' ),
+			'url'   => tamil_stadt_url(),
+			'aktiv' => (bool) tamil_stadt_seite(),
+		);
+	}
+	array_push(
+		$dienste,
 		array(
 			'label' => __( 'Termin einreichen', 'tamil' ),
 			'url'   => tamil_einreichen_url(),
@@ -99,7 +108,7 @@ function tamil_dienste(): array {
 			'label' => __( 'Werben', 'tamil' ),
 			'url'   => tamil_seite( 'werben' ) ? tamil_seiten_url( 'werben' ) : tamil_seiten_url( 'kontakt', 'werben' ),
 			'aktiv' => is_page( 'werben' ),
-		),
+		)
 	);
 	if ( tamil_ig_da() ) {
 		$dienste[] = array(

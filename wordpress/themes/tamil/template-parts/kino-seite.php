@@ -14,11 +14,12 @@ defined( 'ABSPATH' ) || exit;
 $tamil_rubrik = $args['rubrik'];
 $tamil_filme  = $args['filme'];
 $tamil_posts  = array_map( 'intval', wp_list_pluck( $tamil_filme, 'post' ) );
-$tamil_ids    = array_values( array_diff( array_map( 'intval', $args['ids'] ), $tamil_posts ) );
-$tamil_lead   = (int) ( array_values( array_filter( $tamil_posts, 'tamil_bild_zeigbar' ) )[0] ?? ( $tamil_posts[0] ?? 0 ) );
-$tamil_lfilm  = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] === $tamil_lead ) )[0] ?? array();
-$tamil_rest   = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] !== $tamil_lead ) );
-$tamil_gross  = $tamil_lead ? tamil_anr_imbild(
+tamil_seite_beitraege( $tamil_posts ); // stehen nicht in der Hauptabfrage, ihre Bilder sollen sich unten nicht wiederholen
+$tamil_ids   = array_values( array_diff( array_map( 'intval', $args['ids'] ), $tamil_posts ) );
+$tamil_lead  = (int) ( array_values( array_filter( $tamil_posts, 'tamil_bild_zeigbar' ) )[0] ?? ( $tamil_posts[0] ?? 0 ) );
+$tamil_lfilm = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] === $tamil_lead ) )[0] ?? array();
+$tamil_rest  = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] !== $tamil_lead ) );
+$tamil_gross = $tamil_lead ? tamil_anr_imbild(
 	$tamil_lead,
 	array(
 		'klasse' => 'kachel kachel--gross',
@@ -44,10 +45,6 @@ $tamil_gross  = $tamil_lead ? tamil_anr_imbild(
 </div>
 
 <section class="woche woche--seite" aria-labelledby="t-programm">
-	<?php
-	// Mit großem Bild bleibt rechts daneben Fläche frei: dort steht die Kuppel höher (ohne Bild nicht, sonst läge sie unter Text)
-	tamil_signatur( 'flaeche', array( 'klasse' => '' !== $tamil_gross ? 'signatur--hoch' : '' ) );
-	?>
 	<div class="innen">
 		<h2 class="woche__titel" id="t-programm"><?php esc_html_e( 'Im Programm', 'tamil' ); ?></h2>
 		<div class="programm<?php echo '' === $tamil_gross ? ' ohne-gross' : ''; ?>">
@@ -82,6 +79,11 @@ $tamil_gross  = $tamil_lead ? tamil_anr_imbild(
 			</div>
 		</div>
 	</div>
+	<?php
+	// Mit großem Bild bleibt rechts daneben Fläche frei: dort steht die Kuppel höher (ohne Bild nicht, sonst läge sie unter Text)
+	// Am Ende des Bereichs: Die Kuppel hängt an der Unterkante und spränge sonst beim Laden mit ihr
+	tamil_signatur( 'flaeche', array( 'klasse' => '' !== $tamil_gross ? 'signatur--hoch' : '' ) );
+	?>
 </section>
 
 <div class="innen">
@@ -89,7 +91,7 @@ $tamil_gross  = $tamil_lead ? tamil_anr_imbild(
 		<section class="block" id="nach-stadt" aria-labelledby="t-nach-stadt">
 			<h2 class="block-titel" id="t-nach-stadt"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></h2>
 			<?php tamil_kino_orte_tafel( $tamil_filme, true ); ?>
-			<p class="block__notiz"><?php esc_html_e( 'Aus den Programmen der Kinos, Angaben ohne Gewähr. Fehlt ein Kino? Schreibt der Redaktion.', 'tamil' ); ?></p>
+			<p class="block__notiz"><?php esc_html_e( 'Aus den Programmen der Kinos, Angaben ohne Gewähr. Fehlt ein Kino? Schreibt der Redaktion.', 'tamil' ); ?> <a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Kino und Events je Stadt', 'tamil' ); ?></a></p>
 		</section>
 	<?php endif; ?>
 	<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>

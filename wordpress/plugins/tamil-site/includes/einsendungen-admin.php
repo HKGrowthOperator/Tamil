@@ -88,6 +88,33 @@ function tamil_site_einsendungen_seite(): void {
 }
 
 /**
+ * Übersicht auf der Startseite der Verwaltung: Einsendungen, die der Radar seit zwei Tagen nicht abgeholt hat. Ohne
+ * diesen Hinweis bliebe eine Einsendung liegen, wenn der Radar steht.
+ *
+ * @param array<int,array{text:string,url:string}> $punkte Punkte.
+ * @return array<int,array{text:string,url:string}>
+ */
+function tamil_site_einsendungen_uebersicht( $punkte ): array {
+	global $wpdb;
+	$punkte = (array) $punkte;
+	if ( ! current_user_can( 'manage_options' ) || tamil_site_datenversion() < 2 ) {
+		return $punkte;
+	}
+	$t = tamil_site_einsendung_tabelle();
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- eigene Tabelle
+	$zahl = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$t} WHERE status = 'eingegangen' AND eingang_at < %s", gmdate( 'Y-m-d H:i:s', time() - 2 * DAY_IN_SECONDS ) ) );
+	if ( $zahl ) {
+		$punkte[] = array(
+			/* translators: %d: Anzahl */
+			'text' => sprintf( _n( '%d Einsendung liegt seit mehr als zwei Tagen, der Radar hat sie nicht abgeholt', '%d Einsendungen liegen seit mehr als zwei Tagen, der Radar hat sie nicht abgeholt', $zahl, 'tamil-site' ), $zahl ),
+			'url'  => admin_url( 'tools.php?page=tamil-einsendungen' ),
+		);
+	}
+	return $punkte;
+}
+add_filter( 'tamil_site_uebersicht', 'tamil_site_einsendungen_uebersicht' );
+
+/**
  * Liste.
  */
 function tamil_site_einsendungen_tabelle( int $seite, string $basis ): void {

@@ -20,6 +20,8 @@ while ( have_posts() ) :
 	$tamil_event   = function_exists( 'tamil_site_event' ) ? tamil_site_event( $tamil_id ) : array();
 	$tamil_inhalt  = (string) get_post_field( 'post_content', $tamil_id );
 	$tamil_ort     = trim( (string) get_post_meta( $tamil_id, 'ort', true ) );
+	$tamil_neu     = function_exists( 'tamil_site_aktualisiert' ) ? tamil_site_aktualisiert( $tamil_id ) : 0;
+	$tamil_neu     = $tamil_neu && wp_date( 'Y-m-d', $tamil_neu ) > get_the_date( 'Y-m-d' ) ? $tamil_neu : 0; // am selben Tag nicht wiederholen
 	$tamil_film    = tamil_kino_film( $tamil_id );
 	$tamil_minuten = tamil_lesezeit( $tamil_id );
 	$tamil_rand    = function_exists( 'tamil_site_anzeige' ) ? tamil_site_anzeige( 'sidebar', false ) : '';
@@ -46,7 +48,7 @@ while ( have_posts() ) :
 	}
 	if ( $tamil_film && '' !== $tamil_film['stand'] ) {
 		// Stand aus den Kinodaten (Kinowoche), nicht aus dem Änderungsdatum; vorbei ist vorbei.
-		$tamil_leiste[] = $tamil_film['stand'] . ( $tamil_film['bis'] < current_time( 'Y-m-d' ) ? ', ' . __( 'Spielzeit vorbei', 'tamil' ) : '' );
+		$tamil_leiste[] = $tamil_film['stand'];
 	}
 	?>
 	<article <?php post_class( 'artikel' . ( '' !== $tamil_rand ? ' artikel--mit-rand' : '' ) ); ?> data-url="<?php echo esc_url( get_permalink() ); ?>">
@@ -56,6 +58,10 @@ while ( have_posts() ) :
 					<span class="meta__rubrik"><a href="<?php echo esc_url( get_category_link( $tamil_kat ) ); ?>"><?php echo esc_html( $tamil_kat->name ); ?></a></span>
 				<?php endif; ?>
 				<time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( get_the_date( 'j. F Y' ) ); ?></time>
+				<?php if ( $tamil_neu ) : ?>
+					<?php /* translators: %s: Datum */ ?>
+					<time class="meta__neu" datetime="<?php echo esc_attr( wp_date( 'c', $tamil_neu ) ); ?>"><?php echo esc_html( sprintf( __( 'Aktualisiert am %s', 'tamil' ), wp_date( 'j. F Y', $tamil_neu ) ) ); ?></time>
+				<?php endif; ?>
 			</p>
 			<h1 class="artikel__titel"><?php echo tamil_text( $tamil_titel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
 			<?php $tamil_vorspann = tamil_vorspann_artikel( $tamil_id ); ?>
@@ -66,6 +72,25 @@ while ( have_posts() ) :
 				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
 				<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
 			</div>
+			<?php
+			// Über die Suche kommen Leser noch lange nach dem Termin hierher: sagen, dass er vorbei ist, und zeigen, was läuft
+			$tamil_kino_vorbei = ! empty( $tamil_film['bis'] ) && $tamil_film['bis'] < current_time( 'Y-m-d' );
+			$tamil_stand       = $tamil_event ? (string) ( $tamil_event['stand'] ?? '' ) : '';
+			if ( '' !== $tamil_stand || $tamil_kino_vorbei || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
+				if ( 'abgesagt' === $tamil_stand ) {
+					$tamil_satz = __( 'Dieser Termin ist abgesagt.', 'tamil' );
+				} elseif ( 'verschoben' === $tamil_stand ) {
+					$tamil_satz = __( 'Dieser Termin ist verschoben, ein neuer steht noch nicht fest.', 'tamil' );
+				} else {
+					$tamil_satz = $tamil_kino_vorbei ? __( 'Diese Spielzeit ist vorbei.', 'tamil' ) : __( 'Dieser Termin ist vorbei.', 'tamil' );
+				}
+				$tamil_zum_kino = '' === $tamil_stand && $tamil_kino_vorbei;
+				?>
+				<p class="artikel__vorbei">
+					<strong><?php echo esc_html( $tamil_satz ); ?></strong>
+					<a href="<?php echo esc_url( tamil_rubrik( $tamil_zum_kino ? 'kino' : 'events' )['url'] ); ?>"><?php echo esc_html( $tamil_zum_kino ? __( 'Was jetzt im Kino läuft', 'tamil' ) : __( 'Was als Nächstes ansteht', 'tamil' ) ); ?></a>
+				</p>
+			<?php endif; ?>
 		</header>
 
 		<?php if ( '' !== $tamil_bild ) : ?>
@@ -123,13 +148,20 @@ while ( have_posts() ) :
 					<div class="teilen__zeile">
 						<a class="knopf" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'WhatsApp', 'tamil' ); ?></a>
 						<?php foreach ( $tamil_teilen as [ $tamil_name, $tamil_href ] ) : ?>
-							<a class="knopf knopf-leise" href="<?php echo esc_url( $tamil_href ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_name ); ?></a>
+							<a class="knopf knopf-leise" data-dienst href="<?php echo esc_url( $tamil_href ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_name ); ?></a>
 						<?php endforeach; ?>
-						<a class="knopf knopf-leise" href="<?php echo esc_url( 'mailto:?subject=' . rawurlencode( $tamil_titel ) . '&body=' . rawurlencode( $tamil_url ), array( 'mailto' ) ); ?>"><?php esc_html_e( 'E-Mail', 'tamil' ); ?></a>
+						<a class="knopf knopf-leise" data-dienst href="<?php echo esc_url( 'mailto:?subject=' . rawurlencode( $tamil_titel ) . '&body=' . rawurlencode( $tamil_url ), array( 'mailto' ) ); ?>"><?php esc_html_e( 'E-Mail', 'tamil' ); ?></a>
 						<button type="button" class="knopf knopf-leise" data-copy="<?php echo esc_attr( $tamil_url ); ?>"><?php esc_html_e( 'Link kopieren', 'tamil' ); ?></button>
+						<?php // Auswahl des Handys (Instagram, Signal, Nachrichten …); app.js blendet den Knopf ein, wo es sie gibt ?>
+						<button type="button" class="knopf knopf-leise" data-teilen="<?php echo esc_attr( $tamil_url ); ?>" data-titel="<?php echo esc_attr( $tamil_titel ); ?>" hidden><?php esc_html_e( 'Andere App', 'tamil' ); ?></button>
 					</div>
 				</div>
-				<p class="autor"><strong><?php echo esc_html( tamil_opt( 'autor_name' ) ); ?></strong> <?php echo esc_html( tamil_opt( 'autor_text' ) ); ?></p>
+				<p class="autor"><strong><?php echo esc_html( tamil_opt( 'autor_name' ) ); ?></strong> <?php echo esc_html( tamil_opt( 'autor_text' ) ); ?>
+					<?php $tamil_korrektur = function_exists( 'tamil_site_korrektur_url' ) ? tamil_site_korrektur_url( $tamil_id ) : ''; ?>
+					<?php if ( '' !== $tamil_korrektur ) : ?>
+						<a class="autor__fehler" href="<?php echo esc_url( $tamil_korrektur ); ?>" rel="nofollow"><?php esc_html_e( 'Fehler gefunden? Schreibt uns.', 'tamil' ); ?></a>
+					<?php endif; ?>
+				</p>
 			</div>
 			<?php
 			if ( '' !== $tamil_rand ) :

@@ -60,3 +60,9 @@ def test_plugin_dateien_tragen_dateizeit_in_der_version(wp, wp_cli, wp_sitzung):
     m = re.search(r"tamil-radar/assets/admin\.css\?ver=([^'\"&]+)", seite)
     erwartet = wp_cli("echo TAMIL_RADAR_VERSION . '.' . filemtime( TAMIL_RADAR_DIR . 'assets/admin.css' );").strip()
     assert m and m.group(1) == erwartet
+
+
+def test_links_werden_beim_zeigen_vorgeladen(wp):
+    html = wp.get("/").text
+    regeln = html.split('type="speculationrules"', 1)[1].split("</script>", 1)[0]
+    assert '"prefetch"' in regeln and '"moderate"' in regeln and "prerender" not in regeln

@@ -13,6 +13,18 @@ function tamil_site_admin_menu(): void {
 }
 add_action( 'admin_menu', 'tamil_site_admin_menu' );
 
+/**
+ * Eigene Seiten am Handy: Breite Tabellen rollen in sich. Sonst zoomt der Browser die ganze Seite klein und die Schrift
+ * ist nicht mehr lesbar.
+ */
+function tamil_site_admin_handy(): void {
+	$seite = get_current_screen();
+	if ( $seite && preg_match( '/_page_tamil(?:-|$)/', $seite->id ) ) {
+		echo '<style>@media (max-width:782px){#wpbody-content .wrap table.widefat{display:block;position:relative;overflow-x:auto}#wpbody-content .wrap .button{white-space:normal;height:auto}#wpbody-content .wrap td code{display:inline-block;min-width:11em;word-break:normal;overflow-wrap:anywhere}}</style>';
+	}
+}
+add_action( 'admin_head', 'tamil_site_admin_handy' );
+
 function tamil_site_register_settings(): void {
 	register_setting(
 		'tamil_site',

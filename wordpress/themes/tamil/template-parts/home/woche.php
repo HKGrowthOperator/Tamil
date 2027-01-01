@@ -42,7 +42,6 @@ if ( '' === $tamil_klein ) {
 $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 ?>
 <section class="woche" id="diese-woche" aria-labelledby="t-woche">
-	<?php tamil_signatur( 'flaeche' ); ?>
 	<div class="innen">
 		<h2 class="woche__titel" id="t-woche"><?php esc_html_e( 'Diese Woche', 'tamil' ); ?></h2>
 		<div class="<?php echo esc_attr( implode( ' ', $tamil_klassen ) ); ?>">
@@ -91,4 +90,5 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 			<a class="textlink" href="<?php echo esc_url( $tamil_kino['url'] ); ?>"><?php esc_html_e( 'Kino nach Stadt', 'tamil' ); ?></a>
 		</p>
 	</div>
+	<?php tamil_signatur( 'flaeche' ); // am Ende: Es hängt an der Unterkante und spränge sonst beim Laden mit ihr ?>
 </section>

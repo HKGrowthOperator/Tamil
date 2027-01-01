@@ -73,6 +73,40 @@ function tamil_webp_ausgabe( $formate ): array {
 add_filter( 'image_editor_output_format', 'tamil_webp_ausgabe' );
 
 /**
+ * WebP etwas stärker komprimieren als WordPress (86): rund ein Viertel kleiner, mit bloßem Auge nicht zu unterscheiden.
+ *
+ * @param int    $guete Qualität.
+ * @param string $typ   Dateityp.
+ */
+function tamil_webp_guete( $guete, $typ = '' ): int {
+	return 'image/webp' === $typ ? 78 : (int) $guete;
+}
+add_filter( 'wp_editor_set_quality', 'tamil_webp_guete', 10, 2 );
+
+/**
+ * Handys mit dreifacher Pixeldichte laden Bilder in zweifacher Auflösung: am kleinen Bildschirm nicht zu sehen, spart
+ * aber über die Hälfte der Bildpunkte. Gilt für den letzten Eintrag von „sizes“ (Handy); Browser, die die Bedingung
+ * nicht kennen, nehmen den unveränderten Eintrag.
+ *
+ * @param array<string,mixed> $attr Attribute des Bildes.
+ * @return array<string,mixed>
+ */
+function tamil_bild_sizes_handy( $attr ): array {
+	$attr  = (array) $attr;
+	$sizes = (string) ( $attr['sizes'] ?? '' );
+	if ( is_admin() || '' === $sizes || str_contains( $sizes, 'dppx' ) || ! preg_match( '/^(.*,\s*)?((?:calc\([^,]+\))|[\d.]+(?:vw|px))$/', $sizes, $m ) ) {
+		return $attr;
+	}
+	$attr['sizes'] = $m[1] . '(min-resolution: 2.5dppx) calc(' . $m[2] . ' * 0.67), ' . $m[2];
+	return $attr;
+}
+add_filter( 'wp_get_attachment_image_attributes', 'tamil_bild_sizes_handy', 20 );
+
+// „sizes=auto“ (WordPress ab 6.7) würde die Regel oben in Chrome bei allen später geladenen Bildern aushebeln: Der
+// Browser rechnet dann wieder mit dreifacher Dichte. Die Größen stehen an jeder Stelle des Themes genau fest.
+add_filter( 'wp_img_tag_add_auto_sizes', '__return_false' );
+
+/**
  * Bildgrößen in der Mediathek wählbar machen.
  */
 function tamil_image_size_names( array $sizes ): array {
@@ -97,6 +131,8 @@ function tamil_cleanup_head(): void {
 	remove_action( 'wp_head', 'wp_generator' );
 	remove_action( 'wp_head', 'rsd_link' );
 	remove_action( 'wp_head', 'wlwmanifest_link' );
+	remove_action( 'embed_content_meta', 'print_embed_comments_button' ); // Kommentare gibt es nicht
+	add_filter( 'the_generator', '__return_empty_string' ); // auch im Feed keine WordPress-Version
 }
 add_action( 'init', 'tamil_cleanup_head' );
 
@@ -121,7 +157,50 @@ function tamil_favicon(): void {
 	$img = TAMIL_THEME_URI . '/assets/img/';
 	printf( '<link rel="icon" href="%s" type="image/svg+xml">' . "\n", esc_url( $img . 'favicon.svg' ) );
 	printf( '<link rel="icon" href="%s" type="image/png" sizes="32x32">' . "\n", esc_url( $img . 'icon-32.png' ) );
+	printf( '<link rel="icon" href="%s" type="image/png" sizes="192x192">' . "\n", esc_url( $img . 'icon-192.png' ) ); // Google zeigt erst Zeichen ab 48 px neben dem Treffer
 	printf( '<link rel="apple-touch-icon" href="%s" sizes="180x180">' . "\n", esc_url( $img . 'apple-touch-icon.png' ) );
 	printf( '<link rel="manifest" href="%s">' . "\n", esc_url( TAMIL_THEME_URI . '/assets/manifest.webmanifest' ) );
 }
 add_action( 'wp_head', 'tamil_favicon', 2 );
+
+/**
+ * Adressen, die Browser, Handys und Suchmaschinen ohne Hinweis im Quelltext abrufen: /favicon.ico zeigte sonst das Logo
+ * von WordPress, /apple-touch-icon.png lief ins Leere. Ein eigenes Website-Icon aus den Einstellungen geht vor.
+ */
+function tamil_icon_adressen(): void {
+	$pfad = (string) wp_parse_url( sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
+	$name = str_starts_with( $pfad, '/' ) ? substr( $pfad, strlen( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) ) : '';
+	$bild = array(
+		'favicon.ico'                      => array( 'icon-32.png', 32 ),
+		'apple-touch-icon.png'             => array( 'apple-touch-icon.png', 180 ),
+		'apple-touch-icon-precomposed.png' => array( 'apple-touch-icon.png', 180 ),
+	)[ $name ] ?? null;
+	if ( $bild ) {
+		wp_safe_redirect( get_site_icon_url( $bild[1], TAMIL_THEME_URI . '/assets/img/' . $bild[0] ), 301, 'Tamil.de' );
+		exit;
+	}
+}
+add_action( 'parse_request', 'tamil_icon_adressen', 1 );
+
+/**
+ * Vorschau auf fremden Websites (/artikel/embed/): Zeichen von Tamil.de statt WordPress-Logo.
+ *
+ * @param string $html Kopfzeile mit Zeichen und Name.
+ */
+function tamil_embed_zeichen( $html ): string {
+	return has_site_icon() ? (string) $html : (string) preg_replace( '#(<img\b[^>]*?)\ssrc="[^"]*"(?:\ssrcset="[^"]*")?#', '$1 src="' . esc_url( TAMIL_THEME_URI . '/assets/img/icon-192.png' ) . '"', (string) $html, 1 );
+}
+add_filter( 'embed_site_title_html', 'tamil_embed_zeichen' );
+
+/**
+ * Anmeldeseite der Redaktion mit Wortmarke statt WordPress-Logo.
+ */
+function tamil_anmeldung_stil(): void {
+	printf(
+		'<style>#login h1 a{background:url("%s") center/contain no-repeat;width:190px;height:58px}.login .button-primary{background:#B52224!important;border-color:#B52224!important}.login .button-primary:hover,.login .button-primary:focus{background:#8F1A1C!important;border-color:#8F1A1C!important}</style>' . "\n",
+		esc_url( TAMIL_THEME_URI . '/assets/img/wortmarke-2x.webp' )
+	);
+}
+add_action( 'login_head', 'tamil_anmeldung_stil' );
+add_filter( 'login_headerurl', static fn(): string => home_url( '/' ) );
+add_filter( 'login_headertext', static fn(): string => wp_strip_all_tags( (string) get_bloginfo( 'name' ) ) );

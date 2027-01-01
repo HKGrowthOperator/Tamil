@@ -31,6 +31,11 @@ function tamil_site_vz_css_frueh(): void {
 	if ( ! tamil_site_funktion_an( 'verzeichnis' ) ) {
 		return;
 	}
+	/** Zeigt diese Seite Einträge außerhalb des Shortcodes (Theme: Seite einer Stadt)? */
+	if ( apply_filters( 'tamil_site_vz_css_laden', false ) ) {
+		tamil_site_vz_css();
+		return;
+	}
 	$post = is_singular() ? get_queried_object() : null;
 	if ( is_singular( TAMIL_SITE_VZ_TYP ) || ( $post instanceof WP_Post && has_shortcode( $post->post_content, 'tamil_verzeichnis' ) ) ) {
 		tamil_site_vz_css();
@@ -259,11 +264,24 @@ function tamil_site_vz_shortcode(): string {
 	if ( in_array( $formular, array( 'neu', 'aenderung' ), true ) ) {
 		return '<div class="vz"><p class="vz-zurueck"><a href="' . esc_url( $hier ) . '">' . esc_html__( 'Zum Verzeichnis', 'tamil-site' ) . '</a></p>' . tamil_site_vz_formular( $formular, $eintrag ) . '</div>';
 	}
-	$f     = tamil_site_vz_filter();
-	$query = tamil_site_vz_abfrage( $f );
+	$f         = tamil_site_vz_filter();
+	$query     = tamil_site_vz_abfrage( $f );
+	$gefiltert = '' !== implode( '', array_diff_key( $f, array( 'seite' => 0 ) ) );
+	$neu       = add_query_arg( 'vz_formular', 'neu', $hier ) . '#vz-formular';
+	// Nur anbieten, was es gibt: eine Auswahl, die immer „Keine Einträge“ ergibt, hilft niemandem. Gewähltes bleibt stehen.
+	$belegt = static function ( array $alle, array $da, string $gewaehlt ): array {
+		return array_intersect_key( $alle, array_flip( array_merge( $da, array( $gewaehlt ) ) ) );
+	};
+	$themen = get_terms(
+		array(
+			'taxonomy' => TAMIL_SITE_VZ_KATEGORIE,
+			'fields'   => 'slugs',
+		)
+	);
 	ob_start();
 	?>
 	<div class="vz">
+		<p class="vz-einleitung"><?php esc_html_e( 'Tamilische Geschäfte, Dienstleister, Vereine und Tempel in Deutschland, Österreich und der Schweiz.', 'tamil-site' ); ?> <a href="<?php echo esc_url( $neu ); ?>"><?php esc_html_e( 'Eintrag vorschlagen', 'tamil-site' ); ?></a></p>
 		<form class="vz-suche" method="get" action="<?php echo esc_url( $hier ); ?>" role="search">
 			<p class="vz-feld">
 				<label for="vz-suche"><?php esc_html_e( 'Suche', 'tamil-site' ); ?></label>
@@ -271,9 +289,9 @@ function tamil_site_vz_shortcode(): string {
 			</p>
 			<?php
 			$auswahl = array(
-				'art'       => array( __( 'Art', 'tamil-site' ), tamil_site_vz_arten() ),
-				'kategorie' => array( __( 'Kategorie', 'tamil-site' ), tamil_site_vz_kategorie_optionen() ),
-				'land'      => array( __( 'Land', 'tamil-site' ), tamil_site_vz_laender() ),
+				'art'       => array( __( 'Art', 'tamil-site' ), $belegt( tamil_site_vz_arten(), tamil_site_vz_vorhandene_werte( 'art' ), $f['art'] ) ),
+				'kategorie' => array( __( 'Kategorie', 'tamil-site' ), $belegt( tamil_site_vz_kategorie_optionen(), is_array( $themen ) ? $themen : array(), $f['kategorie'] ) ),
+				'land'      => array( __( 'Land', 'tamil-site' ), $belegt( tamil_site_vz_laender(), tamil_site_vz_vorhandene_werte( 'land' ), $f['land'] ) ),
 				'region'    => array( __( 'Bundesland oder Kanton', 'tamil-site' ), array_combine( tamil_site_vz_vorhandene_werte( 'bundesland_kanton' ), tamil_site_vz_vorhandene_werte( 'bundesland_kanton' ) ) ),
 				'stadt'     => array( __( 'Stadt', 'tamil-site' ), array_combine( tamil_site_vz_vorhandene_werte( 'stadt' ), tamil_site_vz_vorhandene_werte( 'stadt' ) ) ),
 			);
@@ -294,33 +312,26 @@ function tamil_site_vz_shortcode(): string {
 			<?php endforeach; ?>
 			<p class="vz-aktion"><button type="submit"><?php esc_html_e( 'Suchen', 'tamil-site' ); ?></button></p>
 		</form>
-		<p class="vz-vorschlagen"><a href="<?php echo esc_url( add_query_arg( 'vz_formular', 'neu', $hier ) . '#vz-formular' ); ?>"><?php esc_html_e( 'Eintrag vorschlagen', 'tamil-site' ); ?></a></p>
 		<?php if ( ! $query->have_posts() ) : ?>
-		<p class="vz-leer"><?php esc_html_e( 'Keine Einträge gefunden.', 'tamil-site' ); ?></p>
+		<p class="vz-leer"><?php esc_html_e( 'Keine Einträge gefunden.', 'tamil-site' ); ?>
+			<?php if ( $gefiltert ) : ?>
+			<a href="<?php echo esc_url( $hier ); ?>"><?php esc_html_e( 'Alle Einträge zeigen', 'tamil-site' ); ?></a>
+			<?php endif; ?>
+		</p>
 		<?php else : ?>
+		<p class="vz-zahl">
+			<?php /* translators: %d: Anzahl der Einträge */ ?>
+			<?php echo esc_html( sprintf( _n( '%d Eintrag', '%d Einträge', (int) $query->found_posts, 'tamil-site' ), (int) $query->found_posts ) ); ?>
+			<?php if ( $gefiltert ) : ?>
+			<a href="<?php echo esc_url( $hier ); ?>"><?php esc_html_e( 'Alle Einträge zeigen', 'tamil-site' ); ?></a>
+			<?php endif; ?>
+		</p>
 		<ul class="vz-liste">
 			<?php
-			foreach ( $query->posts as $post ) :
-				$id      = (int) $post->ID;
-				$premium = tamil_site_vz_premium( $id );
-				$bild    = tamil_site_vz_bild( $id );
-				?>
-			<li class="vz-eintrag<?php echo $premium ? ' vz-premium' : ''; ?><?php echo '' !== $bild['html'] ? ' vz-mit-bild' : ''; ?>">
-				<?php if ( '' !== $bild['html'] ) : ?>
-				<a class="vz-bild" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>" tabindex="-1" aria-hidden="true">
-					<?php echo $bild['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_bild() escapt ?>
-					<?php if ( $bild['symbol'] ) : ?>
-					<span class="vz-symbolbild"><?php esc_html_e( 'Symbolbild', 'tamil-site' ); ?></span>
-					<?php endif; ?>
-				</a>
-				<?php endif; ?>
-				<a class="vz-name" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>"><?php echo esc_html( get_the_title( $id ) ); ?></a>
-				<?php if ( $premium ) : ?>
-				<span class="vz-premium-marke"><?php esc_html_e( 'Premium', 'tamil-site' ); ?></span>
-				<?php endif; ?>
-				<span class="vz-meta"><?php echo esc_html( tamil_site_vz_kurzinfo( $id ) ); ?></span>
-			</li>
-			<?php endforeach; ?>
+			foreach ( $query->posts as $post ) {
+				echo tamil_site_vz_karte( (int) $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_karte() escapt
+			}
+			?>
 		</ul>
 			<?php if ( $query->max_num_pages > 1 ) : ?>
 		<nav class="vz-seiten" aria-label="<?php esc_attr_e( 'Seiten', 'tamil-site' ); ?>">
@@ -336,6 +347,111 @@ function tamil_site_vz_shortcode(): string {
 	</div>
 	<?php
 	return (string) ob_get_clean();
+}
+
+/**
+ * Ein Eintrag als Listenpunkt (Liste und „Weitere Einträge“).
+ */
+function tamil_site_vz_karte( int $id ): string {
+	$premium = tamil_site_vz_premium( $id );
+	$bild    = tamil_site_vz_bild( $id );
+	ob_start();
+	?>
+	<li class="vz-eintrag<?php echo $premium ? ' vz-premium' : ''; ?><?php echo '' !== $bild['html'] ? ' vz-mit-bild' : ''; ?>">
+		<?php if ( '' !== $bild['html'] ) : ?>
+		<a class="vz-bild" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>" tabindex="-1" aria-hidden="true">
+			<?php echo $bild['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_bild() escapt ?>
+			<?php if ( $bild['symbol'] ) : ?>
+			<span class="vz-symbolbild"><?php esc_html_e( 'Symbolbild', 'tamil-site' ); ?></span>
+			<?php endif; ?>
+		</a>
+		<?php endif; ?>
+		<a class="vz-name" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>"><?php echo esc_html( get_the_title( $id ) ); ?></a>
+		<?php if ( $premium ) : ?>
+		<span class="vz-premium-marke"><?php esc_html_e( 'Premium', 'tamil-site' ); ?></span>
+		<?php endif; ?>
+		<span class="vz-meta"><?php echo esc_html( tamil_site_vz_kurzinfo( $id ) ); ?></span>
+	</li>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Weitere Einträge zu einem Eintrag: erst dieselbe Stadt, dann dieselbe Kategorie, dann dieselbe Art im selben Land.
+ *
+ * @return array<int,int>
+ */
+function tamil_site_vz_weitere( int $id, int $anzahl = 3 ): array {
+	$w      = (array) tamil_site_vz_eintrag_werte( $id );
+	$leer   = array_fill_keys( array( 'art', 'land', 'region', 'stadt', 'kategorie', 'suche' ), '' ) + array( 'seite' => 1 );
+	$stufen = array();
+	if ( '' !== ( $w['stadt'] ?? '' ) ) {
+		$stufen[] = array(
+			'stadt' => $w['stadt'],
+			'land'  => $w['land'] ?? '',
+		);
+	}
+	if ( '' !== ( $w['kategorie'] ?? '' ) ) {
+		$stufen[] = array( 'kategorie' => $w['kategorie'] );
+	}
+	if ( '' !== ( $w['art'] ?? '' ) ) {
+		$stufen[] = array(
+			'art'  => $w['art'],
+			'land' => $w['land'] ?? '',
+		);
+	}
+	$aus = array();
+	foreach ( $stufen as $stufe ) {
+		foreach ( tamil_site_vz_abfrage( array_merge( $leer, $stufe ) )->posts as $post ) {
+			if ( (int) $post->ID !== $id ) {
+				$aus[ (int) $post->ID ] = (int) $post->ID;
+			}
+		}
+		if ( count( $aus ) >= $anzahl ) {
+			break;
+		}
+	}
+	return array_slice( array_values( $aus ), 0, $anzahl );
+}
+
+/**
+ * Einträge einer Stadt (für die Seite der Stadt im Theme), Premium zuerst. Leer, solange der Baustein aus ist.
+ *
+ * @param string $slug Name der Stadt als Adressteil, z. B. „muenchen“.
+ * @return array{name:string,ids:array<int,int>,gesamt:int,url:string}
+ */
+function tamil_site_vz_stadt( string $slug, int $anzahl = 6 ): array {
+	$aus = array(
+		'name'   => '',
+		'ids'    => array(),
+		'gesamt' => 0,
+		'url'    => '',
+	);
+	if ( '' === $slug || ! tamil_site_funktion_an( 'verzeichnis' ) ) {
+		return $aus;
+	}
+	foreach ( tamil_site_vz_vorhandene_werte( 'stadt' ) as $stadt ) {
+		if ( sanitize_title( $stadt ) !== $slug ) {
+			continue;
+		}
+		$leer    = array_fill_keys( array( 'art', 'land', 'region', 'kategorie', 'suche' ), '' );
+		$treffer = tamil_site_vz_abfrage(
+			array_merge(
+				$leer,
+				array(
+					'stadt' => $stadt,
+					'seite' => 1,
+				)
+			)
+		);
+		return array(
+			'name'   => $stadt,
+			'ids'    => array_slice( array_map( 'intval', wp_list_pluck( $treffer->posts, 'ID' ) ), 0, $anzahl ),
+			'gesamt' => (int) $treffer->found_posts,
+			'url'    => add_query_arg( 'vz_stadt', rawurlencode( $stadt ), tamil_site_vz_seite_url() ),
+		);
+	}
+	return $aus;
 }
 
 /**
@@ -458,9 +574,12 @@ function tamil_site_vz_profil( int $id ): string {
 				<?php elseif ( 'email' === $key ) : ?>
 				<a href="<?php echo esc_url( 'mailto:' . antispambot( $wert ) ); ?>"><?php echo esc_html( antispambot( $wert ) ); ?></a>
 				<?php elseif ( 'website' === $key ) : ?>
-				<a href="<?php echo esc_url( $wert ); ?>" rel="nofollow noopener"><?php echo esc_html( preg_replace( '~^https?://~', '', $wert ) ); ?></a>
+				<a href="<?php echo esc_url( $wert ); ?>" rel="nofollow noopener"><?php echo esc_html( rtrim( (string) preg_replace( '~^https?://~', '', $wert ), '/' ) ); ?></a>
 				<?php else : ?>
 					<?php echo nl2br( esc_html( $wert ) ); ?>
+					<?php if ( 'adresse' === $key ) : // Link zu OpenStreetMap, kein eingebetteter Dienst ?>
+				<a class="vz-karte" href="<?php echo esc_url( 'https://www.openstreetmap.org/search?query=' . rawurlencode( $wert ) ); ?>" target="_blank" rel="noopener nofollow"><?php esc_html_e( 'Auf der Karte ansehen', 'tamil-site' ); ?></a>
+					<?php endif; ?>
 				<?php endif; ?>
 			</dd>
 			<?php endforeach; ?>
@@ -517,6 +636,47 @@ function tamil_site_vz_sitemap( $typen ) {
 add_filter( 'wp_sitemaps_post_types', 'tamil_site_vz_sitemap' );
 
 /**
+ * Öffnungszeiten in der Form, die Suchmaschinen lesen („Mo–Fr 10–18.30 Uhr“ wird „Mo-Fr 10:00-18:30“). Freitext, der
+ * sich nicht eindeutig lesen lässt, ergibt nichts: lieber keine Angabe für Google als eine falsche.
+ *
+ * @return array<int,string>
+ */
+function tamil_site_vz_zeiten_schema( string $text ): array {
+	$tage  = array(
+		'mo' => 'Mo',
+		'di' => 'Tu',
+		'mi' => 'We',
+		'do' => 'Th',
+		'fr' => 'Fr',
+		'sa' => 'Sa',
+		'so' => 'Su',
+	);
+	$tag   = '(?:mo|di|mi|do|fr|sa|so)(?:ntag|enstag|ttwoch|nnerstag|eitag|mstag|nntag)?\.?';
+	$zeit  = '(?:[01]?\d|2[0-4])(?:[:.][0-5]\d)?';
+	$kurz  = static fn( string $t ): string => $tage[ substr( $t, 0, 2 ) ];
+	$stund = static function ( string $z ): string {
+		$teile = preg_split( '/[:.]/', $z );
+		return sprintf( '%02d:%02d', (int) $teile[0], (int) ( $teile[1] ?? 0 ) );
+	};
+	$aus   = array();
+	$text  = str_replace( array( '–', '—', ' bis ', 'sonnabend' ), array( '-', '-', '-', 'sa' ), mb_strtolower( $text ) );
+	foreach ( (array) preg_split( '/[\r\n;]+/', $text, -1, PREG_SPLIT_NO_EMPTY ) as $zeile ) {
+		$zeile = trim( (string) preg_replace( array( '/\s*uhr\b/', '/\s*-\s*/', '/\s+/' ), array( '', '-', ' ' ), $zeile ), ' .,' );
+		if ( '' === $zeile || preg_match( "/^$tag(?:-$tag)?:? (?:geschlossen|ruhetag)$/", $zeile ) ) {
+			continue;
+		}
+		if ( ! preg_match( "/^((?:$tag)(?:(?:-|, ?| und )$tag)*):? ($zeit-$zeit(?:(?:, ?| und )$zeit-$zeit)*)$/", $zeile, $m ) ) {
+			return array();
+		}
+		$wann = implode( ',', array_map( static fn( string $g ): string => implode( '-', array_map( $kurz, explode( '-', $g ) ) ), (array) preg_split( '/, ?| und /', $m[1] ) ) );
+		foreach ( (array) preg_split( '/, ?| und /', $m[2] ) as $spanne ) {
+			$aus[] = $wann . ' ' . implode( '-', array_map( $stund, explode( '-', $spanne ) ) );
+		}
+	}
+	return $aus;
+}
+
+/**
  * Schema.org für ein Profil: Geschäft, Organisation oder Gebetsstätte; nur öffentliche Felder.
  *
  * @return array<string,mixed>
@@ -550,7 +710,7 @@ function tamil_site_vz_schema( int $id ): array {
 		'telephone'    => $w['telefon'] ?? '',
 		'email'        => $w['email'] ?? '',
 		'sameAs'       => $w['website'] ?? '',
-		'openingHours' => 'LocalBusiness' === $schema['@type'] ? ( $w['oeffnungszeiten'] ?? '' ) : '',
+		'openingHours' => 'LocalBusiness' === $schema['@type'] ? tamil_site_vz_zeiten_schema( (string) ( $w['oeffnungszeiten'] ?? '' ) ) : array(),
 	);
 	return array_merge( $schema, array_filter( $weitere ) );
 }

@@ -16,11 +16,11 @@
 <!-- /wp:heading -->
 <!-- wp:list {"className":"rezept-zutaten"} -->
 <ul class="wp-block-list rezept-zutaten"><!-- wp:list-item -->
-<li>500 g Basmatireis</li>
+<li>[Menge und Zutat]</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
-<li>2 Zwiebeln</li>
+<li>[Menge und Zutat]</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
-<li>1 EL Currypulver aus Jaffna</li>
+<li>[Menge und Zutat]</li>
 <!-- /wp:list-item --></ul>
 <!-- /wp:list -->
 </div>
@@ -32,13 +32,13 @@
 <!-- /wp:heading -->
 <!-- wp:list {"ordered":true,"className":"schritte"} -->
 <ol class="wp-block-list schritte"><!-- wp:list-item -->
-<li>Den Reis waschen und 20 Minuten einweichen.</li>
+<li>[Erster Schritt]</li>
 <!-- /wp:list-item --><!-- wp:list-item -->
-<li>Zwiebeln fein würfeln und goldbraun anbraten.</li>
+<li>[Nächster Schritt]</li>
 <!-- /wp:list-item --></ol>
 <!-- /wp:list -->
 <!-- wp:paragraph {"className":"tipp"} -->
-<p class="tipp"><strong>Tipp:</strong> Mit frischem Koriander und Limette servieren.</p>
+<p class="tipp"><strong>Tipp:</strong> [Tipp zum Servieren oder Abwandeln]</p>
 <!-- /wp:paragraph -->
 </div>
 <!-- /wp:group -->

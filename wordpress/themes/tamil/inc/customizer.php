@@ -41,6 +41,7 @@ function tamil_customizer_felder(): array {
 		'production_text'         => array( 'production', __( 'Text', 'tamil' ), 'textarea', 'A.R. Rahman, Ilaiyaraaja, Anirudh und Santhosh Narayanan standen oder stehen mit Tamil.de Production auf deutschen Bühnen. Hier stehen alle Konzerte, Tickets, Saalpläne und Antworten auf die häufigsten Fragen rund um den Konzertbesuch.' ),
 		'production_ticket_label' => array( 'production', __( 'Ticket-Knopf: Beschriftung', 'tamil' ), 'text', 'Tickets' ),
 		'production_ticket_url'   => array( 'production', __( 'Ticket-Knopf: Link', 'tamil' ), 'url', '' ),
+		'production_ticket_bis'   => array( 'production', __( 'Ticket-Knopf: letzter Tag (meist der Konzerttag, danach verschwindet der Knopf)', 'tamil' ), 'date', '' ),
 		'startseiten_proben'      => array( 'start', __( 'Startseiten-Proben (vier Entwürfe zum Vergleichen, nur über /?probe=cover, /?probe=news, /?probe=community und /?probe=ausgabe; nirgends verlinkt, nicht für Suchmaschinen)', 'tamil' ), 'checkbox', '' ),
 		'tv_text'                 => array( 'tv', __( 'Einleitung', 'tamil' ), 'textarea', 'Tamilisches Fernsehen im Browser. Die Streams starten erst nach Klick.' ),
 		'tv_sender'               => array( 'tv', __( 'Sender (eine Zeile pro Sender: Name | Stream-Adresse .m3u8)', 'tamil' ), 'textarea', '' ),

@@ -9,6 +9,6 @@
 ?>
 <!-- wp:quote {"className":"tamil-zitat"} -->
 <blockquote class="wp-block-quote tamil-zitat"><!-- wp:paragraph -->
-<p>Wir wollten, dass unsere Kinder die Lieder ihrer Großeltern kennen.</p>
-<!-- /wp:paragraph --><cite>Name, Rolle, Ort</cite></blockquote>
+<p>[Zitat im Wortlaut]</p>
+<!-- /wp:paragraph --><cite>[Name, Rolle, Ort]</cite></blockquote>
 <!-- /wp:quote -->

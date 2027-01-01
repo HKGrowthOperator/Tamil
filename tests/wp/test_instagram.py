@@ -102,6 +102,19 @@ def test_fehler_laesst_den_letzten_stand_stehen_und_verraet_nichts(abruf, antwor
     assert len(leer["eintraege"]) == 2, "ein leer gemeldetes Konto löscht nichts"
 
 
+def test_uebersicht_meldet_fehler_und_ausbleibenden_abruf(abruf, wp_cli):
+    """Ein abgelaufener Token steht auf der Startseite der Verwaltung, nicht nur in der Instagram-Liste."""
+    zugang = f"define( 'META_IG_USER_ID', '178414' ); define( 'META_ZUGANG', '{TOKEN}' );"
+    punkte = zugang + " echo wp_json_encode( wp_list_pluck( tamil_site_ig_uebersicht( array() ), 'text' ) );"
+    abruf({"": seite(medium(1))})
+    assert json.loads(wp_cli(punkte)) == []
+    abruf({"": {"status": 400, "error": {"code": 190, "message": "x"}}})
+    (text,) = json.loads(wp_cli(punkte))
+    assert "nicht mehr abgerufen" in text and "META_ZUGANG erneuern" in text and TOKEN not in text
+    alt = "update_option( 'tamil_site_ig_stand', array( 'zeit' => time() - DAY_IN_SECONDS, 'fehler' => '' ), false );"
+    assert "kein Abruf" in json.loads(wp_cli(zugang + alt + punkte.replace(zugang, "")))[0]
+
+
 def test_fremde_adressen_und_fehlende_bilder_erscheinen_nicht(abruf):
     r = abruf({"": seite(medium(1, permalink="https://boese.example/reel/X/"), medium(2, thumbnail_url="https://boese.example/a.jpg"),
                          medium(3, thumbnail_url="https://scontent.cdninstagram.com/kaputt.jpg"), medium(4))})

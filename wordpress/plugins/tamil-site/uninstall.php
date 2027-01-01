@@ -10,6 +10,19 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 delete_option( 'tamil_site_settings' );
 delete_option( 'tamil_site_redirects' );
 delete_option( 'tamil_site_redirects_csv' );
+delete_option( 'tamil_site_tote_adressen' );
+delete_option( 'tamil_site_linkpruefung' );
+delete_option( 'tamil_site_suche_leer' );
+wp_clear_scheduled_hook( 'tamil_site_links_woche' );
+wp_clear_scheduled_hook( 'tamil_site_sicherung_tag' );
+
+// Kopien der Datenbank (enthalten Einsendungen)
+if ( defined( 'FQDB' ) && is_dir( dirname( (string) FQDB ) . '/sicherung' ) ) {
+	$tamil_site_kopien = dirname( (string) FQDB ) . '/sicherung/';
+	array_map( 'wp_delete_file', array_merge( (array) glob( $tamil_site_kopien . 'tamil-*' ), array( $tamil_site_kopien . 'index.php', $tamil_site_kopien . '.htaccess' ) ) );
+	rmdir( $tamil_site_kopien ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- leerer eigener Ordner
+}
+delete_option( 'tamil_site_adressen' );
 delete_option( 'tamil_site_funktionen' );
 delete_option( 'tamil_site_datenversion' );
 delete_option( 'tamil_site_seo' );
@@ -22,10 +35,20 @@ delete_option( 'tamil_site_ig_voll' );
 delete_option( 'tamil_site_ig_regeln' );
 wp_clear_scheduled_hook( 'tamil_site_ig_abrufen' );
 
+// Seitenspeicher (fertige Seiten, keine eigenen Inhalte)
+foreach ( array( WP_CONTENT_DIR . '/cache/tamil-site/', WP_CONTENT_DIR . '/uploads/tamil-seiten/' ) as $tamil_site_ordner ) {
+	if ( is_dir( $tamil_site_ordner ) ) {
+		array_map( 'wp_delete_file', array_filter( (array) glob( $tamil_site_ordner . '*' ), 'is_file' ) );
+		rmdir( $tamil_site_ordner ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- leerer eigener Ordner
+	}
+}
+
 global $wpdb;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- eigene Tabellen entfernen
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_einsendungen" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_einsendungen_protokoll" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_suche" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_lesezahlen" );
 // phpcs:enable
 $tamil_site_einsendungen_ordner = trailingslashit( defined( 'TAMIL_SITE_EINSENDUNG_ORDNER' ) ? (string) TAMIL_SITE_EINSENDUNG_ORDNER : wp_upload_dir( null, false )['basedir'] . '/tamil-einsendungen' );
 if ( is_dir( $tamil_site_einsendungen_ordner ) ) {

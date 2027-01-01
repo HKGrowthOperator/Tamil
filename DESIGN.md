@@ -239,7 +239,7 @@ gemeinsamer Kante für Kopf, Bild und Text), höchstens 70 Zeichen je Zeile.
   Desktop daneben „Weitere Meldungen“ als Stapel von drei Karten 16:9 (so hoch wie der Aufmacher; Handy und Tablet:
   wischbare Reihe, die nächste Karte schaut an), vier Nebenstücke als Karten (Handy untereinander, Tablet 2 × 2,
   Desktop zu viert in 4:3 mit Vorspann), Rubrikkacheln (Navigation, unverändert), Werbeplatz 01, „Diese Woche“ (Kino
-  groß 4:3 und klein 8:3, „Im Kino“ mit Zahl der Kinos in der Dachzeile und den Städten darunter, „Termine“ mit dem
+  groß 4:3 und klein 8:3; am Desktop Kachel und zwei Kinokarten der rechten Spalte gleich hoch mit 24 px Abstand, 4.6.0; „Im Kino“ mit Zahl der Kinos in der Dachzeile und den Städten darunter, „Termine“ mit dem
   Datum des Termins in der Dachzeile und Ort und Eintritt darunter, alle mit Titel im Bild), „Küche“ (groß 16:9, klein
   8:3 mit Titel im Bild, am Tablet die kleinen 16:9 nebeneinander), Billboard, Rubrikblöcke mit je vier Karten (Handy
   wischbar, Tablet 2 × 2, Desktop zu viert). „Diese Woche“ zeigt nur Aktuelles: Filme mit Spieltagen
@@ -270,6 +270,8 @@ gemeinsamer Kante für Kopf, Bild und Text), höchstens 70 Zeichen je Zeile.
 - **Verzeichnisprofil** (`single-tamil_vz_eintrag.php`): Dachzeile, Name, Bild mit Nachweis, Profil des Plugins,
   Link zur Karte (OpenStreetMap, nicht eingebettet); ohne Lesezeit und Teilen-Leiste.
 - **Impressum, Datenschutz:** außerhalb des Echtbetriebs der Hinweis „Entwurf: Der Text von KBS folgt.“
+- **Kurze Listen (4.6.0):** Hat eine Liste nur wenige Treffer, folgt darunter „Zuletzt bei tamil.de“ im selben Kartenraster
+  (`template-parts/zuletzt.php`).
 - **Suche, 404, Seiten, Archive:** Seitenkopf, Blöcke mit Blocktitel, Kartenraster; Seiten ab 600 px an der linken Kante des
   Inhalts, Formulare zweispaltig bis 920 px (ab 1024 px). Bildnachweise im Fuß eingeklappt („Bildnachweise dieser Seite (n)“).
 

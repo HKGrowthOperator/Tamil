@@ -174,7 +174,9 @@ function tamil_anr_zeile( int $post_id, array $opt = array() ): string {
 }
 
 /**
- * Suchwort in schon escaptem HTML mit <mark> hervorheben (nur im Text, nie in Tags oder Attributen).
+ * Suchwort in schon escaptem HTML mit <mark> hervorheben (nur im Text, nie in Tags oder Attributen). Mit dem Suchindex
+ * des Plugins gilt derselbe Vergleich wie bei den Treffern: jedes Suchwort für sich, ohne Rücksicht auf Umlaute und
+ * Endungen („zuerich konzerte“ hebt „Zürich“ und „Konzert“ hervor); hervorgehoben wird das ganze Wort.
  */
 function tamil_markiere( string $html, string $wort ): string {
 	$wort = trim( $wort );
@@ -182,14 +184,28 @@ function tamil_markiere( string $html, string $wort ): string {
 		return $html;
 	}
 	$muster = '/' . preg_quote( esc_html( $wort ), '/' ) . '/iu';
+	$formen = function_exists( 'tamil_site_suche_woerter' ) ? array_merge( array(), ...tamil_site_suche_woerter( $wort ) ) : array();
 	$teile  = preg_split( '/(<[^>]*>)/u', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
 	if ( ! is_array( $teile ) ) {
 		return $html;
 	}
 	foreach ( $teile as $i => $teil ) {
-		if ( '' !== $teil && '<' !== $teil[0] ) {
-			$teile[ $i ] = (string) preg_replace( $muster, '<mark>$0</mark>', $teil );
+		if ( '' === $teil || '<' === $teil[0] ) {
+			continue;
 		}
+		$teile[ $i ] = $formen ? (string) preg_replace_callback(
+			'/&[a-z0-9#]+;(*SKIP)(*FAIL)|[\p{L}\p{M}\p{N}]+/iu',
+			static function ( array $m ) use ( $formen ): string {
+				$norm = tamil_site_suche_norm( $m[0] );
+				foreach ( $formen as $form ) {
+					if ( mb_strlen( $form ) < 4 ? str_starts_with( $norm, $form ) : str_contains( $norm, $form ) ) {
+						return '<mark>' . $m[0] . '</mark>';
+					}
+				}
+				return $m[0];
+			},
+			$teil
+		) : (string) preg_replace( $muster, '<mark>$0</mark>', $teil );
 	}
 	return implode( '', $teile );
 }
@@ -203,8 +219,11 @@ function tamil_markiere( string $html, string $wort ): string {
  *                                 (Liste im ersten Bildschirm).
  */
 function tamil_zeilen( array $ids, array $opt = array() ): string {
-	$opt  = array_merge( array( 'vorspann' => true ), $opt );
-	$html = '<ul class="karten karten--raster">';
+	$opt = array_merge( array( 'vorspann' => true ), $opt );
+	if ( 1 === count( $ids ) ) { // steht ab 768 px quer über die Breite und braucht dort ein größeres Bild
+		$opt['sizes'] = $opt['sizes'] ?? '(min-width: 1024px) 690px, (min-width: 768px) 57vw, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)';
+	}
+	$html = '<ul class="karten karten--raster' . ( 1 === count( $ids ) ? ' karten--eins' : '' ) . '">';
 	foreach ( array_values( $ids ) as $i => $id ) {
 		$html .= tamil_anr_zeile( (int) $id, array_merge( $opt, array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) ) ) );
 	}
@@ -260,6 +279,7 @@ function tamil_kacheln( array $kacheln, string $label, bool $tamil = false ): st
 	if ( ! $kacheln ) {
 		return '';
 	}
+	tamil_cache_fuellen( array_filter( array_map( 'intval', array_column( $kacheln, 'bild' ) ) ) );
 	$html = '<nav class="kacheln' . ( $tamil ? ' kacheln--ta' : '' ) . '" aria-label="' . esc_attr( $label ) . '"><ul>';
 	foreach ( $kacheln as $k ) {
 		// Der Name steht im Bild: kein Alternativtext, kein Schild und kein Signet (Navigation, kein Beitrag); ohne
@@ -351,8 +371,9 @@ function tamil_termin_angaben( int $post_id, array $e ): array {
 		)
 	);
 	$preis = trim( (string) ( $e['preis'] ?? '' ) );
+	$stand = tamil_termin_stand( $e );
 	return array(
-		'datum'    => tamil_termin_text( (string) $e['datum'], (string) $e['ende'] ),
+		'datum'    => ( '' !== $stand ? $stand . ': ' : '' ) . tamil_termin_text( (string) $e['datum'], (string) $e['ende'] ),
 		'iso'      => $start ? $start->format( 'Y-m-d' ) : '',
 		'orte'     => implode( ', ', $orte ),
 		/* translators: %s: Eintrittspreis */

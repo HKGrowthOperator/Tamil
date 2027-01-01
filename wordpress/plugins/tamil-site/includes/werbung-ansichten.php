@@ -33,14 +33,76 @@ function tamil_site_werbung_datum_text( string $tag ): string {
 }
 
 /**
- * Hinweis „Online-Zahlung noch nicht eingerichtet“ (ohne Stripe-Schlüssel oder, mit echtem Schlüssel, ohne
- * veröffentlichte Verkaufsbedingungen): klarer Stand statt Fehlermeldung, mit dem Weg über die Anfrage.
+ * Steht auf „Werben“ das Anfrageformular? Dann braucht niemand den Umweg über eine andere Seite.
+ */
+function tamil_site_werbung_mit_formular(): bool {
+	return tamil_site_funktion_an( 'einreichungen' ) && shortcode_exists( 'tamil_einsendung' );
+}
+
+/**
+ * Ziel von „Werbung anfragen“: das Formular auf dieser Seite, sonst die Kontaktseite; $platz füllt das Feld vor.
+ */
+function tamil_site_werbung_anfrage_url( string $platz = '' ): string {
+	if ( tamil_site_werbung_mit_formular() ) {
+		$url = tamil_site_werbung_seite_url();
+		return ( '' !== $platz ? add_query_arg( 'anfrage', $platz, $url ) : $url ) . '#tf-werbung';
+	}
+	return function_exists( 'tamil_site_seite_oder' ) ? tamil_site_seite_oder( 'kontakt', '' ) : '';
+}
+
+/**
+ * Hinweis, solange die Website keine Zahlung starten kann (ohne Stripe-Schlüssel oder, mit echtem Schlüssel, ohne
+ * veröffentlichte Verkaufsbedingungen). Für Werbekunden zählt der Weg zur Buchung, nicht unser technischer Stand;
+ * den nennt die Verwaltung (werbung-admin.php).
  */
 function tamil_site_werbung_html_zahlung_aus(): string {
-	$kontakt = function_exists( 'tamil_site_seite_oder' ) ? tamil_site_seite_oder( 'kontakt', '' ) : '';
-	return '<p class="wb-hinweis wb-zahlung-aus" role="status"><strong>' . esc_html__( 'Online-Zahlung noch nicht eingerichtet.', 'tamil-site' ) . '</strong> '
-		. esc_html__( 'Werbeplätze können derzeit nicht online gebucht werden; Preise und Termine gibt es auf Anfrage.', 'tamil-site' )
-		. ( '' !== $kontakt ? ' <a href="' . esc_url( $kontakt . '#werben' ) . '">' . esc_html__( 'Werbung anfragen', 'tamil-site' ) . '</a>' : '' ) . '</p>';
+	$url = tamil_site_werbung_anfrage_url();
+	return '<div class="wb-zahlung-aus" role="status"><p>' . esc_html__( 'Werbeplätze buchen Sie derzeit über eine Anfrage: Nennen Sie uns Platz und Zeitraum, dann klären wir Preis und freie Termine mit Ihnen.', 'tamil-site' ) . '</p>'
+		. ( '' !== $url ? '<p><a class="wb-knopf" href="' . esc_url( $url ) . '">' . esc_html__( 'Werbung anfragen', 'tamil-site' ) . '</a></p>' : '' ) . '</div>';
+}
+
+/**
+ * Anfrageformular unter den Werbeplätzen.
+ */
+function tamil_site_werbung_html_anfrage(): string {
+	if ( ! tamil_site_werbung_mit_formular() ) {
+		return '';
+	}
+	return '<section class="wb-anfrage"><h2>' . esc_html__( 'Werbung anfragen', 'tamil-site' ) . '</h2>' . do_shortcode( '[tamil_einsendung art="werbung"]' ) . '</section>';
+}
+
+/**
+ * Mit ?anfrage=<platz> steht der gewählte Werbeplatz schon im Formular.
+ *
+ * @param array<string,string> $werte Vorbelegung.
+ * @param string               $art   Art der Einsendung.
+ * @return array<string,string>
+ */
+function tamil_site_werbung_anfrage_vorbelegen( array $werte, string $art ): array {
+	$platz = 'werbung' === $art ? sanitize_key( tamil_site_werbung_get( 'anfrage' ) ) : '';
+	$f     = tamil_site_werbung_formate()[ $platz ] ?? null;
+	return $f ? array_merge( $werte, array( 'platz_zeitraum' => $f['name'] . ', ' ) ) : $werte;
+}
+add_filter( 'tamil_site_einsendung_vorbelegung', 'tamil_site_werbung_anfrage_vorbelegen', 10, 2 );
+
+/**
+ * Seite „Werben“ mit Formular nie zwischenspeichern (Nonce, Zeitstempel).
+ *
+ * @param bool $nie Bisheriger Wert.
+ */
+function tamil_site_werbung_nie_zwischenspeichern( bool $nie ): bool {
+	$post = get_queried_object();
+	return $nie || ( $post instanceof WP_Post && is_singular() && tamil_site_funktion_an( 'werbung' ) && has_shortcode( $post->post_content, 'tamil_werbung' ) );
+}
+add_filter( 'tamil_site_nie_zwischenspeichern', 'tamil_site_werbung_nie_zwischenspeichern' );
+
+/**
+ * Gibt es schon eine Buchung?
+ */
+function tamil_site_werbung_hat_buchungen(): bool {
+	global $wpdb;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- eigene Tabelle, kein Fremdwert
+	return (bool) $wpdb->get_var( 'SELECT id FROM ' . tamil_site_werbung_tabelle( 'buchungen' ) . ' LIMIT 1' );
 }
 
 /**
@@ -91,6 +153,8 @@ function tamil_site_werbung_html_angebote(): string {
 	$zeilen    = array();
 	$fehlt     = false;
 	$mit_preis = false;
+	$kaeuflich = false;
+	$offen     = true; // weder Preise noch buchbare Tage: dann sagen zwei Spalten „auf Anfrage“ nichts
 	foreach ( tamil_site_werbung_formate() as $platz => $f ) {
 		if ( empty( $a['plaetze'][ $platz ]['aktiv'] ) ) {
 			continue;
@@ -112,15 +176,17 @@ function tamil_site_werbung_html_angebote(): string {
 			$fehlt  = true;
 			$preise = '<li><span class="wb-platzhalter">' . esc_html__( 'auf Anfrage', 'tamil-site' ) . '</span></li>';
 		}
-		$buchbar  = array_filter(
+		$buchbar   = array_filter(
 			$a['laufzeiten'],
 			static function ( $tage ) use ( $platz ) {
 				return tamil_site_werbung_buchbar( $platz, $tage );
 			}
 		);
-		$frei     = $buchbar ? tamil_site_werbung_freie_starts( $platz, min( $buchbar ), 1 ) : array();
-		$termin   = $frei ? tamil_site_werbung_datum_text( $frei[0] ) : __( 'auf Anfrage', 'tamil-site' );
-		$link     = $buchbar ? '<a class="wb-knopf" href="' . esc_url(
+		$frei      = $buchbar ? tamil_site_werbung_freie_starts( $platz, min( $buchbar ), 1 ) : array();
+		$termin    = $frei ? tamil_site_werbung_datum_text( $frei[0] ) : __( 'auf Anfrage', 'tamil-site' );
+		$offen     = $offen && $keiner && ! $buchbar;
+		$kaeuflich = $kaeuflich || $buchbar;
+		$link      = $buchbar ? '<a class="wb-knopf" href="' . esc_url(
 			add_query_arg(
 				array(
 					'wb'    => 'buchen',
@@ -129,45 +195,54 @@ function tamil_site_werbung_html_angebote(): string {
 				tamil_site_werbung_seite_url()
 			)
 		) . '">' . esc_html__( 'Buchen', 'tamil-site' ) . '</a>' : '';
+		if ( '' === $link && tamil_site_werbung_mit_formular() ) {
+			/* translators: %s: Name des Werbeplatzes */
+			$link = '<a class="wb-anfragen" href="' . esc_url( tamil_site_werbung_anfrage_url( $platz ) ) . '" aria-label="' . esc_attr( sprintf( __( '%s anfragen', 'tamil-site' ), $f['name'] ) ) . '">' . esc_html__( 'Anfragen', 'tamil-site' ) . '</a>';
+		}
 		$zeilen[] = array(
 			sprintf(
-				'<tr><th scope="row">%1$s</th><td data-label="%6$s">%10$s%2$s</td><td data-label="%7$s">%3$s</td><td data-label="%8$s"><ul class="wb-preise">%4$s</ul></td><td data-label="%9$s">%5$s</td>',
+				'<tr><th scope="row">%1$s</th><td class="wb-wo" data-label="%4$s">%6$s<span>%2$s</span></td><td data-label="%5$s">%3$s</td>',
 				esc_html( $f['name'] ),
 				esc_html( $f['wo'] ),
 				esc_html( tamil_site_werbung_html_masse( $platz ) ),
-				$preise,
-				esc_html( $termin ),
 				esc_attr__( 'Wo', 'tamil-site' ),
 				esc_attr__( 'Maße in Pixel', 'tamil-site' ),
-				esc_attr__( 'Preis je Laufzeit', 'tamil-site' ),
-				esc_attr__( 'Nächster freier Termin', 'tamil-site' ),
 				tamil_site_werbung_skizze( $platz )
+			),
+			sprintf(
+				'<td data-label="%1$s"><ul class="wb-preise">%2$s</ul></td><td data-label="%3$s">%4$s</td>',
+				esc_attr__( 'Preis je Laufzeit', 'tamil-site' ),
+				$preise,
+				esc_attr__( 'Nächster freier Termin', 'tamil-site' ),
+				esc_html( $termin )
 			),
 			$link,
 		);
 	}
-	// Die Spalte „Buchen“ nur, wenn mindestens ein Platz buchbar ist (Prüfung 17.11., P2: keine leere Spalte).
-	$buchen = (bool) array_filter( array_column( $zeilen, 1 ) );
+	// Die Spalte „Buchen“ nur, wenn es etwas zu buchen oder anzufragen gibt (Prüfung 17.11., P2: keine leere Spalte).
+	$buchen = (bool) array_filter( array_column( $zeilen, 2 ) );
 	$tbody  = '';
-	foreach ( $zeilen as [ $zeile, $link ] ) {
-		$tbody .= $zeile . ( $buchen ? '<td>' . $link . '</td>' : '' ) . '</tr>';
+	foreach ( $zeilen as [ $zeile, $preis_termin, $link ] ) {
+		$tbody .= $zeile . ( $offen ? '' : $preis_termin ) . ( $buchen ? '<td>' . $link . '</td>' : '' ) . '</tr>';
 	}
-	$out  = '<section class="wb-angebote"><h2>' . esc_html__( 'Werbeplätze und Preise', 'tamil-site' ) . '</h2>';
+	$out  = '<section class="wb-angebote"><h2>' . esc_html( $offen ? __( 'Werbeplätze', 'tamil-site' ) : __( 'Werbeplätze und Preise', 'tamil-site' ) ) . '</h2>';
 	$out .= tamil_site_werbung_zahlung_bereit() ? '' : tamil_site_werbung_html_zahlung_aus();
 	$out .= '<div class="wb-tabelle-wrap"><table class="wb-tabelle"><thead><tr><th scope="col">' . esc_html__( 'Platz', 'tamil-site' ) . '</th><th scope="col">'
-		. esc_html__( 'Wo', 'tamil-site' ) . '</th><th scope="col">' . esc_html__( 'Maße in Pixel', 'tamil-site' ) . '</th><th scope="col">'
-		. esc_html__( 'Preis je Laufzeit', 'tamil-site' ) . '</th><th scope="col">' . esc_html__( 'Nächster freier Termin', 'tamil-site' ) . '</th>'
-		. ( $buchen ? '<th scope="col"><span class="screen-reader-text">' . esc_html__( 'Buchen', 'tamil-site' ) . '</span></th>' : '' )
+		. esc_html__( 'Wo', 'tamil-site' ) . '</th><th scope="col">' . esc_html__( 'Maße in Pixel', 'tamil-site' ) . '</th>'
+		. ( $offen ? '' : '<th scope="col">' . esc_html__( 'Preis je Laufzeit', 'tamil-site' ) . '</th><th scope="col">' . esc_html__( 'Nächster freier Termin', 'tamil-site' ) . '</th>' )
+		. ( $buchen ? '<th scope="col"><span class="screen-reader-text">' . esc_html( $kaeuflich ? __( 'Buchen', 'tamil-site' ) : __( 'Anfragen', 'tamil-site' ) ) . '</span></th>' : '' )
 		. '</tr></thead><tbody>' . $tbody . '</tbody></table></div>';
 	// „Preise inklusive Umsatzsteuer“ nur, wenn es Preise gibt (P2).
 	$out .= '<p class="wb-hinweis">' . ( $mit_preis ? esc_html__( 'Preise inklusive Umsatzsteuer.', 'tamil-site' ) . ' ' : '' )
 		. esc_html__( 'Je Platz läuft zur selben Zeit genau eine Anzeige. Jedes Werbemittel wird vor dem Start geprüft; Vorlauf zwei Werktage. Bilder als JPEG oder PNG in den genannten Maßen.', 'tamil-site' ) . '</p>';
 	$out .= '<p class="wb-hinweis">' . esc_html__( 'Am Handy (unter 600 px Breite) füllen Banner die Breite der Spalte; das Seitenverhältnis bleibt.', 'tamil-site' ) . '</p>';
-	if ( $fehlt ) {
+	if ( $fehlt && ! $offen ) {
 		$out .= '<p class="wb-hinweis wb-platzhalter">' . esc_html__( 'Preise auf Anfrage: Plätze und Laufzeiten ohne Preis sind noch nicht online buchbar.', 'tamil-site' ) . '</p>';
 	}
 	$out .= '</section>';
-	return $out . tamil_site_werbung_html_wiederfinden();
+	// „Buchung wiederfinden“ erst, wenn es Buchungen geben kann
+	$wieder = tamil_site_werbung_zahlung_bereit() || tamil_site_werbung_zustand()['fehler'] || tamil_site_werbung_hat_buchungen() ? tamil_site_werbung_html_wiederfinden() : '';
+	return $out . tamil_site_werbung_html_anfrage() . $wieder;
 }
 
 /**

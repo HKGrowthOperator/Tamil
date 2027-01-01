@@ -173,5 +173,8 @@ fi
 # --- 5. Apache -------------------------------------------------------------------------------------------------------
 # Geheimnisse nicht an Apache/PHP weiterreichen
 unset WP_ADMIN_PASSWORD RADAR_APP_PASSWORD MIGRATION_APP_PASSWORD
+# Zeitauslöser: geplante Beiträge, nächtliche Sicherung und Löschfristen pünktlich, auch ohne Besucher. WordPress ruft
+# sich sonst selbst über die öffentliche Adresse auf; das scheitert, sobald der Server sich darüber nicht erreicht.
+( while sleep 60; do curl -fsS -m 50 -o /dev/null http://127.0.0.1/wp-cron.php || true; done ) 2>/dev/null &
 log "WordPress bereit unter $WP_URL_PUBLIC – starte Apache"
 exec docker-entrypoint.sh "$@"

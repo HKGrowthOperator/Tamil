@@ -136,6 +136,13 @@ function tamil_site_werbung_drossel_schluessel(): string {
 }
 
 /**
+ * Zeigt diese Anfrage mehr als die Angebote: einen Schritt der Buchung, eine Buchung oder ein abgesendetes Formular?
+ */
+function tamil_site_werbung_vertraulich(): bool {
+	return '' !== tamil_site_werbung_get( 'wb' ) . tamil_site_werbung_get( 'buchung' ) . tamil_site_werbung_get( 'platz' ) . tamil_site_werbung_post( 'tamil_wb_aktion' );
+}
+
+/**
  * Formulare und Rückkehr von Stripe verarbeiten, bevor die Seite ausgegeben wird.
  */
 function tamil_site_werbung_anfrage(): void {
@@ -144,9 +151,12 @@ function tamil_site_werbung_anfrage(): void {
 		return;
 	}
 	// Seiten mit Buchungsdaten: nicht zwischenspeichern, nicht indexieren, Geheimnis nicht als Referrer weitergeben.
+	// Die Angebotsseite selbst soll gefunden werden („Werbung auf Tamil.de“), nur die Schritte dahinter nicht.
 	nocache_headers();
 	header( 'Referrer-Policy: no-referrer' );
-	add_filter( 'wp_robots', 'wp_robots_no_robots' );
+	if ( tamil_site_werbung_vertraulich() ) {
+		add_filter( 'wp_robots', 'wp_robots_no_robots' );
+	}
 	if ( ! tamil_site_funktion_an( 'werbung' ) ) {
 		return;
 	}

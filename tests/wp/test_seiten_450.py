@@ -6,6 +6,7 @@
 - Keine Seite ist am Handy breiter als der Bildschirm.
 """
 
+import json
 import re
 
 import pytest
@@ -99,3 +100,16 @@ def test_keine_seite_breiter_als_der_bildschirm(wp, browser):
             zu_breit.append(pfad)
     handy.close()
     assert not zu_breit
+
+
+def test_ticketknopf_verschwindet_nach_dem_konzert(wp, wp_cli):
+    """Customizer „Ticket-Knopf: letzter Tag“: am Tag selbst steht der Knopf noch da, danach nicht mehr."""
+    alt = json.loads(wp_cli("echo wp_json_encode( array( get_theme_mod( 'tamil_production_ticket_url', null ), get_theme_mod( 'tamil_production_ticket_bis', null ) ) );"))
+    try:
+        wp_cli("set_theme_mod( 'tamil_production_ticket_url', 'https://example.com/karten' ); set_theme_mod( 'tamil_production_ticket_bis', current_time( 'Y-m-d' ) );")
+        assert "https://example.com/karten" in wp.get("/production/").text
+        wp_cli("set_theme_mod( 'tamil_production_ticket_bis', '2026-12-30' );")
+        assert "https://example.com/karten" not in wp.get("/production/").text
+    finally:
+        for name, wert in zip(("tamil_production_ticket_url", "tamil_production_ticket_bis"), alt):
+            wp_cli(f"set_theme_mod( '{name}', {json.dumps(wert)} );" if wert else f"remove_theme_mod( '{name}' );")

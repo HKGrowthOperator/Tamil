@@ -72,7 +72,7 @@ $tamil_nur_oben = $tamil_kommend && ! array_diff( $tamil_kommend, $tamil_bald );
 ob_start();
 if ( count( $tamil_land_da ) > 1 || count( $tamil_staedte ) > 1 ) :
 	?>
-				<div class="filter" hidden>
+				<div class="filter">
 					<?php if ( count( $tamil_land_da ) > 1 ) : ?>
 						<div class="chips" role="group" aria-label="<?php esc_attr_e( 'Land', 'tamil' ); ?>" data-filter-art="land">
 							<button type="button" class="chip" data-wert="" aria-pressed="true"><?php esc_html_e( 'Alle Länder', 'tamil' ); ?></button>
@@ -127,12 +127,18 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 		<?php tamil_signatur( 'kopf' ); ?>
 		<h1 class="seitenkopf__titel"><?php the_title(); ?></h1>
 		<p class="seitenkopf__zeile"><?php echo esc_html( $tamil_rubrik['beschreibung'] ); ?></p>
-		<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a></p>
+		<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a>
+			<?php if ( $tamil_kommend && function_exists( 'tamil_site_ics' ) ) : ?>
+				<a class="textlink" href="<?php echo esc_url( (string) preg_replace( '#^https?:#', 'webcal:', home_url( '/termine.ics' ) ), array( 'webcal' ) ); ?>"><?php esc_html_e( 'Kalender abonnieren', 'tamil' ); ?></a>
+			<?php endif; ?>
+			<?php if ( $tamil_staedte ) : ?>
+				<a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></a>
+			<?php endif; ?>
+		</p>
 	</header>
 </div>
 
 <section class="woche woche--seite" aria-labelledby="ab-heute"<?php echo $tamil_nur_oben && '' !== $tamil_filter ? ' data-filter' : ''; ?>>
-	<?php tamil_signatur( 'flaeche' ); ?>
 	<div class="innen">
 		<h2 class="woche__titel" id="ab-heute"><?php esc_html_e( 'Ab heute', 'tamil' ); ?></h2>
 		<p class="woche__art"><time datetime="<?php echo esc_attr( $tamil_heute ); ?>"><?php echo esc_html( tamil_stand( time() ) ); ?></time></p>
@@ -164,6 +170,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 			<p class="leer__satz" data-filter-leer hidden><?php esc_html_e( 'Für diese Auswahl steht gerade kein Termin im Kalender.', 'tamil' ); ?> <a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a></p>
 		<?php endif; ?>
 	</div>
+	<?php tamil_signatur( 'flaeche' ); // am Ende: Es hängt an der Unterkante und spränge sonst beim Laden mit ihr ?>
 </section>
 
 <div class="innen">

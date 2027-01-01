@@ -6,7 +6,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Kommende Veranstaltungen (event_datum ab heute), früheste zuerst.
+ * Kommende und laufende Veranstaltungen, früheste zuerst: Beginn ab heute oder ein Ende, das noch nicht vorbei ist
+ * (ein Festival über drei Tage bleibt bis zum letzten Tag im Kalender).
  *
  * @param int   $limit Anzahl (-1 = alle).
  * @param array $extra Weitere WP_Query-Argumente.
@@ -22,8 +23,15 @@ function tamil_site_upcoming_events( int $limit = 6, array $extra = array() ): W
 		'orderby'             => 'meta_value',
 		'order'               => 'ASC',
 		'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'relation' => 'OR',
 			array(
 				'key'     => 'event_datum',
+				'value'   => current_time( 'Y-m-d' ),
+				'compare' => '>=',
+				'type'    => 'CHAR',
+			),
+			array(
+				'key'     => 'event_ende',
 				'value'   => current_time( 'Y-m-d' ),
 				'compare' => '>=',
 				'type'    => 'CHAR',
@@ -31,6 +39,18 @@ function tamil_site_upcoming_events( int $limit = 6, array $extra = array() ): W
 		),
 	);
 	return new WP_Query( array_merge( $args, $extra ) );
+}
+
+/**
+ * Kommende Termine, die auch stattfinden: ohne abgesagte und verschobene. Für Stellen, die etwas empfehlen (Startseite,
+ * Production); der Kalender selbst zeigt alle, mit Kennzeichnung.
+ *
+ * @return int[]
+ */
+function tamil_site_termine_sicher( int $anzahl ): array {
+	$ids = array_map( 'intval', tamil_site_upcoming_events( $anzahl + 20, array( 'fields' => 'ids' ) )->posts );
+	update_meta_cache( 'post', $ids );
+	return array_slice( array_values( array_filter( $ids, static fn( int $id ): bool => '' === (string) get_post_meta( $id, 'event_stand', true ) ) ), 0, $anzahl );
 }
 
 /**
@@ -74,6 +94,7 @@ function tamil_site_event( int $post_id ): array {
 	$out = array( 'datum' => $datum );
 	foreach ( array(
 		'event_ende'         => 'ende',
+		'event_stand'        => 'stand',
 		'event_ort'          => 'ort',
 		'event_land'         => 'land',
 		'event_veranstalter' => 'veranstalter',
@@ -85,3 +106,20 @@ function tamil_site_event( int $post_id ): array {
 	}
 	return $out;
 }
+
+/**
+ * Gleiches Datum, feste Reihenfolge: Erscheinen mehrere Beiträge in derselben Sekunde (Import, Radar), entscheidet sonst
+ * die Datenbank bei jeder Abfrage neu. Dann wechselt die Reihenfolge zwischen zwei Aufrufen, und beim Blättern steht
+ * ein Beitrag doppelt oder fehlt. Der zuletzt angelegte kommt zuerst; der Index von WordPress deckt das ab.
+ *
+ * @param string $sortierung ORDER BY der Abfrage.
+ */
+function tamil_site_feste_reihenfolge( $sortierung ): string {
+	global $wpdb;
+	$sortierung = (string) $sortierung;
+	if ( preg_match( '/^' . preg_quote( $wpdb->posts, '/' ) . '\.post_date (ASC|DESC)$/', trim( $sortierung ), $m ) ) {
+		return trim( $sortierung ) . ", {$wpdb->posts}.ID {$m[1]}";
+	}
+	return $sortierung;
+}
+add_filter( 'posts_orderby', 'tamil_site_feste_reihenfolge' );
