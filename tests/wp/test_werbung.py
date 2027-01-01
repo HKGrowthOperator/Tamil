@@ -6,8 +6,11 @@ veralteter und doppelter Webhook, bezahlt ohne Prüfung, geprüft ohne Zahlung, 
 """
 
 import base64
+import csv
 import hashlib
 import hmac
+import html as html_mod
+import io
 import json
 import os
 import re
@@ -469,6 +472,24 @@ def test_buchung_zahlung_webhook_freigabe_ende_zu_ende(wb, wp_sitzung):
     assert _php(f"echo wp_json_encode( tamil_site_werbung_stand( tamil_site_werbung_buchung( {b['id']} ) ) );") == "geplant"
     assert _php(f"echo wp_json_encode( tamil_site_werbung_aktiv( tamil_site_werbung_buchung( {b['id']} ), '{b['start']}' ) );") is True
     assert "Werbemittel geprüft und freigegeben" in wb.protokoll(b["id"])
+
+
+def test_bezahlte_buchung_meldet_sich_und_export_fuer_die_buchhaltung(wb, wp_sitzung):
+    bid = wb.anlegen(platz="billboard", ab=3, tage=7, pruefung="offen")
+    _php(f"global $wpdb; $wpdb->update( tamil_site_werbung_tabelle( 'buchungen' ), array( 'firma' => '=Böse \"Formel\" GmbH', 'rechnungsadresse' => \"Weg 1\\n12345 Ort\" ), array( 'id' => {bid} ) ); echo 1;")
+    start = wb.buchung(bid)
+    brett = wp_sitzung.get(f"{URL}/wp-admin/index.php", timeout=60).text
+    assert "wartet auf eure Prüfung" in brett or "warten auf eure Prüfung" in brett
+    liste = wp_sitzung.get(f"{URL}/wp-admin/admin.php?page=tamil-werbung", timeout=60).text
+    assert 'class="pending-count"' in liste
+    einzeln = wp_sitzung.get(f"{URL}/wp-admin/admin.php?page=tamil-werbung&buchung={bid}", timeout=60).text
+    assert einzeln.count('onsubmit="return confirm(') == 2  # ablehnen und beenden
+    link = html_mod.unescape(re.search(r'href="([^"]*action=tamil_wb_buchungen[^"]*)"', liste).group(1))
+    r = wp_sitzung.get(link, timeout=60)
+    assert r.status_code == 200 and r.headers["Content-Type"].startswith("text/csv") and r.content.startswith(b"\xef\xbb\xbf")
+    zeile = next(z for z in csv.DictReader(io.StringIO(r.content.decode("utf-8-sig")), delimiter=";") if z["Buchungsnummer"] == start["nummer"])
+    assert zeile["Betrag brutto (EUR)"] == "50,00" and zeile["Firma"] == '\'=Böse "Formel" GmbH' and zeile["Rechnungsadresse"] == "Weg 1 12345 Ort"
+    assert wp_sitzung.get(re.sub(r"_wpnonce=\w+", "_wpnonce=falsch", link), timeout=60).status_code == 403
 
 
 def test_admin_handlung_ohne_nonce_oder_recht_abgewiesen(wb, wp_sitzung):

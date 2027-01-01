@@ -12,8 +12,64 @@ defined( 'ABSPATH' ) || exit;
 
 const TAMIL_SITE_WERBUNG_RECHT = 'tamil_werbung_verwalten';
 
+/**
+ * Bezahlte Buchungen, die auf die Prüfung warten, und Buchungen mit Warnung. Es gibt keinen Mailversand; ohne Hinweis
+ * in der Verwaltung fiele eine bezahlte Anzeige erst auf, wenn der Kunde nachfragt.
+ *
+ * @return array{pruefen:int,warnung:int,naechster:string}
+ */
+function tamil_site_werbung_offen(): array {
+	global $wpdb;
+	static $zahlen = null;
+	if ( null === $zahlen ) {
+		$t      = tamil_site_werbung_tabelle( 'buchungen' );
+		$z      = tamil_site_datenversion() < 1 ? null : $wpdb->get_row( $wpdb->prepare( "SELECT COUNT(*) AS anzahl, MIN(start) AS naechster FROM %i WHERE zahlung = 'bezahlt' AND pruefung = 'offen'", $t ), ARRAY_A );
+		$zahlen = array(
+			'pruefen'   => (int) ( $z['anzahl'] ?? 0 ),
+			'warnung'   => $z ? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM %i WHERE warnung <> ''", $t ) ) : 0,
+			'naechster' => (string) ( $z['naechster'] ?? '' ),
+		);
+	}
+	return $zahlen;
+}
+
+/**
+ * Dieselben Zahlen in der Übersicht auf der Startseite der Verwaltung.
+ *
+ * @param array<int,array{text:string,url:string}> $punkte Punkte.
+ * @return array<int,array{text:string,url:string}>
+ */
+function tamil_site_werbung_uebersicht( $punkte ): array {
+	$punkte = (array) $punkte;
+	if ( ! current_user_can( TAMIL_SITE_WERBUNG_RECHT ) ) {
+		return $punkte;
+	}
+	$z = tamil_site_werbung_offen();
+	if ( $z['pruefen'] ) {
+		array_unshift(
+			$punkte,
+			array(
+				/* translators: 1: Anzahl, 2: Datum des ersten Starttags */
+				'text' => sprintf( _n( '%1$d bezahlte Werbebuchung wartet auf eure Prüfung, Start am %2$s', '%1$d bezahlte Werbebuchungen warten auf eure Prüfung, die erste startet am %2$s', $z['pruefen'], 'tamil-site' ), $z['pruefen'], tamil_site_werbung_datum_text( $z['naechster'] ) ),
+				'url'  => tamil_site_werbung_admin_url( array( 'stand' => 'in_pruefung' ) ),
+			)
+		);
+	}
+	if ( $z['warnung'] ) {
+		$punkte[] = array(
+			/* translators: %d: Anzahl */
+			'text' => sprintf( _n( '%d Werbebuchung hat eine Warnung (Zahlung oder Erstattung)', '%d Werbebuchungen haben eine Warnung (Zahlung oder Erstattung)', $z['warnung'], 'tamil-site' ), $z['warnung'] ),
+			'url'  => tamil_site_werbung_admin_url(),
+		);
+	}
+	return $punkte;
+}
+add_filter( 'tamil_site_uebersicht', 'tamil_site_werbung_uebersicht', 20 );
+
 function tamil_site_werbung_admin_menu(): void {
-	add_menu_page( __( 'Werbung', 'tamil-site' ), __( 'Werbung', 'tamil-site' ), TAMIL_SITE_WERBUNG_RECHT, 'tamil-werbung', 'tamil_site_werbung_admin_seite', 'dashicons-megaphone', 26 );
+	$offen = current_user_can( TAMIL_SITE_WERBUNG_RECHT ) ? tamil_site_werbung_offen()['pruefen'] : 0;
+	$zahl  = $offen ? ' <span class="awaiting-mod"><span class="pending-count">' . number_format_i18n( $offen ) . '</span></span>' : '';
+	add_menu_page( __( 'Werbung', 'tamil-site' ), __( 'Werbung', 'tamil-site' ) . $zahl, TAMIL_SITE_WERBUNG_RECHT, 'tamil-werbung', 'tamil_site_werbung_admin_seite', 'dashicons-megaphone', 26 );
 	add_submenu_page( 'tamil-werbung', __( 'Buchungen', 'tamil-site' ), __( 'Buchungen', 'tamil-site' ), TAMIL_SITE_WERBUNG_RECHT, 'tamil-werbung', 'tamil_site_werbung_admin_seite' );
 	add_submenu_page( 'tamil-werbung', __( 'Angebote', 'tamil-site' ), __( 'Angebote', 'tamil-site' ), TAMIL_SITE_WERBUNG_RECHT, 'tamil-werbung-angebote', 'tamil_site_werbung_admin_angebote' );
 }
@@ -78,6 +134,7 @@ function tamil_site_werbung_admin_seite(): void {
 	/* translators: %d: Tage */
 	echo '</ul><p class="description" style="clear:both">' . esc_html( sprintf( __( 'Nie bezahlte Buchungen: Die Werbemittel werden gelöscht, sobald die Reservierung verfällt; die Personendaten nach %d Tagen. Bezahlte Buchungen bleiben für die steuerliche Aufbewahrung.', 'tamil-site' ), TAMIL_SITE_WERBUNG_FRIST_UNBEZAHLT_TAGE ) ) . '</p>';
 	echo '<p class="description">' . esc_html( tamil_site_werbung_deinstallation_hinweis() ) . '</p>';
+	echo '<p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=tamil_wb_buchungen' ), 'tamil_wb_buchungen' ) ) . '">' . esc_html__( 'Bezahlte Buchungen als CSV (für die Buchhaltung)', 'tamil-site' ) . '</a></p>';
 	echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Nummer', 'tamil-site' ) . '</th><th>' . esc_html__( 'Platz', 'tamil-site' ) . '</th><th>' . esc_html__( 'Zeitraum', 'tamil-site' ) . '</th><th>' . esc_html__( 'Firma', 'tamil-site' ) . '</th><th>' . esc_html__( 'Betrag', 'tamil-site' ) . '</th><th>' . esc_html__( 'Stand', 'tamil-site' ) . '</th><th>' . esc_html__( 'Warnung', 'tamil-site' ) . '</th></tr></thead><tbody>';
 	$anzahl = 0;
 	foreach ( $zeilen as $b ) {
@@ -109,7 +166,14 @@ function tamil_site_werbung_admin_seite(): void {
  * Knopf für eine Handlung an einer Buchung.
  */
 function tamil_site_werbung_admin_knopf( int $id, string $aktion, string $text, string $zusatz = '' ): string {
-	return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="tamil-wb-aktion" style="display:inline-block;margin:0 .5em .5em 0">'
+	// Was Geld bewegt oder sich nicht zurücknehmen lässt, fragt noch einmal nach.
+	$fragen = array(
+		'ablehnen'  => __( 'Anzeige ablehnen? Der volle Betrag wird sofort an den Kunden zurücküberwiesen.', 'tamil-site' ),
+		'erstatten' => __( 'Den vollen Betrag jetzt an den Kunden zurücküberweisen?', 'tamil-site' ),
+		'beenden'   => __( 'Anzeige vorzeitig beenden? Das lässt sich nicht rückgängig machen; zum Unterbrechen gibt es „Pausieren“.', 'tamil-site' ),
+	);
+	$frage  = isset( $fragen[ $aktion ] ) ? ' onsubmit="return confirm( ' . esc_attr( (string) wp_json_encode( $fragen[ $aktion ] ) ) . ' )"' : '';
+	return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="tamil-wb-aktion" style="display:inline-block;margin:0 .5em .5em 0"' . $frage . '>'
 		. wp_nonce_field( 'tamil_wb_verwalten_' . $id, '_wpnonce', false, false )
 		. '<input type="hidden" name="action" value="tamil_wb_verwalten"><input type="hidden" name="buchung" value="' . esc_attr( (string) $id ) . '"><input type="hidden" name="aktion" value="' . esc_attr( $aktion ) . '">'
 		. $zusatz . '<button type="submit" class="button">' . esc_html( $text ) . '</button></form>';
@@ -261,6 +325,68 @@ function tamil_site_werbung_admin_export(): void {
 	exit;
 }
 add_action( 'admin_post_tamil_wb_export', 'tamil_site_werbung_admin_export' );
+
+/**
+ * Zelle einer CSV-Datei: in Anführungszeichen, Zeilenumbrüche zu Leerzeichen; Werte, die eine Tabellenkalkulation als
+ * Formel läse, bekommen ein Hochkomma davor (Firma und Adresse gibt der Kunde ein).
+ */
+function tamil_site_werbung_csv_zelle( string $wert ): string {
+	$wert = trim( (string) preg_replace( '/\s+/u', ' ', $wert ) );
+	if ( preg_match( '/^[=+\-@]/', $wert ) ) {
+		$wert = "'" . $wert;
+	}
+	return '"' . str_replace( '"', '""', $wert ) . '"';
+}
+
+/**
+ * Bezahlte und erstattete Buchungen als CSV-Text für die Buchhaltung (mit BOM, damit Excel die Umlaute liest).
+ */
+function tamil_site_werbung_buchungen_csv(): string {
+	global $wpdb;
+	$spalten = array(
+		'nummer'           => 'Buchungsnummer',
+		'erstellt_at'      => 'Gebucht am',
+		'platz'            => 'Platz',
+		'start'            => 'Start',
+		'ende'             => 'Ende',
+		'betrag'           => 'Betrag brutto (EUR)',
+		'zahlung'          => 'Zahlung',
+		'pruefung'         => 'Prüfung',
+		'firma'            => 'Firma',
+		'ansprechperson'   => 'Ansprechperson',
+		'rechnungsadresse' => 'Rechnungsadresse',
+		'email'            => 'E-Mail',
+		'ust_id'           => 'USt-ID',
+		'stripe_zahlung'   => 'Zahlung bei Stripe',
+	);
+	$zeilen  = array( implode( ';', array_map( 'tamil_site_werbung_csv_zelle', $spalten ) ) );
+	foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM %i WHERE zahlung IN ( 'bezahlt', 'erstattet' ) ORDER BY id", tamil_site_werbung_tabelle( 'buchungen' ) ), ARRAY_A ) as $b ) {
+		$b['erstellt_at'] = wp_date( 'd.m.Y', (int) strtotime( $b['erstellt_at'] . ' UTC' ) );
+		$b['platz']       = tamil_site_werbung_formate()[ $b['platz'] ]['name'] ?? $b['platz'];
+		$b['start']       = tamil_site_werbung_datum_text( $b['start'] );
+		$b['ende']        = tamil_site_werbung_datum_text( $b['ende'] );
+		$b['betrag']      = number_format( (int) $b['betrag'] / 100, 2, ',', '' );
+		$zeilen[]         = implode( ';', array_map( static fn( $k ) => tamil_site_werbung_csv_zelle( (string) ( $b[ $k ] ?? '' ) ), array_keys( $spalten ) ) );
+	}
+	return "\xEF\xBB\xBF" . implode( "\r\n", $zeilen ) . "\r\n";
+}
+
+/**
+ * admin-post.php?action=tamil_wb_buchungen
+ */
+function tamil_site_werbung_admin_buchungen_export(): void {
+	if ( ! current_user_can( TAMIL_SITE_WERBUNG_RECHT ) || ! check_admin_referer( 'tamil_wb_buchungen' ) ) {
+		wp_die( esc_html__( 'Keine Berechtigung.', 'tamil-site' ), 403 );
+	}
+	nocache_headers();
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="werbebuchungen-' . wp_date( 'Y-m-d' ) . '.csv"' );
+	// phpcs:disable WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV, jede Zelle über tamil_site_werbung_csv_zelle()
+	echo tamil_site_werbung_buchungen_csv();
+	// phpcs:enable WordPress.Security.EscapeOutput.OutputNotEscaped
+	exit;
+}
+add_action( 'admin_post_tamil_wb_buchungen', 'tamil_site_werbung_admin_buchungen_export' );
 
 /**
  * Euro-Eingabe in Cent; leer = 0 (auf Anfrage), unlesbar = null.
