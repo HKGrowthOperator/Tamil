@@ -379,17 +379,20 @@ class Store:
             raise ConflictError(f"Entwurf {draft_id}: Aktion „{aktion}“ im aktuellen Zustand nicht möglich")
         return target
 
-    def claim_draft(self, draft_id: int, von: str = "", stand: int | None = None) -> dict | None:
+    ABSICHT_ENTWURF = "Wird als WordPress-Entwurf übertragen"  # steht in `fehler`, solange die Übertragung läuft
+
+    def claim_draft(self, draft_id: int, von: str = "", stand: int | None = None, entwurf: bool = False) -> dict | None:
         """Reserviert einen Entwurf fürs Veröffentlichen („Direkt posten“). None = schon vergeben oder (mit `stand`)
-        inzwischen geändert – die Bedingung steht im selben UPDATE."""
+        inzwischen geändert – die Bedingung steht im selben UPDATE. `entwurf`: „In WordPress bearbeiten“, keine
+        Freigabe; bricht die Übertragung ab, darf der Beitrag nicht von selbst online gehen."""
         marks = ",".join("?" for _ in PUBLISHABLE)
         ts = now_iso()
         bedingung, extra = ("", ()) if stand is None else (" AND stand = ?", (stand,))
         cur = self._write(
             f"UPDATE drafts SET status = 'wird_veroeffentlicht', updated_at = ?, bearbeitet_von = ?, "
-            f"freigegeben_at = COALESCE(freigegeben_at, ?), fehler = NULL WHERE id = ? AND status IN ({marks})"
+            f"freigegeben_at = COALESCE(freigegeben_at, ?), fehler = ? WHERE id = ? AND status IN ({marks})"
             f"{bedingung}",
-            (ts, von, ts, draft_id, *PUBLISHABLE, *extra),
+            (ts, von, ts, self.ABSICHT_ENTWURF if entwurf else None, draft_id, *PUBLISHABLE, *extra),
         )
         return self.get_draft(draft_id) if cur.rowcount == 1 else None
 
@@ -439,6 +442,11 @@ class Store:
         """Entwürfe, deren Übertragung mittendrin abbrach (Neustart des Containers, Timeout des Laufs)."""
         return [r[0] for r in self.db.execute(
             "SELECT id FROM drafts WHERE status = 'wird_veroeffentlicht' AND updated_at < ?", (aelter_als,))]
+
+    def claim_zurueck(self, draft_id: int, status: str) -> None:
+        """Reservierung für einen WordPress-Entwurf aufheben: zurück auf den Status davor, nie auf „freigegeben“."""
+        self._write("UPDATE drafts SET status = ?, fehler = NULL, updated_at = ? WHERE id = ? AND "
+                    "status = 'wird_veroeffentlicht'", (status, now_iso(), draft_id))
 
     def release_claim(self, draft_id: int) -> None:
         self._write(

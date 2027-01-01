@@ -614,7 +614,7 @@ def _publish(draft_id: int, status: str):
         if not _freigeben(store, row, stand=stand) and (store.get_draft(draft_id) or {}).get("stand") != stand:
             flash(GEAENDERT, "fehler")
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
-    claimed = store.claim_draft(draft_id, von=_user(), stand=stand)
+    claimed = store.claim_draft(draft_id, von=_user(), stand=stand, entwurf=status != "publish")
     if claimed is None and (store.get_draft(draft_id) or {}).get("stand") != stand:
         flash(GEAENDERT, "fehler")
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
@@ -623,6 +623,10 @@ def _publish(draft_id: int, status: str):
     try:
         info = publish_draft(claimed, _settings(), wp, store, status=status)
     except schalter.Gestoppt as exc:  # zwischen Prüfung und Aufruf angehalten: nichts übertragen
+        if status != "publish":
+            store.claim_zurueck(draft_id, row["status"])
+            flash(_angehalten_meldung(exc.sperre, "Es wurde kein WordPress-Entwurf angelegt."), "fehler")
+            return redirect(url_for("ui.entwurf", draft_id=draft_id))
         store.release_claim(draft_id)
         _freigeben_wartend(store, row, exc.sperre, schon_frei=True)
         return redirect(url_for("ui.entwurf", draft_id=draft_id))

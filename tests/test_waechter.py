@@ -219,12 +219,14 @@ def test_absage_eines_veroeffentlichten_termins(env):
     sid = repo.story_anlegen(store, typ="event", titel="Pongal in Hamm", status="fertig")
     did = store.insert_draft(dict(uid="u", typ="event", story_id=sid, titel="Pongal in Hamm", teaser="", inhalt_html="",
                                   kategorie="events", event_datum=(JETZT + timedelta(days=5)).date().isoformat()))
-    store._write("UPDATE drafts SET status = 'veroeffentlicht', updated_at = ? WHERE id = ?", (iso(days=1), did))
+    store._write("UPDATE drafts SET status = 'veroeffentlicht', created_at = ? WHERE id = ?", (iso(days=1), did))
     repo.dokument_hinzufuegen(store, sid, url="https://q.de/1", titel="Pongal in Hamm: Programm steht")
     assert ids(s, store) == []
     repo.dokument_hinzufuegen(store, sid, url="https://q.de/2", publisher="WA", titel="Pongal-Fest in Hamm abgesagt")
     p = waechter.pruefen(store, s, JETZT)
     assert [x.id for x in p] == [f"absage_{did}"] and "WA" in p[0].text
-    store._write("UPDATE drafts SET updated_at = ? WHERE id = ?",  # ein Mensch hat den Beitrag danach geändert
+    store._write("UPDATE drafts SET updated_at = ? WHERE id = ?",  # der Radar selbst (veröffentlicht): Warnung bleibt
                  ((JETZT + timedelta(minutes=5)).isoformat(timespec="seconds"), did))
+    assert ids(s, store) == [f"absage_{did}"]
+    repo.aktion(store, wer="luis", aktion="gespeichert", draft_id=did)  # ein Mensch hat den Beitrag danach geändert
     assert ids(s, store) == []

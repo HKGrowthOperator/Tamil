@@ -318,6 +318,7 @@ def _darf_warten(row: dict) -> bool:
 def publish_approved(settings: Settings, store: Store, wp: WordPress | None = None, limit: int = 10) -> list:
     """Timer-Lauf: alles Freigegebene veröffentlichen, das noch nicht gepostet ist – außer der Schalter hält an."""
     from .pipeline import Result  # zirkulärer Import vermeiden
+    from .waechter import absage_quelle
     from .workflow import repo
 
     results: list[Result] = []
@@ -334,13 +335,23 @@ def publish_approved(settings: Settings, store: Store, wp: WordPress | None = No
         log.warning("%s – Freigegebenes folgt im nächsten Lauf", exc)
         return results
     for draft_id in haengend:  # abgebrochener Lauf: das Plugin erkennt an der Kennung, ob der Beitrag schon da ist
-        if isinstance(wp, TamilRadarClient):
+        if (store.get_draft(draft_id) or {}).get("fehler") == store.ABSICHT_ENTWURF:  # nie freigegeben: nie von selbst live
+            store.mark_publish_failed(draft_id, "Übertragung als WordPress-Entwurf abgebrochen – bitte noch einmal wählen")
+        elif isinstance(wp, TamilRadarClient):
             store.release_claim(draft_id)
             store.event("uebertragung_wiederholt", id=draft_id)
         else:
             store.mark_publish_failed(draft_id, "Übertragung abgebrochen – bitte prüfen, ob der Beitrag schon online ist")
     claimed = store.claim_for_publish(limit)
     for i, row in enumerate(claimed):
+        absage = absage_quelle(store, row, seit=row.get("freigegeben_at") or "") if row.get("typ") == "event" else None
+        if absage:  # erst nach der Freigabe bekannt geworden: ein Mensch sieht noch einmal hin
+            grund = f"Termin vielleicht abgesagt oder verschoben: „{(absage['titel'] or absage['auszug'] or '')[:120]}“"
+            store.mark_publish_failed(row["id"], f"{grund} – bitte ansehen, dann erneut freigeben")
+            repo.aktion(store, wer="dienst", aktion="zurueckgehalten", draft_id=row["id"], story_id=row.get("story_id"),
+                        kanal=KANAL, ausloeser="dienst", notiz=grund)
+            results.append(Result(row["titel"], "fehler", row.get("kategorie") or "", note=grund, draft_id=row["id"]))
+            continue
         try:
             info = publish_draft(row, settings, wp, store)
         except schalter.Gestoppt:

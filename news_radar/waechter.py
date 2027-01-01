@@ -216,11 +216,16 @@ def ist_absage(text: str) -> bool:
     return bool(_ABSAGE_RE.search(text or ""))
 
 
-def absage_quelle(store, d: dict) -> dict | None:
-    """Erste Quelle der Story, die von Absage oder Verschiebung spricht, wenn der Entwurf selbst nichts davon sagt."""
+_GESEHEN = ("gespeichert", "korrigiert", "freigeben", "erneut", "veroeffentlicht", "wp_entwurf")  # ein Mensch war dran
+
+
+def absage_quelle(store, d: dict, seit: str = "") -> dict | None:
+    """Erste Quelle der Story, die von Absage oder Verschiebung spricht, wenn der Entwurf selbst nichts davon sagt;
+    mit `seit` nur Quellen, die danach dazukamen."""
     if not d.get("story_id") or _ABSAGE_RE.search(f"{d.get('titel') or ''} {d.get('teaser') or ''} {d.get('inhalt_html') or ''}"):
         return None
-    for q in store.db.execute("SELECT titel, auszug FROM source_documents WHERE story_id = ? ORDER BY id", (d["story_id"],)):
+    for q in store.db.execute("SELECT titel, auszug FROM source_documents WHERE story_id = ? AND retrieved_at > ? "
+                              "ORDER BY id", (d["story_id"], seit)):
         if _ABSAGE_RE.search(f"{q['titel'] or ''} {q['auszug'] or ''}"):
             return dict(q)
     return None
@@ -228,11 +233,14 @@ def absage_quelle(store, d: dict) -> dict | None:
 
 def _absagen(store, jetzt: datetime) -> list[Problem]:
     """Ein veröffentlichter Termin steht bevor, und eine spätere Quelle derselben Story spricht von Absage oder
-    Verschiebung. Erledigt, sobald jemand den Beitrag danach bearbeitet oder zurückzieht."""
+    Verschiebung. Erledigt, sobald ein Mensch den Beitrag danach bearbeitet, freigibt oder zurückzieht; was der Radar
+    selbst am Entwurf ändert (Veröffentlichen, Quellen nachtragen), zählt nicht."""
     out = []
     for r in store.db.execute(
             "SELECT d.id, d.titel, d.event_datum, q.titel qt, q.auszug qa, q.publisher, q.url FROM drafts d "
-            "JOIN source_documents q ON q.story_id = d.story_id AND q.retrieved_at > d.updated_at "
+            "JOIN source_documents q ON q.story_id = d.story_id AND q.retrieved_at > COALESCE("
+            f"(SELECT MAX(ts) FROM editorial_actions e WHERE e.draft_id = d.id AND e.ausloeser = 'person' AND e.aktion IN {_GESEHEN}), "
+            "d.freigegeben_at, d.created_at) "
             "WHERE d.status IN ('freigegeben', 'in_wordpress', 'veroeffentlicht') AND d.event_datum >= ? ORDER BY q.id",
             (jetzt.date().isoformat(),)):
         if _ABSAGE_RE.search(f"{r['qt'] or ''} {r['qa'] or ''}") and not _ABSAGE_RE.search(r["titel"] or ""):

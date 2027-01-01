@@ -268,3 +268,30 @@ def test_website_weg_weicht_nicht_auf_den_core_weg_aus(env):
         with pytest.raises(requests.ConnectionError):
             make_client("https://www.tamil.de", "u", "p", Session(antwort))
     assert isinstance(make_client("https://www.tamil.de", "u", "p", Session(Resp(404))), WordPress)
+
+
+def test_abgebrochener_wordpress_entwurf_geht_nie_von_selbst_online(env):
+    """„In WordPress bearbeiten“ ist keine Freigabe: nach einem Neustart mittendrin bleibt der Beitrag offline."""
+    settings, store = env
+    i = seed(settings, store, "h2", "Nicht freigegeben", "neu")
+    assert store.claim_draft(i, von="luis", entwurf=True)
+    store._write("UPDATE drafts SET updated_at = '2026-01-01T00:00:00+00:00' WHERE id = ?", (i,))
+    plugin = FakePlugin()
+    assert publisher.publish_approved(settings, store, plugin) == [] and not plugin.created
+    d = store.get_draft(i)
+    assert d["status"] == "fehler" and "abgebrochen" in d["fehler"]
+
+
+def test_absage_nach_der_freigabe_haelt_den_termin_zurueck(env):
+    from news_radar.workflow import repo
+
+    settings, store = env
+    i = seed(settings, store, "h3", "Pongal in Hamm", "freigegeben")
+    sid = repo.story_anlegen(store, typ="event", titel="Pongal in Hamm", status="fertig")
+    store._write("UPDATE drafts SET typ = 'event', story_id = ?, freigegeben_at = '2026-12-31T10:00:00+00:00' WHERE id = ?", (sid, i))
+    repo.dokument_hinzufuegen(store, sid, url="https://q.de/2", titel="Pongal-Fest in Hamm abgesagt")
+    plugin = FakePlugin()
+    assert publisher.publish_approved(settings, store, plugin)[0].status == "fehler" and not plugin.created
+    assert "abgesagt" in store.get_draft(i)["fehler"]
+    store._write("UPDATE drafts SET status = 'freigegeben', freigegeben_at = '2099-01-01T00:00:00+00:00' WHERE id = ?", (i,))
+    assert publisher.publish_approved(settings, store, plugin)[0].status == "veroeffentlicht"  # Mensch hat neu freigegeben

@@ -96,7 +96,14 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
 - **Abgesagter Termin geht nie von selbst raus:** Spricht eine Quelle der Story von Absage oder Verschiebung und der
   Beitrag nicht, wartet er auf einen Menschen.
 - **Quelle ändert einen Termin unter derselben Adresse** (neuer Tag, abgesagt): Der Radar vergleicht bei jedem Scan,
-  meldet es und hält den Entwurf an. Den Beitrag ändert er nicht selbst. Andere Uhrzeit am selben Tag erkennt er nicht.
+  meldet es und hält den Entwurf an. Den Beitrag ändert er nicht selbst. Eine andere Uhrzeit am selben Tag erkennt er
+  bei neu gefundenen Terminen (ältere haben keine Uhrzeit gespeichert).
+- **Absage nach der Freigabe:** Auch ein schon freigegebener Termin wird zurückgehalten, wenn seitdem eine Absage
+  gefunden wurde. Die Warnung bleibt, bis ein Mensch den Beitrag bearbeitet oder neu freigibt.
+- **„In WordPress bearbeiten“ ist keine Freigabe:** Bricht die Übertragung ab, steht der Beitrag auf „Fehler“ und geht
+  nicht von selbst online.
+- **Nicht lesbare Seite ist kein Urteil:** Antwortet eine Seite nicht, wartet der Treffer und wird nach sechs Stunden
+  neu gelesen, statt als „nichts Tamilisches“ zu verschwinden.
 - **Erschienene Beiträge korrigieren:** Im Cockpit speichern und „Korrektur übertragen“ wählen. Übertragen werden Text,
   Rubrik, SEO und Termindaten; Adresse, Datum und Bild bleiben. Handänderungen in WordPress werden dabei überschrieben.
 - **Eventfrog gründlicher:** je Abruf ein Zusatzwort (Pongal, Kollywood, Sri Lanka …). Treffer ohne tamilisches Wort im
