@@ -48,7 +48,7 @@ while ( have_posts() ) :
 	}
 	if ( $tamil_film && '' !== $tamil_film['stand'] ) {
 		// Stand aus den Kinodaten (Kinowoche), nicht aus dem Änderungsdatum; vorbei ist vorbei.
-		$tamil_leiste[] = $tamil_film['stand'] . ( $tamil_film['bis'] < current_time( 'Y-m-d' ) ? ', ' . __( 'Spielzeit vorbei', 'tamil' ) : '' );
+		$tamil_leiste[] = $tamil_film['stand'];
 	}
 	?>
 	<article <?php post_class( 'artikel' . ( '' !== $tamil_rand ? ' artikel--mit-rand' : '' ) ); ?> data-url="<?php echo esc_url( get_permalink() ); ?>">
@@ -72,6 +72,16 @@ while ( have_posts() ) :
 				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
 				<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
 			</div>
+			<?php
+			// Über die Suche kommen Leser noch lange nach dem Termin hierher: sagen, dass er vorbei ist, und zeigen, was läuft
+			$tamil_kino_vorbei = ! empty( $tamil_film['bis'] ) && $tamil_film['bis'] < current_time( 'Y-m-d' );
+			if ( $tamil_kino_vorbei || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
+				?>
+				<p class="artikel__vorbei">
+					<strong><?php echo esc_html( $tamil_kino_vorbei ? __( 'Diese Spielzeit ist vorbei.', 'tamil' ) : __( 'Dieser Termin ist vorbei.', 'tamil' ) ); ?></strong>
+					<a href="<?php echo esc_url( tamil_rubrik( $tamil_kino_vorbei ? 'kino' : 'events' )['url'] ); ?>"><?php echo esc_html( $tamil_kino_vorbei ? __( 'Was jetzt im Kino läuft', 'tamil' ) : __( 'Was als Nächstes ansteht', 'tamil' ) ); ?></a>
+				</p>
+			<?php endif; ?>
 		</header>
 
 		<?php if ( '' !== $tamil_bild ) : ?>

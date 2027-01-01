@@ -920,6 +920,8 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   .tafel tr { padding: 10px 0; border-top: 1px solid var(--linie); }
   .tafel tbody tr:first-child, .tafel .land + tr { border-top: 0; }
   .tafel td, .tafel tbody th { padding: 0; border: 0; }
+  .inhalt .tafel { border-top: 0; }
+  .inhalt .tafel tr:not(.land) > * { padding: 0; border: 0; } /* sonst gälten die Linien von .inhalt td zusätzlich */
   .tafel .land { padding: 0; }
   .tafel .land th { padding: 16px 0 6px; border-bottom: 1px solid var(--linie-stark); }
 }
@@ -1060,6 +1062,9 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   margin-top: 16px; border-top: 1px solid var(--linie);
   font-size: 14px; line-height: 1.35; color: var(--leise);
 }
+.artikel__vorbei { padding: 12px 0; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.artikel__vorbei strong { font-weight: 600; }
+.artikel__vorbei a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .artikel__teilen {
   display: inline-flex; align-items: center; min-height: 44px;
   color: var(--tinte); font-weight: 600;
@@ -1998,7 +2003,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 
 /* „Tamil in meiner Stadt“: auf Weiß mit der Linie in Titan; Kino und Termine in einer Reihe, darunter die Bühne
    „Aus der Stadt“ (gebaut wie die Küche). Ein leeres Fach belegt keine Kartenfläche, dafür steht ein Satz. */
-.stadt { margin-top: 44px; }
+:where(section).stadt { margin-top: 44px; } /* nicht die Spalte „Stadt“ der Kinotafeln */
 .stadt--oben { margin-top: 0; padding-top: 14px; margin-bottom: 32px; }
 .stadt__kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; border-top: 2px solid var(--linie-stark); padding-top: 11px; }
 .stadt__titel { font-size: 24px; line-height: 1.2; font-weight: 700; }
@@ -2058,7 +2063,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .stadt__reihe[data-karten="1"] .stadt__karten .grafik__orte { min-height: 0; }
 }
 @media (min-width: 1024px) {
-  .stadt { margin-top: 56px; }
+  :where(section).stadt { margin-top: 56px; }
   .stadt--oben { margin-top: 0; padding-top: 24px; margin-bottom: 16px; }
   .stadt__titel { font-size: 28px; }
   .stadt__reihe { column-gap: 24px; }
