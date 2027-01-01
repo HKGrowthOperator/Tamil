@@ -29,6 +29,8 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
     frisch Aktualisiertem (`tamil_beitrag_alt()`).
   - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
     „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
+  - **Erinnerung an Feste** in „Was ansteht“ (`includes/feste.php`), drei Wochen vorher, nur für die Redaktion. Tage 2027 aus der
+    Feiertagsliste von Tamil Nadu (dtnext.in); 2028 muss ergänzt werden, sobald die Liste erscheint.
   - **Gegenlesen 3:** Drei alte Konzert- und Festivaltexte tragen ihr Datum und gelten als vorbei; drei Konzertvideos stehen unter Entertainment
     statt Kino; „Kontakt“ verspricht ab Werk keine Antwortzeit mehr (niemand hat sie bestätigt); Leitfragen stehen über dem Textfeld;
     die Suche kennt mehr Schreibweisen von Namen (Ilaiyaraaja, Rajinikanth, Suriya).
