@@ -18,7 +18,7 @@ const TAMIL_SITE_TOTE_MAX    = 300;
  */
 function tamil_site_tote_zaehlt( string $pfad ): bool {
 	return strlen( $pfad ) <= 200 && '/' !== $pfad
-		&& ! preg_match( '#^/(wp-|feed|xmlrpc|\.|cgi-bin|vendor|admin|phpmyadmin|backup|old|api/)#', $pfad )
+		&& ! preg_match( '#^/(wp-|\.|(feed|xmlrpc|cgi-bin|vendor|admin|phpmyadmin|backup|old|api)(/|$))#', $pfad )
 		&& ! preg_match( '#\.(?!html?/?$|pdf/?$)[a-z0-9]{1,6}/?$#', $pfad )
 		&& ! preg_match( '#[<>"\'{}|\\\\]|%3c|%3e|%00|\.\./#', $pfad );
 }

@@ -107,3 +107,8 @@ def test_vorschlag_ohne_zaehler_und_ohne_zufallstreffer(wp_cli):
         assert wp_cli("echo tamil_site_tote_vorschlag( '/qxzaehler/' );") == "/testfall-qxzaehler-fest/"
     finally:
         wp_cli(f"wp_delete_post( {pid}, true );")
+
+
+def test_nur_ganze_ordner_gelten_als_angriff(wp_cli):
+    r = wp_cli("foreach ( array( '/oldenburg-pongal/', '/administration/', '/old/', '/admin/login/', '/wp-login/', '/api/' ) as $p ) { echo (int) tamil_site_tote_zaehlt( $p ); }")
+    assert r == "110000"
