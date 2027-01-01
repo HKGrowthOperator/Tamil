@@ -75,11 +75,20 @@ while ( have_posts() ) :
 			<?php
 			// Über die Suche kommen Leser noch lange nach dem Termin hierher: sagen, dass er vorbei ist, und zeigen, was läuft
 			$tamil_kino_vorbei = ! empty( $tamil_film['bis'] ) && $tamil_film['bis'] < current_time( 'Y-m-d' );
-			if ( $tamil_kino_vorbei || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
+			$tamil_stand       = $tamil_event ? (string) ( $tamil_event['stand'] ?? '' ) : '';
+			if ( '' !== $tamil_stand || $tamil_kino_vorbei || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
+				if ( 'abgesagt' === $tamil_stand ) {
+					$tamil_satz = __( 'Dieser Termin ist abgesagt.', 'tamil' );
+				} elseif ( 'verschoben' === $tamil_stand ) {
+					$tamil_satz = __( 'Dieser Termin ist verschoben, ein neuer steht noch nicht fest.', 'tamil' );
+				} else {
+					$tamil_satz = $tamil_kino_vorbei ? __( 'Diese Spielzeit ist vorbei.', 'tamil' ) : __( 'Dieser Termin ist vorbei.', 'tamil' );
+				}
+				$tamil_zum_kino = '' === $tamil_stand && $tamil_kino_vorbei;
 				?>
 				<p class="artikel__vorbei">
-					<strong><?php echo esc_html( $tamil_kino_vorbei ? __( 'Diese Spielzeit ist vorbei.', 'tamil' ) : __( 'Dieser Termin ist vorbei.', 'tamil' ) ); ?></strong>
-					<a href="<?php echo esc_url( tamil_rubrik( $tamil_kino_vorbei ? 'kino' : 'events' )['url'] ); ?>"><?php echo esc_html( $tamil_kino_vorbei ? __( 'Was jetzt im Kino läuft', 'tamil' ) : __( 'Was als Nächstes ansteht', 'tamil' ) ); ?></a>
+					<strong><?php echo esc_html( $tamil_satz ); ?></strong>
+					<a href="<?php echo esc_url( tamil_rubrik( $tamil_zum_kino ? 'kino' : 'events' )['url'] ); ?>"><?php echo esc_html( $tamil_zum_kino ? __( 'Was jetzt im Kino läuft', 'tamil' ) : __( 'Was als Nächstes ansteht', 'tamil' ) ); ?></a>
 				</p>
 			<?php endif; ?>
 		</header>

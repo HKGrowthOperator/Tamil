@@ -36,6 +36,8 @@ function tamil_site_weitersagen( WP_Post $post ): array {
 	if ( $e && '' !== $e['datum'] ) {
 		$termin = function_exists( 'tamil_termin_text' ) ? tamil_termin_text( $e['datum'], $e['ende'] ) : $e['datum'];
 		$termin = implode( ', ', array_filter( array( $termin, $klar( $e['ort'] ) ) ) );
+		$stand  = tamil_site_termin_staende()[ $e['stand'] ] ?? '';
+		$termin = '' !== $stand ? $stand . ': ' . $termin : $termin;
 	}
 	$bild_id  = (int) get_post_thumbnail_id( $post );
 	$bild     = $bild_id && wp_attachment_is_image( $bild_id ) ? (string) wp_get_attachment_image_url( $bild_id, 'full' ) : '';

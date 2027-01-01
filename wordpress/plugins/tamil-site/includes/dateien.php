@@ -169,7 +169,12 @@ function tamil_site_ics( array $ids ): string {
 			$zeilen[] = 'DTSTART;VALUE=DATE:' . $start->format( 'Ymd' );
 			$zeilen[] = 'DTEND;VALUE=DATE:' . ( $ende ? $ende : $start )->modify( '+1 day' )->format( 'Ymd' ); // Ende zählt nicht mit
 		}
-		$zeilen[] = 'SUMMARY:' . tamil_site_ics_text( get_the_title( $id ) );
+		$stand = tamil_site_termin_staende()[ $e['stand'] ] ?? '';
+		if ( '' !== $stand ) {
+			$zeilen[] = 'STATUS:CANCELLED'; // auch verschoben: an diesem Tag findet nichts statt
+			$zeilen[] = 'SEQUENCE:1';
+		}
+		$zeilen[] = 'SUMMARY:' . tamil_site_ics_text( ( '' !== $stand ? $stand . ': ' : '' ) . get_the_title( $id ) );
 		if ( '' !== $e['ort'] ) {
 			$zeilen[] = 'LOCATION:' . tamil_site_ics_text( $e['ort'] );
 		}
@@ -182,11 +187,12 @@ function tamil_site_ics( array $ids ): string {
 }
 
 /**
- * Adresse der Kalenderdatei eines Beitrags; leer, wenn er keinen Termin hat oder der Termin vorbei ist.
+ * Adresse der Kalenderdatei eines Beitrags; leer, wenn er keinen Termin hat oder der Termin vorbei,
+ * abgesagt oder verschoben ist.
  */
 function tamil_site_kalender_url( int $post_id ): string {
 	$e = tamil_site_event( $post_id );
-	if ( ! $e || substr( '' !== $e['ende'] ? max( $e['ende'], $e['datum'] ) : $e['datum'], 0, 10 ) < current_time( 'Y-m-d' ) ) {
+	if ( ! $e || '' !== $e['stand'] || substr( '' !== $e['ende'] ? max( $e['ende'], $e['datum'] ) : $e['datum'], 0, 10 ) < current_time( 'Y-m-d' ) ) {
 		return '';
 	}
 	return add_query_arg( 'kalender', '1', (string) get_permalink( $post_id ) );

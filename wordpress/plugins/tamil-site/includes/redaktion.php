@@ -342,6 +342,8 @@ function tamil_site_liste_spalte( string $spalte, int $post_id ): void {
 		$datum = (string) get_post_meta( $post_id, 'event_datum', true );
 		$ts    = '' !== $datum ? date_create_immutable( $datum, wp_timezone() ) : false;
 		echo $ts ? esc_html( wp_date( strlen( $datum ) > 10 ? 'd.m.Y, H:i' : 'd.m.Y', $ts->getTimestamp() ) ) : '<span aria-hidden="true">–</span>';
+		$stand = tamil_site_termin_staende()[ (string) get_post_meta( $post_id, 'event_stand', true ) ] ?? '';
+		echo $ts && '' !== $stand ? '<br><strong>' . esc_html( $stand ) . '</strong>' : '';
 		return;
 	}
 	$post = 'tamil_pruefung' === $spalte ? get_post( $post_id ) : null;
@@ -545,7 +547,7 @@ function tamil_site_uebersicht_punkte(): array {
 			'url'  => add_query_arg( 'post_status', 'publish', $liste ),
 		);
 	}
-	$termine = count( tamil_site_upcoming_events( 200, array( 'fields' => 'ids' ) )->posts );
+	$termine = count( tamil_site_termine_sicher( 200 ) );
 	if ( ! $termine ) {
 		$punkte[] = array(
 			'text' => __( 'Im Kalender steht kein kommender Termin', 'tamil-site' ),

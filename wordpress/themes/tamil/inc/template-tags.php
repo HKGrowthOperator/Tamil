@@ -388,6 +388,15 @@ function tamil_termin_text( string $datum, string $ende = '' ): string {
 }
 
 /**
+ * „Abgesagt“ oder „Verschoben“, wenn ein Termin nicht wie angekündigt stattfindet, sonst leer.
+ *
+ * @param array<string,string> $e Ergebnis von tamil_site_event().
+ */
+function tamil_termin_stand( array $e ): string {
+	return function_exists( 'tamil_site_termin_staende' ) ? ( tamil_site_termin_staende()[ $e['stand'] ?? '' ] ?? '' ) : '';
+}
+
+/**
  * Kinowoche lesbar: „2026-W42“ wird zu „Kinowoche 15. bis 21. Oktober“, sonst der Text wie geliefert.
  */
 function tamil_kinowoche( string $woche ): string {

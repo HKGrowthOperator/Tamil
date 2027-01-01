@@ -7,7 +7,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Meta-Schlüssel → Typ (text | textarea | url | datetime | land | json).
+ * Meta-Schlüssel → Typ (text | textarea | url | datetime | land | stand | json).
  *
  * @return array<string,string>
  */
@@ -17,6 +17,7 @@ function tamil_site_meta_keys(): array {
 		'ort'                => 'text',
 		'event_datum'        => 'datetime',
 		'event_ende'         => 'datetime',
+		'event_stand'        => 'stand',
 		'event_ort'          => 'text',
 		'event_land'         => 'land',
 		'event_veranstalter' => 'text',
@@ -38,6 +39,18 @@ function tamil_site_laender(): array {
 		'AT'   => __( 'Österreich', 'tamil-site' ),
 		'CH'   => __( 'Schweiz', 'tamil-site' ),
 		'DACH' => __( 'Deutschland, Österreich und Schweiz', 'tamil-site' ),
+	);
+}
+
+/**
+ * Was mit einem angekündigten Termin passiert ist. Leer = er findet statt.
+ *
+ * @return array<string,string>
+ */
+function tamil_site_termin_staende(): array {
+	return array(
+		'abgesagt'   => __( 'Abgesagt', 'tamil-site' ),
+		'verschoben' => __( 'Verschoben', 'tamil-site' ),
 	);
 }
 
@@ -65,6 +78,9 @@ function tamil_site_sanitize_meta( $value, string $type ): string {
 		case 'land':
 			$land = strtoupper( sanitize_text_field( (string) $value ) );
 			return array_key_exists( $land, tamil_site_laender() ) ? $land : '';
+		case 'stand':
+			$stand = sanitize_key( (string) $value );
+			return array_key_exists( $stand, tamil_site_termin_staende() ) ? $stand : '';
 		case 'json':
 			if ( is_array( $value ) ) {
 				return (string) wp_json_encode( $value, JSON_UNESCAPED_UNICODE );

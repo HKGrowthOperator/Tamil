@@ -374,8 +374,8 @@ function tamil_woche_auswahl( array $ohne = array() ): array {
 	$filme   = array_slice( $alle, 0, 2 );
 	$bilder  = tamil_woche_bilder( $alle, array_merge( $ohne, wp_list_pluck( $filme, 'post' ) ) );
 	$termine = array();
-	if ( function_exists( 'tamil_site_upcoming_events' ) ) {
-		$kommend = array_values( array_diff( array_map( 'intval', tamil_site_upcoming_events( 12, array( 'fields' => 'ids' ) )->posts ), $ohne ) );
+	if ( function_exists( 'tamil_site_termine_sicher' ) ) {
+		$kommend = array_values( array_diff( tamil_site_termine_sicher( 12 ), $ohne ) );
 		$grenze  = wp_date( 'Y-m-d', (int) strtotime( $heute . ' +14 days' ) );
 		$bald    = array_values( array_filter( $kommend, static fn( $id ) => substr( (string) get_post_meta( $id, 'event_datum', true ), 0, 10 ) <= $grenze ) );
 		$termine = array_slice( $bald ? $bald : $kommend, 0, 3 );

@@ -9,6 +9,7 @@ oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion sp
 | Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …), was den Beitrag besser macht, ob es die Nachricht schon gibt, ob Bilder im Text kaputt sind oder von fremden Websites kommen |
 | Schlagwörter | Im Editor unter der Prüfliste zum Anklicken; für alte Beiträge: Beiträge → Schlagwörter ergänzen | Vorgeschlagen werden nur vorhandene Schlagwörter, die im Text stehen |
 | Termin im Text | Im Editor in der Prüfliste (Rubrik Events ohne Beginn) | Steht das Datum im Text, trägt ein Klick es als Beginn ein |
+| Termin fällt aus | Im Beitrag unter dem Text, „Stand“ auf „Abgesagt“ oder „Verschoben“ | Steht dann im Artikel, im Kalender, in abonnierten Handy-Kalendern und bei Google; Tickets und Startseite entfallen |
 | Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |
 | Kinoliste | Im Beitrag unter dem Text, „Vorspann und Termin“ → „Kinoliste“ | Je Spielort eine Zeile `Stadt \| Kino \| Termine \| Link`; Tabelle im Artikel, Rubrik Kino und Startseite entstehen daraus |
 | Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu) |

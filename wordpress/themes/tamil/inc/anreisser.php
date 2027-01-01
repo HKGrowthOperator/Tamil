@@ -368,8 +368,9 @@ function tamil_termin_angaben( int $post_id, array $e ): array {
 		)
 	);
 	$preis = trim( (string) ( $e['preis'] ?? '' ) );
+	$stand = tamil_termin_stand( $e );
 	return array(
-		'datum'    => tamil_termin_text( (string) $e['datum'], (string) $e['ende'] ),
+		'datum'    => ( '' !== $stand ? $stand . ': ' : '' ) . tamil_termin_text( (string) $e['datum'], (string) $e['ende'] ),
 		'iso'      => $start ? $start->format( 'Y-m-d' ) : '',
 		'orte'     => implode( ', ', $orte ),
 		/* translators: %s: Eintrittspreis */

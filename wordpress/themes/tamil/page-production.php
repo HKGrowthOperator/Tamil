@@ -37,7 +37,7 @@ $ticket = tamil_opt( 'production_ticket_url' );
 if ( '' !== tamil_opt( 'production_ticket_bis' ) && tamil_opt( 'production_ticket_bis' ) < current_time( 'Y-m-d' ) ) {
 	$ticket = '';
 }
-$events = function_exists( 'tamil_site_upcoming_events' ) ? array_map( 'intval', tamil_site_upcoming_events( 3, array( 'fields' => 'ids' ) )->posts ) : array();
+$events = function_exists( 'tamil_site_termine_sicher' ) ? tamil_site_termine_sicher( 3 ) : array();
 ?>
 <div class="innen">
 	<header class="seitenkopf seitenkopf--raum">

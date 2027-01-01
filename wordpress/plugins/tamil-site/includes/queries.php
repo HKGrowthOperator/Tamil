@@ -42,6 +42,18 @@ function tamil_site_upcoming_events( int $limit = 6, array $extra = array() ): W
 }
 
 /**
+ * Kommende Termine, die auch stattfinden: ohne abgesagte und verschobene. Für Stellen, die etwas empfehlen (Startseite,
+ * Production); der Kalender selbst zeigt alle, mit Kennzeichnung.
+ *
+ * @return int[]
+ */
+function tamil_site_termine_sicher( int $anzahl ): array {
+	$ids = array_map( 'intval', tamil_site_upcoming_events( $anzahl + 20, array( 'fields' => 'ids' ) )->posts );
+	update_meta_cache( 'post', $ids );
+	return array_slice( array_values( array_filter( $ids, static fn( int $id ): bool => '' === (string) get_post_meta( $id, 'event_stand', true ) ) ), 0, $anzahl );
+}
+
+/**
  * Beiträge mit Kinoliste, neueste zuerst.
  */
 function tamil_site_kino_posts( int $limit = 1, array $extra = array() ): WP_Query {
@@ -82,6 +94,7 @@ function tamil_site_event( int $post_id ): array {
 	$out = array( 'datum' => $datum );
 	foreach ( array(
 		'event_ende'         => 'ende',
+		'event_stand'        => 'stand',
 		'event_ort'          => 'ort',
 		'event_land'         => 'land',
 		'event_veranstalter' => 'veranstalter',

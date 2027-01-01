@@ -52,6 +52,11 @@ function tamil_site_render_metabox( WP_Post $post ): void {
 	echo '<div class="tamil-site-raster" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px">';
 	$field( 'event_datum', __( 'Beginn', 'tamil-site' ), $input( 'event_datum', 'datetime-local', tamil_site_datetime_input( $get( 'event_datum' ) ) ) );
 	$field( 'event_ende', __( 'Ende (optional)', 'tamil-site' ), $input( 'event_ende', 'datetime-local', tamil_site_datetime_input( $get( 'event_ende' ) ) ) );
+	$staende = '<option value="">' . esc_html__( 'Findet statt', 'tamil-site' ) . '</option>';
+	foreach ( tamil_site_termin_staende() as $code => $label ) {
+		$staende .= sprintf( '<option value="%1$s"%2$s>%3$s</option>', esc_attr( $code ), selected( $get( 'event_stand' ), $code, false ), esc_html( $label ) );
+	}
+	$field( 'event_stand', __( 'Stand', 'tamil-site' ), '<select id="tamil-site-event_stand" name="tamil_site[event_stand]" class="widefat">' . $staende . '</select>', __( 'Abgesagt oder verschoben steht dann im Artikel, im Kalender und bei Google. Ist ein neuer Tag bekannt: Beginn ändern und „Findet statt“ lassen.', 'tamil-site' ) );
 	$field( 'event_ort', __( 'Veranstaltungsort', 'tamil-site' ), $input( 'event_ort', 'text', $get( 'event_ort' ), 'placeholder="Halle, Stadt"' ) );
 	$land    = $get( 'event_land' );
 	$options = '<option value="">' . esc_html__( '– Land –', 'tamil-site' ) . '</option>';
