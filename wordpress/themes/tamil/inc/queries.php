@@ -195,6 +195,33 @@ function tamil_hero_tauglich( int $post_id ): bool {
 }
 
 /**
+ * Hat sich der Beitrag überlebt? Ankündigung eines Termins, der vorbei ist (Feld „Termin“ oder der Tag in der
+ * Überschrift eines Events), oder Kinoliste, deren letzter Spieltag vorbei ist.
+ */
+function tamil_beitrag_vorbei( int $id ): bool {
+	if ( tamil_termin_vorbei( (string) get_post_meta( $id, 'event_datum', true ), (string) get_post_meta( $id, 'event_ende', true ) ) ) {
+		return true;
+	}
+	$film = tamil_kino_film( $id );
+	if ( ! empty( $film['bis'] ) && $film['bis'] < current_time( 'Y-m-d' ) ) {
+		return true;
+	}
+	return function_exists( 'tamil_site_termin_im_text_vorbei' ) && tamil_site_termin_im_text_vorbei( $id );
+}
+
+/**
+ * Vergangene Ankündigungen hinter alles andere stellen, sonst bleibt die Reihenfolge. Sie fallen nicht weg, damit eine
+ * Seite mit wenigen Beiträgen keine Lücken bekommt.
+ *
+ * @param int[] $ids Beiträge.
+ * @return int[]
+ */
+function tamil_vorbei_ans_ende( array $ids ): array {
+	$vorbei = array_values( array_filter( $ids, 'tamil_beitrag_vorbei' ) );
+	return array_merge( array_values( array_diff( $ids, $vorbei ) ), $vorbei );
+}
+
+/**
  * Startseite klar2 (seit 4.1.0): Hero mit bis zu fünf Beiträgen (der Aufmacher vorn), Top-Meldungen (ein großes
  * Stück in „neben“[0], zwei mittlere in „neben“[1..2]), die nummerierte Liste „Neueste“ (liste), drei Meldungen, Rubrikkacheln, „Diese Woche“ (zwei Kino-Beiträge
  * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
@@ -208,7 +235,7 @@ function tamil_start_auswahl(): array {
 		return $cached;
 	}
 	$used     = array();
-	$mit_bild = tamil_ids_mit_bild( array( 'posts_per_page' => 60 ) );
+	$mit_bild = tamil_vorbei_ans_ende( tamil_ids_mit_bild( array( 'posts_per_page' => 60 ) ) );
 
 	// Aufmacher: im Customizer gesetzt und noch gültig (tamil_cover_manuell()), sonst neuester markierter Beitrag mit
 	// Bild aus den letzten sieben Tagen, sonst neuester mit Foto (kein beschnittenes Band), sonst neuester mit Bild.
@@ -295,12 +322,17 @@ function tamil_start_auswahl(): array {
 		if ( ! get_category_by_slug( $slug ) ) {
 			continue;
 		}
-		$ids = tamil_ids_mit_bild(
-			array(
-				'posts_per_page' => 12,
-				'category_name'  => $slug,
+		$ids = array_slice(
+			tamil_vorbei_ans_ende(
+				tamil_ids_mit_bild(
+					array(
+						'posts_per_page' => 12,
+						'category_name'  => $slug,
+					),
+					$used
+				)
 			),
-			$used,
+			0,
 			4
 		);
 		if ( count( $ids ) >= 2 ) {
@@ -466,8 +498,7 @@ function tamil_flush_auswahl_meta( $meta_id, $post_id, $meta_key ): void {
  * @return int[]
  */
 function tamil_related( int $post_id, int $anzahl = 3 ): array {
-	$gueltig = static fn( int $id ): bool => ! tamil_termin_vorbei( (string) get_post_meta( $id, 'event_datum', true ), (string) get_post_meta( $id, 'event_ende', true ) )
-		&& ! ( function_exists( 'tamil_site_termin_im_text_vorbei' ) && tamil_site_termin_im_text_vorbei( $id ) );
+	$gueltig = static fn( int $id ): bool => ! tamil_beitrag_vorbei( $id );
 	$punkte  = array();
 	$tags    = get_the_tags( $post_id );
 	foreach ( is_array( $tags ) ? $tags : array() as $tag ) {

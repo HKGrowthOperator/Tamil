@@ -73,12 +73,19 @@ function tamil_site_termin_aus_texten( array $texte, string $stand ): array {
 }
 
 /**
- * Beitrag der Rubrik Events ohne eingetragenen Termin, dessen Überschrift oder Vorspann einen vergangenen Tag nennt.
+ * Beitrag der Rubrik Events ohne eingetragenen Termin, dessen Überschrift oder Vorspann einen vergangenen Tag nennt. In
+ * der Rubrik Kino zählt nur die Überschrift, und erst zwei Wochen danach: Ein Film läuft nach seinem Start weiter.
  */
 function tamil_site_termin_im_text_vorbei( int $post_id ): bool {
-	if ( '' !== (string) get_post_meta( $post_id, 'event_datum', true ) || ! has_category( 'events', $post_id ) ) {
+	$kino = has_category( 'kino', $post_id );
+	if ( '' !== (string) get_post_meta( $post_id, 'event_datum', true ) || ( ! $kino && ! has_category( 'events', $post_id ) ) ) {
 		return false;
 	}
-	$fund = tamil_site_termin_aus_texten( array( get_post_field( 'post_title', $post_id ), (string) get_post_meta( $post_id, 'standfirst', true ) ), (string) get_post_time( 'Y-m-d', false, $post_id ) );
-	return $fund && substr( $fund['ende'] ? $fund['ende'] : $fund['beginn'], 0, 10 ) < current_time( 'Y-m-d' );
+	$texte = array( get_post_field( 'post_title', $post_id ) );
+	if ( ! $kino ) {
+		$texte[] = (string) get_post_meta( $post_id, 'standfirst', true );
+	}
+	$fund   = tamil_site_termin_aus_texten( $texte, (string) get_post_time( 'Y-m-d', false, $post_id ) );
+	$grenze = $kino ? current_datetime()->modify( '-14 days' )->format( 'Y-m-d' ) : current_time( 'Y-m-d' );
+	return $fund && substr( $fund['ende'] ? $fund['ende'] : $fund['beginn'], 0, 10 ) < $grenze;
 }

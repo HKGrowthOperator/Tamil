@@ -34,3 +34,12 @@ def test_pruefliste_schlaegt_vor_und_weiterlesen_laesst_vergangenes_weg(wp_cli):
         foreach ( array( $mitte, ...array_values( $ids ) ) as $id ) { wp_delete_post( $id, true ); } wp_delete_term( get_term_by( 'name', 'Erkennprobe qx', 'post_tag' )->term_id, 'post_tag' );
         echo wp_json_encode( $aus );"""))
     assert r[:2] == [False, True] and r[2] == r[3]
+
+
+def test_startseite_stellt_vergangenes_nach_hinten(wp_cli):
+    r = json.loads(wp_cli("""$ids = array(); $tage = array( array( 'kino', 20 ), array( 'kino', 3 ), array( 'events', 3 ), array( 'news', 20 ) );
+        foreach ( $tage as $i => $t ) { $ids[] = wp_insert_post( array( 'post_title' => "Hinten qx $i am " . current_datetime()->modify( "-{$t[1]} days" )->format( 'j.n.Y' ), 'post_status' => 'publish', 'post_content' => 'x',
+          'post_date' => current_datetime()->modify( '-30 days' )->format( 'Y-m-d H:i:s' ), 'post_category' => array( (int) get_term_by( 'slug', $t[0], 'category' )->term_id ) ) ); }
+        $sortiert = array_map( static fn( $id ) => array_search( $id, $ids, true ), tamil_vorbei_ans_ende( $ids ) );
+        foreach ( $ids as $id ) { wp_delete_post( $id, true ); } echo wp_json_encode( $sortiert );"""))
+    assert r == [1, 3, 0, 2]
