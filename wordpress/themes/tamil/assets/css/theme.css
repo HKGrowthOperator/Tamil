@@ -2534,6 +2534,20 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .kopf__logo img { filter: brightness(0); }
   .autor__fehler, .schlagworte { display: none !important; }
   .inhalt p { orphans: 3; widows: 3; }
+  /* Rezept für die Küche und Festkalender für die Pinnwand: keine Knöpfe, nichts mitten durchgeschnitten */
+  @page { margin: 14mm 12mm; }
+  .rezept-leiste:not(:has(.rezept-menge)), .rezept-menge button, .rezept-leiste > button, .seitenkopf .aktionen, [aria-labelledby="neu-titel"] { display: none !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  li, figure, .fest { break-inside: avoid; }
+  .rezept-zutaten label { min-height: 0; padding: 4px 0; }
+  .feste .fest { padding-block: 7px; font-size: 14px; line-height: 1.35; }
+  .fest p { margin-top: 2px; font-size: 14px; line-height: 1.35; }
+  .fest__name { font-size: 16px; }
+  .inhalt { font-size: 15.5px; line-height: 1.45; }
+  .inhalt p, .inhalt li { font-size: inherit; line-height: inherit; }
+  .inhalt img { max-height: 85mm; width: auto; }
+  .artikel .autor { display: none; }
+  .block { margin-top: 12px; }
 }
 
 /* Windows-Kontrastmodus: Der Browser ersetzt das Rot der Kopfzeile, die weiße Wortmarke behält ihre Fläche */
