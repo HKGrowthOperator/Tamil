@@ -5,6 +5,7 @@
   vor Neuem und Neues vor Altem
 - fehlgeschlagen: Wiederholung nach 1, 5, 30 Minuten; nach 3 Versuchen „tot“ (Dead Letter, im Cockpit „Erneut“)
 - budget: Jobs, die am Budget scheitern, warten („wartet_budget“) und gehen am nächsten Budget-Tag wieder los
+- zweiter_anlauf: „tote“ Jobs starten nach drei Stunden einmal von selbst neu
 - aufraeumen: Jobs, deren Deadline abgelaufen ist (Worker abgestürzt), kommen zurück in die Schlange
 """
 
@@ -242,6 +243,24 @@ def erneut(store, job_id: int) -> bool:
         "s.id = workflow_jobs.story_id AND s.herkunft = 'nachtrag')", (_iso(_now()), _iso(_now()), job_id),
     )
     return cur.rowcount == 1
+
+
+ZWEITER_ANLAUF_STUNDEN, ZWEITER_ANLAUF_TAGE = 3, 3
+
+
+def zweiter_anlauf(store) -> int:
+    """Aufgegebene Jobs nach drei Stunden einmal von selbst neu starten: Die drei Versuche liegen in 36 Minuten, eine
+    längere Störung (Bildquelle, WordPress, Modell) kostete sonst einen fast fertigen Beitrag, bis jemand klickt. Nur
+    einmal je Story (das Kennzeichen wandert mit in die Folgeschritte), nur für Storys der letzten drei Tage."""
+    now = _now()
+    return store._write(
+        "UPDATE workflow_jobs SET status = 'offen', versuche = 0, fehler = 'zweiter Anlauf von selbst', naechster_versuch = ?, "
+        "payload = json_set(COALESCE(payload, '{}'), '$.zweiter_anlauf', 1), aktualisiert = ? WHERE status = 'tot' "
+        "AND aktualisiert < ? AND json_extract(COALESCE(payload, '{}'), '$.zweiter_anlauf') IS NULL AND EXISTS (SELECT 1 "
+        "FROM stories s WHERE s.id = workflow_jobs.story_id AND s.status = 'fehler' AND s.herkunft != 'nachtrag' "
+        "AND s.erstellt >= ?)",
+        (_iso(now), _iso(now), _iso(now - timedelta(hours=ZWEITER_ANLAUF_STUNDEN)),
+         _iso(now - timedelta(days=ZWEITER_ANLAUF_TAGE)))).rowcount
 
 
 def liste(store, status: str | None = None, limit: int = 100) -> list[dict]:

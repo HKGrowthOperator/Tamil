@@ -314,7 +314,7 @@ def _letzte_fassung(ctx: Kontext, story_id: int) -> dict:
 # Nutzdaten, die von Schritt zu Schritt weiterreisen (gruende/fehlend: Fehlstellen für die Nachrecherche;
 # kurzmeldung/nur_claims: Entscheidung der zweiten KI; endpruefung/fc_ungedeckt: Prüfung des Entwurfs;
 # text_hinweise/lektorat_fakten gelten nur für die aktuelle Fassung und entstehen nach jeder Überarbeitung neu)
-WEITER = ("hinweise", "uid", "quelle", "quelle_bild", "url", "fakten", "runde", "gruende", "fehlend", "kurzmeldung",
+WEITER = ("zweiter_anlauf", "hinweise", "uid", "quelle", "quelle_bild", "url", "fakten", "runde", "gruende", "fehlend", "kurzmeldung",
           "nur_claims", "endpruefung", "fc_ungedeckt", "text_hinweise", "lektorat_fakten")
 
 
@@ -991,6 +991,7 @@ def abarbeiten(ctx: Kontext, *, bis: float | None = None, max_jobs: int | None =
     """Jobs nacheinander abarbeiten, bis die Schlange leer ist, die Zeit (monotonic) abläuft oder max_jobs erreicht ist."""
     stats: Counter = Counter()
     jobs.aufraeumen(ctx.store)
+    jobs.zweiter_anlauf(ctx.store)
     jobs.budget_wieder_frei(ctx.store)  # nur Jobs, deren Pause (15 Minuten) abgelaufen ist
     nachrecherche_anstossen(ctx)
     nur = None if ctx.claude is not None else OHNE_MODELL

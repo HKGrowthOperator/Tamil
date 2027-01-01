@@ -244,3 +244,25 @@ def test_budget_wait_does_not_spin(store, settings, monkeypatch):
         orchestrator.abarbeiten(ctx)
     assert jobs.zaehlen(store)["wartet_budget"] == 1
     assert store.db.execute("SELECT COUNT(*) FROM log WHERE event = 'budget'").fetchone()[0] == 1
+
+
+def test_aufgegebener_job_startet_einmal_von_selbst_neu(store):
+    """Drei Versuche liegen in 36 Minuten; eine längere Störung kostete sonst einen fast fertigen Beitrag."""
+    def aufgeben(stunden):
+        store._write("UPDATE workflow_jobs SET status = 'tot', aktualisiert = ?", (
+            (datetime.now(timezone.utc) - timedelta(hours=stunden)).isoformat(timespec="seconds"),))
+
+    sid = repo.story_anlegen(store, typ="news", titel="A")
+    jobs.einreihen(store, sid, "bild", payload={"hinweise": ["x"]})
+    repo.story_setzen(store, sid, status="fehler")
+    aufgeben(1)
+    assert jobs.zweiter_anlauf(store) == 0  # noch zu früh
+    aufgeben(4)
+    assert jobs.zweiter_anlauf(store) == 1
+    job = jobs.naechster(store, "w1")
+    assert job["versuche"] == 1 and job["payload"] == {"hinweise": ["x"], "zweiter_anlauf": 1}
+    aufgeben(4)
+    assert jobs.zweiter_anlauf(store) == 0  # nur einmal
+    store._write("UPDATE workflow_jobs SET payload = '{}'", ())
+    repo.story_setzen(store, sid, status="verworfen")
+    assert jobs.zweiter_anlauf(store) == 0  # die Redaktion hat entschieden

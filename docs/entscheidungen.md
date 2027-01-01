@@ -28,6 +28,8 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Aufgegebene Jobs starten nach drei Stunden einmal von selbst neu.** · Die drei Versuche liegen in 36 Minuten; eine
+  längere Störung kostete bisher einen fast fertigen Beitrag, bis jemand im Cockpit auf „Erneut“ klickte.
 - **Nur der Teaser nicht gedeckt:** Der Radar ersetzt ihn durch Sätze, die die zweite KI als gedeckt beurteilt hat. ·
   Vorher: neu schreiben, beim zweiten Mal verwerfen, obwohl der Text geprüft war.
 - **Suchmaschinen-Titel und -Beschreibung** prüfte niemand gegen den Text; gestrichene Angaben konnten dort stehen
