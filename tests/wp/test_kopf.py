@@ -84,7 +84,7 @@ def test_kopf_aufbau_neu_datum_und_suche(wp, pfade):
             text = re.search(rf'neu__{fassung}">(.*?)</span>', a, re.S).group(1)
             assert len(re.sub(r"&[a-z#0-9]+;", "x", text)) <= grenze + 2, (fassung, text)
     assert re.search(r'<time class="kopf__datum" datetime="\d{4}-\d\d-\d\d">', kopf)
-    form = re.search(r'<form class="kopf__suchfeld" role="search" method="get" action="([^"]+)">(.*?)</form>', kopf, re.S)
+    form = re.search(r'<form class="kopf__suchfeld" role="search" aria-label="[^"]+" method="get" action="([^"]+)">(.*?)</form>', kopf, re.S)
     assert form and form.group(1).rstrip("/") == wp.url and 'type="search" name="s"' in form.group(2) and 'for="kopf-suche"' in form.group(2)
     assert seite.count('id="kopf-suche"') == 1 and seite.count('id="mehr-suche"') == 1
     treffer = wp.get("/", params={"s": "Kino"})
