@@ -682,6 +682,11 @@ def test_umfang_abschaltbar_und_nie_auf_tamil_de(store, settings):
     ("Termin-Angaben fehlen: Ende, Eintritt – nur aus den Belegen ergänzen, sonst leer lassen", True),
     ("Termin-Angaben fehlen: Beginn, Eintritt – nur aus den Belegen ergänzen, sonst leer lassen", False),
     ("Termin-Angaben fehlen: Stadt – nur aus den Belegen ergänzen, sonst leer lassen", False),
+    ("Termin: Veranstalter „Kulturverein“ steht in keinem Dokument – nicht übernommen", True),
+    ("Termin: Ende 2027-02-03 steht in keinem Dokument – nicht übernommen", True),
+    ("Termin: Beginn 2027-02-03 weicht von der Quelle ab (2027-02-04) – bitte prüfen", False),
+    ("Termin: Ende 2027-02-03 weicht von der Quelle ab (2027-02-04) – Quelle gilt", False),
+    ("Kein Volltext der Quelle verfügbar – höchstens 80–150 Wörter, nichts auffüllen", True),
     ("Zahl „12“ steht in keinem Beleg", False),
     ("Zweite KI hat gestrichen: „Ein Satz.“", False),
 ])
