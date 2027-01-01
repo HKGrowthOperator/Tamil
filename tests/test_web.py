@@ -369,3 +369,26 @@ def test_neu_generieren_ohne_sperre_geht(client, app):
     assert len(gesendet) == 1
     with Store(app.extensions["settings"].db_path) as store:
         assert store.get_draft(1)["bild_origin"] == "ki"
+
+
+@pytest.mark.parametrize("roh,feld,gespeichert", [
+    ("2027-01-24 15:00", 'type="datetime-local" value="2027-01-24T15:00"', "2027-01-24T15:00"),
+    ("2027-01-24", 'type="date" value="2027-01-24"', "2027-01-24"),
+    ("24. Januar", 'type="text" value="24. Januar"', "24. Januar")])
+def test_termin_ueberlebt_das_speichern(client, app, roh, feld, gespeichert):
+    """Ein Datumsfeld zeigt „2027-01-24 15:00“ nicht an, und jedes Speichern löschte den Termin (Gesamtprobe, 01.01.)."""
+    import html
+    import re
+    token = login(client)
+    settings = app.extensions["settings"]
+    with Store(settings.db_path) as store:  # alter Bestand: ohne Vereinheitlichung in der Datenbank
+        store.db.execute("UPDATE drafts SET typ='event', event_datum=? WHERE id=1", (roh,))
+        store.db.commit()
+    seite = client.get("/entwurf/1").get_data(as_text=True)
+    assert f'name="event_datum" {feld}' in seite
+    wert = html.unescape(re.search(r'name="event_datum" type="[^"]+" value="([^"]*)"', seite).group(1))
+    client.post("/entwurf/1", data={"_csrf": token, "titel": "Jailer 2 in Mainz", "teaser": "Neu", "kategorie": "kino",
+                                    "inhalt_html": "<p>Text</p>", "event_datum": wert, "aktion": "speichern"})
+    with Store(settings.db_path) as store:
+        d = store.get_draft(1)
+    assert (d["teaser"], d["event_datum"]) == ("Neu", gespeichert)

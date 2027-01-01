@@ -111,7 +111,10 @@ URL_COLUMNS = ("quelle_url", "ticket_url", "quelle_bild", "wp_link")
 def _bereinigen(data: dict) -> dict:
     """Beim Speichern: HTML über die Allowlist, Adressen nur http/https – egal ob aus Writer, Agent-Import oder Formular."""
     from .render import safe_url, sanitize_html
+    from .termine import iso_zeit
 
+    if data.get("event_datum"):  # „2027-01-24 15:00“ → „2027-01-24T15:00“; Unlesbares bleibt stehen, nie geraten
+        data["event_datum"] = iso_zeit(data["event_datum"]) or data["event_datum"]
     if data.get("inhalt_html"):
         data["inhalt_html"] = sanitize_html(data["inhalt_html"])
     for col in URL_COLUMNS:

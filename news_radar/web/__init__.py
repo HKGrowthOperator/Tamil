@@ -18,6 +18,7 @@ from flask import Flask, abort, g, redirect, render_template, request, session, 
 
 from ..config import Settings, load_settings
 from ..render import safe_url
+from ..termine import iso_zeit
 from ..store import Store
 
 PUBLIC_ENDPOINTS = {"ui.login", "ui.gesund", "ui.manifest", "ui.service_worker", "static",
@@ -117,6 +118,7 @@ def create_app(settings: Settings | None = None, testing: bool = False) -> Flask
     app.extensions.setdefault("wordpress", None)
     app.extensions["drossel"] = Drossel()
     app.jinja_env.filters["safe_url"] = safe_url
+    app.jinja_env.filters["iso_zeit"] = iso_zeit
 
     from .api import api
     from .betrieb import betrieb
