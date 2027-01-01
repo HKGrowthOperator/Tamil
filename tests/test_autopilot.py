@@ -16,6 +16,7 @@ from news_radar.workflow.models import Claim
 TZ = ZoneInfo("Europe/Berlin")
 MITTAG = datetime(2026, 12, 21, 10, 0, tzinfo=TZ)  # Montag, 10 Uhr Berlin
 AN = autopilot.Konfig(an=True)
+OHNE_RUHE = autopilot.Konfig(an=True, ruhe_von=0, ruhe_bis=0)  # Tests mit der echten Uhr: auch nachts grün
 KOPF = "Geprüft von zweiter KI (pruefer-b, 2026-12-21 09:00): 6 Sätze gegen die Dokumente geprüft, alle gedeckt"
 
 
@@ -429,7 +430,7 @@ def test_digest_abschnitt_autopilot(store, settings):
     a = entwurf(store, uid="a")
     b = entwurf(store, uid="b", titel="Polizei lädt ein")
     jetzt = datetime.now(timezone.utc)
-    takt(store, settings, AN, jetzt - timedelta(minutes=40), jetzt - timedelta(minutes=5))
+    takt(store, settings, OHNE_RUHE, jetzt - timedelta(minutes=40), jetzt - timedelta(minutes=5))
     text = notify.digest(settings, store, env={"RADAR_AUTOPILOT": "an"})
     assert "Autopilot" in text and "1 freigegeben" in text and "Polizei lädt ein" in text and "A3" in text
     assert store.get_draft(a)["titel"] in text
@@ -476,7 +477,7 @@ def test_feed_und_entwurf_zeigen_zeitpunkt_und_grund(app, store, settings):
     a = entwurf(store, uid="a")
     b = entwurf(store, uid="b", titel="Polizei lädt ein")
     jetzt = datetime.now(timezone.utc)
-    autopilot.lauf(store, settings, AN, jetzt=jetzt)
+    autopilot.lauf(store, settings, OHNE_RUHE, jetzt=jetzt)
     um = (jetzt + timedelta(minutes=30)).astimezone(TZ).strftime("%H:%M")
     client, _ = login(app, "priya")
     feed = client.get("/").get_data(as_text=True)
