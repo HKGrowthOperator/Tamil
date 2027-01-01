@@ -106,3 +106,20 @@ function tamil_site_event( int $post_id ): array {
 	}
 	return $out;
 }
+
+/**
+ * Gleiches Datum, feste Reihenfolge: Erscheinen mehrere Beiträge in derselben Sekunde (Import, Radar), entscheidet sonst
+ * die Datenbank bei jeder Abfrage neu. Dann wechselt die Reihenfolge zwischen zwei Aufrufen, und beim Blättern steht
+ * ein Beitrag doppelt oder fehlt. Der zuletzt angelegte kommt zuerst; der Index von WordPress deckt das ab.
+ *
+ * @param string $sortierung ORDER BY der Abfrage.
+ */
+function tamil_site_feste_reihenfolge( $sortierung ): string {
+	global $wpdb;
+	$sortierung = (string) $sortierung;
+	if ( preg_match( '/^' . preg_quote( $wpdb->posts, '/' ) . '\.post_date (ASC|DESC)$/', trim( $sortierung ), $m ) ) {
+		return trim( $sortierung ) . ", {$wpdb->posts}.ID {$m[1]}";
+	}
+	return $sortierung;
+}
+add_filter( 'posts_orderby', 'tamil_site_feste_reihenfolge' );
