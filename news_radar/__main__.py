@@ -181,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--wer", default="konsole", help="Person für das Protokoll (Standard: konsole)")
     sich = sub.add_parser("sicherung", help="Sicherung und Wiederherstellung")
     sich.add_argument("aktion", choices=("erstellen", "pruefen", "wiederherstellen"))
-    sich.add_argument("--ziel", default="", help="Ordner der Sicherungen (Standard: <App>/backup)")
+    sich.add_argument("stand", nargs="?", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD (wie --datum)")
+    sich.add_argument("--ziel", default="", help="Ordner der Sicherungen (Standard: wo der Betrieb sie ablegt)")
     sich.add_argument("--datum", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD")
     ber = sub.add_parser("bericht", help="Wochenbericht der Redaktion")
     ber.add_argument("--woche", action="store_true", help="letzte 7 Tage (Standard)")
@@ -202,6 +203,10 @@ def main(argv: list[str] | None = None) -> int:
     so.add_argument("--trocken", action="store_true", help="Trockenmodus erzwingen, auch mit RADAR_SOCIAL_LIVE")
     ap = sub.add_parser("autopilot", help="Autopilot: lauf (Selbst-Freigabe nach A1–A7) | status")
     ap.add_argument("aktion", choices=("lauf", "status"))
+    wb = sub.add_parser("wochenblick", help="Terminübersicht der Woche aus veröffentlichten Beiträgen: lauf | vorschau")
+    wb.add_argument("aktion", choices=("lauf", "vorschau"))
+    wa = sub.add_parser("waechter", help="Wächter: lauf (Stillstand erkennen und melden) | status (nur anzeigen)")
+    wa.add_argument("aktion", choices=("lauf", "status"), nargs="?", default="status")
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
     be.add_argument("--json", action="store_true", help="als JSON ausgeben")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
@@ -285,17 +290,23 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "sicherung":
         from . import sicherung
 
-        ziel = Path(args.ziel) if args.ziel else settings.data_dir.parent / "backup"
+        ziel = Path(args.ziel) if args.ziel else sicherung.ordner(settings.data_dir)
         if args.aktion == "erstellen":
             out = sicherung.erstellen(settings.data_dir, ziel)
             print(f"Sicherung: {out['datenbank']} · {out['bilder']}")
             return 0
-        if not args.datum:
-            raise SystemExit("--datum YYYY-MM-DD fehlt")
-        if args.aktion == "pruefen":
-            print(sicherung.pruefen(ziel / f"radar-{sicherung.stand(args.datum)}.sqlite"))
-            return 0
-        print(f"Wiederhergestellt: {sicherung.wiederherstellen(settings.data_dir, ziel, args.datum)}")
+        datum = args.datum or args.stand
+        vorhanden = f"Vorhandene Stände in {ziel}: {', '.join(sicherung.staende(ziel)) or 'keine'}"
+        if not datum:
+            raise SystemExit(f"Stand fehlt (YYYY-MM-DD). {vorhanden}")
+        try:
+            if args.aktion == "pruefen":
+                print(sicherung.pruefen(ziel / f"radar-{sicherung.stand(datum)}.sqlite"))
+                return 0
+            print(f"Wiederhergestellt: {sicherung.wiederherstellen(settings.data_dir, ziel, datum)}")
+            print("Jetzt die App neu starten, damit alle Dienste mit diesem Stand arbeiten.")
+        except ValueError as exc:
+            raise SystemExit(f"{exc}. {vorhanden}") from None
         return 0
 
     if args.cmd == "bericht":
@@ -549,6 +560,16 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{p['gefunden']} von {p['gesamt']} gefunden")
         return 0
 
+    if args.cmd == "waechter":
+        from . import waechter
+
+        with Store(settings.db_path) as store:
+            if args.aktion == "lauf":
+                print(" · ".join(f"{k} {v}" for k, v in waechter.lauf(store, settings).items()))
+            else:
+                print(waechter.text(waechter.pruefen(store, settings)))
+        return 0
+
     if args.cmd == "autopilot":
         from . import autopilot
 
@@ -571,6 +592,20 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             stats = autopilot.lauf(store, settings, konf)
             print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
+        return 0
+
+    if args.cmd == "wochenblick":
+        from . import wochenblick
+        from .workflow import orchestrator
+
+        with Store(settings.db_path) as store:
+            if args.aktion == "vorschau":
+                von, bis = wochenblick.zeitraum()
+                print(wochenblick.text(*wochenblick.sammeln(store, von, bis), von, bis)["inhalt_html"])
+            elif not wochenblick.ist_an():
+                print("Wochenblick ist aus (Funktionsschalter RADAR_WOCHENBLICK) – nichts zu tun.")
+            else:
+                print(" · ".join(f"{k} {v}" for k, v in wochenblick.lauf(orchestrator.kontext(settings, store)).items()))
         return 0
 
     if args.cmd == "dossier":

@@ -24,6 +24,7 @@ class SourceDocument(BaseModel):
     publisher: str = ""
     quelle: str = ""  # Name im Quellen-Register
     published_at: str = ""
+    uid: str = ""  # Kennung der Meldung aus dem Scan; leer bei selbst gesuchten Belegen
     retrieved_at: str = ""
     language: str = "de"
     rights: str = "unbekannt"  # frei | zitat | lizenz | unbekannt
@@ -31,6 +32,7 @@ class SourceDocument(BaseModel):
     art: str = "zusammenfassung"  # volltext | zusammenfassung | hinweis | daten | redaktion
     titel: str = ""
     text: str = ""
+    verlag_url: str = ""  # Startseite des Verlags bei Treffern von Google News
 
 
 class Claim(BaseModel):

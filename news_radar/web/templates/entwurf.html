@@ -14,8 +14,8 @@
     <span class="leise">{{ fmt_dt(d.created_at) }}{% if d.bearbeitet_von %} · zuletzt {{ d.bearbeitet_von }}{% endif %}{% if d.rewrite_count %} · {{ d.rewrite_count }}× neu geschrieben{% endif %}</span>
   </div>
   <p class="leise">Quelle: <a href="{{ d.quelle_url|safe_url }}" target="_blank" rel="noopener">{{ d.quelle_name }}</a>
-    {% for q in d.weitere_quellen %} · <a href="{{ q.url|safe_url }}" target="_blank" rel="noopener">{{ q.name }}</a>{% endfor %}
-    · Einschätzung: {{ d.begruendung }}</p>
+    {% for q in d.weitere_quellen %} · <a href="{{ q.url|safe_url }}" target="_blank" rel="noopener">{{ q.name }}</a>{% endfor %}{% if d.begruendung %}
+    · Einschätzung: {{ d.begruendung }}{% endif %}</p>
   {% set ap = autopilot_anzeige(d) %}
   {% if ap %}<p class="autopilot {{ ap.art }}"><b>Autopilot</b><span>{{ ap.text }}</span></p>{% endif %}
   {% if d.hinweise %}<ul class="hinweise">{% for h in d.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
@@ -25,6 +25,7 @@
   {% if lizenz_meldung and (d.status in open_states or d.status in ('freigegeben', 'fehler')) %}
   <p class="fehlertext lizenz-fehlt">{{ lizenz_meldung }} – Freigabe gesperrt. <a href="#lizenz">Lizenz eintragen</a></p>
   {% endif %}
+  {% if korrektur_offen %}<p class="fehlertext">Gespeicherte Änderungen sind noch nicht auf der Website.</p>{% endif %}
   <div class="aktionen gross">
     {% if can_publish and darf('freigeben') %}
       {% if wordpress_enabled and darf('veroeffentlichen') %}
@@ -50,6 +51,9 @@
     </form>
     {% endif %}
     {% if d.status == 'veroeffentlicht' and d.wp_post_id and wordpress_enabled and darf('veroeffentlichen') %}
+    <form method="post" action="/entwurf/{{ d.id }}/korrektur" class="inline" data-confirm="Gespeicherten Text jetzt auf der Website übernehmen? Was dort von Hand geändert wurde, wird überschrieben. Das Bild bleibt.">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="stand" value="{{ d.stand }}"><button class="{{ 'primaer' if korrektur_offen else 'leise' }}" data-busy="Wird übertragen …">Korrektur übertragen</button>
+    </form>
     <form method="post" action="/entwurf/{{ d.id }}/zurueckziehen" class="inline" data-confirm="Beitrag auf tamil.de zurückziehen? Er wird in WordPress wieder zum Entwurf.">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="gefahr" data-busy="Wird zurückgezogen …">Zurückziehen</button>
     </form>

@@ -46,8 +46,7 @@ def grauzone(items: list[NewsItem], settings: Settings, seen: set[str], ausgewae
     for item in items:
         if item.uid in seen or item.uid in ausgewaehlt or item.kind != "news" or item.published < cutoff:
             continue
-        text = f"{item.title} {item.summary}".lower()
-        if any(filtering._contains(text, t) for t in settings.blocklist):
+        if filtering.gesperrtes_thema(item, settings):
             continue
         quelle = filtering.quelle_fuer(item, settings)
         if quelle and quelle.bezug_noetig and not filtering.hat_bezug(item, settings):
@@ -78,7 +77,7 @@ def pruefen(ctx: Kontext, kandidaten: list[NewsItem]) -> tuple[list[NewsItem], s
     system = prompts.load_prompt("signal")
     for start in range(0, len(kandidaten), BUENDEL):
         buendel = kandidaten[start:start + BUENDEL]
-        meldungen = [{"nr": n, "titel": i.title, "zusammenfassung": i.summary[:400], "quelle": i.source,
+        meldungen = [{"nr": n, "titel": i.title, "zusammenfassung": i.summary[:900], "quelle": i.source,
                       "ort": i.ort} for n, i in enumerate(buendel, 1)]
         try:
             antwort = ctx.claude.call("signal", system, json_block("meldungen", meldungen), SignalErgebnis)

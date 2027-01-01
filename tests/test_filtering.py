@@ -213,7 +213,7 @@ def test_laendernamen_heben_den_dach_bezug_nicht_auf(settings):
                     summary="தமிழ் அகதிகள் புதிய விதிகளை எதிர்கொள்கின்றனர்", source="Swiss Tamil Info · Schweiz",
                     published=gestern, language="ta", source_published=gestern)
     picked = {p.url: p for p in filtering.select([luzern, visa], settings, set(), [], now=FUND)}
-    assert picked[luzern.url].ort == "Schweiz"
+    assert picked[luzern.url].ort == "Luzern"  # Stadt in Tamil-Schrift, seit 01.01.2027
     assert picked[visa.url].ort == "Schweiz" and picked[visa.url].dach_score >= 1
 
 
@@ -299,7 +299,8 @@ def test_fund_1211_diaspora_ohne_dach_ort_bleibt(settings):
     picked, zaehler = _einzeln(diaspora, settings)
     assert [p.title for p in picked] == [i.title for i in diaspora]
     assert zaehler["ausland"] == 0
-    assert all(p.dach_score == 0 for p in picked)  # Ranking unverändert: nur die Ausland-Regel kennt die Hinweise
+    # lateinische Hinweise (German, Austrian) zählen nicht im Ranking, „ஜேர்மனி“ seit 01.01.2027 schon (Ländername)
+    assert all((p.dach_score > 0) is ("ேர்மன" in f"{p.title} {p.summary}") for p in picked)
 
 
 def test_fund_1211_ausland_bleibt_draussen_trotz_hinweisen(settings):
@@ -418,3 +419,97 @@ def test_gedenktermine_aus_dem_feed_von_swisstamilmedia_gesperrt():
         assert gedenktermin(termin(titel), s), titel
     for titel in ("சுவிட்சர்லாந்தின் பெர்ன் நகரில் இரு தமிழ் நூல்களின் அறிமுக நிகழ்வு!", "Konzert mit S. Balasingham in Bern"):
         assert not gedenktermin(termin(titel), s), titel
+
+
+@pytest.mark.parametrize("titel", ["Kavadi-Tänzer in Trimbach", "Karnatische Musik in der Elbphilharmonie",
+                                   "Mullivaikkal-Marsch in Düsseldorf", "யேர்மனியில் பொங்கல் விழா", "Arangetram in Basel"])
+def test_weitere_begriffe_der_gemeinschaft_zaehlen(titel, settings):
+    assert filtering.score_item(item(titel), settings.keywords) >= 2
+
+
+def test_orte_der_tempel(settings):
+    for titel, ort in (("Tamilisches Fest in Trimbach", "Trimbach"), ("Tamilen in Herne", "Herne"),
+                       ("Tempel in Adliswil", "Adliswil")):
+        assert filtering.dach_score(item(titel), settings.regions)[1] == ort
+
+
+def test_wegweisung_nach_sri_lanka_ist_kein_ausland(settings):
+    it = item("SEM: Wegweisungen nach Sri Lanka", "Das Staatssekretariat prüft Gesuche neu.")
+    assert filtering.ohne_dach_grund(it, settings, None) == ""
+
+
+def test_tempel_steckt_nicht_in_ortsnamen(settings):
+    """Echte Schlagzeile vom 01.01.2027: „In Mezzovico zwei Tote in der Neujahrsnacht“ galt als Tempelmeldung."""
+    for titel, bezug in (("மெட்சோவிக்கோவில் புத்தாண்டு இரவில் இருவர் பலி", False), ("நாகர்கோவில் விபத்து", False),
+                         ("சூரிச் முருகன் கோவில் திருவிழா", True), ("கோயிலில் தேர்த் திருவிழா", True)):
+        item = NewsItem(title=titel, url="https://x/1", summary="", source="SwissNews7", published=NOW, language="ta")
+        assert filtering.hat_bezug(item, settings) is bezug, titel
+
+
+def test_orte_in_tamilischer_schrift(settings):
+    for titel, ort in (("ஜேர்மனியில் தமிழ் இளைஞர் சாதனை", "Deutschland"), ("பெர்லினில் தமிழர் விழா", "Berlin"),
+                       ("சூரிக்கில் தமிழ் இளைஞருக்கு விருது", "Zürich"), ("ஒஸ்திரியாவில் தமிழ் மாணவர்கள்", "Österreich")):
+        item = NewsItem(title=titel, url="https://x/1", summary="", source="Lankasri", published=NOW, language="ta")
+        punkte, gefunden = filtering.dach_score(item, settings.regions)
+        assert punkte and gefunden == ort, titel
+    paris = NewsItem(title="பிரான்ஸில் தமிழர் பொங்கல் விழா", url="https://x/2", summary="", source="Lankasri",
+                     published=NOW, language="ta")
+    assert filtering.dach_score(paris, settings.regions)[0] == 0
+
+
+def test_landespolitik_um_vijay_ist_kein_kino(settings):
+    """Vijay ist seit Mai 2026 Chief Minister: Seine Landespolitik lief als „Kollywood“ durch die Ausland-Regel."""
+    def grund(titel, quelle="Google News EN · Kollywood"):
+        zaehler = Counter()
+        n = len(filtering.select([item(titel, source=quelle)], settings, set(), [], now=NOW, zaehler=zaehler))
+        return "bleibt" if n else next(iter(zaehler))
+
+    for quelle in ("Google News EN · Kollywood", "The Hindu · Tamil Nadu", "Tamil Guardian"):
+        for titel in ("Chief Minister Vijay announces new housing scheme in Chennai", "CM Vijay meets Prime Minister in Delhi",
+                      "TVK chief Vijay addresses cadre ahead of local body polls",
+                      "Vijay demands release of 26 Tamil Nadu fishermen"):
+            assert grund(titel, quelle) == "ausland", titel
+    for titel in ("Vijay's Jana Nayagan crosses 500 crore at box office", "Vijay Sethupathi's new film announced",
+                  "CM Vijay meets Kollywood producers over cinema tax", "CM Vijay visits Tamil community in Germany",
+                  "Vijay Antony joins cabinet of curiosities tour", "Rajinikanth meets Chief Minister Vijay"):
+        assert grund(titel) == "bleibt", titel
+
+
+def test_stadt_aus_der_ortsangabe_statt_nur_schweiz(settings):
+    fest = item("Tamil Sportfest", "Sa 16.01. · Halle, Uzwil (CH)", source="Eventfrog CH", kind="event")
+    fest.facts = {"event_datum": (NOW + timedelta(days=9)).date().isoformat(), "event_ort": "Halle, Uzwil (CH)"}
+    assert [i.ort for i in filtering.select([fest], settings, set(), [], now=NOW)] == ["Uzwil"]
+
+
+def test_stadt_als_beiwort_ist_dach_aber_kein_zeitungsname(settings):
+    """„Little Sri Lanka im Zürcher Kreis 5“ fiel als Ausland heraus: Nur „Zürich“ zählte, nicht „Zürcher“."""
+    def punkte(titel):
+        return filtering.dach_score(item(titel), settings.regions)
+    for titel, ort in (("Little Sri Lanka im Zürcher Kreis 5 von Neubauten bedroht", "Zürich"), ("Krefelder Tamilen suchen Tempel", "Krefeld"),
+                       ("Münchner Tamil Sangam lädt ein", "München"), ("St. Galler Tempel geweiht", "St. Gallen"),
+                       ("Reutlinger Tamilschule feiert", "Reutlingen"), ("Karlsruher Verein hilft Sri Lanka", "Karlsruhe")):
+        assert punkte(titel) == (3, ort), titel
+    for titel in ("Wahl in Sri Lanka - Frankfurter Allgemeine Zeitung", "Sri Lanka: Neue Zürcher Zeitung", "Chennai: Berliner Morgenpost",
+                  "Colombo - Kölner Stadt-Anzeiger", "Jaffna - Salzburger Nachrichten", "Hammer Tempel in Chennai", "ein Hamburger mit Kottu"):
+        assert punkte(titel)[0] == 0, titel
+    bleibt = item("Little Sri Lanka im Zürcher Kreis 5 von Neubauten bedroht", source="Google News DACH")
+    assert filtering.select([bleibt], settings, set(), [], now=NOW)
+    assert filtering.titel_widerspruch("Kölner Tamilen feiern Pongal", "Bonner Tamilen feiern Pongal", settings.regions)
+    assert not filtering.titel_widerspruch("Kölner Tamilen feiern Pongal", "Tamilen in Köln feiern Pongal", settings.regions)
+
+
+def test_tempelfest_ohne_das_wort_hindu_kommt_an(settings):
+    assert filtering.select([item("Barfuß durch Hamm: Tausende beim Tempelfest", source="Google News DACH")], settings, set(), [], now=NOW)
+
+
+def test_orte_mit_tamilischem_tempel_sind_kein_ausland(settings):
+    """Echte Überschriften des Teckboten (Tempel in Kirchheim unter Teck)."""
+    for titel in ("Farben, Klänge und Spezialitäten: Ein Hauch Sri Lanka in Kirchheim", "Hinduistisches Tempelfest in Kirchheim",
+                  "Mit bunten Gewändern wurde in Kirchheim einer hinduistischen Göttin gehuldigt"):
+        assert filtering.select([item(titel, source="Google News DACH")], settings, set(), [], now=NOW), titel
+
+
+def test_gendern_mit_unterstrich_und_behoerden_als_dach_hinweis(settings):
+    for titel in ("Tamil_innen in Basel feiern Neujahr", "Tamil:innen in Bern feiern Neujahr",
+                  "Bundesrat verlängert Migrationsabkommen mit Sri Lanka", "Bundesverwaltungsgericht stoppt Rückführung nach Sri Lanka"):
+        assert filtering.select([item(titel, source="Google News DACH")], settings, set(), [], now=NOW), titel

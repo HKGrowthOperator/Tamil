@@ -21,7 +21,7 @@ werden nach einem Neustart nicht nachgeholt.
 | Aufgabe | Befehl | Takt | Timeout | Kanäle | Zweck | Stand |
 |---|---|---|---|---|---|---|
 | `web` (Langläufer) | gunicorn, 2 Worker × 4 Threads, Port `$PORT` (3000) | dauernd, Neustart mit Backoff bis 60 s | 120 s je Anfrage | – | Cockpit und API | live |
-| `worker` (Langläufer) | `worker` | dauernd, `RADAR_PARALLEL_JOBS` (2) Threads, 5 s Pause bei leerer Schlange | Deadline je Job | `redaktion` (je Job) | Jobs abarbeiten; ohne Schlüssel nur `gate`, `bild`, `kino` | live (nur bei `RADAR_WORKFLOW=v2`; Wert zu prüfen) |
+| `worker` (Langläufer) | `worker` | dauernd, `RADAR_PARALLEL_JOBS` (3) Threads, 5 s Pause bei leerer Schlange | Deadline je Job | `redaktion` (je Job) | Jobs abarbeiten; ohne Schlüssel nur `gate`, `bild`, `kino` | live (nur bei `RADAR_WORKFLOW=v2`; Wert zu prüfen) |
 | `scan` | `run` | alle 3 Min. | 300 s | `redaktion`, `website` | Quellen scannen, Storys und Jobs; freigegebene Beiträge nach WordPress | live |
 | `digest` | `digest` | täglich 08:00 | 300 s | `alles` | Tageszusammenfassung an den Webhook | gebaut (Webhook zu prüfen) |
 | `sicherung` | `sicherung erstellen --ziel /app/data/backup` | täglich 03:00 | 1800 s | keine (läuft auch im Stopp) | Datenbank und Bilder sichern, 14 Tage | live |
@@ -64,7 +64,7 @@ Job.
 | | |
 |---|---|
 | Auslöser | Scan: Meldung gehört zu einer bestehenden Story |
-| Regel | neues Dokument an der Story; Story in `recherche_erforderlich`/`fehler` ohne offenen Job startet neu (eine laufende Nachrecherche liest das Dokument ohnehin); eine mangels Beleg verworfene Story („Zweite KI: verworfen …“) wird wieder zugeordnet und startet neu; offener Entwurf bekommt Hinweis und Quelle |
+| Regel | neues Dokument an der Story; Story in `recherche_erforderlich`/`fehler` ohne offenen Job startet neu (eine laufende Nachrecherche liest das Dokument ohnehin); eine mangels Beleg verworfene Story („Zweite KI: verworfen …“, „Ohne Beleg verworfen …“) wird wieder zugeordnet und startet neu; offener Entwurf bekommt Hinweis und Quelle |
 | Stopp | `redaktion` |
 | Protokoll | `log` `story_angereichert` |
 | Mensch | entscheidet über den Entwurf wie sonst |
@@ -144,6 +144,16 @@ Job.
 | Stopp | Digest ruht bei `alles` |
 | Protokoll | `dienst_laeufe` (Digest) |
 | Mensch | – |
+
+### A9a Wächter
+
+| | |
+|---|---|
+| Auslöser | alle 10 Min. |
+| Regel | liest nur: Scan fertig, Jobs bewegen sich, Entwürfe entstehen, Budget, Freigegebenes kommt an, Quellen, Sicherung, Speicherplatz, Absage eines veröffentlichten Termins; je Problem eine Meldung, Stillstand täglich erinnert, Entwarnung |
+| Stopp | keiner: Er ändert nichts und meldet auch einen vergessenen Schalter |
+| Protokoll | Zustand der offenen Meldungen in der Datenbank; `dienst_laeufe` |
+| Mensch | Handgriff steht in der Meldung |
 
 ### A10 Sicherung
 

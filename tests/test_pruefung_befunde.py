@@ -22,6 +22,7 @@ from news_radar.store import Store
 from news_radar.workflow import fake as fake_mod
 from news_radar.workflow import jobs, orchestrator, repo
 from news_radar.workflow.fake import FakeAnthropic
+from news_radar.workflow.models import SatzUrteil
 
 from test_nachrecherche import (HAMM, KOELN, NOW, _hamm_offen, _ohne_modell, ereignisse, google, hamm,  # noqa: F401
                                 lauf, settings)
@@ -124,6 +125,45 @@ def test_endpruefung_ohne_alle_saetze_heisst_ueberarbeitung(settings):
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
     assert client.rollen().count("text") == 2 and story["status"] == "verworfen"
+
+
+def test_vergessener_satz_wird_nachgefragt_statt_neu_geschrieben(settings):
+    fragen = []
+
+    def vergesslich(user, system, req):
+        out = fake_mod.pruefer(user, system, req)
+        if fake_mod.block(user, "entwurf") is not None:
+            fragen.append(len(fake_mod.block(user, "saetze")))
+            if len(fragen) == 1:
+                out["saetze"] = out["saetze"][1:]
+        return out
+
+    client = lauf(settings, [hamm()], client=FakeAnthropic({"pruefer": vergesslich}), texte={hamm().url: HAMM})
+    with Store(settings.db_path) as store:
+        assert repo.stories(store)[0]["status"] == "fertig"
+    assert client.rollen().count("text") == 1 and len(fragen) == 2 and fragen[1] == 1
+
+
+def _u(satz):
+    return SatzUrteil(nr=1, satz=satz, urteil="gedeckt", claim_ids=["C1"], fundstelle="", kern=False)
+
+
+@pytest.mark.parametrize("zurueck,gleich", [
+    ('Der Verein zeigt am 3. Januar den Film "Kanguva" in Hamm', True),  # andere Anführungszeichen, Punkt fehlt
+    ("Der Verein zeigt am 3. Januar den Film „Kanguva“ in Hamm .", True),
+    ("Der Verein zeigte am 3. Januar den Film „Kanguva“ in Hamm.", True),
+    ("Der Verein zeigt am 8. Januar den Film „Kanguva“ in Hamm.", False),  # andere Zahl
+    ("Der Verein zeigt am 3. Januar den Film „Kanguva“ in Hamburg.", False),  # anderer Ort
+    ("Der Verein zeigt nicht am 3. Januar den Film „Kanguva“ in Hamm.", False),
+    ("Der Film läuft in Hamm.", False)])
+def test_urteil_gilt_fuer_den_satz_des_entwurfs(zurueck, gleich):
+    satz = "Der Verein zeigt am 3. Januar den Film „Kanguva“ in Hamm."
+    assert (pruefer.an_text_binden([satz], [_u(zurueck)])[0].satz == satz) is gleich
+
+
+def test_zwei_urteile_gelten_nie_fuer_denselben_satz():
+    a, b = pruefer.an_text_binden(["Der Tempel in Hamm ist offen."], [_u("Der Tempel in Hamm ist offen"), _u("Der Tempel in Hamm ist offen!")])
+    assert a.satz.endswith("offen.") and b.satz.endswith("offen!")
 
 
 # ---- P2 ------------------------------------------------------------------------------------------
@@ -276,3 +316,17 @@ def test_als_dublette_verworfene_story_ist_neu_startbar(settings):
         repo.story_setzen(store, sid, status="verworfen", notiz="Entwurf zu dieser Meldung existiert schon")
         assert orchestrator.neu_starten(store, sid, "Regression Story 117")
         assert [j["schritt"] for j in jobs.offen_fuer_story(store, sid)] == ["recherche"]
+
+
+def test_endpruefung_ueber_der_grenze_ohne_bezahlten_aufruf(settings):
+    """Die Sicherung gegen einen Kreisel greift vor dem Aufruf: das Urteil zählte danach ohnehin nicht mehr."""
+    with Store(settings.db_path) as store:
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: HAMM,
+                                   suche=lambda q: [])
+        sid = repo.story_anlegen(store, typ="news", titel="Story")
+        for nr in range(orchestrator.MAX_PRUEFUNGEN + 1):
+            jobs.einreihen(store, sid, "endpruefung", key=f"{sid}:{nr}")
+        orchestrator.schritt_endpruefung(ctx, {"id": 1, "story_id": sid, "payload": {}})
+        story = repo.story(store, sid)
+        assert story["status"] == "verworfen" and "zu viele Prüfrunden" in story["notiz"]
+        assert ctx.claude.client.requests == []

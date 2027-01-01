@@ -8,9 +8,10 @@ Suchanfragen; Kandidaten kommen über diese Wege (in dieser Reihenfolge):
   hinweis      Hinweis-Dokumente mit direkter Adresse (nicht Google News), die noch keinen Text haben
   register     Meldungen registrierter Quellen, die der Radar in den letzten 30 Tagen gesehen hat (Tabelle seen),
                und die Suche der registrierten WordPress-Quellen
+  storys       Artikel anderer Häuser, die der Radar in den letzten Tagen für eine andere Story schon gelesen hat
   bildquellen  Startseiten aus dem Bildquellen-Register, deren Betreiber zur Story passt (Tempel, Vereine)
-  suche        Google-News-RSS-Suche: Treffer mit Google-Adresse bleiben Hinweise (nie Beleg), direkte Adressen werden
-               gelesen
+  suche        Google-News-RSS-Suche: direkte Adressen werden gelesen; zu einer Google-Adresse sucht verlag.py den
+               Originalartikel beim Verlag, sonst bleibt der Treffer ein Hinweis (nie Beleg)
 
 Gelesen wird nur über ctx.text_von bzw. ctx.json_abruf (net.safe_get, Stopp-Schalter vor jedem Abruf). Nie soziale
 Netzwerke, nie Quellen mit Paywall (Register oder Paywall-Text auf der Seite). Angehängt wird nur, was genug Text hat
@@ -32,8 +33,8 @@ from ..quellencheck import _PAYWALL_RE
 from ..sources import clean_text
 from ..workflow import repo
 from ..workflow.models import Claim, SourceDocument
-from . import Kontext
-from .research import VOLLTEXT_MIN, _suchbegriffe, google_news_suche, ist_google
+from . import Kontext, verlag
+from .research import _suchbegriffe, google_news_suche, ist_google, ist_volltext
 
 log = logging.getLogger(__name__)
 
@@ -120,7 +121,7 @@ def sozial(url: str) -> bool:
 # Endprüfung („Zweite KI (Endprüfung): …“), dem Faktencheck, einem vergangenen Termin oder einer Entscheidung der
 # Redaktion bzw. des Agenten.
 NEU_STARTBAR_VERWORFEN = ("Zweite KI: verworfen", "Nach zwei Runden Nachrecherche",
-                          "Entwurf zu dieser Meldung existiert schon")
+                          "Ohne Beleg verworfen", "Entwurf zu dieser Meldung existiert schon")
 MAX_NEUSTARTS = 2
 
 
@@ -218,6 +219,13 @@ def passt(text: str, worte: list[str], ort: str, jahr: int | tuple[int, ...] | N
     return True
 
 
+def passt_zur_story(story: dict, docs: list[SourceDocument]):
+    """Prüfung „passt dieser Text zur Story?“ mit ihren Stichwörtern, Ort, Jahr und Termin."""
+    worte, ort = stichworte(story), (story.get("ort") or "").strip()
+    jahr, datum = story_zeit(story, docs)
+    return lambda text: passt(text, worte, ort, jahr, datum)
+
+
 def story_zeit(story: dict, docs: list[SourceDocument]) -> tuple[tuple[int, ...] | None, object]:
     """(Jahre, Termindatum) der Story: Ereignisdatum (Nachtrag), Termin aus den strukturierten Angaben, sonst das Jahr
     der Anlage. Rund um den Jahreswechsel gilt ohne Termindatum auch das Nachbarjahr: Ein Bericht von Silvester nennt das
@@ -249,6 +257,7 @@ def _primaer_hosts(ctx: Kontext) -> set[str]:
 
     hosts = {b.host for b in ctx.settings.bildquellen}
     hosts |= {host(s.url) for s in ctx.settings.alle_quellen if s.url and quelle_vertrauenswuerdig(s)}
+    hosts |= set(ctx.settings.verlage_allein)  # öffentlich-rechtliche Sender, nur mit RADAR_VERLAGE_ALLEIN=an
     return {h for h in hosts if h}
 
 
@@ -320,6 +329,27 @@ def _aus_register(ctx: Kontext, story: dict, worte: list[str], ort: str) -> list
     return out
 
 
+STORY_TAGE = 7
+
+
+def _aus_storys(ctx: Kontext, story: dict, worte: list[str], ort: str) -> list[Kandidat]:
+    """Zwei Zeitungen, zwei Überschriften, eine Geschichte: Jede Story hat nur ihre eine Quelle und scheitert allein. Hier
+    finden sie sich, ohne Modell (01.01.2027). Strenger als `passt`: drei Titelwörter, mit dem Ort zwei. Nur ältere oder
+    verworfene Storys, damit nicht beide zugleich denselben Beitrag schreiben."""
+    seit = (datetime.now(timezone.utc) - timedelta(days=STORY_TAGE)).isoformat(timespec="seconds")
+    treffer = []
+    for url, titel, publisher, text in ctx.store.db.execute(
+            "SELECT d.url, d.titel, d.publisher, substr(d.text, 1, 3000) FROM source_documents d JOIN stories s ON s.id = d.story_id "
+            "WHERE d.story_id != ? AND (d.story_id < ? OR s.status = 'verworfen') AND d.art = 'volltext' AND s.typ = ? AND s.erstellt >= ? ORDER BY d.id DESC LIMIT 1000",
+            (story["id"], story["id"], story["typ"], seit)):
+        low = f"{titel or ''} {text or ''}".lower()
+        n = sum(1 for w in worte if w in low)
+        if url and not ist_google(url) and n >= (2 if ort and ort.lower() in low else 3):
+            treffer.append((n, Kandidat(url=url, weg="storys", titel=titel or "", publisher=publisher or "")))
+    treffer.sort(key=lambda t: -t[0])
+    return [k for _, k in treffer[:3]]
+
+
 def research_vertrauen(src) -> bool:
     from .research import quelle_vertrauenswuerdig
 
@@ -364,6 +394,8 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
     claims: list[Claim] = repo.claims(ctx.store, sid)
     fehl = fehlstellen(gruende, fehlend) or ["Bericht mit Volltext"]
     texte = [c.aussage for c in claims if c.art == "wer"] + [d.titel for d in docs]
+    if not claims:  # noch nichts gezogen (eine Quelle allein): Namen aus dem Anfang des gelesenen Artikels
+        texte += [d.text[:1200] for d in docs if d.art == "volltext"]
     anfragen = suchanfragen(story, texte, fehl)
     erg = Ergebnis(runde=runde, fehlend=fehl, anfragen=anfragen)
     worte, ort = stichworte(story), (story.get("ort") or "").strip()
@@ -371,14 +403,22 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
     primaer_hosts = _primaer_hosts(ctx)
     story_text = " ".join([story.get("titel") or ""] + [f"{d.titel} {d.text[:3000]}" for d in docs])
 
-    kandidaten = _aus_dokumenten(docs) + _aus_register(ctx, story, worte, ort) + _aus_bildquellen(ctx, story_text)
+    kandidaten = _aus_dokumenten(docs) + _aus_storys(ctx, story, worte, ort) + _aus_register(ctx, story, worte, ort) + _aus_bildquellen(ctx, story_text)
     gefunden, hinweise = _suche(ctx, story, anfragen, {d.titel.lower() for d in docs})
     kandidaten += gefunden
     for t in hinweise[:MAX_HINWEISE]:
         key = repo.dokument_hinzufuegen(ctx.store, sid, url=t["url"], publisher=t.get("publisher", ""),
                                         quelle="Nachrecherche (suche)", rights="zitat", art="hinweis",
-                                        titel=t.get("titel", ""), text="")
-        erg.hinweise += 1 if key else 0
+                                        titel=t.get("titel", ""), text="",
+                                        verlag_url=t.get("verlag_url", ""))
+        if not key:
+            continue
+        doc = next(d for d in repo.dokumente(ctx.store, sid) if d.doc_key == key)
+        if verlag.aufloesen(ctx, sid, doc, primaer_hosts, _paywall_hosts(ctx), passt_zur_story(story, docs)):
+            erg.neu.append(key)  # Originalartikel beim Verlag gefunden: ein Beleg, kein Hinweis
+            erg.wege["verlag"] += 1
+        else:
+            erg.hinweise += 1
 
     bekannt = {repo.normalize_url(d.url) for d in docs if d.url}
     paywall = _paywall_hosts(ctx)
@@ -404,7 +444,7 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
         except Exception as exc:  # noqa: BLE001 – eine kaputte Seite stoppt die Nachrecherche nicht
             log.info("Nachrecherche: %s nicht gelesen (%s)", k.url[:80], exc)
             text = ""
-        if len(text or "") < VOLLTEXT_MIN:
+        if not ist_volltext(text):
             erg.abgelehnt["zu_wenig_text"] += 1
             continue
         if _PAYWALL_RE.search(text[:4000]):

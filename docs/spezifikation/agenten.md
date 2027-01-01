@@ -220,7 +220,9 @@ Erreichen: neue bezahlte Jobs warten (`wartet_budget`), Freigabe und Übertragun
 
 - **Zweck:** jedes Beitragsbild mit Lizenz-Datensatz; kein Beitrag ohne Bild.
 - **Reihenfolge** (`BILD_REIHENFOLGE`): Archiv (eigene lizenzierte Bilder, Ablauf beachtet) → Pressebild der Quelle (nur
-  `bild_nutzen = true`) → Stockfoto (Unsplash/Pexels mit Schlüssel) → Bildpool (Reserve-Symbolbilder) → KI-Symbolbild
+  `bild_nutzen = true`) → Teilbild einer Belegseite aus dem Bildquellen-Register (Tempel, Vereine, Veranstalter; nur mit
+  `RADAR_FOTOS_VERANSTALTER=an`, Standard aus; nie
+  Kino, Festival oder heikle Themen) → Stockfoto (Unsplash/Pexels mit Schlüssel) → Bildpool (Reserve-Symbolbilder) → KI-Symbolbild
   (Gemini, höchstens 1 je Story, nur mit Budget) → Tamil.de-Bildkarte (immer möglich).
 - **Ausgabe:** Datei, `assets`-Datensatz (Rechteinhaber, Lizenz, Umfang, Nachweis, Ablauf, KI), Felder am Entwurf.
 - **Harte Regeln:** KI-Bilder sind Symbolbilder und tragen den Hinweis; keine realen Personen, kein Text im Bild

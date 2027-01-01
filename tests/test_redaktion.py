@@ -17,6 +17,11 @@ ARTIKEL = ("Die tamilische Gemeinde in Hamm feiert am Samstag, 14. November, ihr
            "Die Feier beginnt um 10 Uhr mit einer Prozession, der Eintritt ist frei. "
            "Veranstalter ist der Tempelverein, der seit 2002 in Hamm aktiv ist.")
 
+SCHULE = ("Die tamilische Schule in Köln besteht seit 25 Jahren und lädt am 21. November zum Jubiläum ein. "
+          "Rund 180 Kinder lernen dort jeden Samstag Lesen und Schreiben auf Tamil. "
+          "Die Schulleitung erwartet etwa 400 Familien in der Aula des Gymnasiums in Köln-Mülheim. "
+          "Auf dem Programm stehen Musik, Theater und eine Ausstellung zur Geschichte der Schule.")
+
 
 @pytest.fixture
 def settings(tmp_path, monkeypatch):
@@ -95,8 +100,8 @@ def test_contradiction_in_core_claim_stops_before_writing(settings):
                        texte={"https://www.ruhrnachrichten.de/x": ARTIKEL})
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
-    # kein Endzustand „Recherche nötig“: Nachrecherche, danach verwirft die zweite KI mit Grund
-    assert story["status"] == "verworfen" and "Widerspruch" in story["notiz"] and "Zweite KI" in story["notiz"]
+    # kein Endzustand „Recherche nötig“: Nachrecherche, danach verwirft die Regel mit Grund
+    assert story["status"] == "verworfen" and "Widerspruch" in story["notiz"] and story["notiz"].startswith("Ohne Beleg")
     assert "text" not in fake.rollen()
 
 
@@ -241,8 +246,10 @@ def test_worker_threads_process_queue_in_parallel(settings):
     with Store(settings.db_path) as store:
         ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: ARTIKEL, suche=lambda q: [])
         orchestrator.scan(ctx, items)
+    # zwei verschiedene Geschichten: derselbe Text wäre eine Dublette
+    texte = {items[0].url: ARTIKEL, items[1].url: SCHULE}
     stats = orchestrator.worker(settings, parallel=2, einmal=True, client_factory=FakeAnthropic,
-                                kontext_kw={"fetch_text": lambda u: ARTIKEL, "suche": lambda q: []})
+                                kontext_kw={"fetch_text": texte.get, "suche": lambda q: []})
     with Store(settings.db_path) as store:
         assert len(store.list_drafts("neu")) == 2 and jobs.zaehlen(store)["offen"] == 0
     assert stats["fertig"] == 16

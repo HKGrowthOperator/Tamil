@@ -9,15 +9,16 @@ import re
 from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
+import requests
 from flask import (Blueprint, Response, abort, current_app, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from .. import bilder, images, lizenz, prompts, schalter
+from .. import bilder, images, kinoliste, lizenz, prompts, schalter
 from ..workflow import costs, repo
-from ..publisher import inhalt_fuer_wp  # Vorschau wie veröffentlicht (Nachtrag: mit Vermerk)
+from ..publisher import inhalt_fuer_wp, voruebergehend  # Vorschau wie veröffentlicht (Nachtrag: mit Vermerk)
 from ..render import sanitize_html
 from ..store import OPEN_STATES, PUBLISHABLE, STATUSES, TRANSITIONS, ConflictError
-from ..wordpress import slugify
+from ..wordpress import TamilRadarClient, slugify
 from . import anmelden, client_ip, get_store, gleich
 from .rechte import pruefe, recht_noetig
 
@@ -260,7 +261,10 @@ def entwurf_speichern(draft_id: int):
             pass
     store.event("bearbeitet", id=draft_id, von=_user())
     _protokoll("gespeichert", row, fassung=repo.fassung_hash(store.get_draft(draft_id)))
-    flash("Gespeichert.", "ok")
+    if row["status"] == "veroeffentlicht" and row.get("wp_post_id"):
+        flash("Gespeichert. Auf der Website steht noch die alte Fassung, bis jemand „Korrektur übertragen“ wählt.", "ok")
+    else:
+        flash("Gespeichert.", "ok")
     return redirect(url_for("ui.entwurf", draft_id=draft_id))
 
 
@@ -284,6 +288,7 @@ def entwurf(draft_id: int):
                            lizenz_herkuenfte=lizenz.FORMULAR_HERKUNFT, lizenz_kuerzel=lizenz.FORMULAR_KUERZEL,
                            lizenz_namen=lizenz.NAMEN, lizenz_name=lizenz.lizenz_name, cc_versionen=lizenz.CC_VERSIONEN,
                            ki_freigegeben=settings.bild_ki_freigabe,
+                           korrektur_offen=kinoliste.korrektur_offen(store, row),
                            preview=inhalt_fuer_wp(row), bildthemen=themen,
                            ki_bereit=bool(settings.gemini_key) and settings.bild_ki_freigabe,
                            bild_thema=row.get("bild_thema") or prompts.thema_fuer(row["kategorie"], row["titel"]))
@@ -584,13 +589,23 @@ def _publish(draft_id: int, status: str):
     if sperre is not None:  # Freigeben von Hand geht, übertragen nicht: der Entwurf wartet auf den nächsten Lauf
         _freigeben_wartend(store, row, sperre, stand=stand)
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
-    wp = _wordpress()
+    try:
+        wp = _wordpress()
+    except requests.RequestException as exc:  # Website im Neustart: freigeben, der nächste Lauf überträgt
+        log.warning("%s", exc)
+        if status != "publish":  # „In WordPress bearbeiten“ ist kein Freigeben: der Status bleibt
+            flash("Die Website ist gerade nicht erreichbar. Bitte in ein paar Minuten noch einmal versuchen.", "fehler")
+        elif _freigeben(store, row, stand=stand):
+            flash(NICHT_ERREICHBAR, "ok")
+        elif (store.get_draft(draft_id) or {}).get("stand") != stand:
+            flash(GEAENDERT, "fehler")
+        return redirect(url_for("ui.entwurf", draft_id=draft_id))
     if wp is None:
         flash("WordPress ist noch nicht angebunden (WP_URL, WP_USER, WP_APP_PASSWORD in .env). Der Entwurf bleibt freigegeben.", "fehler")
         if not _freigeben(store, row, stand=stand) and (store.get_draft(draft_id) or {}).get("stand") != stand:
             flash(GEAENDERT, "fehler")
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
-    claimed = store.claim_draft(draft_id, von=_user(), stand=stand)
+    claimed = store.claim_draft(draft_id, von=_user(), stand=stand, entwurf=status != "publish")
     if claimed is None and (store.get_draft(draft_id) or {}).get("stand") != stand:
         flash(GEAENDERT, "fehler")
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
@@ -599,6 +614,10 @@ def _publish(draft_id: int, status: str):
     try:
         info = publish_draft(claimed, _settings(), wp, store, status=status)
     except schalter.Gestoppt as exc:  # zwischen Prüfung und Aufruf angehalten: nichts übertragen
+        if status != "publish":
+            store.claim_zurueck(draft_id, row["status"])
+            flash(_angehalten_meldung(exc.sperre, "Es wurde kein WordPress-Entwurf angelegt."), "fehler")
+            return redirect(url_for("ui.entwurf", draft_id=draft_id))
         store.release_claim(draft_id)
         _freigeben_wartend(store, row, exc.sperre, schon_frei=True)
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
@@ -608,6 +627,10 @@ def _publish(draft_id: int, status: str):
         flash(f"{exc} – nicht an WordPress gesendet.", "fehler")
         return redirect(url_for("ui.entwurf", draft_id=draft_id))
     except Exception as exc:  # noqa: BLE001
+        if status == "publish" and isinstance(wp, TamilRadarClient) and voruebergehend(exc):
+            store.publish_vertagen(draft_id, str(exc))
+            flash(NICHT_ERREICHBAR, "ok")
+            return redirect(url_for("ui.entwurf", draft_id=draft_id))
         log.exception("Veröffentlichen fehlgeschlagen")
         store.mark_publish_failed(draft_id, str(exc))
         store.event("fehler", id=draft_id, titel=row["titel"], fehler=str(exc)[:300], schritt="veroeffentlichen", von=_user())
@@ -624,6 +647,8 @@ def _publish(draft_id: int, status: str):
 
 
 GEAENDERT = "Der Entwurf wurde inzwischen geändert, bitte noch einmal ansehen."
+NICHT_ERREICHBAR = ("Die Website ist gerade nicht erreichbar. Der Entwurf ist freigegeben und geht von selbst hinaus, "
+                    "sobald sie wieder antwortet.")
 VERALTET = "Diese Seite ist veraltet, bitte neu laden und noch einmal ansehen."  # Anfrage ganz ohne Stand
 
 
@@ -685,6 +710,48 @@ def autopilot_anhalten(draft_id: int):
     return redirect(ziel)
 
 
+@ui.post("/entwurf/<int:draft_id>/korrektur")
+@recht_noetig("veroeffentlichen")
+def korrektur(draft_id: int):
+    """Gespeicherte Änderungen eines veröffentlichten Beitrags auf die Website übertragen (PUT beitrag/{uid}), nur den
+    Stand, den die Seite gezeigt hat; Stopp-Schalter „website“ unmittelbar davor, Protokoll mit Fassung danach."""
+    from ..publisher import korrektur_payload
+
+    store = get_store()
+    row = _draft_or_404(draft_id)
+    zurueck = redirect(url_for("ui.entwurf", draft_id=draft_id))
+    if row["status"] != "veroeffentlicht" or not row.get("wp_post_id"):
+        flash("Korrigieren geht nur bei veröffentlichten Beiträgen.", "fehler")
+        return zurueck
+    stand = _stand(request.form.get("stand"))
+    if stand is None or row.get("stand") != stand:
+        flash(VERALTET if stand is None else GEAENDERT, "fehler")
+        return zurueck
+    try:
+        wp = _wordpress()
+    except requests.RequestException:
+        flash("Die Website ist gerade nicht erreichbar – nichts geändert. Bitte gleich noch einmal versuchen.", "fehler")
+        return zurueck
+    if not isinstance(wp, TamilRadarClient):
+        flash("Korrigieren braucht das Plugin tamil-radar in WordPress – nichts geändert.", "fehler")
+        return zurueck
+    try:
+        schalter.pruefen(store, "website")  # unmittelbar vor dem Aufruf an WordPress
+        wp.update(row["uid"], korrektur_payload(row))
+    except schalter.Gestoppt as exc:
+        flash(_angehalten_meldung(exc.sperre, "Nichts an WordPress gesendet, online steht die alte Fassung."), "fehler")
+        return zurueck
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Korrektur fehlgeschlagen")
+        flash(f"WordPress-Fehler: {str(exc)[:200]} – bitte den Beitrag ansehen und noch einmal übertragen.", "fehler")
+        return zurueck
+    _protokoll("korrigiert", row, fassung=repo.fassung_hash(row), kanal="website", wp_post_id=row["wp_post_id"],
+               notiz="gespeicherte Änderungen übertragen, ohne Bild")
+    store.event("korrigiert", id=draft_id, titel=row["titel"], wp_post_id=row["wp_post_id"], von=_user())
+    flash("Die Korrektur ist online.", "ok")
+    return zurueck
+
+
 @ui.post("/entwurf/<int:draft_id>/zurueckziehen")
 @recht_noetig("veroeffentlichen")
 def zurueckziehen(draft_id: int):
@@ -698,7 +765,11 @@ def zurueckziehen(draft_id: int):
     if row["status"] != "veroeffentlicht" or not row.get("wp_post_id"):
         flash("Zurückziehen geht nur bei veröffentlichten Beiträgen.", "fehler")
         return zurueck
-    wp = _wordpress()
+    try:
+        wp = _wordpress()
+    except requests.RequestException:
+        flash("Die Website ist gerade nicht erreichbar – nichts geändert. Bitte gleich noch einmal versuchen.", "fehler")
+        return zurueck
     if not isinstance(wp, TamilRadarClient):
         flash("Zurückziehen braucht das Plugin tamil-radar in WordPress – nichts geändert.", "fehler")
         return zurueck
@@ -815,9 +886,11 @@ def bild_datei(name: str):
 @ui.get("/gesund")
 def gesund():
     from ..workflow import jobs
+    from .. import waechter
     from .redaktion import budget_stand
 
     store = get_store()
+    probleme = waechter.offene(store)
     runs = store.recent_runs(1)
     warteschlange = jobs.zaehlen(store)
     stand = budget_stand(store)
@@ -828,6 +901,8 @@ def gesund():
                     "budget": {k: stand[k] for k in ("tag_usd", "monat_usd", "tag_limit", "monat_limit", "warnung", "stopp")},
                     # öffentlich: nur ob und wie viele; Kanäle und Zeiten stehen im geschützten /api/bericht
                     "gestoppt": bool(gestoppte), "gestoppt_kanaele": len(gestoppte),
+                    # Wächter, öffentlich nur die Zahl: Texte stehen im Cockpit und im geschützten /api/bericht
+                    "stillstand": any(p["stufe"] == "stillstand" for p in probleme), "probleme": len(probleme),
                     "zeit": datetime.now(timezone.utc).isoformat()})
 
 

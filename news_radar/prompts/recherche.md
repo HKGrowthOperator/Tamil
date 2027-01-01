@@ -9,6 +9,10 @@ einzelne, überprüfbare Aussagen (Claims):
   wie sie im Dokument stehen.
 - `quellen`: alle Kennungen der Dokumente, in denen die Aussage tatsächlich steht. Nichts erfinden, nichts ergänzen,
   was nicht im Text steht – auch kein Allgemeinwissen.
+- Relative Zeitangaben („gestern“, „am Samstag“) in der Aussage immer als Datum schreiben, nie relativ. Das Datum steht
+  fertig gerechnet in `zeitangaben` des Dokuments; nimm genau dieses. Nennt es bei einem Wochentag zwei Daten, entscheidet
+  der Satz: Vergangenes „davor“, Angekündigtes „danach“. Ist es nicht eindeutig oder fehlt `zeitangaben`, lass die
+  Zeitangabe weg. Die `fundstelle` bleibt wörtlich („gestern“).
 - `fundstelle`: ein kurzes wörtliches Stück aus dem Dokument (max. 160 Zeichen), das die Aussage belegt.
 - `art`: was/wer/wann/wo/zahl/preis/ticket/zitat/hintergrund/sonstiges.
 - `kern`: true für die Aussagen, ohne die es keinen Beitrag gibt (was passiert, wer, wann, wo; bei Veranstaltungen

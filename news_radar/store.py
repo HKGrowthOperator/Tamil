@@ -136,17 +136,63 @@ def row_to_draft(row: sqlite3.Row | None) -> dict | None:
     return d
 
 
+class Ergebnis:
+    """Zeilen einer Anweisung, schon ganz gelesen; verhält sich wie ein Cursor."""
+
+    def __init__(self, cur: sqlite3.Cursor):
+        self.rowcount, self.lastrowid, self.description = cur.rowcount, cur.lastrowid, cur.description
+        self._zeilen = iter(cur.fetchall() if cur.description else ())
+
+    def __iter__(self) -> Iterator[sqlite3.Row]:
+        return self._zeilen
+
+    def __next__(self) -> sqlite3.Row:
+        return next(self._zeilen)
+
+    def fetchone(self) -> sqlite3.Row | None:
+        return next(self._zeilen, None)
+
+    def fetchall(self) -> list[sqlite3.Row]:
+        return list(self._zeilen)
+
+
+class Verbindung(sqlite3.Connection):
+    """Eine Verbindung für mehrere Threads: Jede Anweisung läuft samt Lesen der Zeilen unter dem Lock. Ohne das teilen
+    sich zwei Threads mit derselben Abfrage eine vorbereitete Anweisung, und SQLite bricht ab und zu mit „bad parameter
+    or other API misuse“ ab (gefunden am 01.01.2027 beim parallelen Nachlesen von Artikeln)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.lock = threading.RLock()
+
+    def execute(self, *args) -> Ergebnis:  # type: ignore[override]
+        with self.lock:
+            return Ergebnis(super().execute(*args))
+
+    def executemany(self, *args) -> sqlite3.Cursor:
+        with self.lock:
+            return super().executemany(*args)
+
+    def commit(self) -> None:
+        with self.lock:
+            super().commit()
+
+    def rollback(self) -> None:
+        with self.lock:
+            super().rollback()
+
+
 class Store:
     def __init__(self, path: Path):
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
         self.path = path
-        self.db = sqlite3.connect(path, check_same_thread=False, timeout=5)
+        self.db = sqlite3.connect(path, check_same_thread=False, timeout=5, factory=Verbindung)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA busy_timeout=5000")
         self.db.execute("PRAGMA synchronous=NORMAL")
-        self.lock = threading.RLock()  # Schreibzugriffe aus mehreren Threads eines Prozesses (wiedereintrittsfähig)
+        self.lock = self.db.lock  # Schreibzugriffe aus mehreren Threads eines Prozesses (wiedereintrittsfähig)
         self._transaktion = False
         self.migrate()
 
@@ -379,17 +425,20 @@ class Store:
             raise ConflictError(f"Entwurf {draft_id}: Aktion „{aktion}“ im aktuellen Zustand nicht möglich")
         return target
 
-    def claim_draft(self, draft_id: int, von: str = "", stand: int | None = None) -> dict | None:
+    ABSICHT_ENTWURF = "Wird als WordPress-Entwurf übertragen"  # steht in `fehler`, solange die Übertragung läuft
+
+    def claim_draft(self, draft_id: int, von: str = "", stand: int | None = None, entwurf: bool = False) -> dict | None:
         """Reserviert einen Entwurf fürs Veröffentlichen („Direkt posten“). None = schon vergeben oder (mit `stand`)
-        inzwischen geändert – die Bedingung steht im selben UPDATE."""
+        inzwischen geändert – die Bedingung steht im selben UPDATE. `entwurf`: „In WordPress bearbeiten“, keine
+        Freigabe; bricht die Übertragung ab, darf der Beitrag nicht von selbst online gehen."""
         marks = ",".join("?" for _ in PUBLISHABLE)
         ts = now_iso()
         bedingung, extra = ("", ()) if stand is None else (" AND stand = ?", (stand,))
         cur = self._write(
             f"UPDATE drafts SET status = 'wird_veroeffentlicht', updated_at = ?, bearbeitet_von = ?, "
-            f"freigegeben_at = COALESCE(freigegeben_at, ?), fehler = NULL WHERE id = ? AND status IN ({marks})"
+            f"freigegeben_at = COALESCE(freigegeben_at, ?), fehler = ? WHERE id = ? AND status IN ({marks})"
             f"{bedingung}",
-            (ts, von, ts, draft_id, *PUBLISHABLE, *extra),
+            (ts, von, ts, self.ABSICHT_ENTWURF if entwurf else None, draft_id, *PUBLISHABLE, *extra),
         )
         return self.get_draft(draft_id) if cur.rowcount == 1 else None
 
@@ -430,6 +479,21 @@ class Store:
             (message[:500], now_iso(), draft_id),
         )
 
+    def publish_vertagen(self, draft_id: int, message: str) -> None:
+        """Website gerade nicht erreichbar: der Beitrag bleibt freigegeben, der nächste Lauf versucht es wieder."""
+        self._write("UPDATE drafts SET status = 'freigegeben', fehler = ?, updated_at = ? WHERE id = ? AND "
+                    "status = 'wird_veroeffentlicht'", (message[:500], now_iso(), draft_id))
+
+    def claims_haengend(self, aelter_als: str) -> list[int]:
+        """Entwürfe, deren Übertragung mittendrin abbrach (Neustart des Containers, Timeout des Laufs)."""
+        return [r[0] for r in self.db.execute(
+            "SELECT id FROM drafts WHERE status = 'wird_veroeffentlicht' AND updated_at < ?", (aelter_als,))]
+
+    def claim_zurueck(self, draft_id: int, status: str) -> None:
+        """Reservierung für einen WordPress-Entwurf aufheben: zurück auf den Status davor, nie auf „freigegeben“."""
+        self._write("UPDATE drafts SET status = ?, fehler = NULL, updated_at = ? WHERE id = ? AND "
+                    "status = 'wird_veroeffentlicht'", (status, now_iso(), draft_id))
+
     def release_claim(self, draft_id: int) -> None:
         self._write(
             "UPDATE drafts SET status = 'freigegeben', updated_at = ? WHERE id = ? AND status = 'wird_veroeffentlicht'",
@@ -437,19 +501,21 @@ class Store:
         )
 
     def update_kino_facts(self, uid: str, facts: dict, fingerprint: str, note: str,
-                          alt_fingerprint: str | None = None) -> bool:
-        """Aktualisiert die Spielorte eines offenen Kino-Entwurfs, wenn sich etwas geändert hat. Mit
+                          alt_fingerprint: str | None = None, texte: dict | None = None) -> bool:
+        """Aktualisiert die Spielorte eines offenen Kino-Entwurfs, wenn sich etwas geändert hat, dazu `texte` der
+        Vorlage (Zahl und Städte). Mit
         `alt_fingerprint` nur, solange der Entwurf noch auf dem Stand ist, von dem aus gerechnet wurde."""
         row = self.draft_by_uid(uid)
         if row is None or row["status"] not in OPEN_STATES or row.get("fingerprint") == fingerprint:
             return False
         hinweise = row["hinweise"] + [note]
         offen = tuple(OPEN_STATES)
+        felder = _bereinigen({k: _dumps(v) if k in JSON_COLUMNS else v for k, v in (texte or {}).items() if k in DRAFT_COLUMNS})
         cur = self._write(  # nur, solange er noch wartet (Bedingung im selben UPDATE)
-            "UPDATE drafts SET fakten_json = ?, fingerprint = ?, hinweise = ?, updated_at = ? "
+            f"UPDATE drafts SET {''.join(f'{k} = ?, ' for k in felder)}fakten_json = ?, fingerprint = ?, hinweise = ?, updated_at = ? "
             f"WHERE id = ? AND status IN ({','.join('?' for _ in offen)})"
             + (" AND fingerprint IS ?" if alt_fingerprint is not None else ""),
-            (_dumps(facts), fingerprint, _dumps(hinweise), now_iso(), row["id"], *offen,
+            (*felder.values(), _dumps(facts), fingerprint, _dumps(hinweise), now_iso(), row["id"], *offen,
              *((alt_fingerprint,) if alt_fingerprint is not None else ())),
         )
         return cur.rowcount == 1
@@ -472,14 +538,23 @@ class Store:
     def recent_runs(self, limit: int = 20) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,))]
 
-    def source_ok(self, name: str, count: int) -> None:
+    def source_ok(self, name: str, count: int | None) -> None:
+        """Gelungener Abruf; `count` None = Seite unverändert (304): zählt wie beim letzten Mal. `last_treffer` hält
+        fest, wann zuletzt etwas kam – daran merkt der Wächter, dass eine Quelle verstummt ist."""
+        ts = now_iso()
         self._write(
-            "INSERT INTO source_status (name, last_ok, last_count, error_msg, paused_until, ok_count) "
-            "VALUES (?,?,?,NULL,NULL,1) "
-            "ON CONFLICT(name) DO UPDATE SET last_ok = excluded.last_ok, last_count = excluded.last_count, "
+            "INSERT INTO source_status (name, last_ok, last_count, error_msg, paused_until, ok_count, last_treffer, erster_ok) "
+            "VALUES (?,?,?,NULL,NULL,1,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET last_ok = excluded.last_ok, "
+            "last_treffer = CASE WHEN COALESCE(excluded.last_count, last_count, 0) > 0 THEN excluded.last_ok ELSE last_treffer END, "
+            "last_count = COALESCE(excluded.last_count, last_count), erster_ok = COALESCE(erster_ok, excluded.erster_ok), "
             "error_msg = NULL, paused_until = NULL, ok_count = ok_count + 1",
-            (name, now_iso(), count),
+            (name, ts, count, ts if count else None, ts),
         )
+
+    def source_treffer(self, name: str) -> None:
+        """Teilausfall, der trotzdem Meldungen brachte: die Quelle lebt."""
+        self._write("UPDATE source_status SET last_treffer = ? WHERE name = ?", (now_iso(), name))
 
     def source_failed(self, name: str, message: str, pause_minutes: int = 0) -> None:
         paused = (datetime.now(timezone.utc) + timedelta(minutes=pause_minutes)).isoformat(timespec="seconds") if pause_minutes else None
@@ -505,6 +580,10 @@ class Store:
         row = self.db.execute("SELECT last_ok, last_try FROM source_status WHERE name = ?", (name,)).fetchone()
         werte = [datetime.fromisoformat(v) for v in (row or ()) if v]
         return max(werte) if werte else None
+
+    def source_abrufe(self) -> dict[str, int]:
+        """Zahl der bisherigen Abrufe je Quelle (gelungen und gescheitert)."""
+        return dict(self.db.execute("SELECT name, ok_count + err_count FROM source_status").fetchall())
 
     def source_last_ok(self, name: str) -> datetime | None:
         row = self.db.execute("SELECT last_ok FROM source_status WHERE name = ?", (name,)).fetchone()

@@ -17,7 +17,10 @@ def _post(settings: Settings, text: str) -> bool:
         return False
     try:
         # Slack und Discord/Teams-Webhooks lesen unterschiedliche Felder – beide mitschicken
-        requests.post(settings.notify_webhook, json={"text": text, "content": text}, timeout=10)
+        antwort = requests.post(settings.notify_webhook, json={"text": text, "content": text}, timeout=10)
+        if antwort.status_code >= 400:  # Webhook gelöscht oder gesperrt: nicht als zugestellt zählen
+            log.warning("Benachrichtigung abgelehnt (Status %s)", antwort.status_code)
+            return False
         return True
     except requests.RequestException as exc:
         log.warning("Benachrichtigung fehlgeschlagen: %s", exc)

@@ -25,9 +25,9 @@ INVENTUR_2026_11 = {
 }
 
 
-def test_register_has_33_active_of_43_and_disabled_sources_have_a_reason():
+def test_register_has_43_active_of_50_and_disabled_sources_have_a_reason():
     s = load_settings()
-    assert len(s.alle_quellen) == 43 and len(s.sources) == 35  # 13.11.: Backnang und dein-dein an
+    assert len(s.alle_quellen) == 50 and len(s.sources) == 43  # 01.01.2027: OV Kinos, Megaplex AT, Eventfrog CH · Kino, myThirai, TamilSwiss, Tamils.co CH, GDELT, Cineplexx AT; 13.11.: Backnang und dein-dein an
     assert all(q.notiz for q in s.alle_quellen if not q.enabled)
     assert {q.prioritaet for q in s.alle_quellen} <= {"A", "B", "C"}
     assert not any(q.bild_nutzen for q in s.alle_quellen)  # ohne dokumentierte Erlaubnis keine Pressebilder

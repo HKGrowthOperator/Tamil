@@ -16,7 +16,7 @@ V2 = [
     "ALTER TABLE drafts ADD COLUMN story_id INTEGER",
     """CREATE TABLE IF NOT EXISTS stories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        typ TEXT NOT NULL,                      -- news | event | kino | dossier
+        typ TEXT NOT NULL,                      -- news | event | kino | dossier | uebersicht
         status TEXT NOT NULL DEFAULT 'neu',
         titel TEXT, kategorie TEXT, ort TEXT, region TEXT,
         sensibel INTEGER NOT NULL DEFAULT 0,
@@ -313,8 +313,30 @@ V18 = [
         erstellt TEXT NOT NULL, aktualisiert TEXT NOT NULL)""",
     "CREATE INDEX IF NOT EXISTS funde_status ON funde(status, veroeffentlicht)",
 ]
+# V19: Zustand des Betriebs (Störung der Modell-API, Lebenszeichen des Workers) und Meldungen des Wächters. Nur additiv.
+V19 = [
+    "CREATE TABLE IF NOT EXISTS zustand (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL, gesetzt TEXT NOT NULL)",
+    """CREATE TABLE IF NOT EXISTS waechter_meldungen (
+        id TEXT PRIMARY KEY,                    -- Kennung des Problems (waechter.py), je Problem eine Zeile
+        stufe TEXT NOT NULL,                    -- stillstand | warnung
+        titel TEXT NOT NULL, text TEXT NOT NULL, handgriff TEXT NOT NULL DEFAULT '',
+        seit TEXT NOT NULL, zuletzt TEXT NOT NULL,
+        gemeldet TEXT,                          -- letzte zugestellte Nachricht an den Webhook
+        behoben TEXT)""",
+]
+# V20: Startseite des Verlags zu einem Treffer von Google News (agents/verlag.py sucht dort den Originalartikel).
+V20 = ["ALTER TABLE source_documents ADD COLUMN verlag_url TEXT NOT NULL DEFAULT ''"]
+# V21: Was in Artikeln steht, deren Überschrift kein Stichwort nennt (agents/fundstelle.py); 14 Tage aufbewahrt.
+V21 = ["CREATE TABLE IF NOT EXISTS fundstellen (uid TEXT PRIMARY KEY, url TEXT NOT NULL, anriss TEXT NOT NULL, "
+       "ts TEXT NOT NULL)",
+       # „Gibt es zu dieser Story schon einen Beitrag?“ – ohne Index nach einem Jahr 3 Sekunden je Quellenseite
+       "CREATE INDEX IF NOT EXISTS drafts_story ON drafts(story_id)"]
+# Verstummte Quellen (01.01.2027): wann zuletzt wirklich etwas kam und seit wann wir die Quelle abrufen
+V22 = ["ALTER TABLE source_status ADD COLUMN last_treffer TEXT", "ALTER TABLE source_status ADD COLUMN erster_ok TEXT",
+       "UPDATE source_status SET last_treffer = last_ok WHERE last_count > 0"]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
-                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18}
+                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18, 19: V19,
+                                    20: V20, 21: V21, 22: V22}
 LATEST = max(MIGRATIONS)
 
 

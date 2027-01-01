@@ -18,4 +18,15 @@
   {% endfor %}
 </table>
 </section>
+{% if vorschlaege %}
+<section class="karte"><h2>Lohnt sich als eigene Quelle</h2>
+<p class="leise">Diese Seiten findet der Radar bisher nur über Nachrichtensuchen, sie brachten in den letzten 60 Tagen aber mehrfach etwas. Direkt gelesen kämen ihre Meldungen früher an.</p>
+<table class="voll kompakt">
+  <tr><th>Seite</th><th>Storys</th><th>Beiträge</th><th>zuletzt</th></tr>
+  {% for v in vorschlaege %}
+  <tr><td><b>{{ v.verlag }}</b><br><span class="leise">{{ v.host }}</span></td><td class="zahl">{{ v.storys }}</td><td class="zahl">{{ v.beitraege }}</td><td>{{ fmt_dt(v.zuletzt) }}</td></tr>
+  {% endfor %}
+</table>
+</section>
+{% endif %}
 {% endblock %}

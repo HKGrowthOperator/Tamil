@@ -35,7 +35,7 @@ def test_prices_per_model_with_cache_and_haiku_long_context_tier():
     assert costs.kosten_tokens("claude-opus-5-5", t) == pytest.approx(24.0)
     assert costs.kosten_tokens("claude-sonnet-5-5[1m]", t) == pytest.approx(12.0)
     cache = costs.Tokens(cache_write_5m=1_000_000, cache_write_1h=1_000_000, cache_read=1_000_000)
-    assert costs.kosten_tokens("claude-sonnet-5-5", cache) == pytest.approx(2 * 1.25 + 2 * 2 + 0.20)
+    assert costs.kosten_tokens("claude-sonnet-5-5", cache) == pytest.approx(2 * 1.25 + 2 * 2 + 0.10)
     lang = costs.Tokens(input=150_000, output=10_000)  # Haiku über 100K Prompt-Tokens: höherer Satz für alles
     assert costs.kosten_tokens("claude-haiku-5-5", lang) == pytest.approx((150_000 * 0.50 + 10_000 * 2.50) / 1e6)
     with pytest.raises(costs.UnbekanntesModell):
@@ -235,6 +235,8 @@ def test_budget_wait_does_not_spin(store, settings, monkeypatch):
     from news_radar.workflow import orchestrator
 
     sid = repo.story_anlegen(store, typ="news", titel="A")
+    repo.dokument_hinzufuegen(store, sid, url="https://blatt.de/a", art="volltext", primaer=True,
+                            text="Tamilen feiern in Hamm. " * 40)
     jobs.einreihen(store, sid, "recherche")
     budget = costs.Budget(store, 0.0001, 150)
     ctx = Kontext(settings=settings, store=store, claude=Claude(settings, store, client=FakeAnthropic(), budget=budget),
@@ -243,3 +245,25 @@ def test_budget_wait_does_not_spin(store, settings, monkeypatch):
         orchestrator.abarbeiten(ctx)
     assert jobs.zaehlen(store)["wartet_budget"] == 1
     assert store.db.execute("SELECT COUNT(*) FROM log WHERE event = 'budget'").fetchone()[0] == 1
+
+
+def test_aufgegebener_job_startet_einmal_von_selbst_neu(store):
+    """Drei Versuche liegen in 36 Minuten; eine längere Störung kostete sonst einen fast fertigen Beitrag."""
+    def aufgeben(stunden):
+        store._write("UPDATE workflow_jobs SET status = 'tot', aktualisiert = ?", (
+            (datetime.now(timezone.utc) - timedelta(hours=stunden)).isoformat(timespec="seconds"),))
+
+    sid = repo.story_anlegen(store, typ="news", titel="A")
+    jobs.einreihen(store, sid, "bild", payload={"hinweise": ["x"]})
+    repo.story_setzen(store, sid, status="fehler")
+    aufgeben(1)
+    assert jobs.zweiter_anlauf(store) == 0  # noch zu früh
+    aufgeben(4)
+    assert jobs.zweiter_anlauf(store) == 1
+    job = jobs.naechster(store, "w1")
+    assert job["versuche"] == 1 and job["payload"] == {"hinweise": ["x"], "zweiter_anlauf": 1}
+    aufgeben(4)
+    assert jobs.zweiter_anlauf(store) == 0  # nur einmal
+    store._write("UPDATE workflow_jobs SET payload = '{}'", ())
+    repo.story_setzen(store, sid, status="verworfen")
+    assert jobs.zweiter_anlauf(store) == 0  # die Redaktion hat entschieden

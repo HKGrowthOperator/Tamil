@@ -104,7 +104,8 @@ oder Hintergrund; jede Tatsache mit Beleg, offene Fragen als offen benennen.
 - Deutsch, kurze bis mittellange Sätze, aktive Verben. Zahlen bis zwölf ausgeschrieben, danach Ziffern; Geldbeträge
   mit Euro bzw. Rs und Umrechnung („162.000 Rs, umgerechnet rund 500 Euro“).
 - Filmtitel, Songs, Serien in „deutschen Anführungszeichen“. Künstlernamen wie im Original (A. R. Rahman, Anirudh
-  Ravichander, Suriya, Rajinikanth, Vijay, Dhanush, Ilaiyaraaja).
+  Ravichander, Suriya, Rajinikanth, Vijay, Dhanush, Ilaiyaraaja). Vijay ist seit Mai 2026 Chief Minister von Tamil
+  Nadu: nicht „der Schauspieler will in die Politik“ schreiben; das Amt nur nennen, wenn eine Quelle es nennt.
 - Orte wie in deutschen Medien: Jaffna, Kilinochchi, Chennai, Colombo, Batticaloa; Städte im DACH-Raum mit Bundesland
   oder Kanton, wenn sie klein sind („Hochneukirch bei Jüchen“, „Uzwil im Kanton St. Gallen“).
 - „Tamil:innen“, „Tamilinnen und Tamilen“ oder „die tamilische Community“ – nicht „die Tamilen“ als Pauschale in

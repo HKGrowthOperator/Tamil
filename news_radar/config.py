@@ -30,7 +30,7 @@ class Source:
     url: str = ""
     query: str = ""
     language: str = "de"
-    provider: str = ""  # kino: cinestar | kinoheld | cineplexx
+    provider: str = ""  # kino: cinestar | kinoheld | cineplexx | megaplex | eventfrog | html
     endpoint: str = "posts"  # wp_json: posts | mec-events | …
     params: dict = field(default_factory=dict)
     selectors: dict = field(default_factory=dict)  # html: item, title, link, date, summary
@@ -140,7 +140,7 @@ ROLLEN_MODELLE = {
     # standardmäßig das stärkste Modell der Konfiguration (RADAR_MODELL_PRUEFER)
     "pruefer": "claude-opus-5-5",
 }
-BILD_REIHENFOLGE = ("archiv", "quelle", "stock", "pool", "ki", "karte")
+BILD_REIHENFOLGE = ("archiv", "quelle", "register", "stock", "pool", "ki", "karte")
 
 
 @dataclass
@@ -151,11 +151,15 @@ class Settings:
     categories: list[Category]
     regions: Regions = field(default_factory=Regions)
     bezug: list[str] = field(default_factory=list)  # Begriffe mit Bezug zur tamilischen Community ([bezug] terms)
+    bezug_stark: list[str] = field(default_factory=list)  # eindeutiger Bezug: ohne Rückfrage bei „signal“ ([bezug] stark)
     fremdkino: list[str] = field(default_factory=list)  # anderes indisches Kino (Telugu, Bollywood) ([bezug] fremdkino)
     kollywood: list[str] = field(default_factory=list)  # Kollywood und Stars ([bezug] kollywood): Kino für die Ausland-Regel
     blocklist_termine: list[str] = field(default_factory=list)  # Termine, die nie automatisch zur Story werden
     blocklist_termine_wort: list[str] = field(default_factory=list)  # wie blocklist_termine, nur als ganzes Wort
     blocklist_veranstalter: list[str] = field(default_factory=list)  # Veranstalter, deren Termine nie automatisch kommen
+    beleg_listen: dict[str, list[str]] = field(default_factory=dict)  # beide Listen ohne Schalter, nur für die Messung
+    zeitungen_allein: list[str] = field(default_factory=list)  # Zeitungen, dasselbe bei nicht heiklen Themen (Schalter)
+    verlage_allein: list[str] = field(default_factory=list)  # Hosts, deren Artikel allein ein Beleg ist (Schalter)
     alle_quellen: list[Source] = field(default_factory=list)  # inkl. abgeschalteter (enabled = false)
     bildquellen: list[Bildquelle] = field(default_factory=list)  # Register für den Weg „Bild mit Nachweis“
     anthropic_model: str = "claude-opus-5-5"
@@ -170,6 +174,8 @@ class Settings:
     # KI-Symbolbilder (neu erzeugt oder aus dem Bildpool) nur mit eigenem Ja (Spezifikation Bilder 4.1, L11):
     # Standard aus, unabhängig von GEMINI_API_KEY und BILD_MODUS
     bild_ki_freigabe: bool = False
+    # Fotos von Tempeln, Vereinen und Veranstaltern ohne schriftliche Erlaubnis: nur mit Schalter ohne Menschen
+    fotos_veranstalter: bool = False
     bild_retry_pause: float = 2.0
     wp_url: str = ""
     wp_user: str = ""
@@ -201,7 +207,7 @@ class Settings:
     budget_tag_usd: float = 5.0
     budget_monat_usd: float = 150.0
     budget_warnung: float = 0.8
-    parallel_jobs: int = 2
+    parallel_jobs: int = 3  # Storys zugleich: drei frische Funde stehen nicht hintereinander an
     entwuerfe_tag: int = 5  # Pilot: höchstens so viele neue bezahlte Storys je Tag
     nachtrag_entwuerfe_tag: int = 60  # Rückblick: höchstens so viele Nachtrag-Entwürfe je Tag (eigene Grenze)
     bild_reihenfolge: tuple[str, ...] = BILD_REIHENFOLGE
@@ -312,8 +318,14 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         categories=categories,
         regions=regions,
         bezug=[t.lower() for t in raw.get("bezug", {}).get("terms", [])],
+        bezug_stark=[t.lower() for t in raw.get("bezug", {}).get("stark", [])],
         fremdkino=[t.lower() for t in raw.get("bezug", {}).get("fremdkino", [])],
         kollywood=[t.lower() for t in raw.get("bezug", {}).get("kollywood", [])],
+        verlage_allein=(list(raw.get("verlage", {}).get("allein", []))
+                        if (env("RADAR_VERLAGE_ALLEIN", "") or "").strip().lower() in ("1", "ja", "true", "an", "zeitungen") else []),
+        beleg_listen={k: list(raw.get("verlage", {}).get(k, [])) for k in ("allein", "zeitungen")},
+        zeitungen_allein=(list(raw.get("verlage", {}).get("zeitungen", []))
+                          if (env("RADAR_VERLAGE_ALLEIN", "") or "").strip().lower() == "zeitungen" else []),
         alle_quellen=alle_quellen,
         bildquellen=[Bildquelle(**b) for b in raw.get("bildquellen", [])],
         anthropic_model=env("RADAR_MODEL", "claude-opus-5-5"),
@@ -325,6 +337,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         bild_modell=env("BILD_MODELL", "") or "gemini-nano-banana-2.1",
         bild_groesse=(env("BILD_GROESSE", "") or "1K").upper(),
         bild_modus=(env("BILD_MODUS", "") or "ki").lower(),
+        fotos_veranstalter=(env("RADAR_FOTOS_VERANSTALTER", "") or "").strip().lower() in ("1", "ja", "true", "an"),
         bild_ki_freigabe=(env("BILD_KI_FREIGABE", "") or "0").strip().lower() in ("1", "ja", "true", "an"),
         wp_url=env("WP_URL", "").rstrip("/"),
         wp_user=env("WP_USER", ""),
@@ -354,7 +367,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         budget_tag_usd=_float("RADAR_BUDGET_TAG_USD", 5.0),
         budget_monat_usd=_float("RADAR_BUDGET_MONAT_USD", 150.0),
         budget_warnung=_float("RADAR_BUDGET_WARNUNG", 0.8),
-        parallel_jobs=max(1, _int("RADAR_PARALLEL_JOBS", 2)),
+        parallel_jobs=max(1, _int("RADAR_PARALLEL_JOBS", 3)),
         entwuerfe_tag=_int("RADAR_ENTWUERFE_TAG", 5),
         nachtrag_entwuerfe_tag=_int("RADAR_NACHTRAG_TAG", 60),
         bild_reihenfolge=_reihenfolge(env("BILD_REIHENFOLGE", "")),

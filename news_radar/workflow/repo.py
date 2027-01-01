@@ -88,19 +88,22 @@ def bezahlte_storys_heute(store, seit_iso: str) -> int:
     """Storys, die heute den bezahlten Weg gegangen sind (alles außer Kino, das ohne Modell läuft, und Nachträge,
     die der Agent-Modus schreibt und die eine eigene Tagesgrenze haben)."""
     return store.db.execute(
-        "SELECT COUNT(*) FROM stories WHERE erstellt >= ? AND typ != 'kino' AND status != 'verworfen' "
+        "SELECT COUNT(*) FROM stories WHERE erstellt >= ? AND typ NOT IN ('kino', 'uebersicht') AND status != 'verworfen' "
         "AND herkunft != 'nachtrag'", (seit_iso,)
     ).fetchone()[0]
 
 
 def story_zu(store, *, url: str = "", uid: str = "", schluessel: str = "") -> int | None:
-    """Story, zu der diese URL, UID oder dieser Schlüssel schon gehört."""
+    """Story, zu der diese URL, UID oder dieser Schlüssel schon gehört; lebende und fertige vor verworfenen (eine
+    zusammengelegte Dublette trägt dieselben Adressen wie ihr Ziel)."""
     if uid:
-        row = store.db.execute("SELECT story_id FROM source_documents WHERE uid = ? LIMIT 1", (uid,)).fetchone()
+        row = store.db.execute("SELECT d.story_id FROM source_documents d JOIN stories s ON s.id = d.story_id WHERE d.uid = ? "
+                               "ORDER BY s.status = 'verworfen', d.id LIMIT 1", (uid,)).fetchone()
         if row:
             return row[0]
     if url:
-        row = store.db.execute("SELECT story_id FROM source_documents WHERE url_norm = ? LIMIT 1",
+        row = store.db.execute("SELECT d.story_id FROM source_documents d JOIN stories s ON s.id = d.story_id WHERE d.url_norm = ? "
+                               "ORDER BY s.status = 'verworfen', d.id LIMIT 1",
                                (normalize_url(url),)).fetchone()
         if row:
             return row[0]
@@ -116,7 +119,8 @@ def story_zu(store, *, url: str = "", uid: str = "", schluessel: str = "") -> in
 
 def dokument_hinzufuegen(store, story_id: int, *, url: str = "", uid: str = "", publisher: str = "", quelle: str = "",
                          published_at: str = "", language: str = "de", rights: str = "unbekannt", primaer: bool = False,
-                         art: str = "zusammenfassung", titel: str = "", text: str = "") -> str | None:
+                         art: str = "zusammenfassung", titel: str = "", text: str = "",
+                         verlag_url: str = "") -> str | None:
     """Neues Dokument zur Story; None, wenn die URL schon dabei ist. Gibt den doc_key (Q1, Q2 …) zurück."""
     if url:
         # normalize_url wirft das Fragment weg; „…#daten“ (strukturierte Angaben derselben Seite) ist ein eigenes Dokument
@@ -136,25 +140,33 @@ def dokument_hinzufuegen(store, story_id: int, *, url: str = "", uid: str = "", 
         key = f"Q{n + 1}"
         store.db.execute(
             "INSERT INTO source_documents (story_id, doc_key, url, url_norm, uid, publisher, quelle, published_at, "
-            "retrieved_at, language, rights, primaer, art, titel, text, text_sha256, auszug) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "retrieved_at, language, rights, primaer, art, titel, text, text_sha256, auszug, verlag_url) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (story_id, key, url, url_norm, uid, publisher, quelle, published_at, now_iso(), language, rights,
-             1 if primaer else 0, art, titel, text, sha, text[:500]),
+             1 if primaer else 0, art, titel, text, sha, text[:500], verlag_url),
         )
         store.db.commit()
     return key
 
 
-def dokument_setzen(store, story_id: int, doc_key: str, **felder) -> None:
-    erlaubt = {"text", "art", "rights", "primaer", "publisher", "titel"}
+def dokument_setzen(store, story_id: int, doc_key: str, **felder) -> bool:
+    """Felder eines Dokuments setzen. Eine neue `url` (Originalartikel statt Google-Link) nur, wenn sie an der Story noch
+    nicht hängt; sonst bleibt alles, wie es ist (False)."""
+    erlaubt = {"text", "art", "rights", "primaer", "publisher", "titel", "url", "published_at"}
     data = {k: v for k, v in felder.items() if k in erlaubt}
     if "text" in data:
         data["text_sha256"] = hashlib.sha256(data["text"].encode("utf-8")).hexdigest() if data["text"] else ""
         data["auszug"] = data["text"][:500]
     if "primaer" in data:
         data["primaer"] = 1 if data["primaer"] else 0
+    if "url" in data:
+        data["url_norm"] = normalize_url(data["url"])
+        if store.db.execute("SELECT 1 FROM source_documents WHERE story_id = ? AND url_norm = ? AND doc_key != ?",
+                            (story_id, data["url_norm"], doc_key)).fetchone():
+            return False
     sets = ", ".join(f"{k} = ?" for k in data)
     store._write(f"UPDATE source_documents SET {sets} WHERE story_id = ? AND doc_key = ?", (*data.values(), story_id, doc_key))
+    return True
 
 
 def dokumente(store, story_id: int) -> list[SourceDocument]:
@@ -162,9 +174,9 @@ def dokumente(store, story_id: int) -> list[SourceDocument]:
     for r in store.db.execute("SELECT * FROM source_documents WHERE story_id = ? ORDER BY id", (story_id,)):
         out.append(SourceDocument(
             doc_key=r["doc_key"], url=r["url"] or "", publisher=r["publisher"] or "", quelle=r["quelle"] or "",
-            published_at=r["published_at"] or "", retrieved_at=r["retrieved_at"] or "", language=r["language"] or "de",
+            uid=r["uid"] or "", published_at=r["published_at"] or "", retrieved_at=r["retrieved_at"] or "", language=r["language"] or "de",
             rights=r["rights"] or "unbekannt", primaer=bool(r["primaer"]), art=r["art"] or "zusammenfassung",
-            titel=r["titel"] or "", text=r["text"] or "",
+            titel=r["titel"] or "", text=r["text"] or "", verlag_url=r["verlag_url"] or "",
         ))
     return out
 

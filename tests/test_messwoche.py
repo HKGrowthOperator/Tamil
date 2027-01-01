@@ -37,6 +37,25 @@ def test_messung_zaehlt_regeln_kosten_und_hochrechnung(store, settings):  # noqa
     assert "reicht nicht" in " ".join(messwoche.text(m))
 
 
+def test_messung_zaehlt_storys_die_nur_an_der_zweiten_quelle_scheitern(app, store, settings):  # noqa: F811
+    settings.beleg_listen = {"allein": ["wdr.de"], "zeitungen": ["teckbote.de"]}
+    faelle = [("Tempelfest in Kirchheim", "https://www.teckbote.de/a", "Viele kamen.", "Ohne Beleg verworfen – x"),
+              ("Tamilschule in Köln", "https://www1.wdr.de/b", "Viele kamen.", "Zweite KI: verworfen – x"),
+              ("Tamile vor Gericht", "https://www.teckbote.de/c", "Das Gericht verurteilte ihn.", "Ohne Beleg verworfen – x"),
+              ("Lesung in Ulm", "https://unbekannt.example/d", "Viele kamen.", "Ohne Beleg verworfen – x"),
+              ("Alt", "https://www.teckbote.de/e", "Viele kamen.", "Veraltet: x")]
+    for titel, url, text, notiz in faelle:
+        sid = repo.story_anlegen(store, typ="news", titel=titel)
+        repo.dokument_hinzufuegen(store, sid, url=url, publisher=url, art="volltext", titel=titel, text=text)
+        store._write("UPDATE stories SET status = 'verworfen', notiz = ? WHERE id = ?", (notiz, sid))
+    e = messwoche.bericht(store, settings, 7)["eine_quelle"]
+    assert (e["gesamt"], e["mit_sendern"], e["mit_zeitungen"]) == (4, 1, 2)
+    assert "4 Storys" in " ".join(messwoche.text(messwoche.bericht(store, settings, 7)))
+    client, _ = login(app, "priya")
+    seite = client.get("/kosten").get_data(as_text=True)
+    assert "scheiterten nur an der fehlenden zweiten Quelle" in seite and "Tempelfest in Kirchheim" in seite
+
+
 def test_suchprobe_erkennt_adresse_titel_und_unbekanntes(store):  # noqa: F811
     funde.merken(store, fund("Tamilische Gemeinde feiert Tempelfest in Krefeld", "https://www.blatt.de/a?utm_source=x"))
     store.mark("u", "Pongal-Fest in Essen", "https://essen.de/pongal", "Stadt Essen", "entwurf")
@@ -65,3 +84,21 @@ def test_cockpit_zeigt_funde_suchprobe_und_messung(app, store):  # noqa: F811
     text = antwort.get_data(as_text=True)
     assert antwort.status_code == 200 and "1 von 2" in text and "<i>fremd" not in text
     assert "0 von 1" in client.get("/kosten?tage=7").get_data(as_text=True)
+
+
+def test_messung_zeigt_wie_lange_ein_fund_bis_zum_entwurf_braucht(app, store, settings):  # noqa: F811
+    jetzt = datetime.now(timezone.utc)
+    for minuten in (4, 6, 20):
+        sid = store.get_draft(entwurf(store))["story_id"]
+        store._write("UPDATE stories SET erstellt = ? WHERE id = ?",
+                     ((jetzt - timedelta(minutes=minuten)).isoformat(timespec="seconds"), sid))
+        store._write("UPDATE drafts SET created_at = ? WHERE story_id = ?", (jetzt.isoformat(timespec="seconds"), sid))
+        store._write("INSERT INTO agent_usage (ts, rolle, status, kosten_usd, latenz_ms, story_id, provider) "
+                     "VALUES (?,?,?,?,?,?,?)", (jetzt.isoformat(timespec="seconds"), "pruefer", "ok", 0.1, 61000, sid,
+                                                "anthropic"))
+    d = messwoche.bericht(store, settings, 7)["dauer"]
+    assert (d["anzahl"], d["median_min"], d["laengste_min"], d["im_ziel"]) == (3, 6.0, 20.0, 1)
+    assert d["rollen_s"] == {"pruefer": 61.0}
+    client, _ = login(app, "priya")
+    seite = client.get("/kosten").get_data(as_text=True)
+    assert "6,0 Minuten" in seite and "1 von 3 in höchstens 5 Minuten" in seite and "pruefer 61 s" in seite

@@ -17,10 +17,12 @@ Harte Regeln bleiben im Code; die zweite KI kann nur strenger sein, nie lockerer
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
+from html import escape
 
 from .. import prompts
 from ..workflow.models import Claim, EntwurfPruefung, SatzUrteil, SourceDocument, StoryPruefung
-from ..workflow.providers import json_block
+from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext, factcheck
 
 MIN_WOERTER = 25  # weniger Haupttext nach dem Streichen: kein Beitrag mehr
@@ -66,16 +68,29 @@ def story_pruefen(ctx: Kontext, story: dict, claims: list[Claim], docs: list[Sou
     antwort = ctx.claude.call("pruefer", prompts.load_prompt("pruefer"), user, StoryPruefung,
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Prüfer ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Prüfer", antwort)
     return antwort.daten
 
 
 def entwurf_pruefen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim], docs: list[SourceDocument],
                     job_id: int | None = None) -> list[SatzUrteil]:
+    alle = saetze_des_entwurfs(felder)
+    urteile = _entwurf_fragen(ctx, story, felder, claims, docs, list(enumerate(alle, 1)), job_id)
+    fehlt, _ = abdeckung(felder, urteile)
+    if fehlt and len(fehlt) * 2 < len(alle):
+        # Einzelne Sätze vergessen: nur nach ihnen fragen, statt den ganzen Beitrag neu schreiben zu lassen
+        offen = set(fehlt)
+        urteile += _entwurf_fragen(ctx, story, felder, claims, docs,
+                                   [(n, s) for n, s in enumerate(alle, 1) if s in offen], job_id)
+    return urteile
+
+
+def _entwurf_fragen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim], docs: list[SourceDocument],
+                    nummeriert: list[tuple[int, str]], job_id: int | None) -> list[SatzUrteil]:
     from .research import dokumente_fuer_prompt
 
     entwurf = {k: felder.get(k) for k in ("titel", "teaser", "inhalt_html")}
-    saetze = [{"nr": n, "satz": s} for n, s in enumerate(saetze_des_entwurfs(felder), 1)]
+    saetze = [{"nr": n, "satz": s} for n, s in nummeriert]
     user = (f"<aufgabe>entwurf</aufgabe>\n\n{json_block('story', _story_info(story))}\n\n"
             f"{json_block('entwurf', entwurf)}\n\n"
             f"{json_block('saetze', saetze)}\n\n"
@@ -86,8 +101,8 @@ def entwurf_pruefen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim]
     antwort = ctx.claude.call("pruefer", prompts.load_prompt("pruefer"), user, EntwurfPruefung,
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Prüfer ohne Ergebnis: {antwort.status} {antwort.hinweis}")
-    return list(antwort.daten.saetze)
+        raise OhneErgebnis("Prüfer", antwort)
+    return an_text_binden([s for _, s in nummeriert], antwort.daten.saetze)
 
 
 # ---- Bindung an den Text (Befund P1 der Prüfung vom 13.11.2026) ------------------------------------------
@@ -124,6 +139,38 @@ def saetze_des_entwurfs(felder: dict) -> list[str]:
 
 def norm_satz(satz: str) -> str:
     return " ".join((satz or "").split()).strip().lower()
+
+
+def _zeichen(satz: str) -> str:
+    return re.sub(r"[\W_]+", "", (satz or "").lower())
+
+
+def an_text_binden(saetze: list[str], urteile: list[SatzUrteil]) -> list[SatzUrteil]:
+    """Modelle geben einen Satz selten zeichengenau zurück: andere Anführungszeichen, ein fehlendes Komma. Solche Urteile
+    bekommen den Wortlaut des Entwurfs; sonst gälte der Satz als ungeprüft und der Beitrag würde neu geschrieben oder
+    verworfen. Gleich heißt: dieselben Buchstaben und Ziffern, oder fast gleich (ab 92 %) mit denselben Zahlen, Namen
+    und Verneinungen. Alles andere bleibt, wie es ist, und zählt nicht als Prüfung dieses Satzes."""
+    genau = {norm_satz(s) for s in saetze}
+    frei = [s for s in saetze if norm_satz(s) not in {norm_satz(u.satz) for u in urteile}]
+
+    def kern(satz: str) -> tuple:
+        worte = _WORT_RE.findall((satz or "").lower())
+        return (re.findall(r"\d+", satz or ""), re.findall(r"[A-ZÄÖÜ]\w+", satz or ""), [w for w in worte if _VERNEINUNG_RE.fullmatch(w) or _ist_zahlwort(w)])
+
+    out = []
+    for u in urteile:
+        ziel = None
+        if norm_satz(u.satz) not in genau and frei:
+            z = _zeichen(u.satz)
+            ziel = next((s for s in frei if z and _zeichen(s) == z), None)
+            if ziel is None:
+                wert, bester = max((SequenceMatcher(None, _zeichen(s), z).ratio(), s) for s in frei)
+                ziel = bester if wert >= 0.92 and kern(bester) == kern(u.satz) else None
+        if ziel is not None:
+            frei.remove(ziel)
+            u = u.model_copy(update={"satz": ziel})
+        out.append(u)
+    return out
 
 
 def abdeckung(felder: dict, urteile: list[SatzUrteil]) -> tuple[list[str], list[str]]:
@@ -228,7 +275,8 @@ def _traegt(fakt: str, beleg: str, anfang: bool = False, tage_monate: tuple = ()
     zahlen = set(_ZAHL_RE.findall(beleg))
     daten = _beleg_daten(beleg)
     if _ZAHL_RE.fullmatch(f):
-        return (f in zahlen or any(f in (str(d), str(m), j) for d, m, j in daten)
+        return (f in zahlen or factcheck.tausender(f) in _ZAHL_RE.findall(factcheck.tausender(beleg))
+                or any(f in (str(d), str(m), j) for d, m, j in daten)
                 or f in {u.group(1) for u in _BELEG_UHR_RE.finditer(beleg)})
     if f in _MONAT_NR and f not in beleg:  # „15. November“ gegen „15.11.2026“: gleicher Tag und Monat
         return any((d, m) in {(x, y) for x, y, _ in daten} for d, m in tage_monate if m == _MONAT_NR[f])
@@ -306,9 +354,31 @@ def _woerter(html_text: str) -> int:
     return len(re.sub(r"<[^>]+>", " ", text).split())
 
 
-def _ganzer_satz(satz: str) -> re.Pattern:
-    """Den Satz nur als ganzen Satz finden: davor Anfang, Leerraum oder ein Tag, danach Leerraum, Tag oder Ende."""
-    return re.compile(r"(?:(?<=^)|(?<=[\s>]))" + re.escape(satz) + r"(?=\s|<|$)")
+_INLINE = r"(?:strong|em|b|i|a|span|u|small)\b"
+_LUECKE = rf"(?:\s|&nbsp;|</?{_INLINE}[^>]*>)+"  # zwischen zwei Wörtern: Leerraum oder Auszeichnung, nie ein Absatzende
+_TAG_RE = re.compile(r"<(/?)([a-z]+)[^>]*>", re.I)
+
+
+def satz_streichen(html_text: str, satz: str) -> str | None:
+    """Den Satz einmal aus dem HTML nehmen, auch wenn darin „&amp;“, ein Link oder Fettdruck steht (der Satz kommt als
+    reiner Text). Nur als ganzer Satz: davor Anfang, Leerraum oder ein Tag, danach Leerraum, Tag oder Ende. None, wenn
+    er nicht vorkommt oder die Auszeichnung danach nicht mehr aufginge."""
+    worte = [f"(?:{re.escape(w)}|{re.escape(escape(w, quote=False))}|{re.escape(escape(w))})" for w in (satz or "").split()]
+    if not worte:
+        return None
+    muster = re.compile(r"(?:(?<=^)|(?<=[\s>]))" + rf"(?:<{_INLINE}[^>]*>)*" + _LUECKE.join(worte)
+                        + rf"(?:</{_INLINE}>)*" + r"(?=\s|<|$)")
+    for m in muster.finditer(html_text):
+        offen: list[str] = []
+        for zu, name in _TAG_RE.findall(m.group(0)):
+            if not zu:
+                offen.append(name.lower())
+            elif not offen or offen.pop() != name.lower():
+                break
+        else:
+            if not offen:
+                return html_text[:m.start()] + html_text[m.end():]
+    return None
 
 
 def pruefung_anwenden(felder: dict, urteile: list[SatzUrteil], claims: list[Claim] | None = None,
@@ -326,9 +396,9 @@ def pruefung_anwenden(felder: dict, urteile: list[SatzUrteil], claims: list[Clai
     gestrichen = []
     for u in a.markiert:
         satz = (u.satz or "").strip()
-        muster = _ganzer_satz(satz)
-        if norm_satz(satz) not in kopf and len(satz) > 20 and muster.search(html_text):
-            html_text = muster.sub("", html_text, count=1)
+        ohne = satz_streichen(html_text, satz) if norm_satz(satz) not in kopf and len(satz) > 20 else None
+        if ohne is not None:
+            html_text = ohne
             gestrichen.append(satz)
         else:
             probleme.append(u)  # lässt sich nicht sicher streichen
@@ -339,6 +409,42 @@ def pruefung_anwenden(felder: dict, urteile: list[SatzUrteil], claims: list[Clai
             probleme.append(SatzUrteil(nr=0, satz="Nach dem Streichen bleibt kein tragfähiger Text", urteil="ungedeckt",
                                        claim_ids=[], fundstelle="", kern=True))
     return {**felder, "inhalt_html": html_text}, gestrichen, probleme
+
+
+TEASER_MIN, TEASER_MAX = 40, 220
+
+
+def teaser_retten(felder: dict, urteile: list[SatzUrteil], probleme: list[SatzUrteil]) -> str | None:
+    """Ist nur der Teaser beanstandet, steht ein geprüfter Text da, dem nur der Anreißer fehlt. Statt ihn neu schreiben
+    zu lassen oder zu verwerfen: die gedeckten Sätze des Teasers behalten, sonst ein gedeckter Satz aus dem Text (nach
+    Möglichkeit nicht der erste). Es kommt also nur hinein, was die zweite KI gedeckt fand. None, wenn das nicht reicht."""
+    im_teaser = saetze_des_entwurfs({"teaser": felder.get("teaser")})
+    titel = {norm_satz(s) for s in saetze_des_entwurfs({"titel": felder.get("titel")})}
+    schlecht = {norm_satz(u.satz) for u in probleme}
+    if not schlecht or schlecht & titel or not schlecht <= {norm_satz(s) for s in im_teaser}:
+        return None
+    gut = {norm_satz(u.satz) for u in urteile if u.urteil == "gedeckt"} - schlecht - titel
+    rest = " ".join(s for s in im_teaser if norm_satz(s) in gut)
+    if len(rest) >= TEASER_MIN:
+        return rest
+    absaetze = re.findall(r"<p>(.*?)</p>", felder.get("inhalt_html") or "", re.S)  # ohne Überschriften und Quellenzeile
+    saetze = [s for a in absaetze for s in saetze_des_entwurfs({"inhalt_html": a})]
+    wahl = [s for s in saetze if norm_satz(s) in gut and TEASER_MIN <= len(s) <= TEASER_MAX]
+    return next((s for s in wahl if s != saetze[0]), wahl[0] if wahl else None)
+
+
+def vorschau_sichern(felder: dict) -> dict:
+    """Suchmaschinen-Titel und -Beschreibung schreibt die SEO-Rolle vor der Endprüfung, und die prüft sie nicht: Nennen
+    sie etwas, das nicht (mehr) im geprüften Text steht, gelten Titel und Teaser des Beitrags."""
+    from .seo import META_MAX, TITEL_MAX, kuerzen
+
+    text = " ".join(saetze_des_entwurfs(felder)).lower()
+    out = dict(felder)
+    for feld, ersatz, laenge in (("seo_titel", "titel", TITEL_MAX), ("meta_beschreibung", "teaser", META_MAX)):
+        wert = felder.get(feld) or ""
+        if wert and not all(_traegt(f, text, True, _tage_monate(wert)) for f in fakten_beleg(wert)):
+            out[feld] = kuerzen(felder.get(ersatz) or "", laenge)
+    return out
 
 
 def anmerkung(probleme: list[SatzUrteil]) -> str:

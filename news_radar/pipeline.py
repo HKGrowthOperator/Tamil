@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from . import dates, filtering, lizenz, notify, schalter, sources, termine
+from . import dates, filtering, kinoliste, lizenz, notify, schalter, sources, termine
 from .config import Settings
 from .bilder import beitragsbild, symbolbild_sperre
 from .images import save_pair
@@ -45,6 +45,8 @@ def quelle_name(item: sources.NewsItem) -> str:
         _, verlag = split_source_suffix(sources.clean_text(item.title))
         if verlag:
             return f"{verlag} (via Google News)"
+    if item.source.startswith("GDELT · "):  # die Nachrichtensuche ist nicht der Verlag
+        return item.source.removeprefix("GDELT · ")
     return item.source
 
 
@@ -95,13 +97,7 @@ def stale_event_date(item: sources.NewsItem, article_text: str, settings: Settin
     Veranstaltungsdatum (aus den Fakten, sonst aus Titel/Zusammenfassung/Text) entscheidet, nicht die Abrufzeit.
     """
     now = now or datetime.now(timezone.utc)
-    raw = str((item.facts or {}).get("event_datum") or "")[:10]
-    when = None
-    if raw:
-        try:
-            when = datetime.fromisoformat(raw).date()
-        except ValueError:
-            when = None
+    when = dates.termin_letzter_tag(item.facts)
     if when is None:
         when = dates.parse_de_date(f"{item.title}\n{item.summary}\n{article_text[:1500]}", now=now)
     if when is None:
@@ -183,12 +179,14 @@ def refresh_kino(items: list[sources.NewsItem], store: Store, seen: set[str]) ->
         added, removed = sorted(new - old), sorted(old - new)
         parts = [f"+{k}" for k in added] + [f"−{k}" for k in removed]
         note = f"Aktualisiert {datetime.now(timezone.utc):%d.%m.}: " + (", ".join(parts) if parts else "Termine aktualisiert")
-        if store.update_kino_facts(item.uid, facts, fingerprint, note, alt_fingerprint=existing.get("fingerprint")):
+        if kinoliste.veroeffentlichte_aendern(store, existing, facts, fingerprint, note) or store.update_kino_facts(
+                item.uid, facts, fingerprint, note, alt_fingerprint=existing.get("fingerprint"),
+                texte=kinoliste.neue_texte(existing, facts)):
             store.event("kino_aktualisiert", id=existing["id"], titel=existing["titel"], hinweis=note)
             results.append(Result(existing["titel"], "aktualisiert", existing["kategorie"], note=note, draft_id=existing["id"]))
         else:
             jetzt = store.get_draft(existing["id"]) or existing  # Status nach dem (bedingten) Update neu lesen
-            if jetzt["status"] not in ("neu", "bearbeitet", "zurueckgestellt") and jetzt.get("fingerprint") != fingerprint:
+            if jetzt["status"] not in ("neu", "bearbeitet", "zurueckgestellt", "veroeffentlicht") and jetzt.get("fingerprint") != fingerprint:
                 store.event("kino_update_ignoriert", id=jetzt["id"], titel=jetzt["titel"], status=jetzt["status"])
     return results
 

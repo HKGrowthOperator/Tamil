@@ -9,7 +9,7 @@ import re
 
 from flask import Blueprint, Response, abort, current_app, flash, redirect, render_template, request, session, url_for
 
-from .. import messwoche, net, suchprobe
+from .. import messwoche, net, quellenvorschlag, suchprobe
 from ..workflow import funde, jobs, orchestrator, repo
 from ..workflow.providers import budget_fuer
 from . import get_store
@@ -196,8 +196,10 @@ def kosten_csv():
 
 @red.get("/quellen")
 def quellen():
-    status = {s["name"]: s for s in get_store().source_status_all()}
-    return render_template("quellen.html", quellen=_settings().alle_quellen, status=status)
+    store = get_store()
+    status = {s["name"]: s for s in store.source_status_all()}
+    return render_template("quellen.html", quellen=_settings().alle_quellen, status=status,
+                           vorschlaege=quellenvorschlag.vorschlaege(store, _settings()))
 
 
 # ---- Warteschlange ------------------------------------------------------------------------------

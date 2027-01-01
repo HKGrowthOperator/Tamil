@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
+import signal
 import threading
 import time
 import hashlib
@@ -23,16 +25,16 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
-from .. import filtering, images, notify, schalter, sources, termine
-from ..agents import (Kontext, cluster, copydesk, factcheck, media, nachrecherche, pruefer, relevance, research,
-                      schreiben, seo)
+from .. import filtering, images, kino_providers, notify, schalter, sources, termin_abgleich, termine
+from ..agents import (Kontext, cluster, copydesk, dubletten, factcheck, fundstelle, media, nachrecherche, pruefer,
+                      relevance, research, schreiben, seo)
 from ..config import Settings
 from ..pipeline import Result, category_label, quelle_name, refresh_kino, stale_event_date
 from ..store import OPEN_STATES, Store, now_iso
 from ..wordpress import slugify
 from ..writer import split_source_suffix
-from . import costs, funde, jobs, repo
-from .providers import Claude, budget_fuer, usage_protokollieren
+from . import costs, funde, jobs, repo, stoerung, zustand
+from .providers import Claude, OhneErgebnis, budget_fuer, usage_protokollieren
 
 log = logging.getLogger(__name__)
 
@@ -147,34 +149,67 @@ def scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         return {"angehalten": 1}
 
 
+def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
+    """Wie viele der Tagesplätze gespeicherte Funde bis jetzt belegen dürfen: bis 12 Uhr ein Drittel, bis 18 Uhr zwei
+    Drittel, danach alle (aufgerundet). Sonst wären um 0:03 Uhr alle Plätze mit dem Bestand vom Vortag belegt, und eine
+    frische Meldung vom Vormittag käme erst am nächsten Tag dran (01.01.2027)."""
+    stunde = jetzt.astimezone(costs.ZONE).hour
+    drittel = 1 if stunde < 12 else 2 if stunde < 18 else 3
+    return -(-limit * drittel // 3)
+
+
 def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     s, store = ctx.settings, ctx.store
     now = ctx.uhr()
     aussortiert_alt = funde.aussortieren(store, s, now, lambda story, docs: termin_vorbei(ctx, story, docs))
     funde.abgleichen(store, s, now)
-    items = items if items is not None else sources.fetch_all(s, store)
+    geholt = items is None
+    if geholt:
+        items = sources.fetch_all(s, store, stand_merken=False)
     gespeichert = funde.offene(store)
     # gespeicherte Funde belegen keine Plätze je Quelle und werden nicht bei jedem Scan neu zugeordnet
     seen = store.seen_uids() | gespeichert.keys()
+    items = kino_providers.gleiche_schreibweise(items, [r[0] for r in store.db.execute(
+        "SELECT titel FROM stories WHERE typ = 'kino' AND status != 'verworfen' AND erstellt >= ? ORDER BY id",
+        ((now - timedelta(days=45)).isoformat(timespec="seconds"),))])
     stats: Counter = Counter(gesammelt=len(items))
+    stats["termin_geaendert"] = termin_abgleich.abgleichen(store, items, now)
+    items = termin_abgleich.ohne_absagen(items)
+    items, stats["artikel_gelesen"] = fundstelle.ergaenzen(ctx, items, seen, now)  # Stichwort steht nur im Artikel
     stats["veraltet_wartend"] = aussortiert_alt
     stats["kino_aktualisiert"] = len(refresh_kino(items, store, seen))
+    items = kino_providers.folgewoche_zurueckhalten(items, seen, now.astimezone(kino_providers.TZ).date())
     # Ähnliche Titel nicht verwerfen (wie v1), sondern dem Clustering geben: sie reichern bestehende Storys an
     aussortiert: Counter = Counter()
-    picked = filtering.select(items, s, seen, [], now=now, zaehler=aussortiert)
+    gekuerzt: set[str] = set()
+    picked = filtering.select(items, s, seen, [], now=now, zaehler=aussortiert, gekuerzt=gekuerzt)
     bezahlt = repo.bezahlte_storys_heute(store, costs.tag_start(now).astimezone(timezone.utc).isoformat(timespec="seconds"))
     platz = bezahlt < s.entwuerfe_tag
     grau = relevance.grauzone(items, s, seen, {i.uid for i in picked}, now)
+    bestand_grenze = plaetze_fuer_bestand(s.entwuerfe_tag, now)
+    bestand: set[str] = set()  # UIDs gespeicherter Funde in der Auswahl: für sie gilt die Grenze nach Tageszeit
     if platz:  # gespeicherte Funde kommen zurück in die Auswahl, die besten zuerst
         da = {i.uid for i in [*picked, *grau]}
         zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da), reverse=True, key=lambda x: (
             x[1].dach_score > 0, x[1].score + x[1].dach_score, x[1].published))
         grau += [i for art, i in zurueck if art == "grauzone"][:relevance.BUENDEL]
-        picked += [i for art, i in zurueck if art != "grauzone"][:3 * (s.entwuerfe_tag - bezahlt)]
+        alte = [i for art, i in zurueck if art != "grauzone"][:3 * max(0, bestand_grenze - bezahlt)]
+        bestand = {i.uid for i in alte}
+        picked += alte
     else:
         for item in grau:
             funde.merken(store, item, "grauzone")
         grau = []
+    if platz and ctx.claude is not None:
+        # Nur über „Sri Lanka“, „Diaspora“ oder einen Vornamen durchgekommen: erst Haiku, dann Story (01.01.2027).
+        # Ohne Modell (Agent-Modus) entscheidet wie bisher, wer schreibt.
+        unklar = [i for i in picked if not getattr(i, "signal", None) and not filtering.eindeutig(i, s)]
+        if unklar:
+            ids = {i.uid for i in unklar}
+            picked = [i for i in picked if i.uid not in ids]
+            for item in unklar[relevance.BUENDEL * 2:]:
+                funde.merken(store, item, "grauzone")
+            grau = unklar[:relevance.BUENDEL * 2] + [i for i in grau if i.uid not in ids]
     stats["grauzone"] = len(grau)
     if grau:
         aus_grauzone, beurteilt = relevance.pruefen(ctx, grau)
@@ -226,9 +261,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                                        nur_status=OPEN_STATES)
             continue
         typ = {"kino": "kino", "event": "event"}.get(item.kind, "news")
-        if typ != "kino" and bezahlt >= s.entwuerfe_tag:
+        if typ != "kino" and bezahlt >= (bestand_grenze if item.uid in bestand else s.entwuerfe_tag):
             stats["tageslimit"] += 1
-            if not limit_gemeldet:
+            if not limit_gemeldet and bezahlt >= s.entwuerfe_tag:
                 store.event("tageslimit", limit=s.entwuerfe_tag, offen=len(picked))
                 limit_gemeldet = True
             funde.merken(store, item)  # nicht als gesehen markieren: kommt dran, sobald wieder Platz ist
@@ -256,6 +291,11 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
             bezahlt += 1
         store.mark(item.uid, item.title, item.url, item.source, "story")
         stats["storys"] += 1
+    # Erst jetzt gilt der Stand der Feeds als gelesen: Nach einem Abbruch (Fehler, Schalter, Redeploy) oder wenn
+    # `max_items` etwas übrig ließ, darf der Feed beim nächsten Scan nicht mit 304 („nichts Neues“) antworten
+    rest = {q.url for q in s.sources if q.name in gekuerzt}
+    if geholt:
+        store.http_cache_save({url: stand for url, stand in sources.CONDITIONAL.changed.items() if url not in rest})
     return dict(stats)
 
 
@@ -278,7 +318,7 @@ def _letzte_fassung(ctx: Kontext, story_id: int) -> dict:
 # Nutzdaten, die von Schritt zu Schritt weiterreisen (gruende/fehlend: Fehlstellen für die Nachrecherche;
 # kurzmeldung/nur_claims: Entscheidung der zweiten KI; endpruefung/fc_ungedeckt: Prüfung des Entwurfs;
 # text_hinweise/lektorat_fakten gelten nur für die aktuelle Fassung und entstehen nach jeder Überarbeitung neu)
-WEITER = ("hinweise", "uid", "quelle", "quelle_bild", "url", "fakten", "runde", "gruende", "fehlend", "kurzmeldung",
+WEITER = ("zweiter_anlauf", "hinweise", "uid", "quelle", "quelle_bild", "url", "fakten", "runde", "gruende", "fehlend", "kurzmeldung",
           "nur_claims", "endpruefung", "fc_ungedeckt", "text_hinweise", "lektorat_fakten")
 
 
@@ -301,8 +341,7 @@ def termin_vorbei(ctx: Kontext, story: dict, docs) -> str:
     for d in docs:
         if d.art == "daten":
             try:
-                raw = str(json.loads(d.text or "{}").get("event_datum") or "")[:10]
-                when = date.fromisoformat(raw) if raw else None
+                when = dates.termin_letzter_tag(json.loads(d.text or "{}"))  # ein laufendes Fest ist nicht vorbei
             except (ValueError, AttributeError):
                 when = None
             if when:
@@ -323,22 +362,73 @@ def schritt_recherche(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         if not repo.story_setzen(ctx.store, story["id"], nur_offen=True, status="recherche"):
             return []  # inzwischen fertig oder verworfen
     docs = research.belege_sammeln(ctx, story)
+    alt = funde.veraltet_grund(ctx.store, ctx.settings, repo.story(ctx.store, story["id"]), ctx.uhr())
+    if alt:  # erst die gelesene Seite verrät das wahre Datum (Treffer der Suchdienste)
+        return _verwerfen(ctx, story, alt)
     vorbei = termin_vorbei(ctx, story, docs)
     if vorbei:  # vor jedem bezahlten Aufruf: ein vergangener Termin wird kein Beitrag
         repo.story_setzen(ctx.store, story["id"], status="verworfen", notiz=f"Termin vom {vorbei} liegt zurück")
         ctx.store.event("verworfen", story=story["id"], titel=story["titel"], grund=f"Termin vom {vorbei} liegt zurück")
         return []
+    gleich = dubletten.gleicher_artikel(ctx.store, story, docs)
+    if gleich:  # derselbe Artikel, einmal über Google News und einmal direkt gefunden
+        return _zusammenlegen(ctx, story, docs, gleich, "derselbe Artikel")
+    if not any(d.art != "hinweis" and d.text.strip() for d in docs):
+        # Nur Überschriften: daraus kann das Gate nie etwas bestätigen – kein bezahlter Aufruf, gleich weiter suchen
+        repo.claims_setzen(ctx.store, story["id"], [])
+        return _nicht_belegt(ctx, story, job["payload"], ["Keine Kernaussage belegt: nur Hinweise, kein lesbarer Text"], [])
+    if (ctx.claude is not None and not jobs.ist_nachtrag(ctx.store, story["id"])
+            and not factcheck.kann_bestaetigen(docs, ctx.settings.zeitungen_allein)):
+        # Ein einzelnes Haus, das nicht allein reicht: erst kostenlos die zweite Quelle suchen, dann lesen lassen
+        repo.claims_setzen(ctx.store, story["id"], [])
+        return _nicht_belegt(ctx, story, job["payload"], ["Keine Kernaussage belegt: erst eine Quelle, die zweite fehlt"], [])
     claims, widersprueche, fehlend, verworfen = research.claims_ziehen(ctx, story, docs, job["id"])
     repo.claims_setzen(ctx.store, story["id"], claims)
+    doppelt = dubletten.gleiche_story(ctx, story, [c for c in claims if c.quellen], job["id"])
+    if doppelt:  # vor Text und Prüfungen: die Belege gehen an die Story, die es schon gibt
+        return _zusammenlegen(ctx, story, docs, *doppelt)
     hinweise = [f"Recherche: Claim verworfen – {v}" for v in verworfen]
     return [("gate", _weiter(job["payload"], widersprueche=widersprueche, fehlend=fehlend,
                              hinweise=job["payload"].get("hinweise", []) + hinweise))]
 
 
+def _zusammenlegen(ctx: Kontext, story: dict, docs: list, andere: dict, grund: str) -> list[tuple[str, dict]]:
+    """Die Dokumente einer Dublette an die ältere Story hängen und die Dublette schließen (Status „verworfen“ mit
+    Verweis; gelöscht wird nichts)."""
+    store = ctx.store
+    neu = []
+    for d in docs:
+        if repo.dokument_hinzufuegen(store, andere["id"], url=d.url, publisher=d.publisher, quelle=d.quelle,
+                                     published_at=d.published_at, language=d.language, rights=d.rights,
+                                     primaer=d.primaer, art=d.art, titel=d.titel, text=d.text,
+                                     verlag_url=d.verlag_url):
+            neu.append(d)
+    text = f"Doppelt: gleiche Geschichte wie Story {andere['id']} „{(andere.get('titel') or '')[:120]}“ – {grund}"
+    _verwerfen(ctx, story, text)
+    store.event("story_zusammengelegt", story=story["id"], ziel=andere["id"], titel=story["titel"], grund=grund[:300])
+    namen = ", ".join(dict.fromkeys(d.publisher or d.quelle for d in neu if d.url and not d.url.endswith("#daten")))
+    if namen and not neu_starten(store, andere["id"], f"Neue Quelle: {namen}"):
+        offen = _offener_entwurf(store, andere["id"])
+        if offen:
+            _quellen_am_entwurf(store, offen, neu)
+    return []
+
+
+def _quellen_am_entwurf(store: Store, entwurf: dict, docs: list) -> None:
+    """Neue Quellen an einem wartenden Entwurf vermerken (Hinweis und Quellenliste)."""
+    neu = [d for d in docs if d.url and not d.url.endswith("#daten")]
+    store.update_draft(
+        entwurf["id"], nur_status=OPEN_STATES,
+        hinweise=entwurf["hinweise"] + [f"Neue Quelle: {d.publisher or d.quelle} – {d.url}" for d in neu],
+        weitere_quellen=entwurf["weitere_quellen"] + [
+            {"name": d.publisher or d.quelle, "url": d.url, "titel": d.titel or ""} for d in neu])
+
+
 def schritt_gate(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     story = _story(ctx, job)
     docs = repo.dokumente(ctx.store, story["id"])
-    g = factcheck.gate(story, docs, repo.claims(ctx.store, story["id"]), job["payload"].get("widersprueche", []))
+    g = factcheck.gate(story, docs, repo.claims(ctx.store, story["id"]), job["payload"].get("widersprueche", []),
+                       zeitungen=ctx.settings.zeitungen_allein)
     repo.claims_setzen(ctx.store, story["id"], g.claims)
     repo.story_setzen(ctx.store, story["id"], laenge=g.laenge, sensibel=g.sensibel or story["sensibel"])
     hinweise = job["payload"].get("hinweise", []) + g.hinweise + [f"Fehlt: {f}" for f in job["payload"].get("fehlend", [])]
@@ -397,6 +487,9 @@ def schritt_lektorat(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     felder = _letzte_fassung(ctx, story["id"])
     felder = {k: v for k, v in felder.items() if k != "faktencheck"}
     befunde = _regelbefunde(ctx, story, felder)
+    if any(b.startswith("Text zu nah am Quelltext") for b in befunde):
+        befunde += [f"Wörtlich aus der Quelle, mit eigenen Worten sagen: „{s}“" for s in
+                    copydesk.nahe_saetze(felder.get("inhalt_html") or "", repo.dokumente(ctx.store, story["id"]))]
     vorschlaege, h = copydesk.lektorat(ctx, story["id"], felder, job["id"], befunde)
     felder, erledigt, offen = copydesk.einarbeiten(felder, vorschlaege, job["payload"].get("fc_ungedeckt", []))
     if erledigt:
@@ -497,11 +590,12 @@ def schritt_pruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     if modell_schritte(ctx.store, sid) > MAX_PRUEFUNGEN:  # Sicherung gegen einen Kreisel (Neustarts, Runden)
         return _verwerfen(ctx, story, f"Zweite KI: verworfen – {schon - 1}× geprüft, Belege tragen nicht{gate_text}")
     claims = repo.claims(ctx.store, sid)
-    urteil = pruefer.story_pruefen(ctx, story, claims, repo.dokumente(ctx.store, sid), gruende, job["id"])
     regel = pruefer.kurzmeldung_regel(story, claims)
-    if urteil.entscheidung != "schreiben" or regel:
-        grund = urteil.grund if urteil.entscheidung != "schreiben" else f"{regel} (Regel des Radars)"
-        return _verwerfen(ctx, story, f"Zweite KI: verworfen – {grund}{gate_text}")
+    if regel:  # die Regel schließt eine Meldung aus, was immer die zweite KI sagt: kein bezahlter Aufruf
+        return _verwerfen(ctx, story, f"Ohne Beleg verworfen – {regel}{gate_text}")
+    urteil = pruefer.story_pruefen(ctx, story, claims, repo.dokumente(ctx.store, sid), gruende, job["id"])
+    if urteil.entscheidung != "schreiben":
+        return _verwerfen(ctx, story, f"Zweite KI: verworfen – {urteil.grund}{gate_text}")
     neu, raus = pruefer.kurzmeldung_claims(claims)
     repo.claims_setzen(ctx.store, sid, neu)
     bestaetigt = [c.id for c in neu if c.support == "bestaetigt"]
@@ -521,6 +615,8 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
 
     story = _story(ctx, job)
     sid, p = story["id"], job["payload"]
+    if modell_schritte(ctx.store, sid) > MAX_PRUEFUNGEN:  # vor dem bezahlten Aufruf
+        return _verwerfen(ctx, story, "Zweite KI (Endprüfung): verworfen – zu viele Prüfrunden")
     felder = _letzte_fassung(ctx, sid)
     claims = [c for c in repo.claims(ctx.store, sid) if c.support == "bestaetigt"]
     urteile = pruefer.entwurf_pruefen(ctx, story, felder, claims, repo.dokumente(ctx.store, sid), job["id"])
@@ -531,8 +627,10 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     fehlt, _ = pruefer.abdeckung(felder, urteile)  # jeder Satz muss geprüft sein, sonst Überarbeitung
     probleme += [SatzUrteil(nr=0, satz=s, urteil="ungedeckt", claim_ids=[], fundstelle="nicht geprüft", kern=True)
                  for s in fehlt]
-    if modell_schritte(ctx.store, sid) > MAX_PRUEFUNGEN:
-        return _verwerfen(ctx, story, "Zweite KI (Endprüfung): verworfen – zu viele Prüfrunden")
+    teaser = pruefer.teaser_retten(neu, [u for u in urteile if u.satz.strip() not in p.get("fc_ungedeckt", [])], probleme)
+    if teaser:  # nur der Anreißer war nicht gedeckt: kein neuer Text, kein verworfener Beitrag
+        neu, probleme = {**neu, "teaser": teaser}, []
+    neu = pruefer.vorschau_sichern(neu)
     modell = ctx.settings.modell_fuer("pruefer")
     repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile]},
                            von=modell)
@@ -546,6 +644,8 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     hinweise = [h for h in p.get("hinweise", []) if not h.startswith("Faktencheck: nicht belegt")]
     kopf = (f"Geprüft von zweiter KI ({modell}): {len(urteile)} Sätze gegen die Dokumente geprüft, "
             + (f"{len(gestrichen)} gestrichen" if gestrichen else "alle gedeckt"))
+    if teaser:
+        kopf += "; Teaser durch geprüfte Sätze ersetzt"
     hinweise = [kopf] + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
     hinweise += p.get("text_hinweise", []) + _lektorat_fragen(p.get("lektorat_fakten", []), urteile, neu)
     hinweise += [h for h in _regelbefunde(ctx, story, neu) if h not in hinweise]  # am endgültigen Text gemessen
@@ -682,7 +782,7 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
         "uid": uid, "typ": typ, "story_id": story["id"],
         "herkunft": story.get("herkunft") or "radar", "ereignis_datum": story.get("ereignis_datum") or "",
         "quelle_name": primaer.publisher if primaer else "", "quelle_url": primaer.url if primaer else "",
-        "quelle_datum": primaer.published_at if primaer else "", "quelle_sprache": primaer.language if primaer else "de",
+        "quelle_datum": primaer.published_at or primaer.retrieved_at if primaer else "", "quelle_sprache": primaer.language if primaer else "de",
         "quelle_bild": payload.get("quelle_bild", ""), "weitere_quellen": weitere,
         "relevanz": story.get("relevanz") or felder.get("relevanz") or 6,
         "begruendung": story.get("begruendung") or felder.get("begruendung", ""),
@@ -766,6 +866,10 @@ def schritt_bild(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     return []
 
 
+def _aufzaehlung(teile: list[str]) -> str:
+    return ", ".join(teile[:-1]) + " und " + teile[-1] if teile[1:] else "".join(teile)
+
+
 def kino_text(fakten: dict) -> dict:
     """Textvorlage für ein Kinoprogramm – ohne Sprachmodell. Die Kinoliste hängt render.py automatisch an."""
     film = fakten.get("film") or "Der Film"
@@ -773,23 +877,33 @@ def kino_text(fakten: dict) -> dict:
     staedte = sorted({k.get("stadt") for k in kinos if k.get("stadt")})
     laender = sorted({k.get("land") for k in kinos if k.get("land")})
     n = len(kinos)
-    orte = ", ".join(staedte[:5]) + (f" und {len(staedte) - 5} weiteren Städten" if len(staedte) > 5 else "")
+    mehr = len(staedte) - 5
+    genannt = staedte[:5] + ([f"{mehr} weiteren Städten"] if mehr > 1 else ["einer weiteren Stadt"] if mehr == 1 else [])
+    orte = _aufzaehlung(genannt)
     land_text = {"DE": "Deutschland", "AT": "Österreich", "CH": "der Schweiz"}
-    laender_text = " und ".join(land_text.get(x, x) for x in laender) or "im DACH-Raum"
-    titel = f"„{film}“ im Kino: {n} {'Spielort' if n == 1 else 'Spielorte'} in {laender_text}"[:90]
-    teaser = f"Tamilisches Kino auf der großen Leinwand: „{film}“ läuft diese Woche in {orte or laender_text}."[:220]
+    namen = [land_text.get(x, x) for x in laender]
+    laender_text = _aufzaehlung(namen) or "im DACH-Raum"
+    im_land = f"in {laender_text}" if namen else laender_text
+    # Die Woche mit Datum: Die Liste der nächsten Kinowoche erscheint vor deren Beginn, „diese Woche“ wäre falsch
+    woche = kino_providers.kinowoche_text(str(fakten.get("woche") or ""))
+    zeit = f"vom {woche} " if woche else ""
+    titel = f"„{film}“ im Kino: {n} {'Spielort' if n == 1 else 'Spielorte'} {im_land}"
+    if woche and len(titel) + len(woche) + 3 <= 90:
+        titel += f" ({woche})"
+    titel = titel[:90]
+    teaser = f"Tamilisches Kino auf der großen Leinwand: „{film}“ läuft {zeit}{f'in {orte}' if orte else im_land}."[:220]
     absaetze = [
-        f"Gute Nachricht für alle, die tamilisches Kino lieber im Saal als auf dem Handy sehen: „{film}“ läuft in dieser "
-        f"Kinowoche in {n} {'Kino' if n == 1 else 'Kinos'} in {laender_text}.",
-        f"Gezeigt wird der Film unter anderem in {orte}. Die Spielorte und Termine stehen unten; Vorstellungen sind oft "
-        "schnell ausverkauft, eine Reservierung beim Kino lohnt sich.",
+        f"Gute Nachricht für alle, die tamilisches Kino lieber im Saal als auf dem Handy sehen: „{film}“ läuft "
+        f"{f'in der Kinowoche {zeit}' if woche else ''}in {'einem Kino' if n == 1 else f'{n} Kinos'} {im_land}.",
+        f"Gezeigt wird der Film {f'in {orte}' if orte else im_land}. Die Spielorte und Termine stehen unten. Wer sicher "
+        "einen Platz haben möchte, reserviert am besten direkt beim Kino.",
         "Die Termine stammen aus den Programmen der Kinos und werden aktualisiert, sobald neue Vorstellungen dazukommen.",
     ]
     html_text = "\n".join(f"<p>{a}</p>" for a in absaetze) + '\n<p class="quelle">Quelle: Kinoprogramme der Kinos</p>'
     return {
         "titel": titel, "teaser": teaser, "inhalt_html": html_text, "kategorie": "kino", "typ": "kino_termine",
         "schlagworte": ["Kino", film, *staedte[:3]][:6], "seo_titel": f"„{film}“ im Kino – Termine"[:60],
-        "meta_beschreibung": (f"„{film}“ läuft in {n} Kinos in {laender_text}: alle Spielorte und Termine der Woche auf "
+        "meta_beschreibung": (f"„{film}“ läuft in {'einem Kino' if n == 1 else f'{n} Kinos'} {im_land}: Spielorte und Termine {zeit}auf "
                               "Tamil.de, mit Links zu den Kinos.")[:155],
         "bild_alt": "Kinosaal mit roten Sitzen", "bild_thema": "kino-saal", "bild_prompt": "", "bild_suchbegriff": "cinema hall",
         "event_datum": "", "event_ort": "", "ticket_url": "", "relevanz": 9, "dach_bezug": True,
@@ -820,6 +934,17 @@ SCHRITTE: dict[str, Handler] = {
 
 
 # ---- Job-Runner ---------------------------------------------------------------------------------
+
+def _job_fehler(ctx: Kontext, job: dict, exc: Exception) -> str:
+    """Fehler eines Schritts: Wiederholung mit Pause, nach drei Versuchen steht die Story auf „Fehler“."""
+    store = ctx.store
+    log.error("Job %s (%s) fehlgeschlagen", job["id"], job["schritt"], exc_info=exc)
+    status = jobs.fehlgeschlagen(store, job["id"], f"{type(exc).__name__}: {exc}", worker=job.get("worker"))
+    if status == "tot" and job["story_id"]:
+        repo.story_setzen(store, job["story_id"], status="fehler", notiz=f"{job['schritt']}: {exc}"[:500])
+        store.event("fehler", story=job["story_id"], schritt=job["schritt"], fehler=str(exc)[:300])
+    return status
+
 
 def job_ausfuehren(ctx: Kontext, job: dict) -> str:
     store = ctx.store
@@ -868,33 +993,40 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
         jobs.wartet_budget(store, job["id"], str(exc))
         store.event("budget", story=job["story_id"], schritt=job["schritt"], grund=str(exc))
         return "wartet_budget"
+    except stoerung.ApiStoerung as exc:  # Konto oder Anbieter: der Job wartet mit, ohne einen Versuch zu verlieren
+        jobs.api_pause(store, job["id"], str(exc), exc.bis, worker=job.get("worker"))
+        return "api_pause"
+    except OhneErgebnis as exc:
+        if exc.status != "abgelehnt" or not story_jetzt:
+            return _job_fehler(ctx, job, exc)
+        # Auch das Ersatzmodell lehnt ab: dieselbe Anfrage noch zweimal zu bezahlen ändert daran nichts
+        _verwerfen(ctx, story_jetzt, f"KI lehnt das Thema ab ({job['schritt']}) – {exc}")
+        store._write("UPDATE workflow_jobs SET status = 'fertig', fehler = ?, aktualisiert = ? WHERE id = ?",
+                     (str(exc)[:500], now_iso(), job["id"]))
+        return "abgelehnt"
     except Exception as exc:  # noqa: BLE001 – ein Fehler betrifft nur diesen Job
-        log.exception("Job %s (%s) fehlgeschlagen", job["id"], job["schritt"])
-        status = jobs.fehlgeschlagen(store, job["id"], f"{type(exc).__name__}: {exc}", worker=job.get("worker"))
-        if status == "tot" and job["story_id"]:
-            repo.story_setzen(store, job["story_id"], status="fehler", notiz=f"{job['schritt']}: {exc}"[:500])
-            store.event("fehler", story=job["story_id"], schritt=job["schritt"], fehler=str(exc)[:300])
-        return status
-    if not jobs.erledigt(store, job["id"], worker=job.get("worker")):
+        return _job_fehler(ctx, job, exc)
+    if not jobs.abschliessen(store, job, naechste or []):
         # Deadline überschritten und neu vergeben: der andere Worker übernimmt, hier keine Folgeschritte
         log.warning("Job %s gehört nicht mehr %s – Ergebnis verworfen", job["id"], job.get("worker"))
         return "verloren"
-    for schritt, payload in naechste:
-        runde = payload.get("runde", 1)
-        jobs.einreihen(store, job["story_id"], schritt, prio=job["prio"],
-                       key=f"{job['story_id']}:{schritt}:{runde}:{job['id']}", payload=payload)
     return "fertig"
 
 
-def abarbeiten(ctx: Kontext, *, bis: float | None = None, max_jobs: int | None = None, worker: str = "worker") -> Counter:
+def abarbeiten(ctx: Kontext, *, bis: float | None = None, max_jobs: int | None = None, worker: str = "worker",
+               puls: Callable[[], None] | None = None) -> Counter:
     """Jobs nacheinander abarbeiten, bis die Schlange leer ist, die Zeit (monotonic) abläuft oder max_jobs erreicht ist."""
     stats: Counter = Counter()
     jobs.aufraeumen(ctx.store)
+    jobs.zweiter_anlauf(ctx.store)
     jobs.budget_wieder_frei(ctx.store)  # nur Jobs, deren Pause (15 Minuten) abgelaufen ist
     nachrecherche_anstossen(ctx)
     nur = None if ctx.claude is not None else OHNE_MODELL
     while (bis is None or time.monotonic() < bis) and (max_jobs is None or sum(stats.values()) < max_jobs):
-        job = jobs.naechster(ctx.store, worker, schritte=nur)
+        if puls:
+            puls()
+        # Störung der Modell-API: nur Schritte ohne Modell, bis die gemeinsame Pause vorbei ist
+        job = jobs.naechster(ctx.store, worker, schritte=nur or (OHNE_MODELL if stoerung.pausiert(ctx.store) else None))
         if job is None:
             break
         stats[job_ausfuehren(ctx, job)] += 1
@@ -932,33 +1064,63 @@ def nachrecherche_anstossen(ctx: Kontext) -> int:
 def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = False, pause: float = 5.0,
            stop: threading.Event | None = None, client_factory: Callable[[], Any] | None = None,
            kontext_kw: dict | None = None) -> Counter:
-    """Dauerdienst: N Threads, jeder mit eigener Datenbankverbindung. `einmal` = Schlange leeren und beenden."""
+    """Dauerdienst: N Threads, jeder mit eigener Datenbankverbindung. `einmal` = Schlange leeren und beenden.
+    Auf SIGTERM (Redeploy) gehen die laufenden Jobs zurück in die Schlange, der neue Container macht sofort weiter."""
+    prozess = secrets.token_hex(4)  # alter und neuer Container laufen beim Redeploy kurz nebeneinander
     parallel = parallel or settings.parallel_jobs
     stop = stop or threading.Event()
     gesamt: Counter = Counter()
     lock = threading.Lock()
 
-    def lauf(nr: int) -> None:
+    def runde(nr: int) -> bool:
+        """Arbeiten mit einer Datenbankverbindung, bis gestoppt (True) oder die Schlange leer ist (`einmal`, True)."""
         with Store(settings.db_path) as store:
             ctx = kontext(settings, store, client=client_factory() if client_factory else None, **(kontext_kw or {}))
             while not stop.is_set():
-                stats = abarbeiten(ctx, max_jobs=20, worker=f"worker-{nr}")
+                stats = abarbeiten(ctx, max_jobs=20, worker=f"worker-{nr}@{prozess}", puls=lambda: zustand.puls(store, nr))
                 with lock:
                     gesamt.update(stats)
-                if not stats or set(stats) <= {"wartet_budget", "verloren"}:  # nichts geschafft: kurz ruhen
+                if not stats or set(stats) <= {"wartet_budget", "verloren", "api_pause"}:  # nichts geschafft: kurz ruhen
                     if einmal:
-                        return
+                        return True
                     stop.wait(pause)
+        return True
 
+    def lauf(nr: int) -> None:
+        # Fehler in einem Schritt fängt job_ausfuehren. Bricht die Schlange selbst (Datenbank gesperrt, Platte voll),
+        # endete der Thread früher still, und der Dienst lief mit weniger oder ohne Worker weiter.
+        warten = pause
+        while not stop.is_set():
+            try:
+                if runde(nr):
+                    return
+            except Exception:  # noqa: BLE001 – neu verbinden und weitermachen, mit wachsender Pause
+                log.exception("Worker %s unterbrochen, neuer Anlauf in %.0f s", nr, warten)
+                if einmal:
+                    raise
+                stop.wait(warten)
+                warten = min(max(warten, 1.0) * 2, 300.0)
+
+    with Store(settings.db_path) as store:
+        zustand.puls_loeschen(store)  # Lebenszeichen eines früheren Workers zählen nicht
+    beenden = threading.Event()
+    hauptthread = threading.current_thread() is threading.main_thread()
+    vorher = signal.signal(signal.SIGTERM, lambda *_: (beenden.set(), stop.set())) if hauptthread else None
     threads = [threading.Thread(target=lauf, args=(n,), name=f"radar-worker-{n}", daemon=True) for n in range(parallel)]
     for t in threads:
         t.start()
     try:
         for t in threads:
-            while t.is_alive():
-                t.join(timeout=1.0)
+            while t.is_alive() and not beenden.is_set():
+                t.join(timeout=0.5)
     except KeyboardInterrupt:
         stop.set()
+    finally:
+        if hauptthread:
+            signal.signal(signal.SIGTERM, vorher)
+    if beenden.is_set():
+        with Store(settings.db_path) as store:
+            log.info("Worker beendet, %s laufende Jobs zurück in der Schlange", jobs.freigeben(store, prozess))
     return gesamt
 
 
@@ -968,8 +1130,13 @@ def lauf(settings: Settings, *, mit_jobs: bool = False, client=None, items=None,
     with Store(settings.db_path) as store:
         run_id = store.start_run("v2" + (" · mit Jobs" if mit_jobs else ""))
         ctx = kontext(settings, store, client=client, **kontext_kw)
-        stats = scan(ctx, items)
-        if mit_jobs:
+        fehler = None
+        try:
+            stats = scan(ctx, items)
+        except Exception as exc:  # noqa: BLE001 – Freigegebenes geht trotzdem hinaus, danach gilt der Lauf als Fehler
+            log.exception("Scan fehlgeschlagen")
+            fehler, stats = exc, {"scan_fehler": type(exc).__name__}
+        if mit_jobs and fehler is None:
             stats["jobs"] = dict(abarbeiten(ctx, bis=t0 + settings.deadline_seconds))
         veroeffentlicht = 0
         if settings.wordpress_enabled:
@@ -978,8 +1145,10 @@ def lauf(settings: Settings, *, mit_jobs: bool = False, client=None, items=None,
             veroeffentlicht = sum(1 for r in publish_approved(settings, store) if r.status == "veroeffentlicht")
         store.finish_run(run_id, gesammelt=stats.get("gesammelt", 0), relevant=stats.get("relevant", 0),
                          entwuerfe=stats.get("storys", 0), verworfen=stats.get("veraltet", 0),
-                         veroeffentlicht=veroeffentlicht, fehler=0,
+                         veroeffentlicht=veroeffentlicht, fehler=int(fehler is not None),
                          notiz=", ".join(f"{k} {v}" for k, v in stats.items() if k != "jobs" and v))
+        if fehler is not None:
+            raise fehler
     stats["sekunden"] = round(time.monotonic() - t0, 1)
     return stats
 
@@ -1027,6 +1196,7 @@ def neu_starten(store: Store, story_id: int, notiz: str) -> bool:
         return False  # höchstens zwei Neustarts je Story (verworfen oder Fehler), Prüfrunden begrenzt
     if verworfen and store.db.execute("SELECT 1 FROM drafts WHERE story_id = ?", (story_id,)).fetchone():
         return False
+    jobs.pruefung_ersetzen(store, story_id)  # sie urteilt nach den alten Aussagen und läse das Dokument nicht
     if jobs.offen_fuer_story(store, story_id):
         return False  # die laufende Nachrecherche bzw. Recherche liest das neue Dokument ohnehin
     _recherche_neu(store, story_id, notiz)

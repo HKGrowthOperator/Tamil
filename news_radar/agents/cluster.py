@@ -3,26 +3,22 @@
 Reihenfolge (billig vor teuer): gleiche URL/UID → Kino-Schlüssel (Film + Kinowoche) → Event-Schlüssel (Datum + Stadt +
 Titelwörter) → gleicher Termin (gleiches Datum, Kern des Titels gleich, Ort verträglich; Vereinskalender und Vizha) →
 Titelähnlichkeit über die Storys der letzten 7 Tage. Eindeutig ähnlich (≥ 0,82) = gleiche Story,
-Grenzfälle (0,55–0,82) entscheidet Haiku gebündelt. Eine Meldung zu einer bestehenden Story reichert diese an
+Grenzfälle (0,55–0,82) entscheidet Haiku gebündelt → Nachrichten mit anderer Überschrift oder Sprache, aber gemeinsamem
+Ort, Zahlen oder seltenen Wörtern (dubletten.py), ebenfalls Haiku. Eine Meldung zu einer bestehenden Story reichert diese an
 (neues Dokument) statt einen zweiten Beitrag anzulegen.
 """
 
 from __future__ import annotations
 
-import logging
 import re
 from dataclasses import dataclass
+from datetime import date
 from difflib import SequenceMatcher
 
-from .. import prompts, schalter
+from .. import filtering
 from ..sources import NewsItem
 from ..workflow import repo
-from ..workflow.costs import BudgetErschoepft
-from ..workflow.models import ClusterErgebnis
-from ..workflow.providers import json_block
-from . import Kontext, nachrecherche
-
-log = logging.getLogger(__name__)
+from . import Kontext, dubletten, nachrecherche
 
 SICHER, GRENZE = 0.82, 0.55
 _STOP = {"der", "die", "das", "und", "in", "im", "am", "an", "auf", "mit", "für", "von", "zum", "zur", "the", "a", "of",
@@ -209,9 +205,22 @@ def schluessel(item: NewsItem) -> str:
     return ""
 
 
+_TERMIN_TAG_RE = re.compile(r"^event:(\d{4}-\d{2}-\d{2}):")
+
+
+def _bericht_danach(item: NewsItem, story: dict) -> bool:
+    """Eine Nachricht, die nach dem Tag des Termins erschienen ist, gehört nicht zur Ankündigung (sonst verschwände der
+    Bericht über das Fest in der fertigen Termin-Story)."""
+    m = _TERMIN_TAG_RE.match(story.get("schluessel") or "")
+    if item.kind != "news" or story.get("typ") != "event" or not m:
+        return False
+    return (item.source_published or item.published).date().isoformat() > m.group(1)
+
+
 def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnung]:
     store = ctx.store
     bestehend = repo.stories_seit(store, tage)
+    regionen = ctx.settings.regions
     ergebnis: list[Zuordnung] = []
     grenzfaelle: list[tuple[int, NewsItem, dict]] = []
     for item in items:
@@ -237,50 +246,107 @@ def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnu
                  if z.story_id is None and z.bezug is None and z.item.kind == item.kind]
         frueher = next((i for i in offen if not termin_widerspruch(item, ergebnis[i].item)
                         and ((key and schluessel(ergebnis[i].item) == key)
-                             or aehnlichkeit(item.title, ergebnis[i].item.title) >= SICHER)), None)
+                             or (aehnlichkeit(item.title, ergebnis[i].item.title) >= SICHER
+                                 and not filtering.titel_widerspruch(item.title, ergebnis[i].item.title, regionen)))),
+                       None)
         if frueher is None:  # gleicher Termin aus einer anderen Quelle, nur wenn eindeutig
             termine = [i for i in offen if gleicher_termin(item, ergebnis[i].item)]
             frueher = termine[0] if len(termine) == 1 else None
         if frueher is not None:
             ergebnis.append(Zuordnung(item, None, "gleiche Story wie eine Meldung desselben Scans", bezug=frueher))
             continue
-        best, wert = None, 0.0
+        best, wert, anders = None, 0.0, False
         for s in bestehend:
-            if s["typ"] in ("kino", "dossier") or s.get("herkunft") == "nachtrag" or (
+            if s["typ"] in ("kino", "dossier", "uebersicht") or s.get("herkunft") == "nachtrag" or (
                     s["status"] == "verworfen" and not nachrecherche.mangels_beleg(s)):
                 continue
             if item.kind == "event" and _kuerzel_widerspruch(item.title, s.get("titel") or ""):
                 continue  # MTS-Termin ≠ BTS-Termin, auch bei fast gleichem Titel
+            if item.kind == "event" and s["typ"] == "event" and not ort_vertraeglich(
+                    item.ort, (item.facts or {}).get("event_ort", ""), s.get("ort") or "", ""):
+                continue  # Pongal in Köln ≠ Pongal in Bonn
+            if _bericht_danach(item, s):
+                continue  # Ankündigung ≠ Bericht, wie es war: das wird ein eigener Artikel
             w = aehnlichkeit(item.title, s.get("titel") or "")
-            if w > wert:
-                best, wert = s, w
-        if best is not None and wert >= SICHER:
+            widerspruch = w >= GRENZE and filtering.titel_widerspruch(item.title, s.get("titel") or "", regionen)
+            if widerspruch and item.kind == "event":
+                continue
+            # Eine Story ohne Widerspruch geht vor; sonst entscheidet das Modell
+            if (w >= GRENZE and not widerspruch, w) > (wert >= GRENZE and not anders, wert):
+                best, wert, anders = s, w, widerspruch
+        if best is not None and wert >= SICHER and not anders:
             ergebnis.append(Zuordnung(item, best["id"], f"Titel ähnlich ({wert:.2f})"))
         elif best is not None and wert >= GRENZE:
             grenzfaelle.append((len(ergebnis), item, best))
             ergebnis.append(Zuordnung(item, None, f"Grenzfall ({wert:.2f})"))
         else:
             ergebnis.append(Zuordnung(item, None, "neue Story"))
-    if grenzfaelle and ctx.claude is not None:
-        _grenzfaelle_entscheiden(ctx, grenzfaelle, ergebnis)
+    if ctx.claude is not None:
+        _modell_entscheiden(ctx, grenzfaelle, ergebnis, bestehend)
     return ergebnis
 
 
-def _grenzfaelle_entscheiden(ctx: Kontext, faelle: list[tuple[int, NewsItem, dict]], ergebnis: list[Zuordnung]) -> None:
-    paare = [{"nr": n, "neu": f"{item.title} – {item.summary[:200]}", "bestehend": story.get("titel") or ""}
-             for n, (_, item, story) in enumerate(faelle, 1)]
-    try:
-        antwort = ctx.claude.call("cluster", prompts.load_prompt("cluster"), json_block("paare", paare), ClusterErgebnis)
-    except BudgetErschoepft:
-        return  # im Zweifel neue Story
-    except schalter.Gestoppt:
-        raise  # angehalten: der Scan bricht ab, statt doppelte Storys anzulegen
-    except Exception as exc:  # noqa: BLE001 – Ausfall des Modells: im Zweifel neue Story, Scan läuft weiter
-        log.warning("Cluster-Prüfung fehlgeschlagen (%s) – Grenzfälle werden neue Storys", exc)
-        return
-    if not antwort.ok:
-        return
-    for e in antwort.daten.entscheidungen:
-        if 1 <= e.nr <= len(faelle) and e.gleiche_story:
-            idx, item, story = faelle[e.nr - 1]
-            ergebnis[idx] = Zuordnung(item, story["id"], f"gleiche Story laut Cluster-Prüfung: {e.grund}")
+PAARE_JE_AUFRUF = 20
+
+
+def _vergleichbar(s: dict) -> bool:
+    return s["typ"] == "news" and s.get("herkunft") != "nachtrag" and (
+        s["status"] != "verworfen" or nachrecherche.mangels_beleg(s))
+
+
+def _kommende_termine(store) -> list[dict]:
+    """Termin-Storys ab heute, gleich wie alt: Kalender nennen ein Fest oft Monate vorher, die Zeitung erst kurz davor."""
+    heute = date.today().isoformat()
+    rows = store.db.execute(
+        "SELECT * FROM stories WHERE typ = 'event' AND status NOT IN ('verworfen', 'fehler') AND schluessel >= ? "
+        "AND schluessel < 'event;' ORDER BY schluessel LIMIT 500", (f"event:{heute}",)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def _modell_entscheiden(ctx: Kontext, grenzfaelle: list[tuple[int, NewsItem, dict]], ergebnis: list[Zuordnung],
+                        bestehend: list[dict]) -> None:
+    """Haiku über alle unklaren Paare eines Scans: ähnliche Titel (Grenzfälle) und Nachrichten mit gemeinsamen Merkmalen
+    trotz anderer Überschrift oder Sprache (dubletten). Ziel ist eine bestehende Story oder eine frühere Meldung
+    desselben Scans."""
+    faelle: list[tuple[int, dict | int]] = [(idx, story) for idx, _, story in grenzfaelle]
+    paare = [{"neu": f"{item.title} – {item.summary[:200]}", "bestehend": story.get("titel") or ""}
+             for _, item, story in grenzfaelle]
+    offen = [i for i, z in enumerate(ergebnis) if z.story_id is None and z.bezug is None and z.item.kind == "news"]
+    if offen:
+        storys = [s for s in bestehend if _vergleichbar(s)]
+        texte = dubletten.storytexte(ctx.store, storys)
+        mit_merkmalen = [(s, dubletten.merkmale(texte[s["id"]], ctx.settings)) for s in storys]
+        termine = _kommende_termine(ctx.store)
+        anfang = dubletten.storytexte(ctx.store, termine)
+        texte.update({t["id"]: f"Termin am {t['schluessel'][6:16]}: {anfang[t['id']]}" for t in termine})
+        termin_merkmale = [(t, dubletten.merkmale(texte[t["id"]], ctx.settings)) for t in termine]
+        schon = {(idx, story["id"]) for idx, _, story in grenzfaelle}
+        frueher: list[tuple[int, dubletten.Merkmale]] = []
+        for idx in offen:
+            item = ergebnis[idx].item
+            text = dubletten.meldungstext(item)
+            alte, neue = dubletten.kandidaten(item, mit_merkmalen, frueher, ctx.settings)
+            for s in alte + dubletten.termin_kandidaten(item, termin_merkmale, ctx.settings):
+                if (idx, s["id"]) not in schon:
+                    faelle.append((idx, s))
+                    paare.append({"neu": text, "bestehend": texte[s["id"]]})
+            for n in neue:
+                faelle.append((idx, n))
+                paare.append({"neu": text, "bestehend": dubletten.meldungstext(ergebnis[n].item)})
+            frueher.append((idx, dubletten.merkmale(f"{text} {item.ort}", ctx.settings)))
+    for start in range(0, len(paare), PAARE_JE_AUFRUF):
+        teil = [{"nr": n, **p} for n, p in enumerate(paare[start:start + PAARE_JE_AUFRUF], 1)]
+        for nr, grund in dubletten.entscheiden(ctx, teil):
+            idx, ziel = faelle[start + nr - 1]
+            if ergebnis[idx].story_id is not None or ergebnis[idx].bezug is not None:
+                continue  # schon zugeordnet: der erste Treffer zählt
+            item = ergebnis[idx].item
+            if isinstance(ziel, dict):
+                ergebnis[idx] = Zuordnung(item, ziel["id"], f"gleiche Story laut Cluster-Prüfung: {grund}")
+                continue
+            z = ergebnis[ziel]  # selbst schon zugeordnet? Dann zum selben Ziel, nie eine Kette
+            if z.story_id is not None:
+                ergebnis[idx] = Zuordnung(item, z.story_id, f"gleiche Story laut Cluster-Prüfung: {grund}")
+            else:
+                ergebnis[idx] = Zuordnung(item, None, f"gleiche Story wie eine Meldung desselben Scans: {grund}",
+                                          bezug=z.bezug if z.bezug is not None else ziel)

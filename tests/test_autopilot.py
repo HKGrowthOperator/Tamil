@@ -16,6 +16,7 @@ from news_radar.workflow.models import Claim
 TZ = ZoneInfo("Europe/Berlin")
 MITTAG = datetime(2026, 12, 21, 10, 0, tzinfo=TZ)  # Montag, 10 Uhr Berlin
 AN = autopilot.Konfig(an=True)
+OHNE_RUHE = autopilot.Konfig(an=True, ruhe_von=0, ruhe_bis=0)  # Tests mit der echten Uhr: auch nachts grün
 KOPF = "Geprüft von zweiter KI (pruefer-b, 2026-12-21 09:00): 6 Sätze gegen die Dokumente geprüft, alle gedeckt"
 
 
@@ -158,6 +159,7 @@ def test_rubrik_nachrichten_geht_automatisch(store, settings):
     (dict(sensibel=True), "A3"),
     (dict(teaser="Nach dem Unfall trauert die Gemeinde."), "A3"),
     (dict(titel="Temple festival after the war in Jaffna"), "A3"),
+    (dict(titel="Gedenkfeier für Anton Balasingham in Zürich"), "A3"),
     (dict(hinweise=[KOPF, "Termin-Angaben ergänzt: Ende – bitte vor der Freigabe prüfen"]), "A2"),
     (dict(hinweise=[KOPF, "Zweite KI hat gestrichen: „Ein Satz.“"]), "A2"),
     (dict(hinweise=[]), "A1"),
@@ -193,6 +195,17 @@ def test_termin_in_der_zukunft_und_kino_ab_heute(store, settings):
         {"kino": "K", "stadt": "Hamm", "termine": ["2026-12-21T20:00", "2026-12-22T20:00"]}]})
     autopilot.lauf(store, settings, AN, jetzt=MITTAG)
     assert zustand(store, e)["zustand"] == zustand(store, k)["zustand"] == "vorgemerkt"
+
+
+def test_abgesagter_termin_geht_nicht_automatisch_raus(store, settings):
+    did = entwurf(store, typ="event", event_datum="2026-12-28T18:00")
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert zustand(store, did)["zustand"] == "vorgemerkt"
+    repo.dokument_hinzufuegen(store, store.get_draft(did)["story_id"], url="https://q.de/2", titel="Lichterfest in Hamm abgesagt")
+    takt(store, settings, AN, MITTAG + timedelta(minutes=3), MITTAG + timedelta(minutes=40))
+    assert store.get_draft(did)["status"] == "neu" and "abgesagt" in " ".join(zustand(store, did)["gruende"])
+    store.update_draft(did, titel="Lichterfest in Hamm verschoben")  # der Beitrag meldet es selbst
+    assert autopilot.pruefen(store, settings, store.get_draft(did), AN, MITTAG)["A5"]["ok"]
 
 
 def test_bild_ohne_lizenz_wartet(store, settings):
@@ -418,7 +431,7 @@ def test_digest_abschnitt_autopilot(store, settings):
     a = entwurf(store, uid="a")
     b = entwurf(store, uid="b", titel="Polizei lädt ein")
     jetzt = datetime.now(timezone.utc)
-    takt(store, settings, AN, jetzt - timedelta(minutes=40), jetzt - timedelta(minutes=5))
+    takt(store, settings, OHNE_RUHE, jetzt - timedelta(minutes=40), jetzt - timedelta(minutes=5))
     text = notify.digest(settings, store, env={"RADAR_AUTOPILOT": "an"})
     assert "Autopilot" in text and "1 freigegeben" in text and "Polizei lädt ein" in text and "A3" in text
     assert store.get_draft(a)["titel"] in text
@@ -465,7 +478,7 @@ def test_feed_und_entwurf_zeigen_zeitpunkt_und_grund(app, store, settings):
     a = entwurf(store, uid="a")
     b = entwurf(store, uid="b", titel="Polizei lädt ein")
     jetzt = datetime.now(timezone.utc)
-    autopilot.lauf(store, settings, AN, jetzt=jetzt)
+    autopilot.lauf(store, settings, OHNE_RUHE, jetzt=jetzt)
     um = (jetzt + timedelta(minutes=30)).astimezone(TZ).strftime("%H:%M")
     client, _ = login(app, "priya")
     feed = client.get("/").get_data(as_text=True)
@@ -671,7 +684,15 @@ def test_umfang_abschaltbar_und_nie_auf_tamil_de(store, settings):
     ("Termin-Angaben fehlen: Ende, Eintritt – nur aus den Belegen ergänzen, sonst leer lassen", True),
     ("Termin-Angaben fehlen: Beginn, Eintritt – nur aus den Belegen ergänzen, sonst leer lassen", False),
     ("Termin-Angaben fehlen: Stadt – nur aus den Belegen ergänzen, sonst leer lassen", False),
+    ("Termin: Veranstalter „Kulturverein“ steht in keinem Dokument – nicht übernommen", True),
+    ("Termin: Ende 2027-02-03 steht in keinem Dokument – nicht übernommen", True),
+    ("Termin: Beginn 2027-02-03 weicht von der Quelle ab (2027-02-04) – bitte prüfen", False),
+    ("Termin: Ende 2027-02-03 weicht von der Quelle ab (2027-02-04) – Quelle gilt", False),
+    ("Kein Volltext der Quelle verfügbar – höchstens 80–150 Wörter, nichts auffüllen", True),
     ("Zahl „12“ steht in keinem Beleg", False),
+    ("Neue Quelle: WDR – https://www1.wdr.de/a", True),
+    ("Kurzmeldung nur aus belegten Aussagen (zweite KI: Datum und Ort sind belegt)", True),
+    ("Nicht im Text, weil nicht belegt: Der Bürgermeister kommt.", True),
     ("Zweite KI hat gestrichen: „Ein Satz.“", False),
 ])
 def test_luecken_der_quelle(store, settings, hinweis, geht):
@@ -699,3 +720,23 @@ def test_kinoliste_nur_mit_umfang_weit_und_kommendem_spieltag(store, settings):
     autopilot.lauf(store, settings, WEIT, jetzt=MITTAG + timedelta(minutes=3))
     assert zustand(store, gut)["zustand"] == "vorgemerkt", zustand(store, gut)["gruende"]
     assert zustand(store, alt)["zustand"] == "wartet" and "A5" in zustand(store, alt)["gruende"][0]
+
+
+def test_bild_der_quelle_ohne_erlaubnis_gibt_ein_mensch_frei(store, settings):
+    """presse-redaktionell heißt: keine ausdrückliche Lizenz. Ohne Schalter wartet das auch auf dem Testsystem."""
+    did = entwurf(store)
+    repo.asset_anlegen(store, datei="t.jpg", daten=b"x", herkunft="quelle", draft_id=did, rechteinhaber="Tempel Hamm",
+                       lizenz="Material der Quelle", lizenz_kuerzel="presse-redaktionell", umfang="website",
+                       attribution="Foto: Tempel Hamm", quelle_url="https://tempel.example/a", beleg="Register",
+                       bild_url="https://tempel.example/a.jpg", bearbeitung="zugeschnitten", geprueft_von="dienst",
+                       geprueft_am="2026-12-01T10:00:00+00:00", alt="Pressebild zum Thema: Fest")
+    store.update_draft(did, bild_datei="t.jpg", bild_credit="Foto: Tempel Hamm", bild_origin="quelle",
+                       bild_alt="Pressebild zum Thema: Fest")
+    (settings.bilder_dir).mkdir(parents=True, exist_ok=True)
+    (settings.bilder_dir / "t.jpg").write_bytes(b"x")
+    d = store.get_draft(did)
+    assert not autopilot._a4(store, settings, d, True)["ok"]
+    settings.fotos_veranstalter = True
+    assert autopilot._a4(store, settings, d, True)["ok"]
+    eng = autopilot._a4(store, settings, d, False)
+    assert not eng["ok"] and "Mensch" in eng["grund"]

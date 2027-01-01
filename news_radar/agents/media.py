@@ -1,7 +1,10 @@
-"""Bild mit Lizenz: Archiv → Quelle → Stock → Pool → KI → Bildkarte (Reihenfolge per BILD_REIHENFOLGE).
+"""Bild mit Lizenz: Archiv → Quelle → Register → Stock → Pool → KI → Bildkarte (Reihenfolge per BILD_REIHENFOLGE).
 
 - archiv: lizenzierte eigene Bilder unter data/archiv/ mit archiv.json (Rechteinhaber, Lizenz, Umfang, Ablauf, Themen)
 - quelle: Pressebild der Quelle nur, wenn im Register `bild_nutzen = true` steht (dokumentierte Erlaubnis)
+- register: Teilbild einer Belegseite, deren Host im Bildquellen-Register steht (Tempel, Verein, Veranstalter …; Regeln
+  wie der Weg „quelle“ in bildvorschlag.py), keine Plakate, nie bei heiklen Themen; nur mit RADAR_FOTOS_VERANSTALTER=an,
+  denn eine schriftliche Erlaubnis liegt nicht vor (sonst setzt ein Mensch das Foto im Cockpit)
 - stock: Unsplash/Pexels mit Schlüssel, Lizenz der Plattform
 - pool: Reserve-Symbolbilder (KI) je Thema – nur mit BILD_KI_FREIGABE
 - ki: neues KI-Symbolbild – nur mit BILD_KI_FREIGABE, höchstens RADAR_KI_BILDER_JE_ARTIKEL je Story, nur mit Budget
@@ -15,8 +18,9 @@ from __future__ import annotations
 import io
 import json
 import logging
+from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -24,7 +28,7 @@ from PIL import Image, ImageOps
 
 from .. import bilder, images, lizenz, net, prompts, schalter
 from ..config import Source
-from ..images import SIZE, FeaturedImage
+from ..images import FeaturedImage
 from ..store import now_iso
 from ..workflow import costs, repo
 from ..workflow.providers import usage_protokollieren
@@ -58,6 +62,10 @@ def karte(titel: str, kategorie_label: str, slug: str, kategorie: str = "") -> B
     return _aus_datensatz(img, lizenz.datensatz(img, titel=titel))
 
 
+def _archiv_beleg(eintrag: dict) -> str:
+    return f"Archiv data/archiv/archiv.json: {eintrag.get('datei')}"
+
+
 def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
     ordner = ctx.settings.data_dir / "archiv"
     index = ordner / "archiv.json"
@@ -69,7 +77,9 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
         log.warning("archiv.json unlesbar")
         return None
     heute = date.today().isoformat()
-    for e in eintraege:
+    genutzt = Counter(r[0] for r in ctx.store.db.execute("SELECT beleg FROM assets WHERE herkunft = 'archiv'"))
+    # Erst Bilder zum Thema, dann zur Rubrik; darin das am seltensten genutzte (sonst trüge jeder Beitrag das erste)
+    for e in sorted(eintraege, key=lambda e: (thema not in (e.get("themen") or []), genutzt[_archiv_beleg(e)])):
         themen = set(e.get("themen") or []) | set(e.get("rubriken") or [])
         if thema not in themen and kategorie not in themen:
             continue
@@ -86,7 +96,7 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
                     e["lizenz"], lizenz.umfang_fuer(kuerzel, wunsch) if kuerzel else "", data.credit, e.get("ablauf", ""),
                     felder={"urheber": e.get("urheber") or "", "lizenz_kuerzel": kuerzel,
                             "lizenz_url": e.get("lizenz_url") or lizenz.lizenz_url(kuerzel),
-                            "bearbeitung": "zugeschnitten", "beleg": f"Archiv data/archiv/archiv.json: {e.get('datei')}",
+                            "bearbeitung": "zugeschnitten", "beleg": _archiv_beleg(e),
                             "geprueft_von": "dienst", "geprueft_am": now_iso(), **lizenz.masse_felder(data)})
     return None
 
@@ -106,7 +116,7 @@ def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
                 log.info("Pressebild nicht übernommen: Logo oder Grafik (wenige Farben)")
                 return None
             original = gedreht.size  # Originalmaße nach EXIF-Drehung
-            fitted = ImageOps.fit(gedreht.convert("RGB"), SIZE, Image.Resampling.LANCZOS)
+            fitted = images.zuschneiden(gedreht.convert("RGB"))
     except (requests.RequestException, ValueError, OSError) as exc:
         log.info("Pressebild nicht übernommen: %s", exc)
         return None
@@ -122,14 +132,62 @@ def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
                         "geprueft_von": "dienst", "geprueft_am": now_iso(), **lizenz.masse_felder(bild)})
 
 
-def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
+def _register(ctx: Kontext, story_id: int, slug: str) -> Bild | None:
+    from .. import bildvorschlag
+
+    if ctx.fetch_text is not None:  # Kontext mit Fake-Netz (Tests, Abnahme): nie das echte Netz
+        return None
+    b = bildvorschlag.register_bild(ctx.store, ctx.settings, story_id,
+                                    [d.url for d in repo.dokumente(ctx.store, story_id)])
+    if b is None:
+        return None
+    fitted = images.zuschneiden(b["img"].convert("RGB"))
+    img = FeaturedImage(images._encode(fitted), f"{slug}.jpg", "image/jpeg", b["nachweis"], "quelle",
+                        breite=b["original_breite"], hoehe=b["original_hoehe"])
+    return Bild(img, b["rechteinhaber"], b["lizenz"], umfang=b["umfang"], attribution=b["nachweis"],
+                quelle_url=b["quelle_url"],
+                felder={"lizenz_kuerzel": b["lizenz_kuerzel"], "bild_url": b["bild_url"], "bearbeitung": "zugeschnitten",
+                        "beleg": b["beleg"], "geprueft_von": "dienst", "geprueft_am": now_iso(),
+                        **lizenz.masse_felder(img)})
+
+
+# Zweiter Versuch, wenn der Suchbegriff des Textes nichts findet („arangetram hamm stage“): ein fester, einfacher
+# Begriff je Thema. Ohne ihn blieb es bei der Bildkarte, obwohl es passende Symbolfotos gibt.
+STOCK_SUCHE = {
+    "tempelfest": "hindu temple festival", "tempel-innen": "hindu temple oil lamp", "gemeindefest": "indian festival food",
+    "tamilschule": "classroom notebooks", "kolam": "rangoli", "pongal": "pongal festival",
+    "bharatanatyam": "bharatanatyam dance", "parai-musik": "drums hands", "kino-saal": "cinema seats",
+    "kino-abend": "cinema night", "filmplakat-wand": "cinema foyer", "konzert-buehne": "concert crowd stage",
+    "musik-studio": "recording studio microphone", "sri-lanka-kueste": "sri lanka coast", "sri-lanka-stadt": "colombo street",
+    "tamil-nadu-tempel": "tamil nadu temple", "chennai-stadt": "chennai", "rezept-kueche": "indian spices kitchen",
+    "gericht-tisch": "dosa", "strassenkueche": "street food cooking", "cricket": "cricket match",
+    "fussball": "football pitch", "event-halle": "event hall stage", "hochzeit": "indian wedding decoration",
+    "buch-literatur": "books reading", "tamil-sprache": "handwriting notebook",
+}
+
+
+def _stock(ctx: Kontext, suchbegriff: str, slug: str, thema: str = "") -> Bild | None:
+    for begriff in dict.fromkeys(b for b in (suchbegriff.strip(), STOCK_SUCHE.get(thema, "")) if b):
+        bild = _stock_suche(ctx, begriff, slug)
+        if bild is not None:
+            return bild
+    return None
+
+
+def _stock_suche(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
     s = ctx.settings
+    seit = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat(timespec="seconds")
+    benutzt = {r[0] for r in ctx.store.db.execute(
+        "SELECT quelle_url FROM assets WHERE herkunft = 'stock' AND erstellt >= ?", (seit,)) if r[0]}
     for fn, key, plattform in ((images.from_unsplash, s.unsplash_key, "Unsplash"), (images.from_pexels, s.pexels_key, "Pexels")):
         if not key:
             continue
         try:
-            img = fn(suchbegriff, key, slug)
-        except requests.RequestException as exc:
+            img = fn(suchbegriff, key, slug, benutzt)
+            if img:
+                with Image.open(io.BytesIO(img.data)) as probe:
+                    probe.load()  # abgebrochener Download oder Fehlerseite statt Bild: nächste Stufe
+        except (requests.RequestException, OSError, ValueError, LookupError, TypeError) as exc:
             log.info("Stockfoto (%s) fehlgeschlagen: %s", plattform, exc)
             continue
         if img:
@@ -186,19 +244,30 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
     thema = bilder.gueltiges_thema(felder.get("bild_thema") or "", felder.get("kategorie") or "", felder.get("titel") or "")
     pool = bilder.BildPool(s.bildpool_dir)
     versucht = []
+    # Neben einem Bericht über Gewalt oder ein Verfahren steht nie ein fremdes Gesicht oder ein fremder Tempel
+    heikel = bilder.heikle_story(ctx.store, s, story["id"], (felder.get("titel") or "", felder.get("teaser") or ""))
     for stufe in s.bild_reihenfolge:
         bild = None
         if stufe in ("pool", "ki") and not s.bild_ki_freigabe:  # KI-Bilder nur mit eigenem Ja (L11)
             versucht.append(stufe)
             continue
-        if stufe in ("quelle", "stock", "ki"):  # Aufruf nach außen: Gestoppt geht nach oben, kein Ausweichen
+        if stufe == "register" and not s.fotos_veranstalter:
+            versucht.append(stufe)
+            continue
+        if heikel and stufe in ("archiv", "register", "stock", "pool"):
+            log.info("Kein Bild (%s): %s", stufe, heikel)
+            versucht.append(stufe)
+            continue
+        if stufe in ("quelle", "register", "stock", "ki"):  # Aufruf nach außen: Gestoppt geht nach oben, kein Ausweichen
             schalter.pruefen(ctx.store, "redaktion")
         if stufe == "archiv":
             bild = _archiv(ctx, thema, felder.get("kategorie") or "", slug)
         elif stufe == "quelle":
             bild = _quelle(quelle, quelle_bild, slug)
+        elif stufe == "register":
+            bild = _register(ctx, story["id"], slug)
         elif stufe == "stock":
-            bild = _stock(ctx, felder.get("bild_suchbegriff") or felder.get("titel") or "", slug)
+            bild = _stock(ctx, felder.get("bild_suchbegriff") or felder.get("titel") or "", slug, thema)
         elif stufe == "pool" and thema:
             img = pool.pick(thema, slug)
             if img:
@@ -209,6 +278,8 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
         elif stufe == "karte":
             bild = karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or "")
         if bild is not None:
+            if stufe != "karte" and not bild.felder.get("alt"):
+                bild.felder["alt"] = lizenz.alt_fuer_bild(stufe, felder.get("titel") or kategorie_label)
             return bild, versucht
         versucht.append(stufe)
     return karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or ""), versucht

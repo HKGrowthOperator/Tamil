@@ -74,9 +74,29 @@ def test_build_service_from_settings(monkeypatch, tmp_path):
     ohne = dienst.aufbauen(load_settings(), 3000)
     assert [l.name for l in ohne.langlaeufer] == ["web", "worker"]  # ohne Schlüssel nur Kino, Gate, Bild
     assert "0.0.0.0:3000" in ohne.langlaeufer[0].befehl
-    assert [a.name for a in ohne.aufgaben] == ["scan", "digest", "sicherung"]
+    assert [a.name for a in ohne.aufgaben] == ["scan", "digest", "sicherung", "waechter"]
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     monkeypatch.setenv("GEMINI_API_KEY", "g-test")
     mit = dienst.aufbauen(load_settings(), 3000)
     assert [l.name for l in mit.langlaeufer] == ["web", "worker"] and mit.aufgaben[-1].name == "bildpool"
     assert str(tmp_path / "backup") in mit.aufgaben[2].befehl
+
+
+def test_ende_der_sommerzeit_haelt_den_scan_nicht_an():
+    """Am 31.10.2027 springt die Uhr von 3:00 auf 2:00: drei Minuten später ist der Scan trotzdem fällig."""
+    vorher = datetime(2027, 10, 31, 2, 59, tzinfo=TZ)
+    danach = datetime(2027, 10, 31, 2, 2, tzinfo=TZ, fold=1)
+    assert faellig(danach, vorher, Regel(alle=180)) and not faellig(danach.replace(minute=0), vorher, Regel(alle=180))
+
+
+def test_ein_fehler_im_takt_beendet_den_dienst_nicht(monkeypatch):
+    d, rufe = Dienst([], []), []
+
+    def schritt():
+        rufe.append(1)
+        d.stop = len(rufe) > 1
+        raise OSError("kein Speicher")
+
+    monkeypatch.setattr(d, "schritt", schritt)
+    d.laufen(takt=0)
+    assert len(rufe) == 2

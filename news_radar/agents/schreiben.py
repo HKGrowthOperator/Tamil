@@ -13,8 +13,8 @@ from .. import stilbeispiele as stilbeispiele_mod
 from ..config import Settings
 from ..writer import SCHEMA_RULES, STYLE_GUIDE, STYLE_FILE
 from ..workflow.models import Claim, SourceDocument, TextErgebnis
-from ..workflow.providers import json_block
-from . import Kontext
+from ..workflow.providers import OhneErgebnis, json_block
+from . import Kontext, zeit
 
 # Wörter im Haupttext je Längenregel (redaktion.md: Länge nach Stofflage)
 # Anweisung des Auftraggebers vom 11.11.2026: Beiträge von mehreren Minuten, wenn der belegte Stoff es trägt.
@@ -89,7 +89,7 @@ def schreiben(ctx: Kontext, story: dict, claims: list[Claim], docs: list[SourceD
     typ_hint = {"event": "event", "kino": "kino_termine"}.get(story["typ"], "artikel")
     story_info = {"titel": story.get("titel"), "typ": story["typ"], "typ_im_schema": typ_hint, "ort": story.get("ort"),
                   "kategorie": story.get("kategorie"), "relevanz": story.get("relevanz"),
-                  "begruendung": story.get("begruendung")}
+                  "begruendung": story.get("begruendung"), "heute": zeit.datum_text(ctx.uhr().astimezone(zeit.ZONE).date())}
     teile = [json_block("story", story_info), f"<laenge>{laenge_text(laenge, story['typ'])}</laenge>",
              json_block("claims", [c.model_dump(include={"id", "aussage", "art", "kern"}) for c in bestaetigt]),
              json_block("quellen", quellen_liste(docs))]
@@ -100,7 +100,7 @@ def schreiben(ctx: Kontext, story: dict, claims: list[Claim], docs: list[SourceD
     antwort = ctx.claude.call(rolle, system_prompt(ctx.settings, typ_hint, story.get("kategorie") or ""),
                               "\n\n".join(teile), TextErgebnis, story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Text ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Text", antwort)
     ergebnis: TextErgebnis = antwort.daten
     erlaubt = {q["url"] for q in quellen_liste(docs)} | {d.url for d in docs if d.url}
     return ergebnis.model_copy(update={"inhalt_html": links_bereinigen(ergebnis.inhalt_html, erlaubt),

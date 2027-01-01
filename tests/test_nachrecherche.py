@@ -87,41 +87,42 @@ def test_gate_scheitert_nachrecherche_findet_offizielle_seite_und_es_wird_ein_en
     assert story["status"] == "fertig" and len(drafts) == 1
     neu = [d for d in docs if d.url == VEREIN_URL]
     assert neu and neu[0].art == "volltext" and neu[0].primaer and neu[0].quelle.startswith("Nachrecherche")
-    assert client.rollen().count("recherche") == 2 and "pruefer" in client.rollen()
+    assert client.rollen().count("recherche") == 1 and "pruefer" in client.rollen()  # Hinweis allein: nichts bezahlt
     assert schritte.count("nachrecherche") == 1 and "endpruefung" in schritte
     assert nr and nr[0]["runde"] == 1 and nr[0]["neu"] == 1 and nr[0]["fehlend"] and nr[0]["anfragen"]
     assert any(h.startswith("Geprüft von zweiter KI") for h in drafts[0]["hinweise"])
 
 
-def test_nachrecherche_findet_nichts_zweite_ki_verwirft_mit_grund(settings):
+def test_nachrecherche_findet_nichts_und_verwirft_ohne_bezahlten_aufruf(settings):
     client = lauf(settings, [google()])
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
         assert store.list_drafts() == []
         nr = ereignisse(store, "nachrecherche")
-    assert story["status"] == "verworfen" and "Zweite KI" in story["notiz"]
-    assert client.rollen().count("pruefer") == 1 and "text" not in client.rollen()
+    assert story["status"] == "verworfen" and story["notiz"].startswith("Ohne Beleg verworfen – keine Kernaussage")
+    assert client.rollen() == []  # aus Überschriften allein kann nie ein Beitrag werden
+    assert nachrecherche.neu_startbar(story)  # eine neue Quelle startet sie wieder
     assert nr[0]["neu"] == 0
 
 
 def test_hoechstens_zwei_runden_nachrecherche(settings):
-    """Findet die Nachrecherche immer etwas, das die Kernaussage trotzdem nicht trägt: nach zwei Runden entscheidet die
-    zweite KI – kein Kreisel, keine endlosen Kosten."""
+    """Findet die Nachrecherche immer etwas, das die Kernaussage trotzdem nicht trägt: nach zwei Runden ist
+    Schluss – kein Kreisel, keine endlosen Kosten."""
     zaehler = iter(range(100))
 
     def suche(q):
         n = next(zaehler)
-        return [{"titel": f"Integrationspreis Köln Verein {n}", "url": f"https://www.lokal.example/preis-{n}",
+        return [{"titel": f"Integrationspreis Köln Verein {n}", "url": f"https://www.lokal{n}.example/preis",
                  "publisher": f"Lokal {n}"}]
 
     leer = lambda u, s, r: {"claims": [], "widersprueche": [], "fehlende_angaben": ["Datum der Verleihung"]}
     client = lauf(settings, [google()], client=FakeAnthropic({"recherche": leer}), suche=suche,
-                  texte={f"https://www.lokal.example/preis-{n}": KOELN for n in range(100)})
+                  texte={f"https://www.lokal{n}.example/preis": KOELN for n in range(100)})
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
         n_nach = sum(1 for j in jobs.liste(store) if j["schritt"] == "nachrecherche")
-    assert n_nach == 2 and client.rollen().count("recherche") == 3
-    assert story["status"] == "verworfen" and client.rollen().count("pruefer") == 1
+    assert n_nach == 2 and client.rollen() == ["recherche", "recherche"]
+    assert story["status"] == "verworfen"
 
 
 def test_zweite_ki_schreibt_kurzmeldung_nur_aus_belegten_aussagen(settings):
@@ -200,11 +201,12 @@ def test_pruefer_hat_eigenes_modell_aus_der_env(settings, monkeypatch):
 def test_nachrecherche_kosten_und_budget(settings):
     """Die Nachrecherche selbst kostet nichts (Zeile in agent_usage ohne Modell); jeder weitere Modellaufruf läuft über
     die Budget-Reservierung – ist das Budget erschöpft, wartet der Job."""
-    lauf(settings, [google()])
+    settings.bildquellen = [VEREIN]  # der Veranstalter selbst: seine Seite trägt allein, also wird sie gelesen
+    lauf(settings, [google(summary=f"Preis – {VEREIN_URL}")], texte={VEREIN_URL: KOELN})
     with Store(settings.db_path) as store:
         zeilen = [dict(r) for r in store.db.execute("SELECT rolle, provider, kosten_usd FROM agent_usage")]
     assert {"rolle": "nachrecherche", "provider": "suche", "kosten_usd": 0} in zeilen
-    assert any(z["rolle"] == "pruefer" and z["provider"] == "anthropic" for z in zeilen)
+    assert any(z["rolle"] == "recherche" and z["provider"] == "anthropic" for z in zeilen)
 
 
 # ---- Suchwege ---------------------------------------------------------------------------------------
@@ -433,3 +435,60 @@ def test_neustart_einer_verworfenen_story_wird_protokolliert(settings):
         assert orchestrator.neu_starten(store, sid, "Neue Quelle: WDR")
         neu = ereignisse(store, "neu_gestartet")
     assert neu and neu[0]["story"] == sid and neu[0]["vorher"] == "verworfen" and "WDR" in neu[0]["grund"]
+
+
+def test_neue_quelle_ersetzt_die_wartende_pruefung(settings):
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="news", titel="Story")
+        repo.story_setzen(store, sid, status="recherche_erforderlich")
+        orchestrator.jobs.einreihen(store, sid, "recherche", payload={"url": "https://a.example/1"})
+        store._write("UPDATE workflow_jobs SET status = 'fertig'")
+        orchestrator.jobs.einreihen(store, sid, "pruefung")
+        store._write("UPDATE workflow_jobs SET status = 'wartet_budget' WHERE schritt = 'pruefung'")
+        assert orchestrator.neu_starten(store, sid, "Neue Quelle: WDR")
+        assert [j["schritt"] for j in orchestrator.jobs.offen_fuer_story(store, sid)] == ["recherche"]
+
+
+@pytest.mark.parametrize("titel, erwartet", [
+    ("Hamm: 20.000 Menschen feiern tamilisches Tempelfest - Westfälischer Anzeiger",
+     "Hamm Menschen feiern tamilisches Tempelfest"),
+    ("Was für ein Fest! Tausende bei der Prozession durch Hamm-Uentrop", "Fest Tausende Prozession Hamm-Uentrop"),
+    ("The Tamil community in Switzerland and the refugee crisis of 2026", "Tamil community Switzerland refugee crisis")])
+def test_suche_nach_zweiter_quelle_ohne_fuellwoerter_zahlen_und_verlag(titel, erwartet):
+    from news_radar.agents.research import _suchbegriffe
+
+    assert _suchbegriffe(titel) == erwartet
+
+
+def test_zwei_zeitungen_mit_verschiedenen_ueberschriften_finden_sich_ohne_suche(settings):
+    """Jede Story hat nur ihre eine Quelle. Ohne fremde Hilfe scheitern beide; zusammen werden sie ein Beitrag."""
+    a = "https://www.blatt-eins.example/verein"
+    b = "https://www.blatt-zwei.example/ehrung"
+    with Store(settings.db_path) as store:
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: {a: KOELN, b: KOELN + " Danke!"}.get(u, ""),
+                                   suche=lambda q: [])
+        ids = []
+        for titel, url, haus in (("Integrationspreis der Stadt Köln für Kulturverein", a, "Blatt Eins"),
+                                 ("5000 Euro für die tamilische Samstagsschule im Rathaus", b, "Blatt Zwei")):
+            sid = repo.story_anlegen(store, typ="news", titel=titel, ort="Köln", kategorie="community")
+            repo.dokument_hinzufuegen(store, sid, url=url, publisher=haus, art="volltext", titel=titel, text=KOELN if url == a else KOELN + " Danke!")
+            jobs.einreihen(store, sid, "recherche")
+            ids.append(sid)
+        for _ in range(8):
+            orchestrator.abarbeiten(ctx)
+            store._write("UPDATE workflow_jobs SET naechster_versuch = '2000-01-01' WHERE status = 'offen'")
+        entwuerfe = store.list_drafts()
+        stati = [repo.story(store, i)["status"] for i in ids]
+        assert ereignisse(store, "nachrecherche")[0]["wege"] == {"storys": 1}
+    assert len(entwuerfe) == 1 and sorted(stati) == ["fertig", "verworfen"]
+
+
+def test_fremde_storys_werden_nicht_zum_beleg(settings):
+    with Store(settings.db_path) as store:
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: "", suche=lambda q: [])
+        fremd = repo.story_anlegen(store, typ="news", titel="Kölner Haushalt", ort="Köln")
+        repo.dokument_hinzufuegen(store, fremd, url="https://x.example/h", publisher="X", art="volltext", titel="Kölner Haushalt",
+                                  text="Der Rat in Köln berät über den Haushalt und einen Verein.")
+        sid = repo.story_anlegen(store, typ="news", titel="Integrationspreis für tamilischen Kulturverein", ort="Köln")
+        story = repo.story(store, sid)
+        assert nachrecherche._aus_storys(ctx, story, nachrecherche.stichworte(story), "Köln") == []

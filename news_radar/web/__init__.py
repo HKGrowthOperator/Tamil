@@ -208,6 +208,11 @@ def create_app(settings: Settings | None = None, testing: bool = False) -> Flask
                 g.budget_stand = budget_stand(get_store())
             return g.budget_stand
 
+        def probleme():
+            from .. import waechter
+
+            return waechter.offene(get_store())
+
         def recherche_offen():
             return get_store().db.execute("SELECT COUNT(*) FROM stories WHERE status = 'recherche_erforderlich'").fetchone()[0]
 
@@ -241,6 +246,7 @@ def create_app(settings: Settings | None = None, testing: bool = False) -> Flask
             "darf": darf,
             "schalter_label": lambda k: __import__("news_radar.schalter", fromlist=["LABEL"]).LABEL.get(k, k),
             "stopps": stopps,
+            "probleme": probleme,
             "budget": budget,
             "recherche_offen": recherche_offen,
             "eingang_offen": eingang_offen,

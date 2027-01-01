@@ -56,6 +56,13 @@
 {% if session.user %}{% set b = budget() %}{% if b.stopp or b.warnung %}
 <div class="banner {{ 'stopp' if b.stopp else 'warnung' }}">{% if b.stopp %}<b>Budget erreicht.</b> Neue bezahlte Schritte warten bis morgen bzw. bis zum nächsten Monat; Freigeben und Veröffentlichen gehen weiter.{% else %}<b>Budget zu {{ (b.anteil * 100)|round|int }} % verbraucht.</b>{% endif %} Heute ${{ '%.2f'|format(b.tag_usd) }} von ${{ '%.2f'|format(b.tag_limit) }}, Monat ${{ '%.2f'|format(b.monat_usd) }} von ${{ '%.2f'|format(b.monat_limit) }}. <a href="/kosten">Kosten ansehen</a></div>
 {% endif %}{% endif %}
+{% if session.user %}{% set pr = probleme()|rejectattr('id', 'in', ['budget_monat', 'budget_tag'])|list %}{# Budget hat oben ein eigenes Banner #}
+{% for p in pr if p.stufe == 'stillstand' %}
+<div class="banner stopp" role="status"><b>{{ p.titel }}.</b> {{ p.text }} {{ p.handgriff }}</div>
+{% endfor %}
+{% set wn = pr|selectattr('stufe', 'equalto', 'warnung')|list %}{% if wn and request.endpoint != 'betrieb.bereit_seite' %}
+<div class="banner warnung" role="status"><b>{{ wn|length }} {{ 'Hinweis' if wn|length == 1 else 'Hinweise' }} vom Wächter:</b> {{ wn|map(attribute='titel')|join(', ') }}. <a href="/bereit">Ansehen</a></div>
+{% endif %}{% endif %}
 {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}<div class="meldungen">{% for cat, m in messages %}<div class="meldung {{ cat }}" role="{{ 'alert' if cat == 'fehler' else 'status' }}">{{ m|urlize(target='_blank') }}</div>{% endfor %}</div>{% endif %}
 {% endwith %}

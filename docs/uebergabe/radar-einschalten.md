@@ -1,6 +1,6 @@
 # Radar einschalten: die Handgriffe
 
-Stand 28.12.2026. Alles läuft in Coolify in der App „tamil.de“ (Radar und Cockpit). Werte stehen nur dort, nie in Chat,
+Stand 01.01.2027. Alles läuft in Coolify in der App „tamil.de“ (Radar und Cockpit). Werte stehen nur dort, nie in Chat,
 Repo oder Doku. Reihenfolge einhalten.
 
 ## 1. Neuen Stand ausliefern
@@ -22,12 +22,19 @@ Erst danach Schritt 2. Sonst schreibt der Radar zuerst Meldungen vom November.
 Speichern, neu starten. Prüfen: Cockpit → **Bereitschaft** → „Redaktion mit Modell (Worker)“ steht auf „läuft“. Zusätzlich beim Anbieter
 des Schlüssels ein Ausgabenlimit setzen.
 
+Empfohlen: `NOTIFY_WEBHOOK_URL` (Adresse eines Chat-Kanals, zum Beispiel Slack). Dann meldet sich der Radar von selbst,
+wenn keine Beiträge mehr entstehen. Ohne die Variable steht das nur im Cockpit.
+
 ## 3. Eine Woche messen
 
 - Cockpit → **Kosten** (7 Tage): Kosten je Entwurf, Hochrechnung auf den Monat, wie viele Entwürfe alle Regeln bestehen
   und warum die anderen nicht.
 - Cockpit → **Warteschlange → Gespeicherte Funde → Suchprobe**: rund 20 Meldungen von Hand suchen und einfügen. Ziel:
   18 von 20 gefunden. Was fehlt, zeigt, welche Quelle fehlt.
+
+- Auf derselben Seite steht, wie viele Storys nur an der fehlenden zweiten Quelle scheiterten. Sollen Sender oder
+  Regionalzeitungen allein reichen, `RADAR_VERLAGE_ALLEIN` auf `an` oder `zeitungen` setzen. Heikle Themen brauchen bei
+  Regionalzeitungen immer zwei Quellen.
 
 Danach Tageslimit und Budget nach den gemessenen Zahlen anpassen.
 
@@ -62,6 +69,11 @@ Braucht den Meta-Zugang und die Freigabe des Regelwerks durch KBS: `instagram-zu
 **01.01.2027, tamillocal.com** (Kalender von Vannitec, am 01.01. rund 19 kommende Termine in Deutschland, darunter Pongal
 in Essen und Hamm): inhaltlich sehr gut, aber die Nutzungsbedingungen verbieten automatisches Auslesen ohne schriftliche
 Zustimmung. Nicht eingebaut. Nächster Schritt: Luis oder KBS fragt den Betreiber nach einer Erlaubnis oder Partnerschaft.
+
+**01.01.2027, neue Quellen:** myThirai (DE, AT, CH), TamilSwiss, Tamils.co Schweiz,
+„Eventfrog CH · Kino“, Hollywood Megaplex (Österreich) und OV Kinos (Deutschland). Alle sechs sind an, aber
+gegen die echten Seiten noch nicht erprobt. Nach dem Redeploy einen Tag später unter Cockpit → **Quellen** nachsehen, ob
+dort Treffer stehen; bleibt eine stumm, meldet es der Wächter.
 
 Der Abruf lief nicht vom Server des Radars. Zeigt Cockpit → Quellen dort einen Fehler, sperrt der Anbieter den Server.
 

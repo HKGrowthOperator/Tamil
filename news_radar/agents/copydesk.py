@@ -16,6 +16,7 @@ from ..workflow.costs import BudgetErschoepft
 from ..workflow.models import Claim, LektoratErgebnis, LektoratHinweis, SourceDocument
 from ..workflow.providers import json_block
 from . import Kontext
+from .factcheck import TAUSENDER_RE, monate_und_pm
 from .schreiben import H2_AB_WOERTER, LAENGEN, woerter
 
 NAEHE_MAX = 0.12  # Anteil der 8-Wort-Folgen, die wörtlich in einem Quelltext stehen dürfen
@@ -31,8 +32,8 @@ TABUS = (
     ("angeblich", "nur mit Quelle und Einordnung"),
     ("#", "keine Hashtags"),
 )
-# 1.500 und 1,500 (Tausender) · 12,50 · 19:30 · 2500; ein Datum „14.11.“ zerfällt in Tag und Monat
-_TAUSENDER_RE = re.compile(r"(?<![\d.,:])\d{1,3}(?:[.,]\d{3})+(?![\d])")
+_WORTANFANG = r"(?<!\w)"
+# 1.500 und 1,500 (Tausender, factcheck.py) · 12,50 · 19:30 · 2500; ein Datum „14.11.“ zerfällt in Tag und Monat
 _DATUM_RE = re.compile(r"(?<![\d.,])\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)")
 _UHR_RE = re.compile(r"(?<![\d.,:])\d{1,2}(?::\d{2}(?!\d)|\.\d{2}(?=\s*(?:Uhr|h\b|[ap]\.?m)))", re.I)
 _ZAHL_RE = re.compile(r"\d+(?:[.,]\d+)?")
@@ -48,21 +49,19 @@ def _zahlen(text: str, quelle: bool = False) -> dict[str, str]:
     def nimm(muster: re.Pattern, teilen: bool) -> None:
         nonlocal rest
         for m in muster.finditer(rest):
-            for z in (re.findall(r"\d+", m.group(0)) if teilen else [re.sub(r"[.,]", "", m.group(0))]):
+            for z in (re.findall(r"\d+", m.group(0)) if teilen else [re.sub(r"\D", "", m.group(0))]):
                 if not (teilen and int(z) == 0):  # „19:00“: die vollen Minuten sind keine eigene Zahl
                     out.setdefault(str(int(z)), z if teilen else m.group(0))
         rest = muster.sub(" ", rest)
 
     nimm(_DATUM_RE, True)
     nimm(_UHR_RE, True)
-    nimm(_TAUSENDER_RE, False)
+    nimm(TAUSENDER_RE, False)
     for m in _ZAHL_RE.finditer(rest):
         z = m.group(0)
         ganz, _, nach = z.replace(",", ".").partition(".")
         out.setdefault(str(int(ganz)) + (f".{nach.rstrip('0')}" if nach.strip("0") else ""), z)
     if quelle:
-        from .factcheck import monate_und_pm
-
         out.update({z: z for z in monate_und_pm(text)})
     return out
 
@@ -71,16 +70,39 @@ def _text(html_text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html_text or "")).strip()
 
 
+_ZITAT_RE = re.compile(r"„[^„“”]{1,300}[“”]|»[^»«]{1,300}«")
+
+
 def _ngramme(text: str, n: int = 8) -> set[tuple[str, ...]]:
     w = re.findall(r"[\wäöüß]+", text.lower())
     return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
+def _ohne_zitate(text: str) -> list[str]:
+    """Der eigene Text des Beitrags in Stücken: Ein gekennzeichnetes Zitat muss wörtlich sein und zählt nicht als Nähe."""
+    return _ZITAT_RE.split(text)
+
+
 def naehe(entwurf_text: str, quelle: str) -> float:
-    a = _ngramme(entwurf_text)
+    a = {g for teil in _ohne_zitate(entwurf_text) for g in _ngramme(teil)}
     if not a:
         return 0.0
     return len(a & _ngramme(quelle)) / len(a)
+
+
+def nahe_saetze(html_text: str, docs: list[SourceDocument], hoechstens: int = 8) -> list[str]:
+    """Sätze des Haupttexts, die zum großen Teil wörtlich aus einer Quelle stammen, die deutlichsten zuerst. Das
+    Lektorat sieht die Quellen nicht; ohne diese Liste wüsste es nicht, welche Stellen es umformulieren soll."""
+    from .pruefer import saetze_des_entwurfs
+
+    quellen = [_ngramme(d.text) for d in docs if d.art in ("volltext", "zusammenfassung") and d.text]
+    treffer = []
+    for satz in saetze_des_entwurfs({"inhalt_html": html_text}):
+        eigen = {g for teil in _ohne_zitate(satz) for g in _ngramme(teil)}
+        anteil = max((len(eigen & q) / len(eigen) for q in quellen), default=0.0) if eigen else 0.0
+        if anteil >= 0.3:
+            treffer.append((anteil, satz))
+    return [s for _, s in sorted(treffer, key=lambda x: -x[0])[:hoechstens]]
 
 
 def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laenge: str,
@@ -109,7 +131,8 @@ def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laen
                 hinweise.append(f"Text zu nah am Quelltext {d.doc_key} ({anteil:.0%} gleiche 8-Wort-Folgen) – umformulieren")
     klein = f"{entwurf.get('titel', '')} {fliesstext}".lower()
     for wort, grund in TABUS:
-        if wort in klein:
+        # am Wortanfang; „der beste“ nur als ganzes Wort („oder bestellt“, „wieder besteht“ sind kein Superlativ)
+        if re.search(_WORTANFANG + re.escape(wort) + (r"(?!\w)" if wort == "der beste" else ""), klein):
             hinweise.append(f"„{wort}“: {grund}")
     if entwurf.get("kategorie") not in kategorien:
         hinweise.append(f"Unbekannte Rubrik „{entwurf.get('kategorie')}“")
@@ -157,7 +180,7 @@ def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[st
     vor (Titel, Teaser oder Haupttext, nicht in der Quellenzeile), der Ersatz ist reiner Text mit denselben Zahlen,
     ohne Link und nicht aufgefüllt; gestrichen werden nur ganze Sätze im Haupttext. `gesperrt`: vom Faktencheck
     beanstandete Sätze bleiben wortgleich, sonst fände die zweite KI sie zum Streichen nicht mehr."""
-    from .pruefer import MIN_WOERTER, _ganzer_satz, _woerter
+    from .pruefer import MIN_WOERTER, _woerter, satz_streichen
 
     neu, erledigt, offen = dict(felder), [], []
     for h in hinweise:
@@ -173,9 +196,9 @@ def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[st
                   and _zahlen(ersatz).keys() == _zahlen(stelle).keys() and len(ersatz) <= 1.5 * len(stelle) + 30)
             wert = (neu.get(feld) or "").replace(stelle, escape(ersatz, quote=False) if feld == "inhalt_html" else ersatz) if ok else ""
         elif ok and h.aktion == "streichen":
-            muster = _ganzer_satz(stelle)
-            ok = feld == "inhalt_html" and len(stelle) > 20 and stelle[-1] in ".!?…" and bool(muster.search(html_text))
-            wert = _aufraeumen(muster.sub("", html_text)) if ok else ""
+            ohne = satz_streichen(html_text, stelle)
+            ok = feld == "inhalt_html" and len(stelle) > 20 and stelle[-1] in ".!?…" and ohne is not None
+            wert = _aufraeumen(ohne) if ok else ""
             ok = ok and _woerter(wert) >= MIN_WOERTER
         else:
             ok = False

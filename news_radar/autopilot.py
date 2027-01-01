@@ -40,7 +40,7 @@ from typing import Mapping
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from . import schalter
+from . import filtering, schalter
 from .store import now_iso
 from .workflow import repo
 
@@ -85,6 +85,15 @@ WEIT_HINWEISE = (
     re.compile(r"^Fehlt: "),
     re.compile(r"^Termin-Angaben fehlen: (?:(?:Ende|Veranstalter|Eintritt)(?:, )?)+ – "),
     re.compile(r"^Kino-Vorlage ohne KI: "),
+    # Ein weiteres Haus berichtet dasselbe, während der Entwurf wartet: Gerade vielbeachtete Themen blieben sonst immer
+    # liegen. Spricht die neue Quelle von einer Absage, hält A5 an.
+    re.compile(r"^Neue Quelle: \S"),
+    # Kurzmeldung: Nur Belegtes steht im Text, der Rest ist genannt und fehlt dort (wie „C4 (unbestaetigt) bleibt aus dem Text“)
+    re.compile(r"^Kurzmeldung nur aus belegten Aussagen \(zweite KI: "),
+    re.compile(r"^Nicht im Text, weil nicht belegt: "),
+    # gleichbedeutend mit den beiden ersten: Die Angabe steht nicht im Termin; die Länge ist schon angepasst
+    re.compile(r"^Termin: (?:Ende|Veranstalter|Eintritt) .+ steht in keinem Dokument – nicht übernommen$"),
+    re.compile(r"^Kein Volltext der Quelle verfügbar – höchstens \d+–\d+ Wörter"),
 )
 
 
@@ -269,14 +278,17 @@ def _a3(store, settings, d: dict, story: dict | None) -> dict:
     namen = [c.label for c in settings.categories if c.slug == d.get("kategorie")]
     texte = [t for t in (d.get("titel"), d.get("teaser"), _text(d.get("inhalt_html") or ""), *(d.get("schlagworte") or []),
                          d.get("kategorie"), *namen, (story or {}).get("titel")) if isinstance(t, str) and t.strip()]
-    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
+    treffer = next((w for w in (sensibel_treffer(t, d.get("kategorie") or "") for t in texte) if w), "") or regelwerk.heikel_wort(
         texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
     if treffer:
         return _r(False, f"heikles Thema („{treffer}“) – immer von Hand")
+    # Berichte über Gedenkanlässe mit LTTE-Bezug nennen „LTTE“ oft nicht; als Termin sind sie ohnehin gesperrt (13.11.)
+    if d.get("kategorie") != "kino" and filtering.gedenkbegriff(" ".join(texte), "", settings):
+        return _r(False, "heikles Thema (Gedenkanlass mit möglichem LTTE-Bezug) – immer von Hand")
     return _r(True, "kein heikles Thema erkannt")
 
 
-def _a4(store, settings, d: dict) -> dict:
+def _a4(store, settings, d: dict, weit: bool = False) -> dict:
     from . import lizenz
 
     if not d.get("bild_datei"):
@@ -285,6 +297,8 @@ def _a4(store, settings, d: dict) -> dict:
     if gesperrt:
         return _r(False, gesperrt)
     asset = lizenz.asset_fuer(store, d) or {}
+    if asset.get("lizenz_kuerzel") == "presse-redaktionell" and not (weit and settings.fotos_veranstalter):
+        return _r(False, "Bild der Quelle ohne schriftliche Erlaubnis – gibt ein Mensch frei")
     ki = asset.get("herkunft") in ("ki", "pool") or asset.get("lizenz_kuerzel") == "ki-symbolbild"
     if ki and "KI-generiert" not in (d.get("bild_credit") or ""):
         return _r(False, "KI-Bild ohne Kennzeichnung im Nachweis")
@@ -333,6 +347,16 @@ def _a5(d: dict, jetzt: datetime) -> dict:
     return _r(True, "kein Termin")
 
 
+def _a5_absage(store, d: dict, ergebnis: dict) -> dict:
+    """Spricht eine Quelle der Story von Absage oder Verschiebung und der Beitrag nicht, wartet der Termin."""
+    from .waechter import absage_quelle
+
+    if not ergebnis["ok"] or d.get("typ") != "event":
+        return ergebnis
+    q = absage_quelle(store, d)
+    return _r(False, f"Termin vielleicht abgesagt oder verschoben: „{(q['titel'] or q['auszug'] or '')[:120]}“") if q else ergebnis
+
+
 def _a6(store, konf: Konfig, jetzt: datetime) -> dict:
     n = heute_freigegeben(store, jetzt)
     if n >= konf.tag:
@@ -356,7 +380,7 @@ def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
     weit = umfang_weit(store, settings, konf)
     return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story),
-            "A4": _a4(store, settings, d), "A5": _a5(d, jetzt), "A6": _a6(store, konf, jetzt),
+            "A4": _a4(store, settings, d, weit), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt),
             "A7": _a7(store, settings)}
 
 

@@ -216,3 +216,35 @@ def test_utc_wird_ortszeit_und_offen_nur_als_ganzes_wort():
     meta = termine.termin_meta("2026-11-14", "Saal am Stadtbahnhof, Bern", "", {})
     assert meta["ort"] == "Bern" and meta["event_land"] == "CH"
     assert "ort" not in termine.termin_meta("2026-11-14", "Ort folgt", "", {})
+
+
+@pytest.mark.parametrize("wert, quelle, belegt", [
+    ("10 Euro", "Eintritt: €10", True), ("15 CHF", "Eintritt Fr. 15.-", True), ("ab 20 Euro", "Tickets ab 20,00 €", True),
+    ("Eintritt frei", "Free entry for everyone", True), ("kostenlos", "Der Eintritt ist frei.", True),
+    ("Erwachsene 10 €, Kinder 5 €", "Adults 10€, kids 5€", True),
+    ("Eintritt frei", "Free parking, Tickets 10 €", False), ("10 Euro", "am 10. Mai, Eintritt 5 €", False),
+    ("10 Euro", "Eintritt 10 CHF", False), ("12 Euro", "Eintritt 10 €", False), ("Spende erbeten", "Eintritt 5 €", False)])
+def test_eintritt_in_anderer_schreibweise(wert, quelle, belegt):
+    fakten, hinweise = termine.angaben_pruefen({"event_datum": "2027-02-14", "event_preis": wert}, {}, [_doc(quelle)])
+    assert (fakten.get("event_preis") == wert) is belegt and any("Eintritt „" in h for h in hinweise) is not belegt
+
+
+@pytest.mark.parametrize("ort, stadt, land", [
+    ("Hindu-Tempel, 59071 Hamm-Uentrop", "Hamm", "DE"), ("Zürich-Oerlikon", "Zürich", "CH"), ("Turnhalle Langenthal", "Langenthal", "CH"),
+    ("Stadthalle, 59425 Unna", "Unna", "DE"), ("Saal, Baden-Baden", "", ""), ("Saal, Burgdorf", "", "")])
+def test_stadtteil_und_kleinere_orte(ort, stadt, land):
+    assert termine.ort_teile(ort) == (stadt, land)
+
+
+def test_uhrzeit_der_quelle_geht_nicht_verloren():
+    """Die Text-Rolle nennt oft nur den Tag, der Kalender kennt die Uhrzeit (`event_zeit`)."""
+    from news_radar.render import render_event_box
+
+    quelle = {"event_datum": "2027-01-16", "event_zeit": "18:30"}
+    assert termine.termin_meta("2027-01-16", "Halle, Bern", "Bern", quelle)["event_datum"] == "2027-01-16T18:30"
+    assert termine.termin_meta("2027-01-16T17:00", "", "", quelle)["event_datum"] == "2027-01-16T17:00"  # Beitrag genauer
+    assert termine.termin_meta("2027-01-17", "", "", quelle)["event_datum"] == "2027-01-17"  # anderer Tag: nichts mischen
+    assert termine.termin_meta("2027-01-16", "", "", {"event_datum": "2027-01-16", "event_zeit": "abends"})["event_datum"] == "2027-01-16"
+    kasten = render_event_box({"event_datum": "2027-01-16", "fakten": {**quelle, "event_ende": "2027-01-17"}})
+    assert "16.01.2027 18:30 Uhr<" in kasten and "17.01.2027<" in kasten
+    assert "Bis:" not in render_event_box({"event_datum": "2027-01-16T18:30", "fakten": {"event_ende": "2027-01-16"}})

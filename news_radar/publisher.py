@@ -12,9 +12,12 @@ from __future__ import annotations
 
 import base64
 import logging
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
 
-from . import lizenz, schalter, termine
+import requests
+
+from . import kinoliste, lizenz, schalter, termine
 from .config import Settings
 from .images import load_image
 from .render import render_content
@@ -146,10 +149,19 @@ def inhalt_fuer_wp(row: dict, jetzt: datetime | None = None) -> str:
     return inhalt
 
 
+def _schlagworte(row: dict) -> list:
+    return [s for s in (row.get("schlagworte") or []) if str(s).strip()]
+
+
+def _seo(row: dict) -> dict:
+    return {"title": row.get("seo_titel") or row["titel"],
+            "description": row.get("meta_beschreibung") or row.get("teaser") or "",
+            "focus": (_schlagworte(row) or [""])[0]}
+
+
 def plugin_payload(row: dict, settings: Settings, status: str, jetzt: datetime | None = None) -> dict:
     """Nachtrag: `datum` = Ereignisdatum (12 Uhr Ortszeit), damit WordPress den Beitrag am Tag des Ereignisses
     einsortiert; dazu der Vermerk am Ende. Normale Entwürfe bleiben unverändert."""
-    schlagworte = [s for s in (row.get("schlagworte") or []) if str(s).strip()]
     payload = {
         "titel": row["titel"],
         "inhalt": inhalt_fuer_wp(row, jetzt),
@@ -157,17 +169,29 @@ def plugin_payload(row: dict, settings: Settings, status: str, jetzt: datetime |
         "status": status,
         "slug": slugify(row["titel"]),
         "kategorie": row.get("kategorie") or "news",
-        "schlagworte": schlagworte,
+        "schlagworte": _schlagworte(row),
         "meta": radar_meta(row),
-        "seo": {
-            "title": row.get("seo_titel") or row["titel"],
-            "description": row.get("meta_beschreibung") or row.get("teaser") or "",
-            "focus": schlagworte[0] if schlagworte else "",
-        },
+        "seo": _seo(row),
         "bild": bild_payload(row, settings),
     }
     if ist_nachtrag(row):
         payload["datum"] = f"{str(row['ereignis_datum'])[:10]} 12:00:00"
+    return payload
+
+
+KORREKTUR_META = ("event_datum", "event_ort", "ort", "ticket_url", *TERMIN_FAKTEN)
+
+
+def korrektur_payload(row: dict, jetzt: datetime | None = None) -> dict:
+    """Änderung an einem schon veröffentlichten Beitrag (PUT beitrag/{uid}): Texte, Rubrik, Schlagworte, SEO und bei
+    Terminen die Termindaten (geleerte Felder leert auch die Website). Status, Adresse, Datum und Bild bleiben."""
+    payload = {"titel": row["titel"], "inhalt": inhalt_fuer_wp(row, jetzt), "teaser": row.get("teaser") or "",
+               "kategorie": row.get("kategorie") or "news", "schlagworte": _schlagworte(row), "seo": _seo(row)}
+    if row.get("typ") == "event":
+        meta = radar_meta(row)
+        payload["meta"] = {key: meta.get(key, "") for key in KORREKTUR_META}
+    elif row.get("typ") == "kino_termine" and row.get("fakten"):
+        payload["meta"] = {"kino_fakten": termine.kino_fakten_bereinigt(row["fakten"]), "ort": row.get("ort") or ""}
     return payload
 
 
@@ -272,20 +296,65 @@ def zurueckhalten_protokollieren(store: Store) -> int:
     return n
 
 
+VERTAGEN_STD = 24  # so lange versucht der Lauf es von selbst, danach „Fehler“ für einen Menschen
+HAENGT_MIN = 15
+_CODE_RE = re.compile(r"-> (\d{3})\b")
+
+
+def voruebergehend(exc: Exception) -> bool:
+    """Website nicht erreichbar, überlastet oder im Neustart – kein Fehler des Beitrags."""
+    if isinstance(exc, requests.RequestException):
+        return True
+    m = _CODE_RE.search(str(exc)) if isinstance(exc, RuntimeError) else None
+    return bool(m) and (m[1] in ("408", "429") or m[1].startswith("5"))
+
+
+def _darf_warten(row: dict) -> bool:
+    try:
+        frei = datetime.fromisoformat(row.get("freigegeben_at") or "")
+    except ValueError:
+        return False
+    return datetime.now(timezone.utc) - frei < timedelta(hours=VERTAGEN_STD)
+
+
 def publish_approved(settings: Settings, store: Store, wp: WordPress | None = None, limit: int = 10) -> list:
     """Timer-Lauf: alles Freigegebene veröffentlichen, das noch nicht gepostet ist – außer der Schalter hält an."""
     from .pipeline import Result  # zirkulärer Import vermeiden
+    from .waechter import absage_quelle
     from .workflow import repo
 
     results: list[Result] = []
     if schalter.gestoppt(store, KANAL):
         zurueckhalten_protokollieren(store)
         return results
-    claimed = store.claim_for_publish(limit)
-    if not claimed:
+    kinoliste.uebertragen(settings, store, wp)
+    grenze = (datetime.now(timezone.utc) - timedelta(minutes=HAENGT_MIN)).isoformat(timespec="seconds")
+    haengend = store.claims_haengend(grenze)
+    if not haengend and not store.db.execute("SELECT 1 FROM drafts WHERE status = 'freigegeben' LIMIT 1").fetchone():
         return results
-    wp = wp or make_wordpress(settings)
+    try:
+        wp = wp or make_wordpress(settings)  # vor dem Reservieren: ist die Website weg, bleibt alles „freigegeben“
+    except requests.RequestException as exc:
+        log.warning("%s – Freigegebenes folgt im nächsten Lauf", exc)
+        return results
+    for draft_id in haengend:  # abgebrochener Lauf: das Plugin erkennt an der Kennung, ob der Beitrag schon da ist
+        if (store.get_draft(draft_id) or {}).get("fehler") == store.ABSICHT_ENTWURF:  # nie freigegeben: nie von selbst live
+            store.mark_publish_failed(draft_id, "Übertragung als WordPress-Entwurf abgebrochen – bitte noch einmal wählen")
+        elif isinstance(wp, TamilRadarClient):
+            store.release_claim(draft_id)
+            store.event("uebertragung_wiederholt", id=draft_id)
+        else:
+            store.mark_publish_failed(draft_id, "Übertragung abgebrochen – bitte prüfen, ob der Beitrag schon online ist")
+    claimed = store.claim_for_publish(limit)
     for i, row in enumerate(claimed):
+        absage = absage_quelle(store, row, seit=row.get("freigegeben_at") or "") if row.get("typ") == "event" else None
+        if absage:  # erst nach der Freigabe bekannt geworden: ein Mensch sieht noch einmal hin
+            grund = f"Termin vielleicht abgesagt oder verschoben: „{(absage['titel'] or absage['auszug'] or '')[:120]}“"
+            store.mark_publish_failed(row["id"], f"{grund} – bitte ansehen, dann erneut freigeben")
+            repo.aktion(store, wer="dienst", aktion="zurueckgehalten", draft_id=row["id"], story_id=row.get("story_id"),
+                        kanal=KANAL, ausloeser="dienst", notiz=grund)
+            results.append(Result(row["titel"], "fehler", row.get("kategorie") or "", note=grund, draft_id=row["id"]))
+            continue
         try:
             info = publish_draft(row, settings, wp, store)
         except schalter.Gestoppt:
@@ -294,6 +363,17 @@ def publish_approved(settings: Settings, store: Store, wp: WordPress | None = No
             zurueckhalten_protokollieren(store)
             break
         except Exception as exc:  # noqa: BLE001 - ein fehlerhafter Beitrag stoppt den Lauf nicht
+            # Nur über das Plugin: es erkennt an der Kennung, ob ein Beitrag trotz verlorener Antwort schon da ist
+            if isinstance(wp, TamilRadarClient) and voruebergehend(exc) and _darf_warten(row):
+                log.warning("Website nicht erreichbar (%s) – %s folgt im nächsten Lauf", exc, row["titel"])
+                store.publish_vertagen(row["id"], str(exc))
+                results.append(Result(row["titel"], "vertagt", row.get("kategorie") or "", note=str(exc)[:200],
+                                      draft_id=row["id"]))
+                if isinstance(exc, requests.RequestException):  # nicht für jeden Beitrag die volle Wartezeit absitzen
+                    for rest in claimed[i + 1:]:
+                        store.release_claim(rest["id"])
+                    break
+                continue
             log.exception("Veröffentlichen fehlgeschlagen: %s", row["titel"])
             store.mark_publish_failed(row["id"], str(exc))
             if isinstance(exc, lizenz.LizenzFehlt):

@@ -97,3 +97,108 @@ def test_ki_image_at_most_once_per_story_with_budget_and_cost(ctx):
     ctx.budget = costs.Budget(ctx.store, 0.0, 150)
     leer, _ = media.besorgen(ctx, {"id": 2, "typ": "news"}, {**FELDER, "bild_thema": "kino-saal"}, "s2", kategorie_label="x")
     assert leer.image.origin == "karte"
+
+
+def test_archiv_wechselt_die_bilder_und_thema_geht_vor_rubrik(ctx):
+    ordner = ctx.settings.data_dir / "archiv"
+    ordner.mkdir()
+    eintraege = []
+    for n, themen in enumerate((["community"], ["tempelfest"], ["tempelfest"])):
+        (ordner / f"{n}.jpg").write_bytes(_png((n * 60, 10, 90)))
+        eintraege.append({"datei": f"{n}.jpg", "themen": themen, "rechteinhaber": "K", "lizenz": "L"})
+    (ordner / "archiv.json").write_text(json.dumps(eintraege))
+    genommen = []
+    for lauf in range(4):
+        bild, _ = media.besorgen(ctx, STORY, FELDER, f"s{lauf}", kategorie_label="Community")
+        media.speichern(ctx, bild, f"s{lauf}", 1)
+        genommen.append(bild.felder["beleg"].rsplit(" ", 1)[1])
+    assert genommen == ["1.jpg", "2.jpg", "1.jpg", "2.jpg"]
+
+
+def test_stockfoto_nicht_zweimal_dasselbe(monkeypatch):
+    from news_radar import images
+
+    fotos = [{"url": f"https://pexels.com/{n}", "photographer": "P", "src": {"large2x": f"https://i/{n}.jpg"},
+              "width": 1600, "height": 900} for n in (1, 2)]
+
+    class Antwort:
+        raise_for_status = staticmethod(lambda: None)
+        json = staticmethod(lambda: {"photos": fotos})
+
+    monkeypatch.setattr(images.requests, "get", lambda *a, **kw: Antwort())
+    monkeypatch.setattr(images, "_download", lambda url: b"x")
+    assert images.from_pexels("tempel", "k", "s").quelle_url.endswith("/1")
+    assert images.from_pexels("tempel", "k", "s", {"https://pexels.com/1"}).quelle_url.endswith("/2")
+    assert images.from_pexels("tempel", "k", "s", {"https://pexels.com/1", "https://pexels.com/2"}).quelle_url.endswith("/1")
+
+
+def _pexels(monkeypatch, ctx, daten):
+    from news_radar import images
+
+    class Antwort:
+        raise_for_status = staticmethod(lambda: None)
+        json = staticmethod(lambda: {"photos": [{"url": "https://pexels.com/1", "photographer": "P", "width": 1600,
+                                                 "height": 900, "src": {"large2x": "https://i/1.jpg"}}]})
+
+    ctx.settings.pexels_key = "k"
+    monkeypatch.setattr(images.requests, "get", lambda *a, **kw: Antwort())
+    monkeypatch.setattr(images, "_download", lambda url: daten)
+
+
+def test_stockfoto_ist_als_symbolfoto_erkennbar_und_behauptet_nichts(ctx, monkeypatch):
+    _pexels(monkeypatch, ctx, _png())
+    bild, _ = media.besorgen(ctx, STORY, {**FELDER, "bild_alt": "Priester vor dem Tempel in Hamm"}, "s1",
+                             kategorie_label="Community")
+    assert bild.image.credit == bild.attribution == "Symbolfoto: P / Pexels"
+    assert bild.felder["alt"] == "Symbolbild zum Thema: Tempelfest in Hamm"
+
+
+def test_heikles_thema_bekommt_kein_fremdes_foto(ctx, monkeypatch):
+    _pexels(monkeypatch, ctx, _png())
+    bild, versucht = media.besorgen(ctx, STORY, {**FELDER, "titel": "Messerangriff am Tempel in Hamm"}, "s1",
+                                    kategorie_label="Community")
+    assert bild.image.origin == "karte" and {"archiv", "stock", "pool"} <= set(versucht)
+
+
+@pytest.mark.parametrize("daten", [b"<html>Fehler</html>", b""])
+def test_kaputtes_stockfoto_haelt_die_story_nicht_an(ctx, monkeypatch, daten):
+    _pexels(monkeypatch, ctx, daten)
+    bild, versucht = media.besorgen(ctx, STORY, FELDER, "s1", kategorie_label="Community")
+    assert bild.image.origin == "karte" and "stock" in versucht
+
+
+def test_alt_text_des_pressebilds_behauptet_keinen_inhalt(ctx, monkeypatch):
+    from news_radar import lizenz, net
+
+    class Got:
+        content = _png()
+
+    monkeypatch.setattr(net, "safe_get", lambda url, **kw: Got())
+    mit = Source(name="STM", type="rss", bild_nutzen=True, betreiber="STM", vertrag="Mail")
+    # ohne SEO-Aufruf (Budget) stand bisher der Titel als Alt-Text da, den die Lizenzprüfung ablehnt
+    bild, _ = media.besorgen(ctx, STORY, {**FELDER, "bild_alt": FELDER["titel"]}, "s1", kategorie_label="Community",
+                             quelle=mit, quelle_bild="https://stm.example/bild.jpg")
+    assert bild.felder["alt"] == "Pressebild zum Thema: Tempelfest in Hamm"
+    assert lizenz.alt_fehler(bild.felder["alt"], FELDER["titel"]) == ""
+
+
+def test_stock_sucht_ein_zweites_mal_mit_einfachem_begriff(monkeypatch, ctx):
+    """Der Begriff aus dem Text findet nichts: ein fester Begriff zum Thema statt gleich der Bildkarte."""
+    from news_radar import images, prompts
+
+    gefragt = []
+    monkeypatch.setattr(ctx.settings, "pexels_key", "k")
+    monkeypatch.setattr(images, "from_pexels", lambda begriff, *a: gefragt.append(begriff))
+    assert media._stock(ctx, "arangetram hamm", "s", "bharatanatyam") is None
+    assert gefragt == ["arangetram hamm", "bharatanatyam dance"]
+    assert set(prompts.thema_slugs()) - set(media.STOCK_SUCHE) <= {"diaspora-stadt", "behoerde-deutschland", "bahnhof-ankunft"}
+
+
+def test_hochformat_behaelt_den_kopf():
+    from news_radar import images
+
+    bild = Image.new("RGB", (900, 1600), "blue")
+    bild.paste("red", (300, 300, 600, 600))  # Kopf im oberen Drittel
+    breite, hoehe = images.SIZE
+    fertig = images.zuschneiden(bild)
+    assert fertig.size == (breite, hoehe) and fertig.getpixel((breite // 2, 100)) == (255, 0, 0)

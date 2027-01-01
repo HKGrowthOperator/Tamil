@@ -95,7 +95,7 @@ def test_render_kino_list_and_event_box():
     out = render.render_content(row)
     assert "<h2>Spielorte und Termine</h2>" in out
     assert out.index("Graz (AT)") < out.index("Mainz") and "17.10.2026 19:30" in out and "ab 16.10.2026" in out
-    assert "Tickets &amp; Infos" in out and "Kinowoche 2026-W42" in out
+    assert "Tickets &amp; Infos" in out and "Kinowoche 15. bis 21. Oktober" in out
 
     event = {"typ": "event", "inhalt_html": "<p>Fest.</p>", "event_datum": "2026-11-14", "event_ort": "Zürich", "ticket_url": "https://t.ch/1",
              "quelle_url": "https://q.ch", "quelle_name": "Q"}

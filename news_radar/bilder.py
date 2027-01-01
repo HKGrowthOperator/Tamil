@@ -16,6 +16,7 @@ import io
 import json
 import logging
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -166,6 +167,24 @@ def heikel_mehrsprachig(texte) -> str:
     return ""
 
 
+def heikle_story(store, settings: Settings, story_id: int, texte=()) -> str:
+    """Grund, warum die Story als heikel gilt (Markierung, Titel, Rubrik oder ein Wort in `texte`); leer = nicht."""
+    from .agents.factcheck import sensibel_treffer
+    from .social import regelwerk
+    from .workflow import repo
+
+    story = repo.story(store, story_id) or {}
+    if story.get("sensibel"):
+        return "heikles Thema: Story ist als sensibel markiert"
+    # Rubrik der Story als Slug und Name (die Rubrik des Entwurfs gibt der Aufrufer in `texte` mit)
+    kategorie = story.get("kategorie") or ""
+    namen = [c.label for c in settings.categories if c.slug == kategorie]
+    texte = [t for t in (story.get("titel") or "", kategorie, *namen, *texte) if isinstance(t, str) and t.strip()]
+    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
+        texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
+    return f"heikles Thema („{treffer}“)" if treffer else ""
+
+
 def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True,
                       jetzt: datetime | None = None) -> str:
     """Leer, wenn für diese Story ein neues KI-Symbolbild entstehen darf – sonst der Grund (Spezifikation Bilder 4.2).
@@ -176,23 +195,10 @@ def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, gre
     RADAR_KI_BILDER_JE_ARTIKEL je Story und höchstens RADAR_KI_BILDER_TAG am Tag (Europe/Berlin, alle Storys; beides
     mit `grenze`). Auch „Neu generieren“ im Cockpit prüft hiermit.
     Offen (nicht gebaut): 4.2 Punkt 3 „nicht bei Berichten über eine bestimmte Person“ (nicht sicher erkennbar)."""
-    from .agents.factcheck import sensibel_treffer
-    from .social import regelwerk
-    from .workflow import repo
-
     if not settings.bild_ki_freigabe:
         return "KI-Symbolbilder nicht freigegeben (BILD_KI_FREIGABE)"
-    story = repo.story(store, story_id) or {}
-    if story.get("sensibel"):
-        return "heikles Thema: Story ist als sensibel markiert – kein KI-Bild, die Bildkarte bleibt"
-    # Rubrik der Story als Slug und Name (die Rubrik des Entwurfs gibt der Aufrufer in `texte` mit)
-    kategorie = story.get("kategorie") or ""
-    namen = [c.label for c in settings.categories if c.slug == kategorie]
-    texte = [t for t in (story.get("titel") or "", kategorie, *namen, *texte) if isinstance(t, str) and t.strip()]
-    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
-        texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
-    if treffer:
-        return f"heikles Thema („{treffer}“) – kein KI-Bild, die Bildkarte bleibt"
+    if grund := heikle_story(store, settings, story_id, texte):
+        return f"{grund} – kein KI-Bild, die Bildkarte bleibt"
     if grenze and ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:
         return (f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story (RADAR_KI_BILDER_JE_ARTIKEL) – "
                 "schon erreicht")
@@ -211,10 +217,15 @@ def gueltiges_thema(thema: str, kategorie: str = "", titel: str = "") -> str:
 class BildPool:
     """Reserve-Bilder je Thema mit Nutzungszähler (pool.json)."""
 
+    _sperre = threading.Lock()  # mehrere Beiträge entstehen gleichzeitig; jeder liest und schreibt dieselbe pool.json
+
     def __init__(self, folder: Path):
         self.folder = folder
         self.index = folder / "pool.json"
         self._data: dict[str, list[dict]] = {}
+        self._laden()
+
+    def _laden(self) -> None:
         if self.index.exists():
             try:
                 self._data = json.loads(self.index.read_text(encoding="utf-8"))
@@ -224,7 +235,8 @@ class BildPool:
 
     def _save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
-        self.index.write_text(json.dumps(self._data, ensure_ascii=False, indent=1), encoding="utf-8")
+        # nie in place: ein Abbruch mittendrin ließe eine halbe Datei zurück, und der Pool finge bei Bild 1 wieder an
+        images._schreiben(self.index, json.dumps(self._data, ensure_ascii=False, indent=1).encode("utf-8"))
 
     def themen(self) -> list[str]:
         return sorted(self._data)
@@ -238,25 +250,33 @@ class BildPool:
     def add(self, thema: str, image: FeaturedImage, prompt: str = "") -> Path:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", thema or ""):
             raise ValueError(f"Ungültiges Bildthema: {thema!r}")
-        entries = self._data.setdefault(thema, [])
-        name = f"{thema}-{len(entries) + 1:03d}.jpg"
-        (self.folder / thema).mkdir(parents=True, exist_ok=True)
-        (self.folder / thema / name).write_bytes(image.data)
-        entries.append({
-            "datei": name, "prompt": prompt, "credit": image.credit, "origin": image.origin, "modell": image.modell,
-            "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "genutzt": 0,
-        })
-        self._save()
+        with self._sperre:
+            self._laden()
+            entries = self._data.setdefault(thema, [])
+            (self.folder / thema).mkdir(parents=True, exist_ok=True)
+            nummer = len(entries) + 1
+            while (self.folder / thema / f"{thema}-{nummer:03d}.jpg").exists():
+                nummer += 1  # nie ein vorhandenes Bild überschreiben
+            name = f"{thema}-{nummer:03d}.jpg"
+            (self.folder / thema / name).write_bytes(image.data)
+            entries.append({
+                "datei": name, "prompt": prompt, "credit": image.credit, "origin": image.origin,
+                "modell": image.modell, "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "genutzt": 0,
+            })
+            self._save()
         return self.folder / thema / name
 
     def pick(self, thema: str, slug: str) -> FeaturedImage | None:
         """Das am wenigsten genutzte Bild des Themas (bei Gleichstand das älteste); zählt die Nutzung hoch."""
-        entries = [e for e in self._data.get(thema, []) if (self.folder / thema / e["datei"]).exists()]
-        if not entries:
-            return None
-        entry = min(entries, key=lambda e: (e.get("genutzt", 0), e.get("erstellt", "")))
-        entry["genutzt"] = entry.get("genutzt", 0) + 1
-        self._save()
+        with self._sperre:
+            self._laden()
+            entries = [e for e in self._data.get(thema, []) if (self.folder / thema / e["datei"]).exists()]
+            if not entries:
+                return None
+            entry = min(entries, key=lambda e: (e.get("genutzt", 0), e.get("erstellt", "")))
+            entry["genutzt"] = entry.get("genutzt", 0) + 1
+            self._save()
         data = (self.folder / thema / entry["datei"]).read_bytes()
         breite, hoehe = images.masse(data)
         return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", entry.get("credit") or KI_CREDIT, "pool",

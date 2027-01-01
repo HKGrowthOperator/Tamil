@@ -191,10 +191,18 @@ def _download(url: str) -> bytes:
     return resp.content
 
 
-def from_unsplash(query: str, key: str, slug: str) -> FeaturedImage | None:
+STOCK_AUSWAHL = 10  # so viele Treffer stehen zur Wahl, damit nicht jeder Tempel-Beitrag dasselbe Foto bekommt
+
+
+def _unbenutzt(fotos: list[dict], adresse, benutzt: frozenset[str] | set[str]) -> dict:
+    """Das erste Foto, das zuletzt noch kein Beitrag trug; sind alle benutzt, das passendste."""
+    return next((f for f in fotos if adresse(f) not in benutzt), fotos[0])
+
+
+def from_unsplash(query: str, key: str, slug: str, benutzt: frozenset[str] | set[str] = frozenset()) -> FeaturedImage | None:
     resp = requests.get(
         "https://api.unsplash.com/search/photos",
-        params={"query": query, "orientation": "landscape", "per_page": 1, "content_filter": "high"},
+        params={"query": query, "orientation": "landscape", "per_page": STOCK_AUSWAHL, "content_filter": "high"},
         headers={"Authorization": f"Client-ID {key}", "Accept-Version": "v1"},
         timeout=10,
     )
@@ -202,20 +210,20 @@ def from_unsplash(query: str, key: str, slug: str) -> FeaturedImage | None:
     results = resp.json().get("results", [])
     if not results:
         return None
-    photo = results[0]
+    photo = _unbenutzt(results, lambda f: (f.get("links") or {}).get("html", ""), benutzt)
     # Unsplash-Richtlinie: Download-Endpoint aufrufen
     requests.get(photo["links"]["download_location"], headers={"Authorization": f"Client-ID {key}"}, timeout=10)
     data = _download(photo["urls"]["regular"])
-    credit = f"Foto: {photo['user']['name']} / Unsplash"
+    credit = f"Symbolfoto: {photo['user']['name']} / Unsplash"  # zeigt nie das Ereignis selbst
     return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", credit, "unsplash", urheber=photo["user"]["name"],
                          quelle_url=(photo.get("links") or {}).get("html", ""), bild_url=photo["urls"]["regular"],
                          breite=_zahl(photo.get("width")), hoehe=_zahl(photo.get("height")))
 
 
-def from_pexels(query: str, key: str, slug: str) -> FeaturedImage | None:
+def from_pexels(query: str, key: str, slug: str, benutzt: frozenset[str] | set[str] = frozenset()) -> FeaturedImage | None:
     resp = requests.get(
         "https://api.pexels.com/v1/search",
-        params={"query": query, "orientation": "landscape", "per_page": 1},
+        params={"query": query, "orientation": "landscape", "per_page": STOCK_AUSWAHL},
         headers={"Authorization": key},
         timeout=10,
     )
@@ -223,9 +231,9 @@ def from_pexels(query: str, key: str, slug: str) -> FeaturedImage | None:
     photos = resp.json().get("photos", [])
     if not photos:
         return None
-    photo = photos[0]
+    photo = _unbenutzt(photos, lambda f: f.get("url") or "", benutzt)
     data = _download(photo["src"]["large2x"])
-    return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", f"Foto: {photo['photographer']} / Pexels", "pexels",
+    return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", f"Symbolfoto: {photo['photographer']} / Pexels", "pexels",
                          urheber=photo["photographer"], quelle_url=photo.get("url") or "",
                          bild_url=photo["src"]["large2x"], breite=_zahl(photo.get("width")),
                          hoehe=_zahl(photo.get("height")))
@@ -263,11 +271,18 @@ def _encode(img: Image.Image, quality: int = 86, ki: bool = False) -> bytes:
     return buf.getvalue()
 
 
+def zuschneiden(img: Image.Image) -> Image.Image:
+    """Auf das Beitragsformat. Hochformate (Handyfotos, Porträts) tragen das Wichtige oben: aus der Mitte geschnitten,
+    fehlten die Köpfe."""
+    hoch = img.height > img.width
+    return ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS, centering=(0.5, 0.25 if hoch else 0.45))
+
+
 def from_upload(data: bytes, slug: str, credit: str = "") -> FeaturedImage:
     """Eigenes Bild der Redaktion: auf 1200×675 zuschneiden, neu kodieren (EXIF weg). Kein Standardnachweis: Rechte
     und Nachweis trägt die Redaktion im Formular „Lizenz eintragen“ ein (Spezifikation Bilder 3.4)."""
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
-    fitted = ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS)
+    fitted = zuschneiden(img)
     return FeaturedImage(_encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "upload", breite=img.size[0],
                          hoehe=img.size[1])
 

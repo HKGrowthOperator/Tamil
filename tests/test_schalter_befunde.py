@@ -124,7 +124,8 @@ def test_cluster_und_signal_reichen_gestoppt_durch(settings):
         ctx = Kontext(settings=settings, store=st, claude=claude)
         schalter.setzen(st, "redaktion", True, wer="anna", grund="Test")
         with pytest.raises(schalter.Gestoppt):
-            cluster._grenzfaelle_entscheiden(ctx, [(0, _item(), {"id": 1, "titel": "Lichterfest Hamm"})], [None])
+            cluster._modell_entscheiden(ctx, [(0, _item(), {"id": 1, "titel": "Lichterfest Hamm"})],
+                                        [cluster.Zuordnung(_item(), None, "Grenzfall")], [])
         with pytest.raises(schalter.Gestoppt):
             relevance.pruefen(ctx, [_item()])
 

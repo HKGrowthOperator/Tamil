@@ -638,6 +638,42 @@ def _quelle(store: Store, settings: Settings, eintrag: dict, story_id: int, abru
     raise fehler
 
 
+NUR_VON_HAND = ("kino", "festival")  # Plakate und Filmbilder: nur zu genau diesem Film, das prüft ein Mensch (2.2)
+MAX_SEITEN_AUTO = 2
+
+
+def register_bild(store: Store, settings: Settings, story_id: int, urls: list[str]) -> dict | None:
+    """Automatische Bildkette: das Teilbild einer Belegseite, deren Host im Bildquellen-Register steht. Dieselben
+    Prüfungen wie der Weg „quelle“; zusätzlich robots.txt, keine Plakate und kein Bild, das schon ein anderer Beitrag
+    trägt (festes Teilbild der ganzen Website). None, wenn nichts passt; schalter.Gestoppt geht nach oben."""
+    from . import quellencheck
+
+    log = logging.getLogger(__name__)
+
+    def abrufen(url: str, *, bild: bool) -> net.Fetched:
+        if bild and store.db.execute("SELECT 1 FROM assets WHERE bild_url = ? AND story_id IS NOT ? LIMIT 1",
+                                     (url, story_id)).fetchone():
+            raise Abgelehnt("Bild steht schon an einem anderen Beitrag")
+        return _abrufen(store, standard_abruf, url, bild=bild, uhr=time.monotonic, ende=None,
+                        frist_abruf=FRIST_ABRUF)
+
+    passend = []
+    for url in dict.fromkeys(u.strip() for u in urls if (u or "").startswith(("http://", "https://"))):
+        quelle = None if gesperrt(_host(url)) else _register(settings, _host(url))
+        if quelle is not None and quelle.art not in NUR_VON_HAND:
+            passend.append(url)
+    for url in passend[:MAX_SEITEN_AUTO]:
+        schalter.pruefen(store, "redaktion")
+        if quellencheck.robots_status(url) == "verboten":
+            log.info("Register-Bild: robots.txt verbietet %s", _host(url))
+            continue
+        try:
+            return _quelle(store, settings, {"seite_url": url}, story_id, abrufen)
+        except (Abgelehnt, Zeitlimit) as exc:
+            log.info("Register-Bild nicht übernommen (%s): %s", _host(url), exc)
+    return None
+
+
 def _quelle_bild(settings: Settings, eintrag: dict, quelle: Bildquelle, seite, kandidaten, og: str, bild_url: str,
                  claim: bool, abrufen: Callable) -> dict:
     bild_host = _host(bild_url)
@@ -774,7 +810,7 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
             alt: str | None, von: str) -> dict:
     herkunft = bild.get("herkunft") or weg  # symbolbild: Herkunft „ki“ wie bei der eingebauten KI-Stufe
     ki = bool(bild.get("ki"))
-    data = images._encode(ImageOps.fit(bild["img"].convert("RGB"), SIZE, Image.Resampling.LANCZOS), ki=ki)
+    data = images._encode(images.zuschneiden(bild["img"].convert("RGB")), ki=ki)
     basis = (entwurf.get("bild_datei") or f"{(entwurf.get('uid') or 'bild')[:12]}-{entwurf['id']}.jpg")
     basis = re.sub(r"(?:-e\d+)?-(?:\d+|[0-9a-f]{8})$", "", basis.removesuffix(".jpg"))
     # Entwurfsnummer fest im Namen: zwei Entwürfe teilen nie eine Datei (und nie einen Lizenz-Datensatz)

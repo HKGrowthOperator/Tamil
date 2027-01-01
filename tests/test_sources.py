@@ -62,7 +62,7 @@ def test_extract_paragraphs_drops_theme_code_and_navigation():
 
 def test_registry_contains_all_types():
     assert set(sources.FETCHERS) == {"rss", "newsapi", "gnews", "gnews_region", "wp_json", "html", "kino", "tribe_events",
-                                     "jsonld_events"}
+                                     "jsonld_events", "gdelt"}
 
 
 def test_rss_uses_entry_source_as_publisher(monkeypatch):
@@ -100,6 +100,7 @@ def test_feed_keeps_real_date_for_event_sources():
 def test_fetch_html_with_selectors(monkeypatch, settings):
     monkeypatch.setattr(sources.requests, "get", lambda url, **kw: FakeResponse(FIX / "eventfrog_search.html"))
     src = next(s for s in settings.sources if s.name == "Eventfrog CH")
+    src.params = {k: v for k, v in src.params.items() if k != "ohne_kino"}  # Filme gehen sonst an die Kinoquelle
     items = sources.fetch_html(src, settings)
     assert len(items) == 2
     first = items[0]
@@ -156,11 +157,11 @@ def test_region_queries_and_rotation(settings):
     urls = sources.region_queries(src, settings)
     orte = {**settings.regions.staedte, **settings.regions.suchorte}
     assert all("when%3A2d" in u for u in urls) and len(urls) == len(set(urls)) \
-        == 4 * 3 + 2 + 1 + 6 + 5 * 3 + 4 + len(orte)
+        == 5 * 3 + 2 + 1 + 6 + 7 * 3 + 4 + len(orte)
     assert "gl=DE&ceid=DE:de" in urls[0] and any("hl=en&gl=CH" in u for u in urls)
     # ohne Ortsangabe zuerst, damit Lokalpresse aus kleinen Orten dabei ist; Romandie und Tessin nur Schweizer Verlage
-    assert not any(land in u for u in urls[:12] for land in ("Deutschland", "Schweiz", "%C3%96sterreich"))
-    assert all("gl=CH" in u and "site%3A" in u for u in urls[12:15]) and "hl=fr" in urls[12] and "hl=it" in urls[14]
+    assert not any(land in u for u in urls[:15] for land in ("Deutschland", "Schweiz", "%C3%96sterreich"))
+    assert all("gl=CH" in u and "site%3A" in u for u in urls[15:18]) and "hl=fr" in urls[15] and "hl=it" in urls[17]
     assert len(urls) <= int(src.params["max_queries"])
     for ort in ("Berlin", "Graz", "Linz", "Salzburg", "Duisburg", "Genf"):  # früher schnitt max_queries Graz bis Salzburg ab
         assert any(sources.quote_plus(f" {ort} when") in u for u in urls), ort
@@ -375,3 +376,23 @@ def test_teilausfall_haelt_den_takt_ein(monkeypatch, settings, tmp_path):
     status = {s["name"]: s for s in store.source_status_all()}["CineStar"]
     assert status["last_try"] and not status["last_ok"] and "Teilausfall" in status["error_msg"]
     store.close()
+
+
+def test_abfragen_ohne_ort_kommen_oefter_dran():
+    """Gleich viele Abrufe je Lauf, aber die ergiebigsten Abfragen sind nach 15 Minuten wieder dran."""
+    from news_radar.config import load_settings
+
+    s = load_settings()
+    quelle = next(q for q in s.sources if q.type == "gnews_region")
+    n = len(sources.region_queries(quelle, s))
+    vorn = 3 * len(quelle.params["ohne_ort"])
+    laeufe = [sources.auswahl_je_lauf(quelle, n, m) for m in range(0, 180, 3)]
+    assert all(len(set(x)) == len(x) <= 6 and max(x) < n for x in laeufe)
+    assert {i for x in laeufe[:5] for i in x if i < vorn} == set(range(vorn))
+    assert {i for x in laeufe[:45] for i in x} == set(range(n))
+
+
+def test_unsichtbare_trennstellen_und_zerlegte_umlaute():
+    """Viele Verlage setzen &shy; in Überschriften; ohne Bereinigung träfe kein Suchwort."""
+    assert sources.clean_text("<b>Tami&shy;lische</b> Ge\u200bmeinde in Zu\u0308rich") == "Tamilische Gemeinde in Zürich"
+    assert sources.clean_text("தமிழ் விழா") == "தமிழ் விழா"

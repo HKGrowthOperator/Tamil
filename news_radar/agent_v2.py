@@ -22,7 +22,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ValidationError
 
 from . import prompts
-from .agents import Kontext, copydesk, factcheck, nachrecherche, pruefer, research, schreiben, seo
+from .agents import Kontext, copydesk, factcheck, nachrecherche, pruefer, research, schreiben, seo, zeit
 from .config import Settings
 from .store import Store
 from .workflow import jobs, orchestrator, repo
@@ -248,7 +248,7 @@ def paket_v2(store: Store, settings: Settings, *, limit: int = 10, ctx: Kontext 
             # Dieselbe Einstufung wie beim Import (factcheck.gate), je Zahl bestätigter Aussagen
             "laenge": factcheck.staffel_text(story["typ"], docs),
             "laenge_staffel": factcheck.staffel(story["typ"], docs),
-            "dokumente": [d.model_dump() for d in docs],
+            "dokumente": [{**d.model_dump(exclude={"uid"}), "zeitangaben": zeit.von(d)} for d in docs],
             "quellen": schreiben.quellen_liste(docs),
             # Stilbeispiele aus dem Altbestand passend zur Art (Nachricht, Kino, Event, Porträt, Küche)
             "stilbeispiele": [{k: b.get(k) for k in ("title", "art", "woerter", "text")}
@@ -341,7 +341,7 @@ def _nachtrag_volltexte(ctx: Kontext, story: dict):
             if isinstance(exc, schalter.Gestoppt):
                 raise
             text = ""
-        if len(text) >= research.VOLLTEXT_MIN:
+        if research.ist_volltext(text):
             repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=True)
     return repo.dokumente(ctx.store, sid)
 
@@ -448,7 +448,8 @@ def _import_eins(ctx: Kontext, store: Store, settings: Settings, item, von: str,
     _jobs_schliessen(store, e.story_id)
     docs = repo.dokumente(store, e.story_id)
     claims, verworfen = validate_refs(e.claims, {d.doc_key for d in docs})
-    g = factcheck.gate(story, docs, claims, [w.model_dump() for w in e.widersprueche])
+    g = factcheck.gate(story, docs, claims, [w.model_dump() for w in e.widersprueche],
+                       zeitungen=ctx.settings.zeitungen_allein)
     repo.claims_setzen(store, e.story_id, g.claims)
     repo.story_setzen(store, e.story_id, laenge=g.laenge, sensibel=g.sensibel)
     bestaetigt = {c.id for c in g.claims if c.support == "bestaetigt"}
@@ -570,7 +571,7 @@ def _quellen_anhaengen(ctx: Kontext, store: Store, story: dict, urls: list[str],
             raise
         except Exception:  # noqa: BLE001 – eine Seite, die nicht lädt, ist keine Quelle
             text = ""
-        if len(text or "") < research.VOLLTEXT_MIN:
+        if not research.ist_volltext(text):
             stats["fehler"].append(f"{sid}: {url[:80]} – nicht lesbar oder zu wenig Text")
             continue
         if _PAYWALL_RE.search(text[:4000]):
