@@ -281,6 +281,12 @@ function tamil_site_umzug_pruefung(): array {
 		$melden( $gut, sprintf( __( '%s ist veröffentlicht.', 'tamil-site' ), $name ), sprintf( __( '%s fehlt, ist nicht veröffentlicht oder fast leer. Den Text liefert der Kunde.', 'tamil-site' ), $name ), $seite ? (string) get_edit_post_link( $seite->ID, 'raw' ) : admin_url( 'post-new.php?post_type=page' ) );
 	}
 
+	$liste[] = array(
+		'stand' => 'hinweis',
+		'text'  => __( 'Für den Datenschutz-Text: Was die Website speichert und wie lange, steht fertig im Leitfaden, Abschnitt „Tamil.de Website“.', 'tamil-site' ),
+		'url'   => admin_url( 'options-privacy.php?tab=policyguide' ),
+	);
+
 	$beispiele = count( tamil_site_beispiele() );
 	/* translators: %d: Anzahl */
 	$melden( ! $beispiele, __( 'Keine Beispiel-Einträge im Verzeichnis.', 'tamil-site' ), sprintf( _n( '%d erfundener Beispiel-Eintrag steht noch im Verzeichnis.', '%d erfundene Beispiel-Einträge stehen noch im Verzeichnis.', $beispiele, 'tamil-site' ), $beispiele ) );

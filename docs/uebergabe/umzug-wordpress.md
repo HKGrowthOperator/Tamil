@@ -18,7 +18,8 @@ Es muss nichts kopiert werden, nur die Domain zeigt danach dorthin.
 3. **Neue Seite sichern:** Werkzeuge → Umzug → „Jetzt sichern“ und die Datei herunterladen (Datenbank); dazu in Coolify die
    Volumes `uploads` und `database`. Zurückspielen: unten, „Sicherung der Datenbank“.
 4. **Testinhalte entfernen:** Knopf „Testinhalte entfernen“ (Beispiel-Einträge im Verzeichnis, Startseiten-Proben).
-5. **Rechtstexte prüfen:** Impressum, Datenschutz (Instagram, YouTube, Einsendungen), Zustimmung.
+5. **Rechtstexte prüfen:** Impressum, Datenschutz, Zustimmung. Was die Website speichert, wie lange und wer etwas erfährt,
+   steht fertig zum Weitergeben unter Einstellungen → Datenschutz → Leitfaden, Abschnitt „Tamil.de Website“.
 6. **Coolify „tamil-web“:** Domains `https://tamil.de` und `https://www.tamil.de` eintragen, `WP_URL_PUBLIC=https://tamil.de`,
    `WP_ENVIRONMENT_TYPE=production`. Ohne den zweiten Wert bleibt die Seite für Suchmaschinen gesperrt.
 7. **Interne Links:** einmal in WordPress anmelden, dann in Werkzeuge → Umzug bei der alten Testadresse „Ersetzen“ drücken
