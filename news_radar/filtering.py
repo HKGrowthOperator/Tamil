@@ -60,8 +60,11 @@ _NAME_RE = re.compile(
 
 def nennt_person(text: str, settings: Settings) -> bool:
     """Steht eine bekannte Person aus [personen] oder ein tamilischer Nachname im Text?"""
-    return bool(_NAME_RE.search(text)) or any(
-        _contains(text, n.split()[-1] if len(n.split()[-1]) >= 8 else n, suffix=1) for n in settings.personen)
+    return bool(_NAME_RE.search(text)) or bekannte_person(text, settings)
+
+
+def bekannte_person(text: str, settings: Settings) -> bool:
+    return any(_contains(text, n.split()[-1] if len(n.split()[-1]) >= 8 else n, suffix=1) for n in settings.personen)
 
 
 _EINWOHNER = {"Zürich": "Zürcher", "Basel": "Basler", "München": "Münche?ner", "Bremen": "Bremer", "Dresden": "Dresd(?:e?)ner",
@@ -446,7 +449,8 @@ def select(
             zaehler["gedenktermin"] += 1
             continue
         item.score = score_item(item, settings.keywords)
-        if item.kind == "news" and nennt_person(item.title, settings) and deutschsprachig(text):
+        if item.kind == "news" and (bekannte_person(item.title, settings)
+                                    or nennt_person(item.title, settings) and deutschsprachig(text)):
             item.score += 4  # „Das Stadtparlament wählt Jeyakumar Thurairajah“ nennt sonst nichts Tamilisches
         item.dach_score, item.ort = dach_score(item, settings.regions)
         ausland = item.dach_score == 0 and any(_contains(text, t) for t in settings.regions.ausland)

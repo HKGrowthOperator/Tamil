@@ -23,11 +23,13 @@ def auswahl(item):
 @pytest.mark.parametrize("titel", [
     "Das Stadtparlament wählt Jeyakumar Thurairajah zum höchsten St.Galler",
     "Priya Ragu kommt für ein Konzert nach Berlin", "Ashvin Balarubans Treffer entscheidet das Spiel für Thun",
+    "Reena Krishnaraja: Kurkuma", "Vaani Vizha: In den Tamilalayams schrieben Kinder ihren ersten Buchstaben",
     "Apotheker Kumar Sivanathan aus Hagen für sein Ehrenamt geehrt",
 ])
 def test_name_genuegt_fuer_die_auswahl_das_urteil_faellt_signal(titel):
     item = meldung(titel)
-    assert auswahl(item) and not filtering.eindeutig(item, S)
+    assert auswahl(item)
+    assert "Tamilalayam" in titel or not filtering.eindeutig(item, S)
     assert not fundstelle._stumm(item, S)
 
 

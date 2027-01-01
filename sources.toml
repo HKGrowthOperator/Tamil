@@ -956,7 +956,8 @@ dach_hinweise_wort = ["sion", "wels", "steyr"]
 # Personen, die öffentlich auftreten und deren tamilische Herkunft ein Medium oder sie selbst nennen (02.01.2027).
 [personen]
 namen = ["Jeyakumar Thurairajah", "Priya Ragu", "Tama Vakeesan", "Senthuran Varatharajah", "Umeswaran Arunagirinathan",
-         "Lathan Suntharalingam", "Vibuja Manichelvan", "Ashvin Balaruban", "Ranjan Neelakandan", "Jason Thayaparan"]
+         "Rupan Sivaganesan", "Reena Krishnaraja", "Lathan Suntharalingam", "Vibuja Manichelvan", "Ashvin Balaruban",
+         "Ranjan Neelakandan", "Jason Thayaparan"]
 
 [bezug]
 terms = ["tamil", "tamilisch", "tamilen", "tamilin", "eelam", "kollywood", "rajinikanth", "anirudh", "a.r. rahman",
@@ -1054,6 +1055,7 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "ganeshfest" = 3
 "bharatanatyam" = 3
 "arangetram" = 4
+"tamilalayam" = 5
 "ranga pravesh" = 4
 "bharata natyam" = 3
 "little sri lanka" = 3
