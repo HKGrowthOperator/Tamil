@@ -35,7 +35,7 @@ def test_prices_per_model_with_cache_and_haiku_long_context_tier():
     assert costs.kosten_tokens("claude-opus-5-5", t) == pytest.approx(24.0)
     assert costs.kosten_tokens("claude-sonnet-5-5[1m]", t) == pytest.approx(12.0)
     cache = costs.Tokens(cache_write_5m=1_000_000, cache_write_1h=1_000_000, cache_read=1_000_000)
-    assert costs.kosten_tokens("claude-sonnet-5-5", cache) == pytest.approx(2 * 1.25 + 2 * 2 + 0.20)
+    assert costs.kosten_tokens("claude-sonnet-5-5", cache) == pytest.approx(2 * 1.25 + 2 * 2 + 0.10)
     lang = costs.Tokens(input=150_000, output=10_000)  # Haiku über 100K Prompt-Tokens: höherer Satz für alles
     assert costs.kosten_tokens("claude-haiku-5-5", lang) == pytest.approx((150_000 * 0.50 + 10_000 * 2.50) / 1e6)
     with pytest.raises(costs.UnbekanntesModell):

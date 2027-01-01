@@ -216,7 +216,7 @@ class Claude:
                 usage_protokollieren(self.store, rolle=rolle, modell_angefragt=modell, version=version, status="fehler",
                                      story_id=story_id, job_id=job_id, latenz_ms=int((time.monotonic() - t0) * 1000),
                                      fehler=f"{type(exc).__name__}: {exc}")
-                art = stoerung.einordnen(exc)
+                art = stoerung.einordnen(exc) or ("zugang" if stoerung.reihenweise(self.store, exc) else "")
                 if art == "ueberlast" and job_id is not None and self.store.db.execute(
                         "SELECT COUNT(*) FROM agent_usage WHERE job_id = ? AND status = 'fehler'",
                         (job_id,)).fetchone()[0] > stoerung.MAX_UEBERLAST_JE_JOB:
@@ -230,12 +230,15 @@ class Claude:
             modell_ist = getattr(response, "model", "") or modell
             abr = costs.abrechnen_usage(getattr(response, "usage", None), modell_ist)
             stop = getattr(response, "stop_reason", "")
-            status = {"refusal": "abgelehnt", "max_tokens": "abgeschnitten"}.get(stop, "ok")
+            status = {"refusal": "abgelehnt", "max_tokens": "abgeschnitten",
+                      "schema_enforcement_failed": "ungueltig"}.get(stop, "ok")
             text = "".join(getattr(b, "text", "") for b in getattr(response, "content", []) or []
                            if getattr(b, "type", "") == "text")
             daten, hinweis = None, ""
             if status == "abgelehnt":
                 hinweis = f"abgelehnt ({getattr(getattr(response, 'stop_details', None), 'category', None) or 'ohne Kategorie'})"
+            elif status == "ungueltig":
+                hinweis = "Antwort passt nicht zum Schema (schema_enforcement_failed)"
             elif status == "ok":
                 try:
                     daten = ergebnis.model_validate_json(text)

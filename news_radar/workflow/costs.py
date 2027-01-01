@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 log = logging.getLogger(__name__)
 
-PRICE_VERSION = "2026-11-08"
+PRICE_VERSION = "2027-01-01"
 ZONE = ZoneInfo("Europe/Berlin")  # Budget-Tag und -Monat nach deutscher Zeit
 RESERVIERUNG_VERFALL_MIN = 60  # Reservierungen abgestürzter Jobs zählen nach einer Stunde nicht mehr
 
@@ -36,8 +36,11 @@ class Preis:
 
 PREISE: dict[str, Preis] = {
     "claude-haiku-5-5": Preis(0.10, 0.50, 0.01, schwelle=100_000, input_hoch=0.50, output_hoch=2.50),
-    "claude-sonnet-5-5": Preis(2.00, 10.00, 0.20),
+    "claude-sonnet-5-6": Preis(2.00, 10.00, 0.10),
+    "claude-sonnet-5-5": Preis(2.00, 10.00, 0.10),
+    "claude-opus-5-6": Preis(4.00, 20.00, 0.20),
     "claude-opus-5-5": Preis(4.00, 20.00, 0.20),
+    "claude-fable-5-2": Preis(8.00, 40.00, 0.20),
     "claude-fable-5-1": Preis(10.00, 50.00, 0.25),
     "claude-sonnet-5": Preis(2.00, 10.00, 0.20),
     "claude-opus-5": Preis(5.00, 25.00, 0.50),
