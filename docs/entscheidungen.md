@@ -9,8 +9,9 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
 
 - **Zwei Quellen mit eigenen Worten (wichtigster Fund der Nacht).** Eine Aussage trug nur eine wörtliche Fundstelle, und
   jede Quelle zählte nur, wenn genau diese Worte auch in ihr standen. Zwei Zeitungen schreiben nie gleich, also waren
-  „zwei unabhängige Quellen“ nur bei Agenturtext erreichbar, und fast jede Meldung aus der Presse wäre als
-  „nur eine Quelle“ verworfen worden. Jetzt nennt die Recherche je weiterer Quelle ein eigenes wörtliches Stück
+  „zwei unabhängige Quellen“ nur bei Agenturtext erreichbar. Das traf Meldungen aus Google News, der freien Suche
+  (GDELT) und der Nachrecherche, wenn das Haus nicht allein als Beleg gilt, also den Großteil der Regionalpresse. Seiten
+  von Vereinen, Veranstaltern und direkt gelesene Feeds zählen wie bisher für sich. Jetzt nennt die Recherche je weiterer Quelle ein eigenes wörtliches Stück
   (`weitere_fundstellen`, Datenbank V23). Strenger als vorher: Jede Zahl der Aussage muss dann in dieser Quelle selbst
   stehen. Zitate mit „[…]“ werden auf das längste Stück gekürzt, wenn jedes Stück wörtlich im selben Dokument steht.
 - **Suche nach der zweiten Quelle.** Gesucht wurde mit sechs Wörtern der eigenen Überschrift, das findet fast nur den
