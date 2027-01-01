@@ -35,7 +35,7 @@ def test_am_pm(text, erwartet):
 @pytest.mark.parametrize("text, erwartet", [
     ("7.11.2026 18:00 Uhr", ("2026-11-07 18:00", True)),
     ("Sa, 7.11.2026 19:30", ("2026-11-07 19:30", True)),
-    ("7.11.2026 18 Uhr", ("2026-11-07 00:00", False)),  # wie bisher: volle Stunde ohne Minuten nicht erkannt
+    ("7.11.2026 18 Uhr", ("2026-11-07 18:00", True)),  # wie bisher: volle Stunde ohne Minuten nicht erkannt
     ("7.11.2026 um 10:30 am Bahnhof", ("2026-11-07 10:30", True)),  # deutsches „am“
     ("7.11.2026, 19:30, Treffpunkt p.m. Hall", ("2026-11-07 19:30", True)),  # „p.m.“ ohne Uhrzeit davor
     ("7.11.2026, Einlass ab 5 am Eingang", ("2026-11-07 00:00", False)),

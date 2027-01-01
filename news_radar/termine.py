@@ -11,6 +11,8 @@ import re
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
+from . import dates
+
 LAENDER = ("DE", "AT", "CH")
 LAND_ERLAUBT = (*LAENDER, "DACH")  # wie tamil_radar_sanitize_meta( …, 'land' ) im Plugin
 
@@ -187,20 +189,15 @@ def in_belegen(wert: str, docs) -> bool:
     return False
 
 
-MONATE = ("januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november",
-          "dezember")
-
-
 def datum_belegt(iso: str, docs) -> bool:
-    """Steht der Tag eines ISO-Datums in einem Dokument? Als „20.11.“, „20. November“, „20 November“ oder ISO."""
+    """Steht der Tag eines ISO-Datums in einem Dokument, gleich in welcher Schreibweise („20.11.“, „20. November“,
+    „20./21. November“, „Nov 20“, ISO)? Das Jahr wird nicht verglichen, viele Quellen nennen es nicht."""
     try:
         tag = date.fromisoformat(iso[:10])
     except ValueError:
         return False
-    muster = re.compile(
-        rf"(?<!\d)0?{tag.day}\.\s*0?{tag.month}\.|(?<!\d)0?{tag.day}\.?\s+{MONATE[tag.month - 1]}\b|{tag.isoformat()}",
-        re.I)
-    return any(muster.search(f"{getattr(d, 'titel', '') or ''} {getattr(d, 'text', '') or ''}") for d in docs or [])
+    return any((d.month, d.day) == (tag.month, tag.day) for doc in docs or [] for d in
+               dates.alle_daten(f"{getattr(doc, 'titel', '') or ''} {getattr(doc, 'text', '') or ''}"))
 
 
 def land_belegt(land: str, docs) -> bool:

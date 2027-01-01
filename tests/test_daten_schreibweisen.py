@@ -1,0 +1,67 @@
+"""Datums- und Zeitangaben, wie sie auf Vereins-, Tempel- und Kinoseiten wirklich stehen."""
+
+from datetime import date, datetime
+from types import SimpleNamespace
+
+import pytest
+
+from news_radar import termine
+from news_radar.dates import TZ, alle_daten, parse_de_termin
+
+JETZT = datetime(2027, 1, 1, 15, tzinfo=TZ)
+
+
+@pytest.mark.parametrize("text,erwartet,zeit", [
+    ("Sonntag, 17. Januar 2027, ab 11 Uhr", "2027-01-17T11:00", True),
+    ("16.01.2027 um 18 Uhr", "2027-01-16T18:00", True),
+    ("16. Januar 18h30", "2027-01-16T18:30", True),
+    ("Samedi 16 janvier 2027 à 18h", "2027-01-16T18:00", True),
+    ("16 gennaio 2027", "2027-01-16T00:00", False),
+    ("Samstag, 16. Jänner 2027, 18 Uhr", "2027-01-16T18:00", True),
+    ("15/01/2027 18:00", "2027-01-15T18:00", True),
+    ("16.01.2027 um 7 Uhr abends", "2027-01-16T19:00", True),
+    # Mehrtägig: der Beginn ist der erste Tag
+    ("16./17. Januar 2027", "2027-01-16T00:00", False),
+    ("16.–18. April 2027, 19 Uhr", "2027-04-16T19:00", True),
+    ("16. bis 18. April", "2027-04-16T00:00", False),
+    ("16.-18.04.2027", "2027-04-16T00:00", False),
+    ("31.12.2026 – 02.01.2027", "2026-12-31T00:00", False),
+    # Einlass ist nicht der Beginn
+    ("16.01.2027 Einlass 17:00 Uhr, Beginn 18:30 Uhr", "2027-01-16T18:30", True),
+    ("16.01.2027, Einlass: 17 Uhr | Beginn: 18 Uhr", "2027-01-16T18:00", True),
+    ("16.01.2027, 18:30 Uhr (Einlass 17:00 Uhr)", "2027-01-16T18:30", True),
+    # „Morgen“ als Tageszeit oder Gruß ist kein Datum, ein genanntes Datum geht immer vor
+    ("Guten Morgen! Am 20.02.2027", "2027-02-20T00:00", False),
+    ("Morgens um 9 Uhr am 20.02.2027", "2027-02-20T00:00", False),
+    ("morgen um 19 Uhr", "2027-01-02T19:00", True),
+    ("übermorgen, 10:30 Uhr", "2027-01-03T10:30", True),
+    # Zeit mit Versatz wird Ortszeit
+    ("2027-01-16T18:00:00Z", "2027-01-16T19:00", True),
+    ("2027-07-16T18:00:00+00:00", "2027-07-16T20:00", True),
+    ("2027-07-16T18:00:00+02:00", "2027-07-16T18:00", True),
+    ("2027-07-16T18:00", "2027-07-16T18:00", True),
+])
+def test_schreibweisen(text, erwartet, zeit):
+    wert, hat_zeit = parse_de_termin(text, JETZT)
+    assert wert is not None and (wert.strftime("%Y-%m-%dT%H:%M"), hat_zeit) == (erwartet, zeit)
+
+
+@pytest.mark.parametrize("text", ["Mai 2027", "Guten Morgen zusammen", "Das Programm erscheint am Morgen",
+                                  "2 Augen", "5 Marokkaner", "3 Maier"])
+def test_kein_datum(text):
+    assert parse_de_termin(text, JETZT) == (None, False)
+    assert alle_daten(text, JETZT) == []
+
+
+def test_alle_daten_nennt_bei_spannen_beide_tage_und_keine_uhrzeit():
+    assert alle_daten("16./17. Januar 2027", JETZT) == [date(2027, 1, 16), date(2027, 1, 17)]
+    assert alle_daten("16.-18.04.2027", JETZT) == [date(2027, 4, 16), date(2027, 4, 18)]
+    assert alle_daten("16. Januar 18h30", JETZT) == [date(2027, 1, 16)]
+
+
+@pytest.mark.parametrize("text", ["am 16./17. Januar 2027", "Samstag, 16. Jänner", "January 16, 2027", "16/01/2027",
+                                  "16 janvier 2027"])
+def test_beleg_fuer_ein_datum_in_anderer_schreibweise(text):
+    docs = [SimpleNamespace(text=text, titel="")]
+    assert termine.datum_belegt("2027-01-16", docs)
+    assert not termine.datum_belegt("2027-01-19", docs)

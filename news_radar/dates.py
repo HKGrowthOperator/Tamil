@@ -13,13 +13,23 @@ MONTHS = {
     "mai": 5, "juni": 6, "jun": 6, "juli": 7, "jul": 7, "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9,
     "oktober": 10, "okt": 10, "oct": 10, "november": 11, "nov": 11, "dezember": 12, "dez": 12, "dec": 12,
     "january": 1, "february": 2, "march": 3, "june": 6, "july": 7, "october": 10, "december": 12,
+    # Österreich, Romandie und Tessin
+    "jänner": 1, "jän": 1, "feber": 2,
+    "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "juin": 6, "juillet": 7, "août": 8, "aout": 8,
+    "septembre": 9, "octobre": 10, "novembre": 11, "décembre": 12, "decembre": 12,
+    "gennaio": 1, "febbraio": 2, "marzo": 3, "aprile": 4, "maggio": 5, "giugno": 6, "luglio": 7, "agosto": 8,
+    "settembre": 9, "ottobre": 10, "dicembre": 12,
     # tamilische Monatsnamen (Schreibweisen aus Sri Lanka und Indien), wie sie Swiss Tamil Info & Co. verwenden
     "ஜனவரி": 1, "பெப்ரவரி": 2, "பிப்ரவரி": 2, "மார்ச்": 3, "ஏப்ரல்": 4, "மே": 5, "ஜூன்": 6, "ஜூலை": 7,
     "ஆகஸ்ட்": 8, "ஓகஸ்ட்": 8, "ஆகஸ்டு": 8, "செப்டம்பர்": 9, "ஒக்டோபர்": 10, "அக்டோபர்": 10, "நவம்பர்": 11,
     "டிசம்பர்": 12,
 }
-_MONTH_RE = "|".join(sorted(MONTHS, key=len, reverse=True))
-_TIME_RE = re.compile(r"(?<!\d)(\d{1,2})[:.](\d{2})(?:\s*uhr)?", re.I)
+_MONTH_RE = "(?:" + "|".join(sorted(MONTHS, key=len, reverse=True)) + ")(?![a-zäöüß])"  # „2 Augen“ ist kein August
+# „18:30“, „18.30 Uhr“, „18 Uhr“, „18h“, „18h30“; kein Teil eines Datums („02.01.2027“)
+_TIME_RE = re.compile(r"(?<![\d.])(\d{1,2})(?:[:.](\d{2})(?![\d.]*\d)(?:\s*uhr)?|\s*h\s?(\d{2})(?!\d)|\s*(?:uhr|h)\b)", re.I)
+_BEGINN_RE = re.compile(r"\b(?:beginn|start|anfang|begin|show)\w*\W{0,3}(?:(?:um|ab|at)\s+)?$", re.I)
+_EINLASS_RE = re.compile(r"\b(?:einlass|türöffnung|saalöffnung|doors?(?:\s+open)?|kassenöffnung)\w*\W{0,3}(?:(?:um|ab|at)\s+)?$", re.I)
+_ABENDS_RE = re.compile(r"\s*(?:abends|nachmittags)\b", re.I)
 # 12-Stunden-Uhrzeit: „6:00 p.m.“, „6:30 P.M.“, „6 pm“, „10 AM“. Ohne Punkte nur „pm“, „AM“, „PM“ – das kleine
 # „am“ ist im Deutschen eine Präposition („10:30 am Bahnhof“) und bleibt außen vor. Spanne ohne Doppelpunkt
 # („6–9 pm“): Beginn ist die erste Stunde mit dem gemeinsamen Zusatz; über Mittag („11–1 pm“) am Vormittag.
@@ -69,11 +79,45 @@ def _ampm_zeit(ap: re.Match, davor: str) -> tuple[int, int] | None:
     return ende % 12 + (12 if nachmittag else 0), minuten
 
 
-_ISO_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?")
-_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})\.(\d{1,2})\.(\d{2,4})(?!\d)")
+_ISO_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?")
+_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})(?:\.(\d{1,2})\.|/(\d{1,2})/)(\d{2,4})(?!\d)")
 _NUMERIC_NOYEAR_RE = re.compile(r"(?<!\d)(\d{1,2})\.(\d{1,2})\.(?!\d)")
 _DAY_MONTH_RE = re.compile(rf"(?<!\d)(\d{{1,2}})\.?\s*({_MONTH_RE})\.?\s*(\d{{4}})?", re.I)
-_MONTH_DAY_RE = re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}})(?:\s*,?\s*(\d{{4}}))?", re.I)
+# „Nov 7“, aber weder „Mai 2027“ noch eine Uhrzeit hinter dem Monat („16. Januar 18 Uhr“, „18h30“, „18:30“)
+_MONTH_DAY_RE = re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}})(?!\d|[:.]\d|\s*(?:uhr|h\d{{0,2}}|[ap]\.?m)\b)"
+                           rf"(?:\s*,?\s*(\d{{4}}))?", re.I)
+# Erster Tag einer Spanne direkt vor dem gefundenen Datum: „16./17. Januar“, „16.–18. April“, „16. bis 18.04.2027“
+_SPANNE_TAG_RE = re.compile(r"(?<![\d.:])(\d{1,2})\.?\s*(?:/|–|—|-|\+|&|bis|und|au)\s*$", re.I)
+_MORGEN_RE = re.compile(r"(?<!guten )(?<!am )(?<!jeden )(?<!frühen )\bmorgen\b", re.I)
+
+
+def _erster_tag(davor: str, tag: int) -> int | None:
+    """Der erste Tag, wenn das Datum mit `tag` das Ende einer Spanne im selben Monat ist."""
+    m = _SPANNE_TAG_RE.search(davor)
+    return int(m.group(1)) if m and 1 <= int(m.group(1)) < tag else None
+
+
+def _ohne_daten(text: str) -> str:
+    """Text ohne weitere Datumsangaben, damit „– 02.01.2027“ nicht als Uhrzeit 02:01 gelesen wird."""
+    for muster in (_ISO_RE, _NUMERIC_RE, _NUMERIC_NOYEAR_RE):
+        text = muster.sub(lambda m: " " * len(m.group(0)), text)
+    return text
+
+
+def _beginn_zeit(text: str) -> tuple[re.Match | None, int, int]:
+    """Die Uhrzeit des Beginns: ausdrücklich „Beginn“, sonst die erste, die kein Einlass ist, sonst die erste."""
+    treffer = []
+    for m in _TIME_RE.finditer(text):
+        stunde, minute = int(m.group(1)), int(m.group(2) or m.group(3) or 0)
+        if _ABENDS_RE.match(text, m.end()) and stunde < 12:
+            stunde += 12
+        davor = text[:m.start()]
+        rang = 0 if _BEGINN_RE.search(davor) else 2 if _EINLASS_RE.search(davor) else 1
+        treffer.append((rang, m.start(), m, stunde, minute))
+    if not treffer:
+        return None, 0, 0
+    _, _, m, stunde, minute = min(treffer, key=lambda t: t[:2])
+    return m, stunde, minute
 
 
 def _year_for(month: int, day: int, now: date) -> int:
@@ -107,38 +151,45 @@ def parse_de_termin(text: str, now: datetime | None = None) -> tuple[datetime | 
         year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
         hour, minute = (int(m.group(4)), int(m.group(5))) if m.group(4) else (0, 0)
         try:
+            if m.group(6):  # mit Versatz: in Ortszeit umrechnen
+                versatz = m.group(6).replace("Z", "+00:00")
+                return datetime.fromisoformat(f"{m.group(0)[:10]}T{hour:02}:{minute:02}{versatz}").astimezone(TZ), True
             return datetime(year, month, day, hour, minute, tzinfo=TZ), bool(m.group(4))
         except ValueError:
             return None, False
-    if "übermorgen" in low:
+    # Ein genanntes Datum geht vor „heute“ und „morgen“; von mehreren gilt das erste im Text
+    if m := min((x for x in (r.search(t) for r in (_NUMERIC_RE, _DAY_MONTH_RE, _MONTH_DAY_RE)) if x),
+                key=lambda x: x.start(), default=None) or _NUMERIC_NOYEAR_RE.search(t):
+        if m.re is _NUMERIC_RE:
+            day, month, year = int(m.group(1)), int(m.group(2) or m.group(3)), int(m.group(4))
+            year += 2000 if year < 100 else 0
+        elif m.re is _NUMERIC_NOYEAR_RE:
+            day, month = int(m.group(1)), int(m.group(2))
+        elif m.re is _DAY_MONTH_RE:
+            day, month = int(m.group(1)), MONTHS[m.group(2).lower()]
+            year = int(m.group(3)) if m.group(3) else None
+        else:
+            month, day = MONTHS[m.group(1).lower()], int(m.group(2))
+            year = int(m.group(3)) if m.group(3) else None
+        if m.re is not _MONTH_DAY_RE:
+            day = _erster_tag(t[:m.start()], day) or day
+        year = year or _year_for(month, day, today)
+    elif "übermorgen" in low:
         d = today + timedelta(days=2)
         day, month, year = d.day, d.month, d.year
-    elif "morgen" in low:
+    elif _MORGEN_RE.search(low):
         d = today + timedelta(days=1)
         day, month, year = d.day, d.month, d.year
-    elif "heute" in low:
+    elif re.search(r"\bheute\b", low):
         day, month, year = today.day, today.month, today.year
-    elif m := _NUMERIC_RE.search(t):
-        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if year < 100:
-            year += 2000
-    elif m := _DAY_MONTH_RE.search(t):
-        day, month = int(m.group(1)), MONTHS[m.group(2).lower()]
-        year = int(m.group(3)) if m.group(3) else _year_for(month, day, today)
-    elif m := _MONTH_DAY_RE.search(t):
-        month, day = MONTHS[m.group(1).lower()], int(m.group(2))
-        year = int(m.group(3)) if m.group(3) else _year_for(month, day, today)
-    elif m := _NUMERIC_NOYEAR_RE.search(t):
-        day, month = int(m.group(1)), int(m.group(2))
-        year = _year_for(month, day, today)
     if day is None:
         return None, False
 
     hour = minute = 0
     hat_zeit = False
     # Uhrzeit nur nach dem Datum suchen, damit „7.11.“ nicht als 7:11 gelesen wird
-    tail = t[m.end():] if "m" in locals() and m else t
-    tm = _TIME_RE.search(tail)
+    tail = _ohne_daten(t[m.end():] if m else t)
+    tm, tm_stunde, tm_minute = _beginn_zeit(tail)
     ap = _AMPM_RE.search(tail)
     # 12-Stunden-Zeit, wenn sie zuerst kommt oder die erste Zeit als Beginn ihrer Spanne mitliest („6:00 – 9:30 p.m.“)
     spanne = bool(ap and tm and ap.start() > tm.start() and not ap.group(1)
@@ -148,7 +199,7 @@ def parse_de_termin(text: str, now: datetime | None = None) -> tuple[datetime | 
         hour, minute = zwoelf
         hat_zeit = True
     elif tm:
-        hour, minute = int(tm.group(1)), int(tm.group(2))
+        hour, minute = tm_stunde, tm_minute
         hat_zeit = True
         if hour > 23 or minute > 59:
             hour = minute = 0
@@ -164,9 +215,6 @@ def parse_de_date(text: str, now: datetime | None = None) -> date | None:
     return dt.date() if dt else None
 
 
-_MONTH_DAY_ALL_RE = re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}})(?!\d)(?:\s*,?\s*(\d{{4}}))?", re.I)
-
-
 def alle_daten(text: str, now: datetime | None = None) -> list[date]:
     """Alle Kalenderdaten in einem Text (ISO, 7.11.2026, 7.11., 7. November 2026, Nov 7) – ohne heute/morgen."""
     if not text:
@@ -180,18 +228,23 @@ def alle_daten(text: str, now: datetime | None = None) -> list[date]:
         except ValueError:
             pass
 
+    def mit_erstem(m: re.Match, year: int, month: int, day: int) -> None:
+        add(year, month, day)
+        if erster := _erster_tag(text[max(0, m.start() - 12):m.start()], day):
+            add(year, month, erster)
+
     for m in _ISO_RE.finditer(text):
         add(int(m.group(1)), int(m.group(2)), int(m.group(3)))
     for m in _NUMERIC_RE.finditer(text):
-        year = int(m.group(3))
-        add(year + 2000 if year < 100 else year, int(m.group(2)), int(m.group(1)))
+        year, month, day = int(m.group(4)), int(m.group(2) or m.group(3)), int(m.group(1))
+        mit_erstem(m, year + 2000 if year < 100 else year, month, day)
     for m in _NUMERIC_NOYEAR_RE.finditer(text):
         day, month = int(m.group(1)), int(m.group(2))
-        add(_year_for(month, day, today), month, day)
+        mit_erstem(m, _year_for(month, day, today), month, day)
     for m in _DAY_MONTH_RE.finditer(text):
         day, month = int(m.group(1)), MONTHS[m.group(2).lower()]
-        add(int(m.group(3)) if m.group(3) else _year_for(month, day, today), month, day)
-    for m in _MONTH_DAY_ALL_RE.finditer(text):
+        mit_erstem(m, int(m.group(3)) if m.group(3) else _year_for(month, day, today), month, day)
+    for m in _MONTH_DAY_RE.finditer(text):
         month, day = MONTHS[m.group(1).lower()], int(m.group(2))
         add(int(m.group(3)) if m.group(3) else _year_for(month, day, today), month, day)
     return sorted(gefunden)
