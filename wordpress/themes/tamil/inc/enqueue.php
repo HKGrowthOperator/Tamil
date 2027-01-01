@@ -58,6 +58,19 @@ function tamil_enqueue(): void {
 			)
 		);
 	}
+	// „Merken“ im Artikel und die Liste /gemerkt/ (inc/merkliste.php)
+	if ( is_singular( 'post' ) || tamil_ist_merkliste() ) {
+		wp_enqueue_script(
+			'tamil-merken',
+			TAMIL_THEME_URI . '/assets/js/merken.js',
+			array(),
+			tamil_asset_version( 'assets/js/merken.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
 	// Hero der Startseite (template-parts/home/hero.php): Wechsel, Anhalten, Striche
 	if ( is_front_page() && ! is_paged() ) {
 		wp_enqueue_script(

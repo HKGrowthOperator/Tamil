@@ -105,6 +105,11 @@ function tamil_dienste(): array {
 			'aktiv' => is_page( 'einreichen' ),
 		),
 		array(
+			'label' => __( 'Gemerkte Artikel', 'tamil' ),
+			'url'   => tamil_merkliste_url(),
+			'aktiv' => tamil_ist_merkliste(),
+		),
+		array(
 			'label' => __( 'Werben', 'tamil' ),
 			'url'   => tamil_seite( 'werben' ) ? tamil_seiten_url( 'werben' ) : tamil_seiten_url( 'kontakt', 'werben' ),
 			'aktiv' => is_page( 'werben' ),

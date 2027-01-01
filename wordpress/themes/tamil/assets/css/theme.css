@@ -1093,6 +1093,16 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
 }
 .artikel__teilen:hover { color: var(--rot); }
+.artikel__wege { display: inline-flex; flex-wrap: wrap; column-gap: 20px; }
+.artikel__merken { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.artikel__merken[aria-pressed="true"] { color: var(--rot); }
+.artikel__gemerkt { flex-basis: 100%; padding-bottom: 12px; font-size: 16px; line-height: 1.4; color: var(--tinte); }
+.artikel__gemerkt a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+@media (scripting: none) { .artikel__merken { display: none; } }
+/* Merkliste /gemerkt/ (Karten aus assets/js/merken.js) */
+.gemerkt:empty { display: none; }
+.gemerkt__weg { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.gemerkt__entfernt .anr { opacity: 0.4; }
 .artikel__figur { margin: 8px calc(-1 * var(--rand)) 0; }
 .artikel__bild { width: 100%; max-width: none; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 25%; background: var(--flaeche); }
 .artikel__nachweis { padding: 6px var(--rand) 0; font-size: 13px; line-height: 1.4; color: var(--leise); }
@@ -2469,7 +2479,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 @media print {
   .kopf__neu, .kopf__dienst, .band, .fuss, .ad, .anzeige-zwischen, .anzeige-unten, .teilen, .mehr, .kacheln, .signatur, .signatur-ecke { display: none !important; }
   /* Q2-08: Teilen und „Weiterlesen“ nicht mitdrucken; Linkziele der Quellen und im Text als Adresse ausgeben */
-  .artikel__teilen, .weiterlesen, .ad-mobile, .tz-banner { display: none !important; }
+  .artikel__teilen, .artikel__gemerkt, .weiterlesen, .ad-mobile, .tz-banner { display: none !important; }
   .quelle a[href^="http"]::after, .inhalt a[href^="http"]:not(:has(img))::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
   .artikel::after { content: "Beitrag: " attr(data-url); display: block; margin-top: 16px; font-size: 12px; }
   body { background: #fff; }

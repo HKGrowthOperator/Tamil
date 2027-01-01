@@ -12,6 +12,9 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   wählen. · Fünf Plätze im Aufmacher, drei Top-Meldungen, jeder „automatisch“ oder gesetzt, immer mit Ablauf (ohne Datum
   sieben Tage, `TAMIL_SITE_START_TAGE`). Gesetzte Plätze gehen Customizer und markierten Beiträgen vor. Lücken füllen sich wie
   bisher, kein Beitrag steht doppelt. Recht: `edit_others_posts`. Gestaltung und automatische Auswahl bleiben, wie sie waren.
+- **„Merken“ ohne Konto.** · Befund: Wer einen Artikel später lesen will, hat auf der Seite keinen Weg dafür. · Knopf neben
+  „Per WhatsApp teilen“, Liste unter `/gemerkt/` (Menü „Mehr“, „Gemerkte Artikel“). Alles liegt im localStorage des Browsers wie schon
+  die Stadtwahl, nichts geht an den Server; darum kein Schalter. Die Seite sagt, dass Browser die Liste löschen können.
 
 ## 1.1.2027 (Nachmittag)
 
