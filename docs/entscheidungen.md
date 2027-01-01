@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Verstummte Quellen:** Gelingt der Abruf, aber es kommt wochenlang nichts an (Nachrichten 14 Tage, Termine und
+  Kino 45), meldet der Wächter „Quelle liefert nichts mehr“. Eine Sperr- oder Zustimmungsseite statt eines Feeds ist ein
+  Fehler, kein leerer Erfolg.
 - **Suche ohne stille Lücken:** Die Runde durch die Google-Abfragen zählt Läufe statt Uhrzeit (bei einem Takt von
   sechs Minuten wären manche Orte nie drangekommen). Fällt eine Abfrage aus, gelten die Treffer der übrigen. Wer nach
   dem Zeitbudget fertig wird, zählt als Ausfall, und sein „unverändert“-Stand wird nicht gemerkt.

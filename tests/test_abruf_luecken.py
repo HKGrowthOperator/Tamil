@@ -82,3 +82,22 @@ def test_zu_spaete_quelle_gilt_nicht_als_gelaufen(tmp_path, monkeypatch):
     zeile = next(z for z in store.source_status_all() if z["name"] == quelle.name)
     assert zeile["last_ok"] is None and "Zeitbudget" in zeile["error_msg"]
     assert stand.changed == {}
+
+
+def test_seite_ohne_feed_ist_ein_fehler_und_kein_leerer_erfolg(monkeypatch):
+    """Zustimmungs- oder Sperrseite mit Status 200: Der Stand darf nicht gemerkt werden, sonst folgt „unverändert“."""
+    s = load_settings()
+    quelle = next(q for q in s.sources if q.type == "rss")
+    monkeypatch.setattr(sources, "CONDITIONAL", sources.Conditional())
+
+    def abruf(url, **kw):
+        sources.CONDITIONAL.put(url, "etag", "")
+        return SimpleNamespace(content=b"<html><body>Bitte zustimmen</body></html>", not_modified=False)
+
+    monkeypatch.setattr(sources, "_get", abruf)
+    with pytest.raises(ValueError, match="kein Feed"):
+        sources.fetch_rss(quelle, s)
+    assert sources.CONDITIONAL.changed == {}
+    leer = b'<?xml version="1.0"?><rss version="2.0"><channel><title>x</title></channel></rss>'
+    monkeypatch.setattr(sources, "_get", lambda url, **kw: SimpleNamespace(content=leer, not_modified=False))
+    assert sources.fetch_rss(quelle, s) == []

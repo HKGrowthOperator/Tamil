@@ -331,9 +331,12 @@ V21 = ["CREATE TABLE IF NOT EXISTS fundstellen (uid TEXT PRIMARY KEY, url TEXT N
        "ts TEXT NOT NULL)",
        # „Gibt es zu dieser Story schon einen Beitrag?“ – ohne Index nach einem Jahr 3 Sekunden je Quellenseite
        "CREATE INDEX IF NOT EXISTS drafts_story ON drafts(story_id)"]
+# Verstummte Quellen (01.01.2027): wann zuletzt wirklich etwas kam und seit wann wir die Quelle abrufen
+V22 = ["ALTER TABLE source_status ADD COLUMN last_treffer TEXT", "ALTER TABLE source_status ADD COLUMN erster_ok TEXT",
+       "UPDATE source_status SET last_treffer = last_ok WHERE last_count > 0"]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
                                     14: V14, 15: V15, 16: V16, 17: V17, 18: V18, 19: V19,
-                                    20: V20, 21: V21}
+                                    20: V20, 21: V21, 22: V22}
 LATEST = max(MIGRATIONS)
 
 

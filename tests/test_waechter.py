@@ -120,6 +120,35 @@ def test_quellen_einzeln_und_ueberwiegend(env):
     assert ids(s, store) == ["quellen_aus"]
 
 
+def test_verstummte_quelle_faellt_auf(env):
+    """Abruf gelingt, aber seit Wochen kommt nichts: früher sah die Quelle gesund aus."""
+    s, store = env
+    news = next(q.name for q in s.sources if q.kind == "news")
+    termin = next(q.name for q in s.sources if q.kind == "event")
+    for n in (news, termin):
+        store.source_ok(n, 5)
+        store.source_ok(n, 0)
+    store._write("UPDATE source_status SET last_treffer = ?", (iso(days=20),))
+    p = waechter.pruefen(store, s, JETZT)
+    assert [x.id for x in p] == ["quellen_stumm"] and news in p[0].text and termin not in p[0].text
+    store.source_ok(news, 3)
+    assert ids(s, store) == []
+
+
+def test_unveraenderte_seite_ist_nicht_verstummt_und_teilausfall_nicht_gestoert(env):
+    s, store = env
+    news = next(q.name for q in s.sources if q.kind == "news")
+    store.source_ok(news, 5)
+    store._write("UPDATE source_status SET last_treffer = ?", (iso(days=20),))
+    store.source_ok(news, None)  # 304
+    zeile = store.source_status_all()[0]
+    assert zeile["last_count"] == 5 and ids(s, store) == []
+    store.source_failed(news, "429 Teilausfall")
+    store._write("UPDATE source_status SET last_ok = ?", (iso(hours=60),))
+    store.source_treffer(news)
+    assert ids(s, store) == []
+
+
 def test_website_budget_sicherung_und_tote_jobs(env):
     s, store = env
     _wp(s)

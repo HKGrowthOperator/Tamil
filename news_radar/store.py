@@ -490,14 +490,23 @@ class Store:
     def recent_runs(self, limit: int = 20) -> list[dict]:
         return [dict(r) for r in self.db.execute("SELECT * FROM runs ORDER BY id DESC LIMIT ?", (limit,))]
 
-    def source_ok(self, name: str, count: int) -> None:
+    def source_ok(self, name: str, count: int | None) -> None:
+        """Gelungener Abruf; `count` None = Seite unverändert (304): zählt wie beim letzten Mal. `last_treffer` hält
+        fest, wann zuletzt etwas kam – daran merkt der Wächter, dass eine Quelle verstummt ist."""
+        ts = now_iso()
         self._write(
-            "INSERT INTO source_status (name, last_ok, last_count, error_msg, paused_until, ok_count) "
-            "VALUES (?,?,?,NULL,NULL,1) "
-            "ON CONFLICT(name) DO UPDATE SET last_ok = excluded.last_ok, last_count = excluded.last_count, "
+            "INSERT INTO source_status (name, last_ok, last_count, error_msg, paused_until, ok_count, last_treffer, erster_ok) "
+            "VALUES (?,?,?,NULL,NULL,1,?,?) "
+            "ON CONFLICT(name) DO UPDATE SET last_ok = excluded.last_ok, "
+            "last_treffer = CASE WHEN COALESCE(excluded.last_count, last_count, 0) > 0 THEN excluded.last_ok ELSE last_treffer END, "
+            "last_count = COALESCE(excluded.last_count, last_count), erster_ok = COALESCE(erster_ok, excluded.erster_ok), "
             "error_msg = NULL, paused_until = NULL, ok_count = ok_count + 1",
-            (name, now_iso(), count),
+            (name, ts, count, ts if count else None, ts),
         )
+
+    def source_treffer(self, name: str) -> None:
+        """Teilausfall, der trotzdem Meldungen brachte: die Quelle lebt."""
+        self._write("UPDATE source_status SET last_treffer = ? WHERE name = ?", (now_iso(), name))
 
     def source_failed(self, name: str, message: str, pause_minutes: int = 0) -> None:
         paused = (datetime.now(timezone.utc) + timedelta(minutes=pause_minutes)).isoformat(timespec="seconds") if pause_minutes else None

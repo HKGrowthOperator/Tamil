@@ -41,6 +41,10 @@ class RateLimited(Exception):
     """HTTP 429 – Quelle eine Weile in Ruhe lassen."""
 
 
+class Unveraendert(list):
+    """Leere Liste mit dem Grund „Seite unverändert“ (304) – nicht zu verwechseln mit „nichts gefunden“."""
+
+
 class Teilausfall(Exception):
     """Quelle lieferte nur einen Teil (z. B. ein Kino ohne Antwort): Meldungen gelten, die Quelle zählt nicht als
     vollständig gelaufen."""
@@ -197,6 +201,8 @@ def fetcher(type_name: str):
 
 def _feed_items(content: bytes, source: Source, now: datetime | None = None) -> list[NewsItem]:
     feed = feedparser.parse(io.BytesIO(content))  # nie als Dateiname deuten
+    if not feed.entries and not feed.get("version"):  # Zustimmungs-, Sperr- oder Fehlerseite mit Status 200
+        raise ValueError("Antwort ist kein Feed")
     now = now or datetime.now(timezone.utc)
     items = []
     for entry in feed.entries:
@@ -232,8 +238,12 @@ def _feed_items(content: bytes, source: Source, now: datetime | None = None) -> 
 def fetch_rss(source: Source, settings: Settings) -> list[NewsItem]:
     resp = _get(source.url, conditional=True)
     if resp.not_modified:
-        return []
-    return _feed_items(resp.content, source)
+        return Unveraendert()
+    try:
+        return _feed_items(resp.content, source)
+    except ValueError:
+        CONDITIONAL.verwerfen(source.url)  # sonst hieße es beim nächsten Abruf „unverändert“, und der Fehler wäre weg
+        raise
 
 
 # ---- Token-APIs -------------------------------------------------------------------
@@ -905,7 +915,7 @@ def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> l
         try:
             items = fetch_source(source, settings)
             log.info("%-34s %3d Meldungen", source.name, len(items))
-            record(store.source_ok, source.name, len(items))
+            record(store.source_ok, source.name, None if isinstance(items, Unveraendert) else len(items))
             return items, True
         except Teilausfall as teil:
             log.warning("Quelle nur teilweise: %s (%s)", source.name, teil)
@@ -913,6 +923,8 @@ def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> l
                 record(store.source_failed, source.name, f"429 Teilausfall: {teil}", pause_minutes=teil.pause_minuten)
             else:
                 record(store.source_partial, source.name, f"Teilausfall: {teil}")
+            if teil.items:
+                record(store.source_treffer, source.name)
             return teil.items, False
         except RateLimited as exc:
             log.warning("Quelle pausiert 30 Min. (429): %s", source.name)

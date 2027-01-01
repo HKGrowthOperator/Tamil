@@ -35,6 +35,7 @@ UEBERLAST_MIN = 30
 KEIN_ENTWURF_STD = 36
 KEIN_FUND_STD = 48
 QUELLE_STILL_STD = 48
+QUELLE_STUMM_TAGE = {"news": 14}  # Termine und Kino haben Pausen: 45 Tage
 FREIGABE_WARTET_MIN = 30
 TOTE_JOBS = 3
 STOPP_VERGESSEN_STD = 24
@@ -109,7 +110,8 @@ def _scan(store, settings: Settings, jetzt: datetime, vor) -> list[Problem]:
     stand = [s for s in store.source_status_all() if s["name"] in aktiv]
     grenze = jetzt - timedelta(hours=QUELLE_STILL_STD)
     # gestört heißt: zuletzt ein Fehler und seit zwei Tagen kein gelungener Abruf
-    still = [s["name"] for s in stand if s.get("error_msg") and (_zeit(s["last_ok"]) or grenze) <= grenze]
+    still = [s["name"] for s in stand if s.get("error_msg") and max(
+        _zeit(s["last_ok"]) or grenze, _zeit(s.get("last_treffer")) or grenze) <= grenze]
     if still and len(still) * 2 >= len(aktiv):
         out.append(Problem("quellen_aus", "stillstand", "Die meisten Quellen antworten nicht",
                            f"{len(still)} von {len(aktiv)} Quellen liefern seit zwei Tagen nichts.",
@@ -119,6 +121,16 @@ def _scan(store, settings: Settings, jetzt: datetime, vor) -> list[Problem]:
                            "Seit zwei Tagen kein gelungener Abruf: " + ", ".join(sorted(still)[:6])
                            + (f" und {len(still) - 6} weitere" if len(still) > 6 else "") + ".",
                            "Im Cockpit unter Quellen die Fehlermeldung ansehen; die Adresse hat sich oft geändert."))
+    # verstummt heißt: der Abruf gelingt, aber es kommt nichts mehr an (Seite umgebaut) – sonst sähe alles gesund aus
+    art = {s.name: s.kind for s in settings.sources}
+    stumm = [s["name"] for s in stand if not s.get("error_msg") and (
+        bezug := _zeit(s.get("last_treffer")) or _zeit(s.get("erster_ok"))) and jetzt - bezug > timedelta(
+            days=QUELLE_STUMM_TAGE.get(art[s["name"]], 45))]
+    if stumm:
+        out.append(Problem("quellen_stumm", "warnung", f"{len(stumm)} {'Quelle liefert' if len(stumm) == 1 else 'Quellen liefern'} nichts mehr",
+                           "Der Abruf gelingt, aber seit Wochen kommt keine Meldung an: " + ", ".join(sorted(stumm)[:6])
+                           + (f" und {len(stumm) - 6} weitere" if len(stumm) > 6 else "") + ".",
+                           "Seite im Browser öffnen: Stehen dort neue Meldungen, hat sich ihr Aufbau geändert."))
     return out
 
 
