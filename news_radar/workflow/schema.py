@@ -16,7 +16,7 @@ V2 = [
     "ALTER TABLE drafts ADD COLUMN story_id INTEGER",
     """CREATE TABLE IF NOT EXISTS stories (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        typ TEXT NOT NULL,                      -- news | event | kino | dossier
+        typ TEXT NOT NULL,                      -- news | event | kino | dossier | uebersicht
         status TEXT NOT NULL DEFAULT 'neu',
         titel TEXT, kategorie TEXT, ort TEXT, region TEXT,
         sensibel INTEGER NOT NULL DEFAULT 0,

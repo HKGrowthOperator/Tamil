@@ -86,6 +86,19 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
 - **Vorschläge für eigene Quellen** stehen unter „Quellen“. Aufgenommen wird eine Quelle weiter nur von Hand.
 - **Sicherung:** drei statt vierzehn Bildarchive, 14 Stände der Datenbank wie bisher. Sie liegt auf demselben Volume wie
   das Original; eine Kopie außerhalb des Servers fehlt noch.
+- **Datum und Uhrzeit in üblichen Schreibweisen** („18 Uhr“, „18h30“, Jänner, französische und italienische Monate,
+  Spannen). Laufende mehrtägige Feste gelten bis zum letzten Tag nicht als vorbei. Beginn, Ort und Eintritt liest der
+  Radar auch aus Listen, Tabellen und strukturierten Angaben; solche Seiten bleiben kurzer Stoff, kein Volltext.
+- **Fotos von Bilddiensten heißen „Symbolfoto“,** heikle Themen bekommen kein fremdes Foto, sondern die Titelkarte. Der
+  Alt-Text behauptet nichts über ein Bild, das niemand angesehen hat.
+- **Belegstellen gelten auch bei anderen Strichen, Leerzeichen und unsichtbaren Zeichen** als gefunden. Der Wortlaut
+  muss weiter stimmen.
+- **Abgesagter Termin geht nie von selbst raus:** Spricht eine Quelle der Story von Absage oder Verschiebung und der
+  Beitrag nicht, wartet er auf einen Menschen.
+- **Bericht nach dem Fest ist eine eigene Story,** auch bei gleicher Überschrift wie die Ankündigung.
+- **Abgelaufener Website-Zugang:** Freigegebenes wartet, statt einzeln als „Fehler“ zu enden; der Wächter meldet es.
+- **Wochenblick, aus:** `RADAR_WOCHENBLICK=an` legt donnerstags eine Terminübersicht aus den veröffentlichten Beiträgen
+  als Entwurf an, ohne KI. Freigabe von Hand, auch mit Autopilot.
 - **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=an` ließe einen Bericht von ARD, ZDF, SRF, ORF und Ähnlichen allein
   als Beleg gelten. Mehr Beiträge, aber ohne zweite Quelle. Wartet auf Luis.
 

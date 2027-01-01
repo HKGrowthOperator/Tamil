@@ -202,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     so.add_argument("--trocken", action="store_true", help="Trockenmodus erzwingen, auch mit RADAR_SOCIAL_LIVE")
     ap = sub.add_parser("autopilot", help="Autopilot: lauf (Selbst-Freigabe nach A1–A7) | status")
     ap.add_argument("aktion", choices=("lauf", "status"))
+    wb = sub.add_parser("wochenblick", help="Terminübersicht der Woche aus veröffentlichten Beiträgen: lauf | vorschau")
+    wb.add_argument("aktion", choices=("lauf", "vorschau"))
     wa = sub.add_parser("waechter", help="Wächter: lauf (Stillstand erkennen und melden) | status (nur anzeigen)")
     wa.add_argument("aktion", choices=("lauf", "status"), nargs="?", default="status")
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
@@ -583,6 +585,20 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
             stats = autopilot.lauf(store, settings, konf)
             print(" · ".join(f"{k} {v}" for k, v in sorted(stats.items())) or "nichts zu tun")
+        return 0
+
+    if args.cmd == "wochenblick":
+        from . import wochenblick
+        from .workflow import orchestrator
+
+        with Store(settings.db_path) as store:
+            if args.aktion == "vorschau":
+                von, bis = wochenblick.zeitraum()
+                print(wochenblick.text(*wochenblick.sammeln(store, von, bis), von, bis)["inhalt_html"])
+            elif not wochenblick.ist_an():
+                print("Wochenblick ist aus (Funktionsschalter RADAR_WOCHENBLICK) – nichts zu tun.")
+            else:
+                print(" · ".join(f"{k} {v}" for k, v in wochenblick.lauf(orchestrator.kontext(settings, store)).items()))
         return 0
 
     if args.cmd == "dossier":

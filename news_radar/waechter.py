@@ -160,7 +160,7 @@ def _redaktion(store, settings: Settings, jetzt: datetime, vor) -> list[Problem]
                            f"In 24 Stunden sind {tot} Schritte dreimal gescheitert. Häufigster Grund: {fehler[:160]}",
                            "Im Cockpit unter Warteschlange ansehen und „Erneut“ drücken."))
     entwurf = _zeit(_wert(store, "SELECT MAX(created_at) FROM drafts WHERE typ != 'kino_termine' AND herkunft != 'nachtrag'"))
-    storys = _wert(store, "SELECT COUNT(*) FROM stories WHERE typ != 'kino' AND herkunft != 'nachtrag' AND erstellt >= ? "
+    storys = _wert(store, "SELECT COUNT(*) FROM stories WHERE typ NOT IN ('kino', 'uebersicht') AND herkunft != 'nachtrag' AND erstellt >= ? "
                           "AND erstellt <= ?", vor(hours=KEIN_ENTWURF_STD), vor(hours=1))
     # erst, wenn die KI seit einem Tag schreibt: gleich nach dem Eintragen des Schlüssels gibt es noch keinen Beitrag
     schreibt_seit = _zeit(_wert(store, "SELECT MIN(ts) FROM agent_usage WHERE status = 'ok' AND provider = 'anthropic' "
@@ -210,6 +210,10 @@ def _website(store, settings: Settings, vor) -> list[Problem]:
 
 _ABSAGE_RE = re.compile(r"\b(?:abgesagt\w*|absage|entfällt|fällt aus|verschoben\w*|verlegt|cancel+ed|postponed|called off)\b|"
                         r"ரத்து|ஒத்திவை", re.I)
+
+
+def ist_absage(text: str) -> bool:
+    return bool(_ABSAGE_RE.search(text or ""))
 
 
 def absage_quelle(store, d: dict) -> dict | None:

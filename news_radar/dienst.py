@@ -13,6 +13,7 @@ Zeitplan (Europe/Berlin; jeweils als eigener Prozess mit Timeout, nie doppelt):
   waechter  `waechter lauf` alle 10 Minuten (Stillstand erkennen und melden)
   eingang   `eingang lauf` alle 3 Minuten, nur mit WordPress und RADAR_EINGANG=an (Einsendungen F1); `eingang loeschen` täglich 03:30
   verzeichnis `verzeichnis lauf` alle 3 Minuten, nur mit WordPress und RADAR_VERZEICHNIS=an (F2); `verzeichnis loeschen` 03:40
+  wochenblick donnerstags 08:00, nur mit RADAR_WOCHENBLICK=an (Terminübersicht als Entwurf, ohne KI)
   autopilot `autopilot lauf` alle 3 Minuten, nur mit RADAR_AUTOPILOT=an (Festlegung Autopilot)
 
 Startet der Container als root, gehört der Datenordner danach dem Nutzer `radar` und der Dienst gibt die Rechte ab
@@ -320,6 +321,11 @@ def plan(settings: Settings, env: Mapping[str, str] | None = None) -> list[PlanE
         # Lauf), damit nach dem Lösen eine neue Wartezeit beginnt
         eintraege.append(PlanEintrag("autopilot", ("autopilot", "lauf"), Regel(alle=180), 300, (),
                                      "Autopilot: regelkonforme Entwürfe (A1–A7) nach der Wartezeit selbst freigeben"))
+    from . import wochenblick
+
+    if wochenblick.ist_an(env):  # Funktionsschalter RADAR_WOCHENBLICK (Standard aus)
+        eintraege.append(PlanEintrag("wochenblick", ("wochenblick", "lauf"), Regel(um=(8, 0), wochentag=3), 300,
+                                     ("redaktion",), "Wochenübersicht der veröffentlichten Termine als Entwurf (ohne KI)"))
     if env.get("GEMINI_API_KEY"):
         eintraege.append(PlanEintrag("bildpool", ("bildpool", "fuellen", "--anzahl", "3", "--mit-budget"),
                                      Regel(um=(4, 30), wochentag=0), 1800, ("redaktion",),

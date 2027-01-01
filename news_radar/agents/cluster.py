@@ -256,7 +256,7 @@ def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnu
             continue
         best, wert, anders = None, 0.0, False
         for s in bestehend:
-            if s["typ"] in ("kino", "dossier") or s.get("herkunft") == "nachtrag" or (
+            if s["typ"] in ("kino", "dossier", "uebersicht") or s.get("herkunft") == "nachtrag" or (
                     s["status"] == "verworfen" and not nachrecherche.mangels_beleg(s)):
                 continue
             if item.kind == "event" and _kuerzel_widerspruch(item.title, s.get("titel") or ""):
