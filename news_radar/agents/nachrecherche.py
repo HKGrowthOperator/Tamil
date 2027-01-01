@@ -8,6 +8,7 @@ Suchanfragen; Kandidaten kommen über diese Wege (in dieser Reihenfolge):
   hinweis      Hinweis-Dokumente mit direkter Adresse (nicht Google News), die noch keinen Text haben
   register     Meldungen registrierter Quellen, die der Radar in den letzten 30 Tagen gesehen hat (Tabelle seen),
                und die Suche der registrierten WordPress-Quellen
+  storys       Artikel anderer Häuser, die der Radar in den letzten Tagen für eine andere Story schon gelesen hat
   bildquellen  Startseiten aus dem Bildquellen-Register, deren Betreiber zur Story passt (Tempel, Vereine)
   suche        Google-News-RSS-Suche: direkte Adressen werden gelesen; zu einer Google-Adresse sucht verlag.py den
                Originalartikel beim Verlag, sonst bleibt der Treffer ein Hinweis (nie Beleg)
@@ -328,6 +329,27 @@ def _aus_register(ctx: Kontext, story: dict, worte: list[str], ort: str) -> list
     return out
 
 
+STORY_TAGE = 7
+
+
+def _aus_storys(ctx: Kontext, story: dict, worte: list[str], ort: str) -> list[Kandidat]:
+    """Zwei Zeitungen, zwei Überschriften, eine Geschichte: Jede Story hat nur ihre eine Quelle und scheitert allein. Hier
+    finden sie sich, ohne Modell (01.01.2027). Strenger als `passt`: drei Titelwörter, mit dem Ort zwei. Nur ältere oder
+    verworfene Storys, damit nicht beide zugleich denselben Beitrag schreiben."""
+    seit = (datetime.now(timezone.utc) - timedelta(days=STORY_TAGE)).isoformat(timespec="seconds")
+    treffer = []
+    for url, titel, publisher, text in ctx.store.db.execute(
+            "SELECT d.url, d.titel, d.publisher, substr(d.text, 1, 3000) FROM source_documents d JOIN stories s ON s.id = d.story_id "
+            "WHERE d.story_id != ? AND (d.story_id < ? OR s.status = 'verworfen') AND d.art = 'volltext' AND s.typ = ? AND s.erstellt >= ? ORDER BY d.id DESC LIMIT 1000",
+            (story["id"], story["id"], story["typ"], seit)):
+        low = f"{titel or ''} {text or ''}".lower()
+        n = sum(1 for w in worte if w in low)
+        if url and not ist_google(url) and n >= (2 if ort and ort.lower() in low else 3):
+            treffer.append((n, Kandidat(url=url, weg="storys", titel=titel or "", publisher=publisher or "")))
+    treffer.sort(key=lambda t: -t[0])
+    return [k for _, k in treffer[:3]]
+
+
 def research_vertrauen(src) -> bool:
     from .research import quelle_vertrauenswuerdig
 
@@ -381,7 +403,7 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
     primaer_hosts = _primaer_hosts(ctx)
     story_text = " ".join([story.get("titel") or ""] + [f"{d.titel} {d.text[:3000]}" for d in docs])
 
-    kandidaten = _aus_dokumenten(docs) + _aus_register(ctx, story, worte, ort) + _aus_bildquellen(ctx, story_text)
+    kandidaten = _aus_dokumenten(docs) + _aus_storys(ctx, story, worte, ort) + _aus_register(ctx, story, worte, ort) + _aus_bildquellen(ctx, story_text)
     gefunden, hinweise = _suche(ctx, story, anfragen, {d.titel.lower() for d in docs})
     kandidaten += gefunden
     for t in hinweise[:MAX_HINWEISE]:

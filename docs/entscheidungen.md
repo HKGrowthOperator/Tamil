@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Zwei Zeitungen, zwei Überschriften, eine Geschichte:** Bisher hatte jede Story nur ihre eine Quelle und scheiterte
+  allein. Jetzt findet die Nachrecherche auch Artikel, die schon an einer anderen Story der letzten sieben Tage hängen.
+  Gegen doppelte Beiträge weicht nun auch die ältere Story, wenn die jüngere schon einen Entwurf hat.
 - **Eine Quelle allein kostet nichts mehr:** Liegt nur ein Haus vor, das allein nicht reicht, sucht der Radar erst
   kostenlos die zweite Quelle und lässt die Artikel danach vom Modell lesen. Findet er keine, endet die Story ohne
   bezahlten Aufruf; eine spätere Quelle startet sie neu. Das Gate konnte daraus auch bisher nie etwas bestätigen.

@@ -458,3 +458,37 @@ def test_suche_nach_zweiter_quelle_ohne_fuellwoerter_zahlen_und_verlag(titel, er
     from news_radar.agents.research import _suchbegriffe
 
     assert _suchbegriffe(titel) == erwartet
+
+
+def test_zwei_zeitungen_mit_verschiedenen_ueberschriften_finden_sich_ohne_suche(settings):
+    """Jede Story hat nur ihre eine Quelle. Ohne fremde Hilfe scheitern beide; zusammen werden sie ein Beitrag."""
+    a = "https://www.blatt-eins.example/verein"
+    b = "https://www.blatt-zwei.example/ehrung"
+    with Store(settings.db_path) as store:
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: {a: KOELN, b: KOELN + " Danke!"}.get(u, ""),
+                                   suche=lambda q: [])
+        ids = []
+        for titel, url, haus in (("Integrationspreis der Stadt Köln für Kulturverein", a, "Blatt Eins"),
+                                 ("5000 Euro für die tamilische Samstagsschule im Rathaus", b, "Blatt Zwei")):
+            sid = repo.story_anlegen(store, typ="news", titel=titel, ort="Köln", kategorie="community")
+            repo.dokument_hinzufuegen(store, sid, url=url, publisher=haus, art="volltext", titel=titel, text=KOELN if url == a else KOELN + " Danke!")
+            jobs.einreihen(store, sid, "recherche")
+            ids.append(sid)
+        for _ in range(8):
+            orchestrator.abarbeiten(ctx)
+            store._write("UPDATE workflow_jobs SET naechster_versuch = '2000-01-01' WHERE status = 'offen'")
+        entwuerfe = store.list_drafts()
+        stati = [repo.story(store, i)["status"] for i in ids]
+        assert ereignisse(store, "nachrecherche")[0]["wege"] == {"storys": 1}
+    assert len(entwuerfe) == 1 and sorted(stati) == ["fertig", "verworfen"]
+
+
+def test_fremde_storys_werden_nicht_zum_beleg(settings):
+    with Store(settings.db_path) as store:
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: "", suche=lambda q: [])
+        fremd = repo.story_anlegen(store, typ="news", titel="Kölner Haushalt", ort="Köln")
+        repo.dokument_hinzufuegen(store, fremd, url="https://x.example/h", publisher="X", art="volltext", titel="Kölner Haushalt",
+                                  text="Der Rat in Köln berät über den Haushalt und einen Verein.")
+        sid = repo.story_anlegen(store, typ="news", titel="Integrationspreis für tamilischen Kulturverein", ort="Köln")
+        story = repo.story(store, sid)
+        assert nachrecherche._aus_storys(ctx, story, nachrecherche.stichworte(story), "Köln") == []

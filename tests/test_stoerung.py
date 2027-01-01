@@ -8,7 +8,7 @@ from news_radar.config import load_settings
 from news_radar.store import Store
 from news_radar.workflow import jobs, orchestrator, repo, stoerung
 from news_radar.workflow.fake import FakeAnthropic
-from test_redaktion import ARTIKEL, meldung
+from test_redaktion import ARTIKEL, SCHULE, meldung
 
 
 class ApiFehler(Exception):
@@ -39,7 +39,8 @@ def settings(tmp_path, monkeypatch):
 
 
 def _ctx(settings, store, client):
-    return orchestrator.kontext(settings, store, client=client, fetch_text=lambda u: ARTIKEL, suche=lambda q: [])
+    return orchestrator.kontext(settings, store, client=client, fetch_text=lambda u: SCHULE if "schule" in u else ARTIKEL,
+                               suche=lambda q: [])
 
 
 def _weiter(store):
@@ -63,8 +64,8 @@ def test_einordnen(exc, art):
 
 
 def test_leeres_guthaben_verliert_keine_story_und_geht_danach_weiter(settings):
-    items = [meldung(t, "Tamilen feiern", source=f"Blatt {i}") for i, t in enumerate(
-        ["Tamilisches Lichterfest im Tempel Hamm", "Tamilische Schule in Köln feiert Jubiläum"])]
+    items = [meldung(t, "Tamilen feiern", source=f"Blatt {i}", url=f"https://www.ruhrnachrichten.de/{['fest', 'schule'][i]}")
+             for i, t in enumerate(["Tamilisches Lichterfest im Tempel Hamm", "Tamilische Schule in Köln feiert Jubiläum"])]
     with Store(settings.db_path) as store:
         kaputt = FakeAnthropic(fehler={"recherche": GUTHABEN})
         ctx = _ctx(settings, store, kaputt)

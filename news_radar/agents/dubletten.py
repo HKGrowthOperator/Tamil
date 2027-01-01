@@ -128,14 +128,16 @@ def termin_kandidaten(item: NewsItem, termine: list[tuple[dict, Merkmale]], sett
 
 
 def gleicher_artikel(store, story: dict, docs: list) -> dict | None:
-    """Ältere Story, an der der Artikel dieser Story (erstes Dokument, gelesen) schon hängt – ohne Modell."""
+    """Ältere Story oder eine mit Entwurf, an der der Artikel dieser Story (erstes Dokument, gelesen) schon hängt – ohne
+    Modell."""
     if story["typ"] != "news" or story.get("herkunft") == "nachtrag" or not docs or docs[0].art != "volltext" or \
             store.db.execute("SELECT 1 FROM drafts WHERE story_id = ?", (story["id"],)).fetchone():
         return None
     row = store.db.execute(
-        "SELECT s.* FROM stories s JOIN source_documents d ON d.story_id = s.id WHERE d.url_norm = ? AND s.id < ? "
+        "SELECT s.* FROM stories s JOIN source_documents d ON d.story_id = s.id WHERE d.url_norm = ? AND s.id != ? "
+        "AND (s.id < ? OR EXISTS (SELECT 1 FROM drafts e WHERE e.story_id = s.id)) "
         "AND s.typ = 'news' AND s.status NOT IN ('verworfen', 'fehler') AND s.herkunft != 'nachtrag' ORDER BY s.id LIMIT 1",
-        (repo.normalize_url(docs[0].url), story["id"])).fetchone()
+        (repo.normalize_url(docs[0].url), story["id"], story["id"])).fetchone()
     return dict(row) if row else None
 
 
@@ -143,7 +145,8 @@ def gleicher_artikel(store, story: dict, docs: list) -> dict | None:
 
 def gleiche_story(ctx: Kontext, story: dict, claims: list, job_id: int | None = None) -> tuple[dict, str] | None:
     """Gibt es die Geschichte schon? Vergleicht die belegten Aussagen mit älteren Storys, die leben oder fertig sind.
-    Rückgabe (andere Story, Grund) oder None. Nur die jüngere Story weicht, nie beide. Hat diese Story schon einen
+    Rückgabe (andere Story, Grund) oder None. Die jüngere Story weicht, die
+    ältere nur, wenn die andere schon einen Entwurf hat; nie beide. Hat diese Story schon einen
     Entwurf, bleibt sie. Liefert das Modell nichts Brauchbares, läuft die Story weiter; fehlt Budget oder ist die API
     gestört, wartet der Schritt (danach wird ohnehin nichts geschrieben, und die Dublette fiele sonst nie mehr auf)."""
     store = ctx.store
@@ -152,8 +155,9 @@ def gleiche_story(ctx: Kontext, story: dict, claims: list, job_id: int | None = 
         return None
     seit = (datetime.now(timezone.utc) - timedelta(days=TAGE_STORY)).isoformat(timespec="seconds")
     andere = [dict(r) for r in store.db.execute(
-        "SELECT * FROM stories WHERE id < ? AND typ = 'news' AND erstellt >= ? AND status NOT IN ('verworfen', 'fehler', "
-        "'neu') AND herkunft != 'nachtrag' ORDER BY id DESC LIMIT 200", (story["id"], seit))]
+        "SELECT * FROM stories WHERE id != ? AND (id < ? OR EXISTS (SELECT 1 FROM drafts e WHERE e.story_id = stories.id)) "
+        "AND typ = 'news' AND erstellt >= ? AND status NOT IN ('verworfen', 'fehler', "
+        "'neu') AND herkunft != 'nachtrag' ORDER BY id DESC LIMIT 200", (story["id"], story["id"], seit))]
     if not andere:
         return None
     texte = _aussagen(store, andere)
