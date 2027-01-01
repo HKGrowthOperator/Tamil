@@ -1801,6 +1801,10 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
    ohne Strich um. Der Aufmacher-Titel wird nicht gekürzt, seine Schrift wird nach Länge kleiner (bis 60 Zeichen groß,
    bis 90 mittel, darüber klein; inc/anreisser.php). */
 .aufmacher .titel, .artikel__titel { -webkit-hyphens: manual; hyphens: manual; overflow-wrap: break-word; }
+/* unter 360 px passt ein sehr langes Wort („Weltwirtschaftsforum“) in keine Zeile: dann mit Strich trennen (4.5.0) */
+@media (max-width: 359px) {
+  .aufmacher .titel, .artikel__titel { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 18 6 5; }
+}
 .aufmacher .titel.titel--mittel { font-size: 23px; }
 .aufmacher .titel.titel--klein { font-size: 21px; }
 @media (min-width: 600px) {
@@ -2660,3 +2664,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .reels__reihe:not(:has(> :nth-child(5))) { overflow: visible; margin-inline: 0; padding-inline: 0; gap: 16px; } /* bis vier: volle Breite wie das Raster */
   .reels__reihe:not(:has(> :nth-child(5))) > * { flex: 0 0 calc((100% - 48px) / 4); }
 }
+
+/* „Weitere Meldungen“ am Desktop: 20 px unter der Überschrift wie in allen Blöcken, vorher 40 (4.5.0) */
+@media (min-width: 1024px) { .oben .meldungen .neben.karten.top__weitere { margin-top: 20px; } }
