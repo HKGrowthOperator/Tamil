@@ -60,3 +60,11 @@ def test_index_und_sitemap_nur_mit_programm(wp_cli, stadt):
     urls = json.loads(wp_cli("do_action( 'wp_sitemaps_init', wp_sitemaps_get_server() ); echo wp_json_encode( wp_sitemaps_get_server()->registry->get_provider( 'staedte' )->get_url_list( 1 ) );"))
     pfade = [u["loc"].split("/stadt/")[1] for u in urls]
     assert pfade[0] == "" and "qxuebingen/" in pfade and "qxaltdorf/" not in pfade
+
+
+def test_suche_fuehrt_zur_stadt(wp, stadt):
+    for anfrage in ("Qxübingen", "kino qxuebingen", "qxüb"):
+        t = wp.get("/wp-json/tamil-site/v1/suche", params={"s": anfrage}).json()["treffer"]
+        assert {"titel": "Kino und Events in Qxübingen", "url": f"{wp.url}/stadt/qxuebingen/", "art": "Stadt"} in t
+    assert "/stadt/qxuebingen/" in wp.get("/", params={"s": "qxuebingen"}).text
+    assert "/stadt/" not in wp.get("/wp-json/tamil-site/v1/suche", params={"s": "film"}).text

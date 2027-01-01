@@ -276,6 +276,29 @@ add_action(
 add_filter( 'template_include', static fn( $vorlage ) => tamil_stadt_seite() ? TAMIL_THEME_DIR . '/template-parts/stadt-seite.php' : $vorlage );
 add_filter( 'body_class', static fn( array $k ): array => tamil_stadt_seite() ? array_merge( $k, array( 'stadtseite' ) ) : $k );
 
+/**
+ * Suche: „Berlin“, „Zuerich“ oder „kino berlin“ führt zuerst zur Seite der Stadt. Beim Tippen reichen vier Buchstaben.
+ */
+add_filter(
+	'tamil_site_suche_ziele',
+	static function ( array $ziele, string $norm ): array {
+		foreach ( '' === $norm ? array() : tamil_staedte_aktuell() as $slug => $s ) {
+			$stadt = tamil_site_suche_norm( $s['name'] );
+			if ( str_contains( ' ' . $norm . ' ', ' ' . $stadt . ' ' ) || ( mb_strlen( $norm ) > 3 && str_starts_with( $stadt, $norm ) ) ) {
+				$ziele[] = array(
+					/* translators: %s: Stadt */
+					'titel' => sprintf( __( 'Kino und Events in %s', 'tamil' ), $s['name'] ),
+					'url'   => tamil_stadt_url( (string) $slug ),
+					'art'   => __( 'Stadt', 'tamil' ),
+				);
+			}
+		}
+		return $ziele;
+	},
+	10,
+	2
+);
+
 /* ---------- Suchmaschinen ---------- */
 
 /**

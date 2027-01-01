@@ -18,7 +18,16 @@ $tamil_stand  = $tamil_index ? tamil_site_suche_stand() : array(
 	'teilweise' => false,
 	'vorschlag' => '',
 );
-$tamil_seiten = $tamil_index ? tamil_site_suche_seiten( $tamil_q ) : array();
+$tamil_seiten = array_merge(
+	$tamil_index && function_exists( 'tamil_site_suche_ziele' ) ? tamil_site_suche_ziele( $tamil_q ) : array(),
+	array_map(
+		static fn( WP_Post $s ): array => array(
+			'titel' => get_the_title( $s ),
+			'url'   => (string) get_permalink( $s ),
+		),
+		$tamil_index ? tamil_site_suche_seiten( $tamil_q ) : array()
+	)
+);
 ?>
 <div class="innen">
 	<header class="seitenkopf seitenkopf--signet">
@@ -48,7 +57,7 @@ $tamil_seiten = $tamil_index ? tamil_site_suche_seiten( $tamil_q ) : array();
 			<p class="seitenkopf__zeile suche-hinweis">
 				<?php echo esc_html( _n( 'Passende Seite:', 'Passende Seiten:', count( $tamil_seiten ), 'tamil' ) ); ?>
 				<?php foreach ( $tamil_seiten as $tamil_i => $tamil_s ) : ?>
-					<?php echo $tamil_i ? ', ' : ''; ?><a href="<?php echo esc_url( (string) get_permalink( $tamil_s ) ); ?>"><?php echo esc_html( get_the_title( $tamil_s ) ); ?></a>
+					<?php echo $tamil_i ? ', ' : ''; ?><a href="<?php echo esc_url( $tamil_s['url'] ); ?>"><?php echo esc_html( $tamil_s['titel'] ); ?></a>
 				<?php endforeach; ?>
 			</p>
 		<?php endif; ?>

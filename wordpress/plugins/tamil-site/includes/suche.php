@@ -480,6 +480,21 @@ function tamil_site_suche_seiten( string $anfrage, int $hoechstens = 3 ): array 
 }
 
 /**
+ * Ziele, die weder Beitrag noch Seite sind (Stadtseiten des Themes: „Berlin“ → „Kino und Events in Berlin“).
+ *
+ * @return array<int,array{titel:string,url:string,art:string}>
+ */
+function tamil_site_suche_ziele( string $anfrage ): array {
+	/**
+	 * Weitere Ziele zu einer Suche; sie stehen vor den Beiträgen.
+	 *
+	 * @param array<int,array{titel:string,url:string,art:string}> $ziele   Standard: keine.
+	 * @param string                                               $anfrage Vereinheitlichte Anfrage (tamil_site_suche_norm()).
+	 */
+	return array_slice( (array) apply_filters( 'tamil_site_suche_ziele', array(), tamil_site_suche_norm( $anfrage ) ), 0, 2 );
+}
+
+/**
  * Vorschläge beim Tippen: GET tamil-site/v1/suche?s=… → passende Seiten und die ersten Beiträge, bei Tippfehlern das
  * ähnlichste Wort. Die Eingabe wird nirgends gespeichert.
  */
@@ -528,6 +543,7 @@ function tamil_site_suche_antwort( WP_REST_Request $request ): WP_REST_Response 
 			);
 		}
 	}
+	$antwort['treffer'] = array_merge( $antwort['treffer'], $woerter ? tamil_site_suche_ziele( $anfrage ) : array() );
 	foreach ( $woerter ? tamil_site_suche_seiten( $anfrage, 2 ) : array() as $seite ) {
 		$antwort['treffer'][] = array(
 			'titel' => wp_strip_all_tags( html_entity_decode( get_the_title( $seite ), ENT_QUOTES, 'UTF-8' ) ),
