@@ -191,3 +191,16 @@ function tamil_embed_zeichen( $html ): string {
 	return has_site_icon() ? (string) $html : (string) preg_replace( '#(<img\b[^>]*?)\ssrc="[^"]*"(?:\ssrcset="[^"]*")?#', '$1 src="' . esc_url( TAMIL_THEME_URI . '/assets/img/icon-192.png' ) . '"', (string) $html, 1 );
 }
 add_filter( 'embed_site_title_html', 'tamil_embed_zeichen' );
+
+/**
+ * Anmeldeseite der Redaktion mit Wortmarke statt WordPress-Logo.
+ */
+function tamil_anmeldung_stil(): void {
+	printf(
+		'<style>#login h1 a{background:url("%s") center/contain no-repeat;width:190px;height:58px}.login .button-primary{background:#B52224!important;border-color:#B52224!important}.login .button-primary:hover,.login .button-primary:focus{background:#8F1A1C!important;border-color:#8F1A1C!important}</style>' . "\n",
+		esc_url( TAMIL_THEME_URI . '/assets/img/wortmarke-2x.webp' )
+	);
+}
+add_action( 'login_head', 'tamil_anmeldung_stil' );
+add_filter( 'login_headerurl', static fn(): string => home_url( '/' ) );
+add_filter( 'login_headertext', static fn(): string => wp_strip_all_tags( (string) get_bloginfo( 'name' ) ) );

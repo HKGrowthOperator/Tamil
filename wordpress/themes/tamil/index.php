@@ -39,6 +39,18 @@ tamil_cache_fuellen( $tamil_ids );
 			?>
 		</section>
 		<?php get_template_part( 'template-parts/pagination' ); ?>
+		<?php
+		if ( count( $tamil_ids ) < 4 && ! is_paged() && ! is_home() ) {
+			get_template_part(
+				'template-parts/zuletzt',
+				null,
+				array(
+					'ohne' => $tamil_ids,
+					'zahl' => 3,
+				)
+			);
+		}
+		?>
 	<?php else : ?>
 		<section class="block leer">
 			<h2 class="block-titel"><?php esc_html_e( 'Keine Beiträge gefunden', 'tamil' ); ?></h2>

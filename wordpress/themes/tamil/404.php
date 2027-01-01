@@ -7,12 +7,6 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 $tamil_nah = function_exists( 'tamil_site_aehnlich_zur_adresse' ) ? tamil_site_aehnlich_zur_adresse( (string) ( $_SERVER['REQUEST_URI'] ?? '' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- nur der Pfad, im Plugin geprüft
-$tamil_neu = tamil_ids(
-	array(
-		'posts_per_page' => 6,
-		'post__not_in'   => $tamil_nah, // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- höchstens drei
-	)
-);
 ?>
 <div class="innen">
 	<header class="seitenkopf<?php echo $tamil_nah ? ' seitenkopf--signet' : ' seitenkopf--raum'; ?>">
@@ -34,15 +28,7 @@ $tamil_neu = tamil_ids(
 			<?php echo tamil_zeilen( $tamil_nah ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
 		</section>
 	<?php endif; ?>
-	<?php if ( $tamil_neu ) : ?>
-		<section class="block" aria-labelledby="neu-titel">
-			<div class="block-kopf">
-				<h2 class="block-titel" id="neu-titel"><?php esc_html_e( 'Zuletzt bei tamil.de', 'tamil' ); ?></h2>
-				<a class="textlink" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Zur Startseite', 'tamil' ); ?></a>
-			</div>
-			<?php echo tamil_zeilen( $tamil_neu ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
-		</section>
-	<?php endif; ?>
+	<?php get_template_part( 'template-parts/zuletzt', null, array( 'ohne' => $tamil_nah ) ); ?>
 	<?php echo tamil_kacheln( tamil_kacheln_ohne(), __( 'Rubriken mit Bild', 'tamil' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_kacheln() ?>
 </div>
 <?php

@@ -101,3 +101,15 @@ def test_vorschlaege_beim_tippen(wp, wp_cli):
         assert wp.get("/wp-json/tamil-site/v1/suche", params={"s": "k"}).status_code == 400
     finally:
         wp_cli(f"wp_delete_post( {pid}, true ); wp_delete_post( {geheim}, true );")
+
+
+def test_kurze_listen_enden_nicht_leer(wp):
+    """Suche ohne Treffer zeigt darunter die neuesten Beiträge; bei vielen Treffern stehen sie nicht dort."""
+    leer = wp.get("/?s=xqzypqa").text
+    assert "Zuletzt bei tamil.de" in leer and leer.count('id="neu-titel"') == 1
+    assert "Zuletzt bei tamil.de" not in wp.get("/?s=tamil").text
+
+
+def test_anmeldung_mit_wortmarke(wp):
+    seite = wp.get("/wp-login.php").text
+    assert "wortmarke-2x.webp" in seite and "wordpress.org" not in seite

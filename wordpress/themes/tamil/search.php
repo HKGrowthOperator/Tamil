@@ -84,6 +84,18 @@ $tamil_seiten = array_merge(
 		</section>
 	<?php endif; ?>
 
+	<?php
+	if ( '' !== $tamil_q && count( $tamil_ids ) < 3 && ! is_paged() ) {
+		get_template_part(
+			'template-parts/zuletzt',
+			null,
+			array(
+				'ohne' => $tamil_ids,
+				'zahl' => 3,
+			)
+		);
+	}
+	?>
 	<?php if ( ! $tamil_ids ) : ?>
 		<?php echo tamil_kacheln( tamil_kacheln_ohne(), __( 'Rubriken mit Bild', 'tamil' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_kacheln() ?>
 	<?php endif; ?>
