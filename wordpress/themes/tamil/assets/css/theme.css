@@ -1188,7 +1188,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 }
 .video-embed .video-load { min-height: 48px; padding: 0 20px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--hell); color: var(--rot); font-weight: 600; cursor: pointer; }
 .video-embed .video-load:hover { background: var(--hell-leise); }
-.video-embed .video-hint { font-size: 14px; color: var(--hell-leise); }
+.video-embed .video-hint { font-size: 14px; }
 .video-embed .video-hint a { display: inline-flex; min-height: 44px; align-items: center; color: var(--hell); }
 a.video-load { display: inline-flex; align-items: center; text-decoration: none; }
 .video-embed--flach { aspect-ratio: auto; padding-block: 28px; }
