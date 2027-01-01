@@ -77,6 +77,18 @@ def test_einreichen_zeigt_ein_formular(wp, browser):
     ohne.close()
 
 
+def test_kontakt_zeigt_ein_formular(wp, browser):
+    s = browser.new_page(viewport={"width": 390, "height": 844})
+    s.goto(wp.url + "/kontakt/#tf-event", wait_until="load")
+    if not s.locator(".formular-wahl").count():
+        pytest.skip("Einreichungen ausgeschaltet")
+    sichtbar = [f.get_attribute("id") for f in s.locator(".kontakt__formular").all() if f.is_visible()]
+    assert sichtbar == ["event-einreichen"]
+    s.locator(".formular-wahl a").first.click()
+    assert s.locator("#kontaktformular").is_visible() and not s.locator("#event-einreichen").is_visible()
+    s.close()
+
+
 def test_keine_seite_breiter_als_der_bildschirm(wp, browser):
     handy = browser.new_context(viewport={"width": 360, "height": 800}, is_mobile=True, has_touch=True)
     s = handy.new_page()

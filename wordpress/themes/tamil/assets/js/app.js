@@ -19,30 +19,37 @@
     });
   }
 
-  // Einreichen: Die Liste der Sprungziele wird zur Auswahl, sichtbar ist nur das gewählte Formular (4.5.0). Gewählt ist,
-  // was die Adresse nennt (#tf-…), sonst das Formular mit einer Rückmeldung, sonst das erste. Ohne Skript bleibt alles.
-  $$(".inhalt > ul").some(function (liste) {
-    var wege = $$("a[href^='#tf-']", liste);
+  // Einreichen und Kontakt: Die Liste der Sprungziele wird zur Auswahl, sichtbar ist nur das gewählte Formular (4.5.0).
+  // Gewählt ist, was die Adresse nennt (das Formular selbst oder etwas darin, nach dem Absenden #tf-…), sonst das
+  // Formular mit einer Rückmeldung, sonst das erste. Ohne Skript bleiben alle untereinander.
+  $$(".inhalt > ul, [data-formular-wahl]").some(function (liste) {
+    var wege = $$("a[href^='#']", liste);
     var felder = wege.map(function (w) { return document.getElementById(w.getAttribute("href").slice(1)); });
     if (wege.length < 2 || wege.length !== liste.children.length || felder.indexOf(null) > -1) return false;
+    if (!felder.every(function (f) { return f.matches(".tf, .kontakt__formular"); })) return false;
     liste.classList.add("formular-wahl");
+    liste.hidden = false;
     wege.forEach(function (w) { w.classList.add("chip"); });
     var zeige = function (nr) {
       felder.forEach(function (f, i) {
-        var titel = f.previousElementSibling;
+        var titel = f.previousElementSibling; // Einreichen: die Überschrift steht vor dem Formular
         f.hidden = i !== nr;
         if (titel && /^H[2-4]$/.test(titel.tagName)) titel.hidden = i !== nr;
         if (i === nr) wege[i].setAttribute("aria-current", "true"); else wege[i].removeAttribute("aria-current");
       });
     };
-    var ausAdresse = function () { return wege.findIndex(function (w) { return w.getAttribute("href") === location.hash; }); };
+    var ausAdresse = function () {
+      var ziel = location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+      return ziel ? felder.findIndex(function (f) { return f.contains(ziel); }) : -1;
+    };
     var meldung = felder.findIndex(function (f) { return $(".tf-danke, .tf-meldung, .tf-fehler", f); });
     zeige(Math.max(0, ausAdresse() > -1 ? ausAdresse() : meldung));
     wege.forEach(function (w, i) {
       w.addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", w.getAttribute("href")); zeige(i); });
     });
     window.addEventListener("hashchange", function () {
-      if (ausAdresse() > -1) { zeige(ausAdresse()); felder[ausAdresse()].scrollIntoView(); }
+      var nr = ausAdresse();
+      if (nr > -1) { zeige(nr); felder[nr].scrollIntoView(); }
     });
     return true;
   });
