@@ -144,3 +144,19 @@ def test_gespeicherte_funde_belegen_keinen_platz_je_quelle(settings, store):
     for n in (1, 2, 3):
         orchestrator.scan(ctx, items)
         assert funde.zaehlen(store)["offen"] == n
+
+
+def test_bestand_vom_vortag_laesst_platz_fuer_frische_meldungen(settings, store):
+    settings.entwuerfe_tag = 3
+    titel = [*TITEL, "Bharatanatyam-Abend in Köln begeistert", "Tamilin aus Hamm wird Ärztin des Jahres"]
+    for t in titel:
+        funde.merken(store, meldung(t, stunden=20))
+    ctx = kontext(settings, store)
+    morgen = jetzt().astimezone(orchestrator.costs.ZONE).replace(hour=0, minute=3)
+    ctx.uhr = lambda: morgen
+    assert [orchestrator.scan(ctx, []).get("storys", 0) for _ in range(2)] == [1, 0]
+    frisch = meldung("Tamilischer Chor aus Essen singt in der Philharmonie")
+    frisch.published = morgen - timedelta(hours=1)
+    assert orchestrator.scan(ctx, [frisch])["storys"] == 1
+    assert store.db.execute("SELECT COUNT(*) FROM stories WHERE titel = ?", (frisch.title,)).fetchone()[0] == 1
+    assert [orchestrator.plaetze_fuer_bestand(5, morgen.replace(hour=h)) for h in (0, 11, 12, 17, 18, 23)] == [2, 2, 4, 4, 5, 5]

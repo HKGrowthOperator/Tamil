@@ -147,6 +147,15 @@ def scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         return {"angehalten": 1}
 
 
+def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
+    """Wie viele der Tagesplätze gespeicherte Funde bis jetzt belegen dürfen: bis 12 Uhr ein Drittel, bis 18 Uhr zwei
+    Drittel, danach alle (aufgerundet). Sonst wären um 0:03 Uhr alle Plätze mit dem Bestand vom Vortag belegt, und eine
+    frische Meldung vom Vormittag käme erst am nächsten Tag dran (01.01.2027)."""
+    stunde = jetzt.astimezone(costs.ZONE).hour
+    drittel = 1 if stunde < 12 else 2 if stunde < 18 else 3
+    return -(-limit * drittel // 3)
+
+
 def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     s, store = ctx.settings, ctx.store
     now = ctx.uhr()
@@ -165,12 +174,16 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     bezahlt = repo.bezahlte_storys_heute(store, costs.tag_start(now).astimezone(timezone.utc).isoformat(timespec="seconds"))
     platz = bezahlt < s.entwuerfe_tag
     grau = relevance.grauzone(items, s, seen, {i.uid for i in picked}, now)
+    bestand_grenze = plaetze_fuer_bestand(s.entwuerfe_tag, now)
+    bestand: set[str] = set()  # UIDs gespeicherter Funde in der Auswahl: für sie gilt die Grenze nach Tageszeit
     if platz:  # gespeicherte Funde kommen zurück in die Auswahl, die besten zuerst
         da = {i.uid for i in [*picked, *grau]}
         zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da), reverse=True, key=lambda x: (
             x[1].dach_score > 0, x[1].score + x[1].dach_score, x[1].published))
         grau += [i for art, i in zurueck if art == "grauzone"][:relevance.BUENDEL]
-        picked += [i for art, i in zurueck if art != "grauzone"][:3 * (s.entwuerfe_tag - bezahlt)]
+        alte = [i for art, i in zurueck if art != "grauzone"][:3 * max(0, bestand_grenze - bezahlt)]
+        bestand = {i.uid for i in alte}
+        picked += alte
     else:
         for item in grau:
             funde.merken(store, item, "grauzone")
@@ -236,9 +249,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                                        nur_status=OPEN_STATES)
             continue
         typ = {"kino": "kino", "event": "event"}.get(item.kind, "news")
-        if typ != "kino" and bezahlt >= s.entwuerfe_tag:
+        if typ != "kino" and bezahlt >= (bestand_grenze if item.uid in bestand else s.entwuerfe_tag):
             stats["tageslimit"] += 1
-            if not limit_gemeldet:
+            if not limit_gemeldet and bezahlt >= s.entwuerfe_tag:
                 store.event("tageslimit", limit=s.entwuerfe_tag, offen=len(picked))
                 limit_gemeldet = True
             funde.merken(store, item)  # nicht als gesehen markieren: kommt dran, sobald wieder Platz ist
