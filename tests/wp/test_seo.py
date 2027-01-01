@@ -132,12 +132,13 @@ _ALT_VIDEO = ("<p>To view this video please enable JavaScript, and consider upgr
     {"post_content": "<p>Share on: […]</p>", "meta_input": {"standfirst": "Share on: WhatsApp"}},
 ])
 def test_altlasten_nie_als_beschreibung(wp, wp_cli, fall):
-    """Ohne echten Text: Beschreibung der Website statt „Share on: WhatsApp“ oder „To view this video…“."""
+    """Ohne echten Text: Titel und Datum statt „Share on: WhatsApp“ oder „To view this video…“."""
     daten = {"post_title": "Altbestand ohne Text", "post_status": "publish", "post_name": f"seo-test-alt-{uuid.uuid4().hex[:8]}"} | fall
     pid = int(wp_cli(f"echo wp_insert_post( json_decode( base64_decode( '{base64.b64encode(json.dumps(daten).encode()).decode()}' ), true ) );"))
     try:
         seite = wp.get(f"/{daten['post_name']}/").text
-        erwartet = wp_cli("echo tamil_site_seo_kuerzen( (string) get_bloginfo( 'description' ) );").strip()
+        erwartet = wp_cli(f"echo tamil_site_seo_beschreibung_ohne_text( get_post( {pid} ) );").strip()
+        assert erwartet.startswith("Altbestand ohne Text. ")
         for attr, name in (("name", "description"), ("property", "og:description"), ("name", "twitter:description")):
             werte = _meta(seite, attr, name)
             assert werte == ([erwartet] if erwartet else []), (name, werte)
@@ -432,3 +433,23 @@ def test_seiten_ohne_text_haben_eine_eigene_beschreibung(wp):
     texte = [re.search(r'<meta name="description" content="([^"]+)"', wp.get(p).text).group(1)
              for p in ("/", "/events/", "/verzeichnis/", "/werben/", "/kontakt/", "/production/")]
     assert len(set(texte)) == 6 and all(len(t) > 60 for t in texte[1:]), texte
+
+
+def test_keine_doppelten_titel_und_schlagwort_wie_rubrik(wp, wp_cli):
+    """Terminseite und Rubrik Events unterscheiden sich; ein Schlagwort „Kino“ nimmt der Rubrik Kino keine Treffer weg."""
+    kopf = [wp.get(p).text.split("</head>")[0] for p in ("/events/", "/category/events/")]
+    for muster in (r"<title>(.*?)</title>", r'<meta name="description" content="([^"]+)"'):
+        a, b = (re.search(muster, k).group(1) for k in kopf)
+        assert a != b, a
+    code = ("$t = wp_insert_term( 'Kino', 'post_tag', array( 'slug' => 'kino' ) ); $neu = ! is_wp_error( $t );"
+            " $t = get_term_by( 'slug', 'kino', 'post_tag' ); $t->count = 50; $r = array( tamil_site_seo_schlagwort_duenn( $t ) );"
+            " $t->slug = 'seo-gibt-es-nicht'; $r[] = tamil_site_seo_schlagwort_duenn( $t );"
+            " if ( $neu ) { wp_delete_term( $t->term_id, 'post_tag' ); } echo wp_json_encode( $r );")
+    assert json.loads(wp_cli(code)) == [True, False]
+
+
+def test_werben_bleibt_auffindbar_buchungsschritte_nicht(wp_cli):
+    """Die Angebotsseite darf in den Index, die Schritte einer Buchung nicht."""
+    code = ("$r = array( tamil_site_werbung_vertraulich() ); foreach ( array( 'wb' => 'buchen', 'buchung' => 'abc' ) as $k => $v ) {"
+            " $_GET = array( $k => $v ); $r[] = tamil_site_werbung_vertraulich(); } echo wp_json_encode( $r );")
+    assert json.loads(wp_cli(code)) == [False, True, True]

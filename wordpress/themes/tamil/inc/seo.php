@@ -60,7 +60,11 @@ function tamil_seo_seite_beschreibung( string $satz, WP_Post $post ): string {
 		return $satz;
 	}
 	if ( 'events' === $post->post_name ) {
-		return (string) tamil_rubrik( 'events' )['beschreibung'];
+		// Nicht der Text der Rubrik: /events/ zeigt die Termine, /category/events/ alle Beiträge dazu.
+		return __( 'Kommende Termine für Tamilen in Deutschland, Österreich und der Schweiz: Konzerte, Feste, Kinoabende und Wettbewerbe mit Datum, Ort und Karte.', 'tamil' );
+	}
+	if ( 'page-tv.php' === get_page_template_slug( $post ) || 'tv' === $post->post_name ) {
+		return __( 'Tamil TV: tamilisches Fernsehen im Browser, für Tamilen in Deutschland, Österreich und der Schweiz.', 'tamil' );
 	}
 	if ( 'production' === $post->post_name ) {
 		return tamil_opt( 'production_claim' );
@@ -68,6 +72,19 @@ function tamil_seo_seite_beschreibung( string $satz, WP_Post $post ): string {
 	return 'kontakt' === $post->post_name ? __( 'Kontakt zur Redaktion von Tamil.de: Nachricht schreiben, Termin einreichen, Kooperation oder Werbung anfragen. Auf Deutsch, Tamil oder Englisch.', 'tamil' ) : '';
 }
 add_filter( 'tamil_site_seo_beschreibung_seite', 'tamil_seo_seite_beschreibung', 10, 2 );
+
+/**
+ * <title> der Terminseite: „Events“ allein steht schon über der Rubrik /category/events/ und sagt nicht, was dort ist.
+ *
+ * @param array<string,string> $teile Teile des Titels.
+ */
+function tamil_seo_titel_events( $teile ) {
+	if ( is_page( 'events' ) ) {
+		$teile['title'] = __( 'Events für Tamilen: Termine und Konzerte', 'tamil' );
+	}
+	return $teile;
+}
+add_filter( 'document_title_parts', 'tamil_seo_titel_events' );
 
 /**
  * Standard-Teilenbild (1200 × 630, Logo neben einem Foto aus dem Rubrik-Pool mit Nachweis im Bild), solange in den
