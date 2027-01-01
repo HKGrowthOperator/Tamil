@@ -103,6 +103,20 @@ def titel_widerspruch(a: str, b: str, regions: Regions) -> bool:
     return bool(_NEIN_RE.search(a)) != bool(_NEIN_RE.search(b))
 
 
+def gesperrtes_thema(item: NewsItem, settings: Settings) -> bool:
+    """Begriff aus [blocklist] terms. „Casino“ sperrt Glücksspiel, nicht den Saal: Tamilische Feste und Konzerte laufen
+    im Theater Casino Zug oder im Casino Bern. Termine und „Casino <Stadt>“ gehen deshalb durch."""
+    text = f"{item.title} {item.summary}".lower()
+    for term in settings.blocklist:
+        if not _contains(text, term):
+            continue
+        if term == "casino" and (item.kind == "event" or any(
+                re.search(rf"\bcasino[ -]{re.escape(stadt)}\b", text, re.I) for stadt in settings.regions.staedte)):
+            continue
+        return True
+    return False
+
+
 def quelle_nach_name(name: str, quellen: list[Source]) -> Source | None:
     """Quelle zu einem Meldungsnamen: exakt oder „<Quelle> · <Verlag>“, der längste bekannte Name gewinnt.
 
@@ -321,7 +335,8 @@ def select(
             continue
         if item.kind == "news" and item.published < cutoff:
             continue
-        if any(_contains(text, term) for term in settings.blocklist):
+        if gesperrtes_thema(item, settings):
+            zaehler["sperrliste"] += 1
             continue
         source = quelle_nach_name(item.source, settings.sources)
         if source and source.kind != "news" and item.kind == "news":

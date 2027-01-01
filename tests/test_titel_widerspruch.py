@@ -63,3 +63,12 @@ def test_gleicher_titel_ohne_ort_im_titel_aber_andere_stadt(tmp_path):
         ctx.claude = None
         z = cluster.zuordnen(ctx, [_item("Tamil Pongal Vizha", 1, "event", "Bern", "2027-01-17")])
     assert z[0].story_id is None
+
+
+@pytest.mark.parametrize("titel,kind,bleibt", [
+    ("Tamilisches Konzert im Theater Casino", "event", True),
+    ("Tamilische Gemeinde feiert Pongal im Casino Bern", "news", True),
+    ("Tamilische Filmstars werben für Online-Casino", "news", False)])
+def test_casino_als_saal_ist_kein_gluecksspiel(titel, kind, bleibt):
+    s = load_settings()
+    assert bool(filtering.select([_item(titel, 1, kind, datum="2027-01-16")], s, set(), [], now=NOW)) is bleibt

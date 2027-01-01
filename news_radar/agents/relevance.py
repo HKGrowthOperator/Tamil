@@ -46,8 +46,7 @@ def grauzone(items: list[NewsItem], settings: Settings, seen: set[str], ausgewae
     for item in items:
         if item.uid in seen or item.uid in ausgewaehlt or item.kind != "news" or item.published < cutoff:
             continue
-        text = f"{item.title} {item.summary}".lower()
-        if any(filtering._contains(text, t) for t in settings.blocklist):
+        if filtering.gesperrtes_thema(item, settings):
             continue
         quelle = filtering.quelle_fuer(item, settings)
         if quelle and quelle.bezug_noetig and not filtering.hat_bezug(item, settings):
