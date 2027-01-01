@@ -25,7 +25,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
-from .. import filtering, images, notify, schalter, sources, termine
+from .. import filtering, images, notify, schalter, sources, termin_abgleich, termine
 from ..agents import (Kontext, cluster, copydesk, dubletten, factcheck, fundstelle, media, nachrecherche, pruefer,
                       relevance, research, schreiben, seo)
 from ..config import Settings
@@ -170,6 +170,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     # gespeicherte Funde belegen keine Plätze je Quelle und werden nicht bei jedem Scan neu zugeordnet
     seen = store.seen_uids() | gespeichert.keys()
     stats: Counter = Counter(gesammelt=len(items))
+    stats["termin_geaendert"] = termin_abgleich.abgleichen(store, items, now)
+    items = termin_abgleich.ohne_absagen(items)
     items, stats["artikel_gelesen"] = fundstelle.ergaenzen(ctx, items, seen, now)  # Stichwort steht nur im Artikel
     stats["veraltet_wartend"] = aussortiert_alt
     stats["kino_aktualisiert"] = len(refresh_kino(items, store, seen))

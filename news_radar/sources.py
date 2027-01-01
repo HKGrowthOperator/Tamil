@@ -611,6 +611,20 @@ def jsonld_termin(text: str, url: str, source: Source, settings: Settings, now: 
     return item
 
 
+def jsonld_absage(text: str, url: str, source: Source, now: datetime) -> NewsItem | None:
+    """Abgesagter, verschobener oder ins Netz verlegter Termin: nur für den Abgleich mit schon geschriebenen Beiträgen
+    (termin_abgleich), nie eine eigene Story."""
+    events = [d for d in _jsonld(text) if any(t.endswith("Event") or t == "Festival" for t in _typen(d))]
+    ev = next((d for d in events if normalize_url(str(d.get("url") or "")) == normalize_url(url)), events[0] if events else {})
+    status = str(ev.get("eventStatus") or "")
+    title, (start, _) = _ld_text(ev.get("name")), _ld_zeit(ev.get("startDate"))
+    if not title or start is None or not any(s in status for s in _ABGESAGT):
+        return None
+    return NewsItem(title=title, url=url, summary="", source=source.name, published=now, language=source.language, kind="event",
+                    facts={"event_datum": start.date().isoformat(),
+                           "abgesagt": "abgesagt" if "Cancelled" in status else "verschoben"})
+
+
 @fetcher("jsonld_events")
 def fetch_jsonld_events(source: Source, settings: Settings, now: datetime | None = None) -> list[NewsItem]:
     """Terminkalender ohne Feed (z. B. Vizha): Listenseiten (`params.listen`, relativ zu `url`) nennen die Termine,
@@ -673,7 +687,7 @@ def fetch_jsonld_events(source: Source, settings: Settings, now: datetime | None
         if not eigene_seite(resp):
             log.info("%s: %s leitet auf %s weiter – übersprungen", source.name, url, resp.url)
             continue
-        item = jsonld_termin(resp.text, url, source, settings, now=now)
+        item = jsonld_termin(resp.text, url, source, settings, now=now) or jsonld_absage(resp.text, url, source, now)
         if item is not None:
             items.append(item)
     items.sort(key=lambda i: (i.facts["event_datum"], i.title))

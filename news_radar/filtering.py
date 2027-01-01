@@ -333,7 +333,7 @@ def select(
     titles = list(recent_titles)
     for item in sorted(items, key=lambda i: i.published, reverse=True):
         text = f"{item.title} {item.summary}".lower()
-        if item.uid in seen_uids:
+        if item.uid in seen_uids or (item.facts or {}).get("abgesagt"):  # Absagen dienen nur dem Abgleich
             continue
         if item.kind == "news" and item.published < cutoff:
             continue
