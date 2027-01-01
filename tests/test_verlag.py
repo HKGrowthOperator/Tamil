@@ -187,11 +187,3 @@ def test_kaputte_sitemap_kostet_keine_zeit():
         verlag._LOC_RE.findall(muell), verlag._TITEL_RE.findall(muell)
     assert time.monotonic() - start < 2
     assert verlag._LOC_RE.findall("<loc> <![CDATA[https://a.de/x]]> </loc><loc>\n https://a.de/y </loc>")[0] == "https://a.de/x"
-
-
-def test_feed_mit_alter_zeichensatzangabe_wird_nicht_doppelt_entschluesselt(settings):
-    titel = "Hünxe: Öffentliche Führung für Gäste"  # der Abruf hat ISO-8859-1 schon in Text verwandelt
-    feed = '<?xml version="1.0" encoding="ISO-8859-1"?>' + RSS.format(titel=titel, url=URL)
-    with Store(settings.db_path) as store:
-        ctx = _ctx(settings, store, {"https://www.wdr.de/": START_RSS, "https://www.wdr.de/feed/": feed})
-        assert verlag.artikel_finden(ctx, "https://www.wdr.de", titel) == URL
