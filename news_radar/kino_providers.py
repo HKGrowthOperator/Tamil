@@ -214,7 +214,11 @@ def _cineplexx_city(c: dict) -> str:
 
 
 def fetch_cineplexx(source: Source, settings: Settings, http=requests) -> list[Show]:
+    from .quellencheck import robots_status
+
     base = source.url or "https://app.cineplexx.at"
+    if http is requests and robots_status(f"{base}/api/v2/movies") == "verboten":
+        raise ValueError("robots.txt verbietet das Programm – Quelle abschalten")
     headers = {"User-Agent": USER_AGENT}
     movies = http.get(f"{base}/api/v2/movies", headers=headers, timeout=15).json()
     cinemas = {c["id"]: c for c in http.get(f"{base}/api/v1/cinemas", headers=headers, timeout=15).json()}

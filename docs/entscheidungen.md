@@ -102,6 +102,8 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
   gefunden wurde. Die Warnung bleibt, bis ein Mensch den Beitrag bearbeitet oder neu freigibt.
 - **„In WordPress bearbeiten“ ist keine Freigabe:** Bricht die Übertragung ab, steht der Beitrag auf „Fehler“ und geht
   nicht von selbst online.
+- **Cineplexx Österreich an:** Bisher hatte Österreich keine Kinoquelle. Der Radar prüft vor jedem Abruf die robots.txt
+  und lässt es, wenn sie das Programm sperrt. Ein Film ohne Enddatum bleibt jetzt auch ab der zweiten Woche in der Liste.
 - **Nicht lesbare Seite ist kein Urteil:** Antwortet eine Seite nicht, wartet der Treffer und wird nach sechs Stunden
   neu gelesen, statt als „nichts Tamilisches“ zu verschwinden.
 - **Erschienene Beiträge korrigieren:** Im Cockpit speichern und „Korrektur übertragen“ wählen. Übertragen werden Text,
