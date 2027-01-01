@@ -467,9 +467,8 @@ def _wp_timeout(ctx, sz: Szenario, now: datetime) -> dict:
     store = ctx.store
     d = store.list_drafts("neu")[0]
     store.set_status(d["id"], "freigeben", von="abnahme")
-    publisher.publish_approved(ctx.settings, store, wp=wp)
-    store.set_status(d["id"], "erneut", von="abnahme")
-    publisher.publish_approved(ctx.settings, store, wp=wp)
+    publisher.publish_approved(ctx.settings, store, wp=wp)  # Zeitüberschreitung: bleibt freigegeben
+    publisher.publish_approved(ctx.settings, store, wp=wp)  # der nächste Lauf holt es ohne Klick nach
     return {"wp_posts": len(session.posts)}
 
 
