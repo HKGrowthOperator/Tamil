@@ -14,8 +14,8 @@
     <span class="leise">{{ fmt_dt(d.created_at) }}{% if d.bearbeitet_von %} · zuletzt {{ d.bearbeitet_von }}{% endif %}{% if d.rewrite_count %} · {{ d.rewrite_count }}× neu geschrieben{% endif %}</span>
   </div>
   <p class="leise">Quelle: <a href="{{ d.quelle_url|safe_url }}" target="_blank" rel="noopener">{{ d.quelle_name }}</a>
-    {% for q in d.weitere_quellen %} · <a href="{{ q.url|safe_url }}" target="_blank" rel="noopener">{{ q.name }}</a>{% endfor %}
-    · Einschätzung: {{ d.begruendung }}</p>
+    {% for q in d.weitere_quellen %} · <a href="{{ q.url|safe_url }}" target="_blank" rel="noopener">{{ q.name }}</a>{% endfor %}{% if d.begruendung %}
+    · Einschätzung: {{ d.begruendung }}{% endif %}</p>
   {% set ap = autopilot_anzeige(d) %}
   {% if ap %}<p class="autopilot {{ ap.art }}"><b>Autopilot</b><span>{{ ap.text }}</span></p>{% endif %}
   {% if d.hinweise %}<ul class="hinweise">{% for h in d.hinweise %}<li>{{ h }}</li>{% endfor %}</ul>{% endif %}
