@@ -16,6 +16,7 @@ import io
 import json
 import logging
 import re
+import threading
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -216,10 +217,15 @@ def gueltiges_thema(thema: str, kategorie: str = "", titel: str = "") -> str:
 class BildPool:
     """Reserve-Bilder je Thema mit Nutzungszähler (pool.json)."""
 
+    _sperre = threading.Lock()  # mehrere Beiträge entstehen gleichzeitig; jeder liest und schreibt dieselbe pool.json
+
     def __init__(self, folder: Path):
         self.folder = folder
         self.index = folder / "pool.json"
         self._data: dict[str, list[dict]] = {}
+        self._laden()
+
+    def _laden(self) -> None:
         if self.index.exists():
             try:
                 self._data = json.loads(self.index.read_text(encoding="utf-8"))
@@ -229,7 +235,8 @@ class BildPool:
 
     def _save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
-        self.index.write_text(json.dumps(self._data, ensure_ascii=False, indent=1), encoding="utf-8")
+        # nie in place: ein Abbruch mittendrin ließe eine halbe Datei zurück, und der Pool finge bei Bild 1 wieder an
+        images._schreiben(self.index, json.dumps(self._data, ensure_ascii=False, indent=1).encode("utf-8"))
 
     def themen(self) -> list[str]:
         return sorted(self._data)
@@ -243,25 +250,33 @@ class BildPool:
     def add(self, thema: str, image: FeaturedImage, prompt: str = "") -> Path:
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", thema or ""):
             raise ValueError(f"Ungültiges Bildthema: {thema!r}")
-        entries = self._data.setdefault(thema, [])
-        name = f"{thema}-{len(entries) + 1:03d}.jpg"
-        (self.folder / thema).mkdir(parents=True, exist_ok=True)
-        (self.folder / thema / name).write_bytes(image.data)
-        entries.append({
-            "datei": name, "prompt": prompt, "credit": image.credit, "origin": image.origin, "modell": image.modell,
-            "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"), "genutzt": 0,
-        })
-        self._save()
+        with self._sperre:
+            self._laden()
+            entries = self._data.setdefault(thema, [])
+            (self.folder / thema).mkdir(parents=True, exist_ok=True)
+            nummer = len(entries) + 1
+            while (self.folder / thema / f"{thema}-{nummer:03d}.jpg").exists():
+                nummer += 1  # nie ein vorhandenes Bild überschreiben
+            name = f"{thema}-{nummer:03d}.jpg"
+            (self.folder / thema / name).write_bytes(image.data)
+            entries.append({
+                "datei": name, "prompt": prompt, "credit": image.credit, "origin": image.origin,
+                "modell": image.modell, "erstellt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                "genutzt": 0,
+            })
+            self._save()
         return self.folder / thema / name
 
     def pick(self, thema: str, slug: str) -> FeaturedImage | None:
         """Das am wenigsten genutzte Bild des Themas (bei Gleichstand das älteste); zählt die Nutzung hoch."""
-        entries = [e for e in self._data.get(thema, []) if (self.folder / thema / e["datei"]).exists()]
-        if not entries:
-            return None
-        entry = min(entries, key=lambda e: (e.get("genutzt", 0), e.get("erstellt", "")))
-        entry["genutzt"] = entry.get("genutzt", 0) + 1
-        self._save()
+        with self._sperre:
+            self._laden()
+            entries = [e for e in self._data.get(thema, []) if (self.folder / thema / e["datei"]).exists()]
+            if not entries:
+                return None
+            entry = min(entries, key=lambda e: (e.get("genutzt", 0), e.get("erstellt", "")))
+            entry["genutzt"] = entry.get("genutzt", 0) + 1
+            self._save()
         data = (self.folder / thema / entry["datei"]).read_bytes()
         breite, hoehe = images.masse(data)
         return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", entry.get("credit") or KI_CREDIT, "pool",
