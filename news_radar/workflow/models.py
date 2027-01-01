@@ -138,6 +138,10 @@ class LektoratHinweis(BaseModel):
     art: Literal["sprache", "stil", "verstaendlichkeit", "ton", "fakten"]
     stelle: str
     vorschlag: str
+    aktion: Literal["ersetzen", "streichen", "hinweis"] = Field(
+        "hinweis", description="ersetzen: `stelle` durch `ersatz` tauschen; streichen: den ganzen Satz in `stelle` "
+                               "entfernen; hinweis: braucht einen Menschen")
+    ersatz: str = Field("", description="nur bei ersetzen: der fertige neue Wortlaut der Stelle, reiner Text")
 
 
 class LektoratErgebnis(BaseModel):

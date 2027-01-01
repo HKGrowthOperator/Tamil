@@ -645,3 +645,49 @@ def test_seo_und_laengenhinweise_halten_den_autopilot_nicht_an():
     for offen in ("Zahl „12“ steht in keinem Beleg", "Text zu nah am Quelltext Q1 (40% gleiche 8-Gramme)",
                   "Termin-Angaben fehlen: Ende", "Quellenzeile fehlt"):
         assert not any(m.match(offen) for m in autopilot.INFO_HINWEISE)
+
+
+# ---- Umfang „weit“ (Lücken der Quelle, Kinolisten) ------------------------------------------------
+
+WEIT = autopilot.Konfig(an=True, weit=True)
+
+
+def test_umfang_nur_ausdruecklich():
+    assert not autopilot.konfig({"RADAR_AUTOPILOT": "an"}).weit
+    assert not autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_UMFANG": "an"}).weit
+    assert autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_UMFANG": " Weit "}).weit
+
+
+@pytest.mark.parametrize("hinweis, geht", [
+    ("Fehlt: Eintritt", True),
+    ("Termin-Angaben fehlen: Ende, Eintritt – nur aus den Belegen ergänzen, sonst leer lassen", True),
+    ("Termin-Angaben fehlen: Beginn, Eintritt – nur aus den Belegen ergänzen, sonst leer lassen", False),
+    ("Termin-Angaben fehlen: Stadt – nur aus den Belegen ergänzen, sonst leer lassen", False),
+    ("Zahl „12“ steht in keinem Beleg", False),
+    ("Zweite KI hat gestrichen: „Ein Satz.“", False),
+])
+def test_luecken_der_quelle(store, settings, hinweis, geht):
+    did = entwurf(store, hinweise=[KOPF, hinweis])
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert zustand(store, did)["zustand"] == "wartet"
+    autopilot.lauf(store, settings, WEIT, jetzt=MITTAG + timedelta(minutes=3))
+    assert zustand(store, did)["zustand"] == ("vorgemerkt" if geht else "wartet")
+
+
+def _kinoliste(store, settings, tag: str) -> int:
+    from news_radar.workflow import orchestrator
+
+    fakten = {"film": "Coolie", "kinos": [{"kino": "Cinema", "stadt": "Hamm", "land": "DE", "termine": [tag]}]}
+    sid = repo.story_anlegen(store, typ="kino", titel="Coolie", kategorie="kino", schluessel=f"kino-{tag}")
+    ctx = orchestrator.kontext(settings, store)
+    orchestrator.schritt_kino(ctx, {"id": None, "story_id": sid, "payload": {"fakten": fakten, "uid": f"kino:{tag}"}})
+    return next(d["id"] for d in store.list_drafts("neu") if d["story_id"] == sid)
+
+
+def test_kinoliste_nur_mit_umfang_weit_und_kommendem_spieltag(store, settings):
+    gut, alt = _kinoliste(store, settings, "2026-12-22T20:00"), _kinoliste(store, settings, "2026-12-10T20:00")
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert zustand(store, gut)["zustand"] == "wartet"
+    autopilot.lauf(store, settings, WEIT, jetzt=MITTAG + timedelta(minutes=3))
+    assert zustand(store, gut)["zustand"] == "vorgemerkt", zustand(store, gut)["gruende"]
+    assert zustand(store, alt)["zustand"] == "wartet" and "A5" in zustand(store, alt)["gruende"][0]

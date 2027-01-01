@@ -1,16 +1,19 @@
 """Lektorat: deterministische Prüfungen (immer) plus Hinweise von Haiku (wenn Budget da ist).
 
 Deterministisch: Wortzahl gegen die Längenregel, Zahlen im Text ohne Beleg, Nähe zum Quelltext (8-Wort-Folgen),
-Tabu-Wendungen aus dem Redaktionsprofil, Rubrik, Quellenzeile. Das Modell schreibt nichts um, es gibt nur Hinweise.
+Tabu-Wendungen aus dem Redaktionsprofil, Rubrik, Quellenzeile. Das Modell schlägt je Stelle einen fertigen Ersatz oder
+das Streichen vor; `einarbeiten` übernimmt nur, was eindeutig ist und keine Zahl ändert. Danach prüft die zweite KI den
+geänderten Text Satz für Satz. Was sich nicht einarbeiten lässt, bleibt als Hinweis für einen Menschen.
 """
 
 from __future__ import annotations
 
 import re
+from html import escape
 
 from .. import prompts
 from ..workflow.costs import BudgetErschoepft
-from ..workflow.models import Claim, LektoratErgebnis, SourceDocument
+from ..workflow.models import Claim, LektoratErgebnis, LektoratHinweis, SourceDocument
 from ..workflow.providers import json_block
 from . import Kontext
 from .schreiben import H2_AB_WOERTER, LAENGEN, woerter
@@ -28,7 +31,40 @@ TABUS = (
     ("angeblich", "nur mit Quelle und Einordnung"),
     ("#", "keine Hashtags"),
 )
-_ZAHL_RE = re.compile(r"\b\d{1,3}(?:[.,]\d{3})*(?:[.,]\d+)?\b")
+# 1.500 und 1,500 (Tausender) · 12,50 · 19:30 · 2500; ein Datum „14.11.“ zerfällt in Tag und Monat
+_TAUSENDER_RE = re.compile(r"(?<![\d.,:])\d{1,3}(?:[.,]\d{3})+(?![\d])")
+_DATUM_RE = re.compile(r"(?<![\d.,])\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)")
+_UHR_RE = re.compile(r"(?<![\d.,:])\d{1,2}(?::\d{2}(?!\d)|\.\d{2}(?=\s*(?:Uhr|h\b|[ap]\.?m)))", re.I)
+_ZAHL_RE = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _zahlen(text: str, quelle: bool = False) -> dict[str, str]:
+    """Zahlen eines Texts in einheitlicher Form → Schreibweise im Text: „1.500“, „1,500“ und „1500“ sind gleich,
+    „12,50“ und „12.50“ auch; Datum und Uhrzeit zählen in ihren Teilen. Für Quellen zusätzlich Monatsnamen als Zahl
+    und „7 pm“ als 19."""
+    out: dict[str, str] = {}
+    rest = text or ""
+
+    def nimm(muster: re.Pattern, teilen: bool) -> None:
+        nonlocal rest
+        for m in muster.finditer(rest):
+            for z in (re.findall(r"\d+", m.group(0)) if teilen else [re.sub(r"[.,]", "", m.group(0))]):
+                if not (teilen and int(z) == 0):  # „19:00“: die vollen Minuten sind keine eigene Zahl
+                    out.setdefault(str(int(z)), z if teilen else m.group(0))
+        rest = muster.sub(" ", rest)
+
+    nimm(_DATUM_RE, True)
+    nimm(_UHR_RE, True)
+    nimm(_TAUSENDER_RE, False)
+    for m in _ZAHL_RE.finditer(rest):
+        z = m.group(0)
+        ganz, _, nach = z.replace(",", ".").partition(".")
+        out.setdefault(str(int(ganz)) + (f".{nach.rstrip('0')}" if nach.strip("0") else ""), z)
+    if quelle:
+        from .factcheck import monate_und_pm
+
+        out.update({z: z for z in monate_und_pm(text)})
+    return out
 
 
 def _text(html_text: str) -> str:
@@ -61,10 +97,10 @@ def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laen
     if n >= H2_AB_WOERTER and "<h2" not in html_text:
         hinweise.append(f"Langer Text ({n} Wörter) ohne Zwischenüberschrift – Abschnitte mit <h2> gliedern")
     belegt = " ".join(c.aussage for c in claims) + " " + " ".join(d.text + " " + d.titel for d in docs)
-    belegt_zahlen = set(_ZAHL_RE.findall(belegt))
+    belegt_zahlen = _zahlen(belegt, quelle=True)
     fliesstext = _text(re.sub(r'<p class="quelle">.*?</p>', " ", html_text, flags=re.S))
-    for zahl in sorted(set(_ZAHL_RE.findall(fliesstext + " " + (entwurf.get("titel") or "")))):
-        if zahl not in belegt_zahlen and not (len(zahl) == 4 and zahl.startswith("20")):
+    for schluessel, zahl in sorted(_zahlen(f"{entwurf.get('titel') or ''} {fliesstext}").items()):
+        if schluessel not in belegt_zahlen and not (len(zahl) == 4 and zahl.startswith("20")):
             hinweise.append(f"Zahl „{zahl}“ steht in keinem Beleg")
     for d in docs:
         if d.art in ("volltext", "zusammenfassung") and d.text:
@@ -82,15 +118,70 @@ def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laen
     return hinweise
 
 
-def lektorat(ctx: Kontext, story_id: int, entwurf: dict, job_id: int | None = None) -> list[str]:
+def lektorat(ctx: Kontext, story_id: int, entwurf: dict, job_id: int | None = None,
+             befunde: list[str] | None = None) -> tuple[list[LektoratHinweis], list[str]]:
+    """(Hinweise des Modells, Vermerke). `befunde` sind die Treffer der Regeln (Zahl ohne Beleg, zu nah an der Quelle,
+    Tabu-Wendung), damit das Modell dafür gleich einen Ersatz vorschlägt."""
     if ctx.claude is None:
-        return []
+        return [], []
     user = json_block("entwurf", {k: entwurf.get(k) for k in ("titel", "teaser", "inhalt_html")})
+    user += "\n\n" + json_block("befunde", befunde or [])
     try:
         antwort = ctx.claude.call("lektorat", prompts.redaktion() + "\n\n" + prompts.load_prompt("lektorat"), user,
                                   LektoratErgebnis, story_id=story_id, job_id=job_id)
     except BudgetErschoepft:
-        return ["Lektorat übersprungen: Budget erreicht"]
-    if not antwort.ok:
-        return []
-    return [f"Lektorat ({h.art}): „{h.stelle[:80]}“ → {h.vorschlag[:160]}" for h in antwort.daten.hinweise[:12]]
+        return [], ["Lektorat übersprungen: Budget erreicht"]
+    return (list(antwort.daten.hinweise[:12]) if antwort.ok else []), []
+
+
+def als_text(h: LektoratHinweis) -> str:
+    return f"Lektorat ({h.art}): „{h.stelle[:80]}“ → {(h.ersatz or h.vorschlag)[:160]}"
+
+
+_QUELLE_RE = re.compile(r'<p class="quelle">.*?</p>', re.S | re.I)
+
+
+def _aufraeumen(html_text: str) -> str:
+    """Nach dem Streichen: doppelte Leerzeichen und leere Absätze weg."""
+    t = re.sub(r" {2,}", " ", html_text)
+    t = re.sub(r"(<(?:p|li)>) +", r"\1", re.sub(r" +(</(?:p|li)>)", r"\1", t))
+    return re.sub(r"<(p|li)></\1>\s*", "", t)
+
+
+_LINK_RE = re.compile(r"https?:|www\.|@", re.I)
+
+
+def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[str] | None = None
+                ) -> tuple[dict, list[LektoratHinweis], list[LektoratHinweis]]:
+    """(neue Felder, eingearbeitet, offen). Übernommen wird nur, was ohne Urteil geht: Die Stelle kommt genau einmal
+    vor (Titel, Teaser oder Haupttext, nicht in der Quellenzeile), der Ersatz ist reiner Text mit denselben Zahlen,
+    ohne Link und nicht aufgefüllt; gestrichen werden nur ganze Sätze im Haupttext. `gesperrt`: vom Faktencheck
+    beanstandete Sätze bleiben wortgleich, sonst fände die zweite KI sie zum Streichen nicht mehr."""
+    from .pruefer import MIN_WOERTER, _ganzer_satz, _woerter
+
+    neu, erledigt, offen = dict(felder), [], []
+    for h in hinweise:
+        stelle, ersatz = h.stelle.strip(), " ".join(h.ersatz.split())
+        html_text = neu.get("inhalt_html") or ""
+        orte = {"titel": neu.get("titel") or "", "teaser": neu.get("teaser") or "",
+                "inhalt_html": _QUELLE_RE.sub("", html_text)}
+        feld = next((k for k, v in orte.items() if stelle and stelle in v), "")
+        ok = (len(stelle) >= 3 and bool(feld) and "<" not in stelle and sum(v.count(stelle) for v in orte.values()) == 1
+              and html_text.count(stelle) <= 1 and (feld != "inhalt_html" or stelle in _text(html_text)) and not any(stelle in s or s in stelle for s in gesperrt or [] if s))
+        if ok and h.aktion == "ersetzen":
+            ok = (bool(ersatz) and ersatz != stelle and not re.search(r"[<>]", ersatz) and not _LINK_RE.search(ersatz)
+                  and _zahlen(ersatz).keys() == _zahlen(stelle).keys() and len(ersatz) <= 1.5 * len(stelle) + 30)
+            wert = (neu.get(feld) or "").replace(stelle, escape(ersatz, quote=False) if feld == "inhalt_html" else ersatz) if ok else ""
+        elif ok and h.aktion == "streichen":
+            muster = _ganzer_satz(stelle)
+            ok = feld == "inhalt_html" and len(stelle) > 20 and stelle[-1] in ".!?…" and bool(muster.search(html_text))
+            wert = _aufraeumen(muster.sub("", html_text)) if ok else ""
+            ok = ok and _woerter(wert) >= MIN_WOERTER
+        else:
+            ok = False
+        if ok:
+            neu[feld] = wert
+            erledigt.append(h)
+        else:
+            offen.append(h)
+    return neu, erledigt, offen

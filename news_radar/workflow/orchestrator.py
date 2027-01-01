@@ -276,9 +276,10 @@ def _letzte_fassung(ctx: Kontext, story_id: int) -> dict:
 
 
 # Nutzdaten, die von Schritt zu Schritt weiterreisen (gruende/fehlend: Fehlstellen für die Nachrecherche;
-# kurzmeldung/nur_claims: Entscheidung der zweiten KI; endpruefung/fc_ungedeckt: Prüfung des Entwurfs)
+# kurzmeldung/nur_claims: Entscheidung der zweiten KI; endpruefung/fc_ungedeckt: Prüfung des Entwurfs;
+# text_hinweise/lektorat_fakten gelten nur für die aktuelle Fassung und entstehen nach jeder Überarbeitung neu)
 WEITER = ("hinweise", "uid", "quelle", "quelle_bild", "url", "fakten", "runde", "gruende", "fehlend", "kurzmeldung",
-          "nur_claims", "endpruefung", "fc_ungedeckt")
+          "nur_claims", "endpruefung", "fc_ungedeckt", "text_hinweise", "lektorat_fakten")
 
 
 def _weiter(payload: dict, **neu) -> dict:
@@ -395,19 +396,31 @@ def schritt_lektorat(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     story = _story(ctx, job)
     felder = _letzte_fassung(ctx, story["id"])
     felder = {k: v for k, v in felder.items() if k != "faktencheck"}
-    claims = [c for c in repo.claims(ctx.store, story["id"]) if c.support == "bestaetigt"]
-    h = copydesk.pruefen(felder, claims, repo.dokumente(ctx.store, story["id"]), story.get("laenge") or "normal",
-                         ctx.settings.category_slugs())
-    h += copydesk.lektorat(ctx, story["id"], felder, job["id"])
+    befunde = _regelbefunde(ctx, story, felder)
+    vorschlaege, h = copydesk.lektorat(ctx, story["id"], felder, job["id"], befunde)
+    felder, erledigt, offen = copydesk.einarbeiten(felder, vorschlaege, job["payload"].get("fc_ungedeckt", []))
+    if erledigt:
+        h.append(f"Lektorat eingearbeitet: {len(erledigt)} {'Stelle' if len(erledigt) == 1 else 'Stellen'}")
+        ctx.store.event("lektorat_eingearbeitet", story=story["id"],
+                        stellen=[{"alt": x.stelle[:200], "neu": x.ersatz[:200], "aktion": x.aktion} for x in erledigt])
+    # Fragen nach einem Beleg beantwortet die zweite KI am Ende; alles andere bleibt für einen Menschen stehen
+    h += [copydesk.als_text(x) for x in offen if x.art != "fakten"]
+    fakten = [x.model_dump() for x in offen if x.art == "fakten"]
     repo.fassung_speichern(ctx.store, story["id"], "lektorat", felder)
-    return [("seo", _weiter(job["payload"], hinweise=job["payload"].get("hinweise", []) + h))]
+    return [("seo", _weiter(job["payload"], text_hinweise=h, lektorat_fakten=fakten))]
+
+
+def _regelbefunde(ctx: Kontext, story: dict, felder: dict) -> list[str]:
+    claims = [c for c in repo.claims(ctx.store, story["id"]) if c.support == "bestaetigt"]
+    return copydesk.pruefen(felder, claims, repo.dokumente(ctx.store, story["id"]), story.get("laenge") or "normal",
+                            ctx.settings.category_slugs())
 
 
 def schritt_seo(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     story = _story(ctx, job)
     felder, h = seo.optimieren(ctx, story["id"], _letzte_fassung(ctx, story["id"]), job["id"])
     repo.fassung_speichern(ctx.store, story["id"], "seo", felder)
-    return [("endpruefung", _weiter(job["payload"], hinweise=job["payload"].get("hinweise", []) + h))]
+    return [("endpruefung", _weiter(job["payload"], text_hinweise=job["payload"].get("text_hinweise", []) + h))]
 
 
 # ---- Nachrecherche und zweite KI (Auftrag Luis, 13.11.2026) ---------------------------------------------
@@ -534,7 +547,26 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     kopf = (f"Geprüft von zweiter KI ({modell}): {len(urteile)} Sätze gegen die Dokumente geprüft, "
             + (f"{len(gestrichen)} gestrichen" if gestrichen else "alle gedeckt"))
     hinweise = [kopf] + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
+    hinweise += p.get("text_hinweise", []) + _lektorat_fragen(p.get("lektorat_fakten", []), urteile, neu)
+    hinweise += [h for h in _regelbefunde(ctx, story, neu) if h not in hinweise]  # am endgültigen Text gemessen
     return [("bild", _weiter(p, hinweise=hinweise))]
+
+
+def _lektorat_fragen(fragen: list[dict], urteile: list, felder: dict) -> list[str]:
+    """„Hat das eine Quelle?“ aus dem Lektorat: geklärt, wenn die zweite KI jeden Satz mit dieser Stelle als gedeckt
+    beurteilt hat oder die Stelle nicht mehr im Text steht; sonst bleibt der Hinweis offen."""
+    from .models import LektoratHinweis
+
+    text = " ".join(pruefer.saetze_des_entwurfs(felder))
+    out = []
+    for f in fragen:
+        h = LektoratHinweis.model_validate(f)
+        saetze = [u for u in urteile if h.stelle.strip() and h.stelle.strip() in u.satz]
+        if h.stelle.strip() not in text or (saetze and all(u.urteil == "gedeckt" for u in saetze)):
+            out.append(f"Lektorat-Frage geklärt (zweite KI): „{h.stelle[:80]}“")
+        else:
+            out.append(copydesk.als_text(h))
+    return out
 
 
 def _quelle(ctx: Kontext, name: str):
