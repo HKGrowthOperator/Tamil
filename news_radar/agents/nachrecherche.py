@@ -372,6 +372,8 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
     claims: list[Claim] = repo.claims(ctx.store, sid)
     fehl = fehlstellen(gruende, fehlend) or ["Bericht mit Volltext"]
     texte = [c.aussage for c in claims if c.art == "wer"] + [d.titel for d in docs]
+    if not claims:  # noch nichts gezogen (eine Quelle allein): Namen aus dem Anfang des gelesenen Artikels
+        texte += [d.text[:1200] for d in docs if d.art == "volltext"]
     anfragen = suchanfragen(story, texte, fehl)
     erg = Ergebnis(runde=runde, fehlend=fehl, anfragen=anfragen)
     worte, ort = stichworte(story), (story.get("ort") or "").strip()

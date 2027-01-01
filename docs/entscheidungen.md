@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Eine Quelle allein kostet nichts mehr:** Liegt nur ein Haus vor, das allein nicht reicht, sucht der Radar erst
+  kostenlos die zweite Quelle und lässt die Artikel danach vom Modell lesen. Findet er keine, endet die Story ohne
+  bezahlten Aufruf; eine spätere Quelle startet sie neu. Das Gate konnte daraus auch bisher nie etwas bestätigen.
 - **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=zeitungen` ließe auch den ganz gelesenen Artikel einer
   Regionalzeitung allein als Beleg gelten, nie bei heiklen Themen. Vom Tempelfest oder von der Tamilschule berichtet
   meist nur die Zeitung am Ort; ohne zweite Quelle wird daraus heute kein Beitrag. Wartet auf Luis.

@@ -235,7 +235,8 @@ def test_budget_wait_does_not_spin(store, settings, monkeypatch):
     from news_radar.workflow import orchestrator
 
     sid = repo.story_anlegen(store, typ="news", titel="A")
-    repo.dokument_hinzufuegen(store, sid, url="https://blatt.de/a", art="volltext", text="Tamilen feiern in Hamm. " * 40)
+    repo.dokument_hinzufuegen(store, sid, url="https://blatt.de/a", art="volltext", primaer=True,
+                            text="Tamilen feiern in Hamm. " * 40)
     jobs.einreihen(store, sid, "recherche")
     budget = costs.Budget(store, 0.0001, 150)
     ctx = Kontext(settings=settings, store=store, claude=Claude(settings, store, client=FakeAnthropic(), budget=budget),

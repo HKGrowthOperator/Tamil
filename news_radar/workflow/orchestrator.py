@@ -377,6 +377,11 @@ def schritt_recherche(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         # Nur Überschriften: daraus kann das Gate nie etwas bestätigen – kein bezahlter Aufruf, gleich weiter suchen
         repo.claims_setzen(ctx.store, story["id"], [])
         return _nicht_belegt(ctx, story, job["payload"], ["Keine Kernaussage belegt: nur Hinweise, kein lesbarer Text"], [])
+    if (ctx.claude is not None and not jobs.ist_nachtrag(ctx.store, story["id"])
+            and not factcheck.kann_bestaetigen(docs, ctx.settings.zeitungen_allein)):
+        # Ein einzelnes Haus, das nicht allein reicht: erst kostenlos die zweite Quelle suchen, dann lesen lassen
+        repo.claims_setzen(ctx.store, story["id"], [])
+        return _nicht_belegt(ctx, story, job["payload"], ["Keine Kernaussage belegt: erst eine Quelle, die zweite fehlt"], [])
     claims, widersprueche, fehlend, verworfen = research.claims_ziehen(ctx, story, docs, job["id"])
     repo.claims_setzen(ctx.store, story["id"], claims)
     doppelt = dubletten.gleiche_story(ctx, story, [c for c in claims if c.quellen], job["id"])

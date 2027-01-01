@@ -141,6 +141,10 @@ def test_google_treffer_wird_beitrag_mit_zwei_gelesenen_verlagen(settings):
 def test_ein_unbekannter_verlag_allein_reicht_dem_gate_nicht(settings):
     client, story, docs, entwuerfe, _ = _durchlauf(settings, [google()], zweite=False)
     assert docs[0].art == "volltext" and entwuerfe == [] and "text" not in client.rollen()
+    # Ohne zweites Haus kann das Gate nichts bestätigen: kein einziger bezahlter Aufruf, und eine neue Quelle startet neu
+    assert client.rollen() == [] and story["status"] == "verworfen"
+    from news_radar.agents import nachrecherche
+    assert nachrecherche.neu_startbar(story)
 
 
 def test_oeffentlich_rechtlicher_sender_reicht_allein_nur_mit_schalter(settings, monkeypatch):

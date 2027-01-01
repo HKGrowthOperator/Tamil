@@ -112,12 +112,12 @@ def test_hoechstens_zwei_runden_nachrecherche(settings):
 
     def suche(q):
         n = next(zaehler)
-        return [{"titel": f"Integrationspreis Köln Verein {n}", "url": f"https://www.lokal.example/preis-{n}",
+        return [{"titel": f"Integrationspreis Köln Verein {n}", "url": f"https://www.lokal{n}.example/preis",
                  "publisher": f"Lokal {n}"}]
 
     leer = lambda u, s, r: {"claims": [], "widersprueche": [], "fehlende_angaben": ["Datum der Verleihung"]}
     client = lauf(settings, [google()], client=FakeAnthropic({"recherche": leer}), suche=suche,
-                  texte={f"https://www.lokal.example/preis-{n}": KOELN for n in range(100)})
+                  texte={f"https://www.lokal{n}.example/preis": KOELN for n in range(100)})
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
         n_nach = sum(1 for j in jobs.liste(store) if j["schritt"] == "nachrecherche")
@@ -201,6 +201,7 @@ def test_pruefer_hat_eigenes_modell_aus_der_env(settings, monkeypatch):
 def test_nachrecherche_kosten_und_budget(settings):
     """Die Nachrecherche selbst kostet nichts (Zeile in agent_usage ohne Modell); jeder weitere Modellaufruf läuft über
     die Budget-Reservierung – ist das Budget erschöpft, wartet der Job."""
+    settings.bildquellen = [VEREIN]  # der Veranstalter selbst: seine Seite trägt allein, also wird sie gelesen
     lauf(settings, [google(summary=f"Preis – {VEREIN_URL}")], texte={VEREIN_URL: KOELN})
     with Store(settings.db_path) as store:
         zeilen = [dict(r) for r in store.db.execute("SELECT rolle, provider, kosten_usd FROM agent_usage")]

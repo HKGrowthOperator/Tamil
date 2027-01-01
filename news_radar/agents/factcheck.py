@@ -284,6 +284,13 @@ def _mit_zeitungen(docs: list[SourceDocument], zeitungen) -> list[SourceDocument
     return [d.model_copy(update={"primaer": True}) if not d.primaer and dabei(d) else d for d in docs]
 
 
+def kann_bestaetigen(docs: list[SourceDocument], zeitungen=()) -> bool:
+    """Könnte das Gate mit diesen Dokumenten überhaupt eine Aussage bestätigen? Ein einzelnes Haus, das nicht allein
+    reicht, kann es nie, gleich was die Recherche daraus zieht: dafür muss kein Modell bezahlt werden (01.01.2027)."""
+    inhalt = [d for d in docs if d.art != "hinweis" and d.text.strip()]
+    return any(d.primaer for d in _mit_zeitungen(inhalt, zeitungen)) or verlage(inhalt) >= 2
+
+
 def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widersprueche: list[dict], zeitungen=()) -> GateErgebnis:
     """`zeitungen` (Schalter, Standard leer): deren Volltext reicht allein, außer bei heiklen Themen."""
     sensibel = bool(sensibel_treffer(f"{story.get('titel', '')} " + " ".join(c.aussage for c in claims), story.get("kategorie") or ""))
