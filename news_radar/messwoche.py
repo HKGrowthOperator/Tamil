@@ -45,12 +45,36 @@ def bericht(store, settings, tage: int = 7, jetzt: datetime | None = None) -> di
         "bestanden_anteil": round(bestanden / len(ids), 2) if ids else None,
         "regeln": {k: regeln[k] for k in INHALT if regeln[k]}, "nicht_bestanden": offen[-20:],
         "status": dict(status), "verworfen": dict(verworfen.most_common(8)),
-        "dauer": dauer(store, seit),
+        "dauer": dauer(store, seit), "eine_quelle": eine_quelle(store, settings, seit),
         "gesamt_usd": kosten["gesamt_usd"], "je_entwurf_usd": je,
         "monat_bei_tageslimit_usd": monat, "tageslimit": settings.entwuerfe_tag,
         "budget_monat_usd": settings.budget_monat_usd,
         "budget_reicht": None if monat is None else monat <= settings.budget_monat_usd,
     }
+
+
+def eine_quelle(store, settings, seit: str) -> dict:
+    """Storys, die nur an der fehlenden zweiten Quelle scheiterten, und wie viele davon der Schalter RADAR_VERLAGE_ALLEIN
+    gerettet hätte. Grundlage für die offene Entscheidung, ob Sender und Regionalzeitungen allein reichen sollen."""
+    from .agents import factcheck
+
+    sender = settings.beleg_listen.get("allein", [])
+    zeitungen = sender + settings.beleg_listen.get("zeitungen", [])
+    gesamt, an, mit_zeitungen, beispiele = 0, 0, 0, []
+    for sid, titel, kategorie in store.db.execute(
+            "SELECT id, titel, kategorie FROM stories WHERE status = 'verworfen' AND typ != 'kino' AND aktualisiert >= ? AND "
+            "(notiz LIKE 'Ohne Beleg verworfen%' OR notiz LIKE 'Zweite KI: verworfen%') ORDER BY id DESC LIMIT 500", (seit,)).fetchall():
+        docs = repo.dokumente(store, sid)
+        artikel = [d for d in docs if d.art == "volltext" and d.text.strip()]
+        if not artikel or factcheck.kann_bestaetigen(docs):
+            continue
+        gesamt += 1
+        heikel = factcheck.sensibel_treffer(f"{titel} " + " ".join(d.text for d in artikel), kategorie or "")
+        an += factcheck.kann_bestaetigen(artikel, sender)
+        mit_zeitungen += factcheck.kann_bestaetigen(artikel, sender if heikel else zeitungen)
+        if len(beispiele) < 10:
+            beispiele.append({"titel": titel, "quelle": artikel[0].publisher, "url": artikel[0].url})
+    return {"gesamt": gesamt, "mit_sendern": an, "mit_zeitungen": mit_zeitungen, "beispiele": beispiele}
 
 
 ZIEL_MIN = 5  # vom Fund zum fertigen Entwurf
@@ -83,8 +107,11 @@ def dauer(store, seit: str) -> dict:
 
 def text(m: dict) -> list[str]:
     """Kurzfassung für die Kommandozeile."""
+    e = m.get("eine_quelle") or {}
+    einzeln = [f"  {e['gesamt']} Storys scheiterten nur an der zweiten Quelle; RADAR_VERLAGE_ALLEIN=an hätte {e['mit_sendern']} "
+               f"zugelassen, =zeitungen {e['mit_zeitungen']}"] if e.get("gesamt") else []
     if not m.get("entwuerfe"):
-        return [f"Messung ({m.get('tage')} Tage): noch keine Entwürfe"]
+        return [f"Messung ({m.get('tage')} Tage): noch keine Entwürfe", *einzeln]
     z = [f"Messung ({m['tage']} Tage): {m['bestanden']} von {m['entwuerfe']} Entwürfen bestehen die Regeln A1–A5"]
     if m.get("regeln"):
         z.append("  nicht bestanden: " + ", ".join(f"{k} {n}×" for k, n in m["regeln"].items()))
@@ -97,4 +124,4 @@ def text(m: dict) -> list[str]:
         z.append(f"  vom Fund zum Entwurf: Mitte {d['median_min']:.1f} Min., längste {d['laengste_min']:.1f} Min., "
                  f"{d['im_ziel']} von {d['anzahl']} in höchstens {d['ziel_min']} Min.; "
                  + ", ".join(f"{k} {v:.0f} s" for k, v in list(d["rollen_s"].items())[:5]))
-    return z
+    return z + einzeln

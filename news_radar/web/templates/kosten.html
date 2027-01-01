@@ -16,6 +16,8 @@
   {% if messung.nicht_bestanden %}<table class="voll kompakt"><tr><th>Entwurf</th><th>Warum er beim Menschen bleibt</th></tr>
   {% for e in messung.nicht_bestanden|reverse %}<tr><td><a href="/entwurf/{{ e.id }}">{{ e.titel }}</a></td><td class="leise">{{ e.gruende|join('; ') }}</td></tr>{% endfor %}</table>{% endif %}
   {% else %}<p class="leise">Noch keine Entwürfe in diesem Zeitraum.</p>{% endif %}
+  {% if messung.eine_quelle.gesamt %}<p><b>{{ messung.eine_quelle.gesamt }}</b> Storys scheiterten nur an der fehlenden zweiten Quelle. Reichten öffentlich-rechtliche Sender allein, wären es {{ messung.eine_quelle.mit_sendern }} Beiträge mehr, mit Regionalzeitungen {{ messung.eine_quelle.mit_zeitungen }}.</p>
+  <p class="leise">Zum Beispiel: {% for b in messung.eine_quelle.beispiele %}„{{ b.titel }}“ ({{ b.quelle }}){{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 </section>
 <div class="zwei-spalten">
 <section class="karte"><h2>Nach Rolle</h2>
