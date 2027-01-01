@@ -102,6 +102,9 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
   gefunden wurde. Die Warnung bleibt, bis ein Mensch den Beitrag bearbeitet oder neu freigibt.
 - **„In WordPress bearbeiten“ ist keine Freigabe:** Bricht die Übertragung ab, steht der Beitrag auf „Fehler“ und geht
   nicht von selbst online.
+- **Filterprobe mit 86 Überschriften:** Orte wie Erlangen, Konz oder Davos zählen als DACH-Hinweis; Konzerte erkennt der
+  Radar auch am Künstlernamen (Sid Sriram, Yuvan Shankar Raja …, nur mit Ort in DACH); LTTE-Prozesse, „Secondos“ und die
+  Asylstatistik fallen nicht mehr heraus. Zwei neue Suchthemen (Künstler, Prozesse), Zahl der Abrufe je Lauf unverändert.
 - **Cineplexx Österreich an:** Bisher hatte Österreich keine Kinoquelle. Der Radar prüft vor jedem Abruf die robots.txt
   und lässt es, wenn sie das Programm sperrt. Ein Film ohne Enddatum bleibt jetzt auch ab der zweiten Woche in der Liste.
 - **Nicht lesbare Seite ist kein Urteil:** Antwortet eine Seite nicht, wartet der Treffer und wird nach sechs Stunden

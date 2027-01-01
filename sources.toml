@@ -47,7 +47,9 @@ themen = ['(Tamilschule OR "tamilische Schule" OR "tamilischer Verein" OR "Tamil
           '("tamilischer Tempel" OR "Tamil-Tempel" OR Kamadchi OR Murugan OR Thaipusam)',
           '(Bharatanatyam OR Arangetram OR Pongal OR Deepavali)',
           '(tamilisch OR Tamile OR Tamilen) (Gericht OR Asyl OR Abschiebung OR Polizei)',
-          '(tamilisch OR Tamile OR Tamilen) (Sport OR Cricket OR Fußball OR Musik OR Restaurant)']
+          '(tamilisch OR Tamile OR Tamilen) (Sport OR Cricket OR Fußball OR Musik OR Restaurant)',
+          '("Sid Sriram" OR "Yuvan Shankar Raja" OR "Santhosh Narayanan" OR "Harris Jayaraj" OR Anirudh OR Ilaiyaraaja OR "A. R. Rahman") (Konzert OR Tickets OR Arena)',
+          '(LTTE OR "Tamil Tigers") (Prozess OR Gericht OR Urteil OR Anklage OR Bundesanwaltschaft)']
 themen_ta = ["தமிழர் ஜெர்மனி", "தமிழர் ஜேர்மனி", "தமிழர் சுவிஸ்", "தமிழர் ஆஸ்திரியா"]
 
 [[source]]
@@ -789,9 +791,16 @@ dach_hinweise = ["deutsch", "german", "österreich", "oesterreich", "austria", "
                  "genf", "geneva", "genève", "geneve", "ஜெனீவா",
                  # Romandie mit großer tamilischer Community (Freiburg im Breisgau ist ohnehin DACH)
                  "lausanne", "fribourg", "freiburg", "neuchâtel", "neuchatel", "yverdon", "bienne", "vevey",
-                 "montreux", "renens", "romandie", "suisse"]
+                 "montreux", "renens", "romandie", "suisse",
+                 # 01.01.2027: weitere Städte und Länder („Hindu-Tempel: Ein Stück Indien in Erlangen“ fiel als Ausland heraus)
+                 "erlangen", "fürth", "ingolstadt", "regensburg", "bayreuth", "bamberg", "schweinfurt", "aschaffenburg", "kempten", "hagen", "bottrop", "recklinghausen", "remscheid", "siegen", "moers", "neuss", "kaarst", "ratingen",
+                 "velbert", "witten", "lünen", "unna", "ahlen", "beckum", "gütersloh", "bergisch gladbach", "troisdorf", "düren", "hildesheim", "salzgitter", "celle", "delmenhorst", "wilhelmshaven", "bremerhaven", "trier", "konz", "kaiserslautern", "hanau", "gießen", "marburg", "fulda",
+                 "ludwigsburg", "esslingen", "sindelfingen", "böblingen", "waiblingen", "schorndorf", "tübingen", "göppingen", "aalen", "konstanz", "offenburg", "villingen", "erfurt", "jena", "magdeburg", "chemnitz", "potsdam", "rostock", "cottbus", "flensburg", "neumünster",
+                 "niedersachsen", "thüringen", "rheinland-pfalz", "saarland", "schleswig-holstein", "brandenburg", "ruhrgebiet",
+                 "aarau", "wettingen", "emmenbrücke", "kloten", "dübendorf", "uster", "dietikon", "glattbrugg", "rapperswil", "frauenfeld", "kreuzlingen", "davos", "chur", "köniz", "ostermundigen", "bellinzona", "lugano", "locarno", "tessin", "ticino", "waadt", "wallis",
+                 "dornbirn", "bregenz", "vorarlberg", "villach", "steiermark", "kärnten", "tirol"]
 # Wie dach_hinweise, aber nur als ganzes Wort: „sion“ als Wortanfang träfe „Sionist“ und „Sionkowski“.
-dach_hinweise_wort = ["sion"]
+dach_hinweise_wort = ["sion", "wels", "steyr"]
 
 # ---- Bezug zur tamilischen Community (Quellen mit bezug_noetig = true) ----
 # Mindestens einer dieser Begriffe muss in Titel oder Text stehen. Keine Ortsnamen: „சுவிஸ்“, „Zürich“ oder
@@ -858,10 +867,34 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "anirudh" = 4
 "a.r. rahman" = 3
 "ilaiyaraaja" = 3
+# 01.01.2027: Konzerte nennen oft nur den Namen („Sid Sriram kommt nach Düsseldorf“). Gewicht 1: reicht nur mit DACH-Bezug
+"ilayaraja" = 1
+"sid sriram" = 1
+"yuvan shankar raja" = 1
+"santhosh narayanan" = 1
+"harris jayaraj" = 1
+"g.v. prakash" = 1
+"gv prakash" = 1
+"hiphop tamizha" = 1
+"vijay antony" = 1
+"shreya ghoshal" = 1
+"chinmayi" = 1
+"karthik iyer" = 1
+"dhanush" = 1
+"kamal haasan" = 1
+"sivakarthikeyan" = 1
+"vijay sethupathi" = 1
+"nayanthara" = 1
+"lokesh kanagaraj" = 1
+"ltte" = 2
 "pongal" = 4
 "deepavali" = 3
 "diwali" = 2
 "thaipusam" = 4
+"navaratri" = 2
+"ganesha" = 2
+"ganesh chaturthi" = 2
+"ganeshfest" = 3
 "bharatanatyam" = 3
 "arangetram" = 4
 "kavadi" = 3

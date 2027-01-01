@@ -140,7 +140,7 @@ def hat_bezug(item: NewsItem, settings: Settings) -> bool:
 
 _DEUTSCH_RE = re.compile(
     r"\b(?:und|oder|das|dem|nach|mit|für|vom|zum|zur|bei|über|gegen|sich|ist|sind|wird|werden|nicht|auch|ein|eine|"
-    r"einer|einen|wie|auf|im|tamilisch\w*|tamile|tamilen|tamilin\w*)\b|[äöüß]", re.I)
+    r"einer|einen|wie|auf|im|secondos?|zweite|asyl(?:gesuch|statistik|antr|bewerb|verfahren)\w*|tamilisch\w*|tamile|tamilen|tamilin\w*)\b|[äöüß]", re.I)
 
 
 def deutschsprachig(text: str) -> bool:
@@ -152,7 +152,7 @@ def deutschsprachig(text: str) -> bool:
 
 _COMMUNITY_RE = re.compile(
     r"\b(?:tamile|tamilen\w*|tamilin(?:nen)?|tamilisch\w*|diaspora|wegweisung\w*|weggewiesen\w*|ausschaffung\w*|ausgeschafft\w*|asyl\w*|abschieb\w*|abgeschoben\w*|flüchtling\w*|flucht|floh|flohen|geflohen\w*|"
-    r"geflüchtet\w*|wurzeln|sri[- ]?lanker\w*)\b", re.I)
+    r"geflüchtet\w*|wurzeln|secondos?|zweite generation|sri[- ]?lanker\w*)\b", re.I)
 
 
 def dach_hinweis(text: str, regions: Regions) -> bool:
