@@ -9,8 +9,8 @@ def _lesen(wp_cli, inhalt: str):
 
 def test_vorlage_des_themes_wird_gelesen(wp_cli):
     r = json.loads(wp_cli("ob_start(); include get_theme_file_path( 'patterns/rezept.php' ); echo wp_json_encode( tamil_site_rezept_lesen( ob_get_clean() ) );"))
-    assert r["zutaten"] == ["500 g Basmatireis", "2 Zwiebeln", "1 EL Currypulver aus Jaffna"]
-    assert r["schritte"] == ["Den Reis waschen und 20 Minuten einweichen.", "Zwiebeln fein würfeln und goldbraun anbraten."]  # ohne Tipp
+    assert r["zutaten"] == ["[Menge und Zutat]"] * 3
+    assert r["schritte"] == ["[Erster Schritt]", "[Nächster Schritt]"]  # ohne Tipp
     assert r["menge"] == ""
 
 

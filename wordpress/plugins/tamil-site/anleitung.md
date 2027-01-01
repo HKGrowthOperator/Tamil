@@ -7,6 +7,7 @@ wird nur, was ihr speichert.
 |---|---|---|
 | Überblick | Startseite der Verwaltung, „Tamil.de: Was ansteht“ | Freigaben, geplante und nicht erschienene Beiträge, Lücken, tote Links, liegen gebliebene Einsendungen, bezahlte Werbebuchungen, Störungen bei Instagram und Sicherung, neue WordPress-Version |
 | Monat planen | Beiträge → Kalender | Erschienene, geplante und vorbereitete Beiträge und die Termine je Tag; „+“ legt einen Entwurf für den Tag an |
+| Artikel mit Gerüst beginnen | Im Editor „+“ → Vorlagen → Tamil.de | Ankündigung, Rückblick mit Fotos, Interview, Rezept, Termin-Kasten und Zitat. Was in [eckigen Klammern] steht, ersetzen; vergessene Klammern meldet die Prüfliste |
 | Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …), was den Beitrag besser macht, ob es die Nachricht schon gibt, ob Bilder im Text kaputt sind oder von fremden Websites kommen |
 | Bildausschnitt | Im Editor rechts „Bildausschnitt“: ins Beitragsbild klicken | Der gewählte Punkt (etwa ein Gesicht) bleibt in jeder Karte und im Bild zum Weitersagen zu sehen; gilt sofort |
 | Entwurf zeigen | Im Editor rechts „Entwurf per Link zeigen“ → „Link erstellen“ | Link zum Verschicken: Der Empfänger liest den Entwurf ohne WordPress-Zugang. Gilt sieben Tage, lässt sich sperren, führt nach dem Erscheinen zum Artikel |

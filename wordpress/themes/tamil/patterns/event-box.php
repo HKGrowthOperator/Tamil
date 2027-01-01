@@ -10,13 +10,13 @@
 <!-- wp:group {"className":"event-box","layout":{"type":"default"}} -->
 <div class="wp-block-group event-box">
 <!-- wp:paragraph -->
-<p><strong>Wann:</strong> Samstag, 25. Oktober, 18 Uhr</p>
+<p><strong>Wann:</strong> [Tag, Datum, Uhrzeit]</p>
 <!-- /wp:paragraph -->
 <!-- wp:paragraph -->
-<p><strong>Wo:</strong> Stadthalle, Hamm</p>
+<p><strong>Wo:</strong> [Name des Orts, Straße, Stadt]</p>
 <!-- /wp:paragraph -->
 <!-- wp:paragraph -->
-<p><strong>Tickets:</strong> <a href="https://">beim Veranstalter</a></p>
+<p><strong>Tickets:</strong> [Preis und Verkaufsstelle, mit Link]</p>
 <!-- /wp:paragraph -->
 </div>
 <!-- /wp:group -->

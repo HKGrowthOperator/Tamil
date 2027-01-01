@@ -27,6 +27,7 @@ def _kurz(wp_cli, aenderung: str) -> dict[str, str]:
     ("$a['felder'] += array( 'event_datum' => '2027-05-01T10:00', 'event_ort' => 'Köln', 'event_ende' => '2027-04-30 10:00' );", "Ende vor Beginn", "fehlt"),
     ("$a['inhalt'] .= '<a href=\"https://tamil-web.1.2.3.4.sslip.io/x/\">x</a>';", "Testadresse", "fehlt"),
     ("$a['inhalt'] = '<p>Die moralischeWerte am Ende.Danach mehr.</p>';", "Leerzeichen", "tipp"),
+    ("$a['inhalt'] = '<p><strong>Wann:</strong> [Tag, Datum, Uhrzeit]</p>';", "Platzhalter", "fehlt"),
     ("$a['inhalt'] .= '<img src=\"/a.jpg\" alt=\"Tempel\"><img src=\"/b.jpg\">';", "Bilder im Text", "tipp"),
 ])
 def test_pruefliste_punkte(wp_cli, aenderung, punkt, art):
@@ -96,3 +97,13 @@ def test_anleitung_in_der_verwaltung(wp, wp_sitzung):
     assert html.count('class="card"') >= 20 and "Stadt | Kino | Termine | Link" in html
     for ziel in re.findall(r'href="([^"]*wp-admin/[^"]+)"', html.split("<h1>Anleitung")[1].split("</body>")[0]):
         assert wp_sitzung.get(ziel.replace("&amp;", "&").replace("&#038;", "&"), timeout=30).status_code == 200, ziel
+
+
+def test_vorlagen_sind_gueltig_und_ohne_erfundene_angaben(wp_cli):
+    """Jede Vorlage lässt sich lesen; was ersetzt werden muss, steht in eckigen Klammern und fällt in der Prüfliste auf."""
+    r = json.loads(wp_cli("""$aus = array(); foreach ( WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $m ) { if ( str_starts_with( $m['name'], 'tamil/' ) ) {
+        $frei = array_filter( parse_blocks( $m['content'] ), static fn( $b ) => null === $b['blockName'] && '' !== trim( $b['innerHTML'] ) );
+        $aus[ $m['name'] ] = array( count( $frei ), count( tamil_site_pruefung_platzhalter( wp_strip_all_tags( $m['content'] ) ) ) ); } } echo wp_json_encode( $aus );"""))
+    assert len(r) >= 7 and all(frei == 0 for frei, _ in r.values())
+    assert {name for name, (_, offen) in r.items() if not offen} == {"tamil/hinweis"}
+    assert "Platzhalter" not in _kurz(wp_cli, "$a['inhalt'] = '<p>Er sagte [Anm. d. Red.: gestern] zu.</p>';")

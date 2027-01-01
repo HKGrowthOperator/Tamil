@@ -51,6 +51,22 @@ function tamil_site_pruefung_klebt( string $text ): array {
 }
 
 /**
+ * Nicht ersetzte Platzhalter aus den Vorlagen des Themes („[Tag, Datum, Uhrzeit]“). Andere eckige Klammern, etwa
+ * „[Anm. d. Red.]“, sind erlaubt. Dazu die erfundenen Beispiele aus den Vorlagen bis Theme 4.5.
+ *
+ * @return string[] Höchstens drei.
+ */
+function tamil_site_pruefung_platzhalter( string $text ): array {
+	$vorlagen = array( 'Samstag, 25. Oktober, 18 Uhr', 'Stadthalle, Hamm', 'Wir wollten, dass unsere Kinder die Lieder ihrer Großeltern kennen.' );
+	foreach ( WP_Block_Patterns_Registry::get_instance()->get_all_registered() as $muster ) {
+		if ( str_starts_with( (string) $muster['name'], 'tamil/' ) && preg_match_all( '/\[[^\[\]<>]{3,140}\]/u', (string) $muster['content'], $m ) ) {
+			$vorlagen = array_merge( $vorlagen, $m[0] );
+		}
+	}
+	return array_slice( array_values( array_filter( array_unique( $vorlagen ), static fn( string $v ): bool => str_contains( $text, $v ) ) ), 0, 3 );
+}
+
+/**
  * Was fehlt dem Beitrag? „fehlt“ sollte vor dem Erscheinen behoben sein, „tipp“ macht ihn besser.
  *
  * @param array<string,mixed> $a Angaben wie aus tamil_site_pruefung_angaben().
@@ -116,6 +132,11 @@ function tamil_site_pruefung( array $a ): array {
 	$woerter = (int) preg_match_all( '/[\p{L}\p{M}\p{N}]+/u', $text );
 	if ( 0 === $woerter ) {
 		$melden( 'fehlt', __( 'Text', 'tamil-site' ), __( 'Der Beitrag hat noch keinen Text.', 'tamil-site' ) );
+	}
+	$rest = tamil_site_pruefung_platzhalter( $text );
+	if ( $rest ) {
+		/* translators: %s: Textstellen */
+		$melden( 'fehlt', __( 'Platzhalter', 'tamil-site' ), sprintf( __( 'Aus der Vorlage steht noch Beispieltext im Artikel: %s. Bitte ersetzen oder löschen.', 'tamil-site' ), implode( ', ', array_map( static fn( string $r ): string => '„' . $r . '“', $rest ) ) ) );
 	}
 	$klebt = tamil_site_pruefung_klebt( $text );
 	if ( $klebt ) {
