@@ -35,6 +35,7 @@ require_once TAMIL_THEME_DIR . '/inc/merkliste.php';
 require_once TAMIL_THEME_DIR . '/inc/wochenende.php';
 require_once TAMIL_THEME_DIR . '/inc/feste.php';
 require_once TAMIL_THEME_DIR . '/inc/content-filters.php';
+require_once TAMIL_THEME_DIR . '/inc/rezept.php';
 require_once TAMIL_THEME_DIR . '/inc/enqueue.php';
 require_once TAMIL_THEME_DIR . '/inc/patterns.php';
 require_once TAMIL_THEME_DIR . '/inc/schema.php';

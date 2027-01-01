@@ -1221,11 +1221,20 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .zutaten { padding-top: 4px; border-top: 1px solid var(--linie-stark); }
 .zutaten h3, .rezept-layout h3 { margin-top: 8px; }
 .rezept-zutaten { list-style: none !important; padding: 0 !important; margin-top: 8px; }
-.rezept-zutaten li { display: flex; gap: 12px; min-height: 44px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--linie); cursor: pointer; }
-.rezept-zutaten li + li { margin-top: 0; }
-.rezept-zutaten li::before { content: ""; width: 18px; height: 18px; flex: none; border: 1.5px solid var(--leise); }
+.rezept-zutaten li { min-height: 44px; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--linie); }
+.rezept-zutaten li.hat-feld { padding: 0; }
+.rezept-zutaten label { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 9px 0; cursor: pointer; }
+.rezept-zutaten input { width: 20px; height: 20px; flex: none; margin: 3px 0 0; accent-color: var(--rot); cursor: pointer; }
 .rezept-zutaten li.ist-ab { color: var(--leise); text-decoration: line-through; }
-.rezept-zutaten li.ist-ab::before { background: var(--leise); }
+.rezept-leiste { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; }
+.rezept-menge { display: flex; align-items: center; gap: 8px; }
+.rezept-menge output { min-width: 6.2em; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rezept-knopf { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rot); border-radius: var(--radius); background: transparent; color: var(--rot); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.rezept-menge .rezept-knopf { padding: 0; font-size: 22px; line-height: 1; }
+.rezept-knopf:hover { background: var(--flaeche); }
+.rezept-knopf[aria-pressed="true"] { background: var(--rot); color: var(--hell); }
+.rezept-knopf:disabled { border-color: var(--linie-stark); color: var(--leise); cursor: default; }
+.inhalt .rezept-hinweis { margin-top: 8px; font-size: 15px; color: var(--leise); }
 .inhalt .schritte { counter-reset: s; list-style: none; padding: 0; }
 .inhalt .schritte li { counter-increment: s; position: relative; padding-left: 2.6em; }
 .inhalt .schritte li::before { content: counter(s); position: absolute; left: 0; top: -0.05em; font-weight: 700; font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }

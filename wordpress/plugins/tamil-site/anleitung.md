@@ -29,7 +29,7 @@ wird nur, was ihr speichert.
 | Mehrteilige Reihe | Im Beitrag unter dem Text, „Reihe“ bei allen Teilen gleich | Unter jedem Teil steht die Liste aller Teile |
 | Filmkritik | Im Beitrag unter dem Text, „Filmkritik“: Wertung von 0 bis 10 und ein Wort | Steht auf der Karte, oben im Artikel, auf der Kinoseite und bei Google. „Pluspunkte:“ und „Minuspunkte:“ am Anfang mit Zeilen ab „+“ und „–“ werden zu zwei Listen |
 | Alter Beitrag, der noch stimmt | Im Beitrag unter dem Text, Haken bei „Zeitlos“ | Der Hinweis „Dieser Beitrag ist von …“ (nach einem Jahr) entfällt |
-| Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu) |
+| Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu). Leser haken Zutaten ab und lassen den Bildschirm an; steht „für 4 Personen“ davor, rechnen sie die Mengen um |
 | Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
 | Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |
 | Die Woche posten | Beiträge → Wochenüberblick | Ein fertiger Text für WhatsApp-Kanal, Instagram und Facebook: Filme mit Städten und Termine der nächsten sieben Tage, neue Beiträge der letzten sieben Tage. Abgesagtes fehlt |

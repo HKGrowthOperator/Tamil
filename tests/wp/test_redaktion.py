@@ -72,10 +72,12 @@ def test_kopieren_ohne_datum_und_radar_kennung(wp_cli):
     assert r == ["draft", "Testfall Kopie (Kopie)", True, "", "Halle", "", ["Testmarke-K"]]
 
 
-def test_beitragsliste_und_uebersicht(wp, wp_sitzung):
+def test_beitragsliste_und_uebersicht(wp, wp_cli, wp_sitzung):
     liste = wp_sitzung.get(wp.url + "/wp-admin/edit.php?orderby=tamil_termin&order=desc", timeout=60).text
     assert "Prüfliste" in liste and "Als Entwurf kopieren" in liste
-    assert "31.01.2027" in liste  # sortiert nach Termin: der späteste zuerst
+    spaet = wp_cli("global $wpdb; echo wp_date( 'd.m.Y', strtotime( $wpdb->get_var( \"SELECT MAX(SUBSTR(m.meta_value,1,10)) FROM $wpdb->postmeta m JOIN $wpdb->posts p ON p.ID = m.post_id"
+                   " WHERE m.meta_key = 'event_datum' AND p.post_type = 'post' AND p.post_status IN ('publish','draft','future','pending')\" ) . ' 12:00' ) );").strip()
+    assert spaet in liste  # sortiert nach Termin: der späteste zuerst
     link = re.search(r'href="([^"]+action=tamil_site_kopieren[^"]+)"', liste)[1].replace("&#038;", "&").replace("&amp;", "&")
     ohne = re.sub(r"_wpnonce=\w+", "_wpnonce=falsch", link)
     assert wp_sitzung.get(ohne, timeout=30).status_code == 403

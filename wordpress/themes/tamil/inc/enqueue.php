@@ -58,6 +58,19 @@ function tamil_enqueue(): void {
 			)
 		);
 	}
+	// Rezepte: abhaken, Mengen umrechnen, Bildschirm anlassen (inc/rezept.php)
+	if ( is_singular( 'post' ) && tamil_ist_rezept( get_queried_object_id() ) ) {
+		wp_enqueue_script(
+			'tamil-rezept',
+			TAMIL_THEME_URI . '/assets/js/rezept.js',
+			array(),
+			tamil_asset_version( 'assets/js/rezept.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
 	// „Merken“ im Artikel und die Liste /gemerkt/ (inc/merkliste.php)
 	if ( is_singular( 'post' ) || 'gemerkt' === tamil_eigene_jetzt() ) {
 		wp_enqueue_script(

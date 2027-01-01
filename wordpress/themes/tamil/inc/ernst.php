@@ -76,7 +76,7 @@ const TAMIL_ERNST_TAT = '/\b(?:'
 const TAMIL_ERNST_TA = '/(?<![\x{0B80}-\x{0BFF}])(?:முள்ளிவாய்க்கா|இனப்படுகொலை|இனவழிப்பு|மாவீரர்|படுகொலை)/u';
 
 /** Nur für die Bildwahl: Wortteile, die im Radar nicht sensibel sind, aber kein fröhliches Foto vertragen. */
-const TAMIL_ERNST_BILD = '/\btöt|todes|unglück|feuer\b|\bbrand\b|anschlag|angriff|krieg|gewalt|verletzt|opfer|gedenk|\bkrank|seuche|virus|\bflut|abschieb|geschlossen|schließt|\btrennung|entlassen|\bsucht\b/iu';
+const TAMIL_ERNST_BILD = '/\btöt|todes|unglück|feuer\b|\bbrand\b|anschlag|angriff|krieg|gewalt|verletzt|opfer|gedenk|\bkrank|seuche|virus|\bflut|abschieb|geschlossen|schließt|\btrennung|entlassen|(?:spiel|drogen|alkohol|online)sucht|suchtberat|suchthilfe/iu';
 
 /**
  * Handelt der Text von etwas Ernstem?

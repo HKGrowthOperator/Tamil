@@ -40,3 +40,18 @@ def test_marke_rezept_nur_wo_eins_steht(wp_cli):
         $p = wp_insert_post( array( 'post_title' => 'Qr Küche', 'post_content' => $t, 'post_status' => 'publish' ) ); wp_set_object_terms( $p, 'kueche', 'category' );
         $r[] = array( str_contains( tamil_meta( $p ), '>Rezept<' ), null !== tamil_site_rezept_lesen( $t ) ); wp_delete_post( $p, true ); }} echo wp_json_encode( $r );"""))
     assert r == [[False, False], [True, True], [True, False]]
+
+
+def test_listen_zum_mitkochen(wp, wp_cli):
+    """Zutatenlisten ohne Vorlage werden erkannt; die Personenzahl gilt nur für das Rezept, bei dem sie steht."""
+    inhalt = ("<p><strong><br>Zutaten:</strong></p><ul><li>500 g Mehl</li><li>Salz</li></ul><h3>Zubereitung:</h3><p>Kneten.</p>"
+              "<p>Kothu Rotti für 4 Personen:</p><h3>Zutaten:</h3><ul class=\"wp-block-list\"><li>6 Rotti</li><li>ein Ei</li></ul><h3>Zubereitung:</h3><p>Braten.</p><h3>Dazu</h3><ul><li>Tee</li></ul>")
+    pid = wp_cli(f"echo wp_insert_post( array( 'post_title' => 'Testfall Mitkochen', 'post_status' => 'publish', 'post_content' => '{inhalt}' ) );").strip()
+    try:
+        html = wp.get(f"/?p={pid}").text.replace("\n<li>", "<li>")
+        assert '<ul class="rezept-zutaten"><li>500 g Mehl' in html
+        assert '<ul class="rezept-zutaten wp-block-list" data-menge="4" data-einheit="Personen"><li>6 Rotti' in html
+        assert "<ul><li>Tee" in html and "assets/js/rezept.js" in html
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true );")
+    assert "assets/js/rezept.js" not in wp.get("/dosa/").text

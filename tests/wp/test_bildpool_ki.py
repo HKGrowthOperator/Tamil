@@ -159,6 +159,7 @@ def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
     ("kueche", "Dosa: Knuspriges Fladenbrot", ("kueche-4",)),
     ("entertainment", "Tamilische Spezialität: Kothu Rotti", ("kueche-2",)),
     ("kueche", "Kothu Rotti: das fertige Gericht mit Curry", ("kueche-2",)),
+    ("community", "Tamilschule in Bonn sucht Lehrkräfte", tuple(f"community-{i}" for i in range(1, 12))),
     ("community", "Mango-Auktion im Tempel in Gummersbach", ("community-3",)),
     ("kino", "Vada Chennai: Gangsterdrama aus Nord-Madras", tuple(f"kino-{i}" for i in range(1, 16))),
     ("community", "Trauer um Gründer der Tamilschule", ("grafik-1", "grafik-2", "grafik-3")),

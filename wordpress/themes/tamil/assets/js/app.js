@@ -1,5 +1,5 @@
-/* Tamil.de Theme – Menü „Mehr“, mobiler Werbeplatz, Filter im Kalender, Videos, Link kopieren, TV-Player, Zutaten
-   abhaken und die Bewegung beim Scrollen (Variante D). Kein Framework. */
+/* Tamil.de Theme – Menü „Mehr“, mobiler Werbeplatz, Filter im Kalender, Videos, Link kopieren, TV-Player
+   und die Bewegung beim Scrollen (Variante D). Kein Framework. */
 (function () {
   "use strict";
   var $ = function (s, root) { return (root || document).querySelector(s); };
@@ -324,8 +324,6 @@
   document.addEventListener("tamil:zustimmung", externeMedien);
   externeMedien();
 
-  // Zutaten abhaken
-  $$(".rezept-zutaten li").forEach(function (li) { li.addEventListener("click", function () { li.classList.toggle("ist-ab"); }); });
 })();
 
 /* Bewegung beim Scrollen, Variante D (Quelle: design/richtungen/klar2/bewegung/, Wahl von Luis am 16.11.2026).
