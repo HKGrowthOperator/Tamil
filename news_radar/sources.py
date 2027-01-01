@@ -381,13 +381,15 @@ def auswahl_je_lauf(source: Source, n: int, minute_of_day: int) -> list[int]:
         vorn + i for i in rotation(n - vorn, per_run - eigene, minute_of_day)]
 
 
-_RUNDE: dict[str, int] = {}  # Quelle → laufende Nummer des Teil-Laufs
+_RUNDE: dict[str, int] = {}  # Quelle → Zahl ihrer bisherigen Abrufe (fetch_all liest sie aus der Datenbank)
 
 
 def _naechster_lauf(name: str, now: datetime) -> int:
-    """Nummer des Teil-Laufs: nach dem Start aus der Uhrzeit, danach je Lauf eins weiter. Allein nach der Uhr blieben
+    """Nummer des Teil-Laufs: je Abruf eins weiter, ohne Datenbank nach der Uhrzeit. Allein nach der Uhr blieben
     Abfragen liegen, sobald ein Takt länger als drei Minuten dauert (bei sechs Minuten manche für immer)."""
-    _RUNDE[name] = _RUNDE[name] + 1 if name in _RUNDE else (now.hour * 60 + now.minute) // 3
+    if name not in _RUNDE:
+        return (now.hour * 60 + now.minute) // 3
+    _RUNDE[name] += 1
     return _RUNDE[name]
 
 
@@ -900,6 +902,8 @@ def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> l
     due = [s for s in settings.sources if _due(s, store, now, paused)]
     CONDITIONAL = Conditional(store.http_cache_load() if store is not None else None)
 
+    if store is not None:  # der Scan läuft als eigener Prozess: ein Zähler im Speicher finge jedes Mal von vorn an
+        _RUNDE.update({s.name: 0 for s in due} | store.source_abrufe())
     zu_spaet: set[str] = set()  # nach dem Zeitbudget fertig: Meldungen verworfen, also auch kein „ok“
 
     def record(fn, name, *args, **kw) -> None:

@@ -14,20 +14,25 @@ from news_radar.store import Store
 def google(monkeypatch):
     s = load_settings()
     quelle = next(q for q in s.sources if q.type == "gnews_region")
+    monkeypatch.setattr(sources, "_RUNDE", {})
     monkeypatch.setattr(sources.time, "sleep", lambda _: None)
     monkeypatch.setattr(sources, "_feed_items", lambda inhalt, q, now=None: [
         SimpleNamespace(uid=inhalt, title=inhalt, url=inhalt, kind="news")])
     return s, quelle
 
 
-def test_jede_suchabfrage_kommt_in_einer_runde_dran(google, monkeypatch):
-    """Die Runde zählt Läufe, nicht die Uhr: Dauert ein Takt sechs Minuten, fehlten sonst manche Orte für immer."""
+def test_jede_suchabfrage_kommt_in_einer_runde_dran(google, monkeypatch, tmp_path):
+    """Die Runde zählt Abrufe, nicht die Uhr: Dauert ein Takt sechs Minuten, fehlten sonst manche Orte für immer. Der
+    Zähler steht in der Datenbank, weil jeder Scan ein eigener Prozess ist."""
     s, quelle = google
+    s = s.__class__(**{**s.__dict__, "sources": [quelle]})
     gefragt = []
     monkeypatch.setattr(sources, "_get", lambda url, **kw: gefragt.append(url) or SimpleNamespace(content=url))
     alle = sources.region_queries(quelle, s)
-    for _ in range(-(-len(alle) // 4) + 1):
-        sources.fetch_gnews_region(quelle, s)
+    with Store(tmp_path / "r.sqlite") as store:
+        for _ in range(-(-len(alle) // 4) + 1):
+            sources._RUNDE.clear()  # neuer Prozess
+            sources.fetch_all(s, store, stand_merken=False)
     assert set(gefragt) == set(alle)
 
 

@@ -533,6 +533,10 @@ class Store:
         werte = [datetime.fromisoformat(v) for v in (row or ()) if v]
         return max(werte) if werte else None
 
+    def source_abrufe(self) -> dict[str, int]:
+        """Zahl der bisherigen Abrufe je Quelle (gelungen und gescheitert)."""
+        return dict(self.db.execute("SELECT name, ok_count + err_count FROM source_status").fetchall())
+
     def source_last_ok(self, name: str) -> datetime | None:
         row = self.db.execute("SELECT last_ok FROM source_status WHERE name = ?", (name,)).fetchone()
         if not row or not row["last_ok"]:
