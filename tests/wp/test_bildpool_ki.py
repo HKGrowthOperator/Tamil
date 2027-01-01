@@ -129,6 +129,8 @@ def test_erschoepfter_rubrik_pool_nimmt_erst_den_allgemeinen(wp_cli):
     ("Erdrutsch in Sri Lankas Hochland", ("grafik-1", "grafik-2", "grafik-3")),
     ("Verein wählt neuen Vorstand", ("news-8",)),
     ("Masernfälle nach Tempelfest in Hamm", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Tamilische Familie aus Bochum muss Deutschland verlassen", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Zwölfjähriger ertrank im Baggersee", ("grafik-1", "grafik-2", "grafik-3")),
     ("Gericht stoppt Abschiebung nach dem Flug", ("grafik-1", "grafik-2", "grafik-3")),
     ("Tamilischer Musikabend in Dortmund", ("events-4",)),
 ])
@@ -154,6 +156,8 @@ def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
     ("events", "Familientag im Park", ("events-4", "events-9", "events-10", "events-11", "events-12")),
     ("sport", "Cricket-Turnier der Vereine", ("sport-2",)),
     ("sport", "Volleyball in Zürich", ("sport-4",)),
+    ("community", "Trauer um Gründer der Tamilschule", ("grafik-1", "grafik-2", "grafik-3")),
+    ("kino", "Im neuen Film jagt er einen Drogenboss", ("kino-3", "kino-5", "kino-7", "kino-8")),
 ])
 def test_themen_gelten_in_allen_rubriken(wp_cli, rubrik, titel, erlaubt):
     for _ in range(3):

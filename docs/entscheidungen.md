@@ -35,6 +35,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Nachrichten wiederholen kein Foto.** · Ernste Meldungen (Unglück, Gericht, Krankheit) und alles, wofür kein passendes Foto frei ist, bekommen eine Grafik aus den Tamil Dots
   („Grafik: Tamil.de“, wie die Bildkarte vom Radar; kein KI-Bild). Das Handyfoto steht nicht mehr zugleich in der WhatsApp-Anzeige; dort steht
   jetzt ein gekennzeichnetes KI-Symbolbild (Bahnsteig). · Echte neutrale Fotos bleiben besser, sobald es welche gibt.
+- **Ernste Worte wie im Radar** (`inc/ernst.php`). · Befund der Gesamtprobe: Von 76 ernsten Titeln erkannte die Website 54 nicht, „Familie muss
+  Deutschland verlassen“ stand unter Handy und Kaffeebecher. · Dieselben Wortlisten wie `factcheck.py`, ohne Parlament und Regierung. Die Grafik
+  gilt jetzt in allen Rubriken („Trauer um Gründer der Tamilschule“); im Kino zählen Mord und Entführung als Handlung. · Ändert der Radar seine
+  Liste, hier nachtragen.
 - **Seite „Tamilische Feste“ (`/feste/`).** · „Wann ist Pongal?“ ist eine Frage, die jedes Jahr wiederkommt. · Tage ab Werk für 2027, weitere
   Jahre im Customizer (Allgemein). Ohne künftiges Fest verschwinden die Verweise, und die Redaktion wird vorher erinnert.
 - **Hausanzeige in kurzen Texten bleibt** (Vorschlag aus dem Magazin-Vergleich: unter 150 Wörtern weglassen). · F3 ist bestätigt und gilt,

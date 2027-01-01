@@ -59,7 +59,7 @@ function tamil_pool_themen(): array {
 }
 
 /**
- * Grafiken aus den Tamil Dots für ernste Nachrichten und wenn kein passendes Foto mehr frei ist. Kein Symbolbild, sie
+ * Grafiken aus den Tamil Dots für ernste Meldungen und wenn kein passendes Foto mehr frei ist. Kein Symbolbild, sie
  * zeigen nichts (gebaut mit design/inhalte/bildpool/grafik_bauen.mjs).
  *
  * @return array<int,array<string,mixed>> Wie ein Eintrag aus tamil_bildpool(), dazu 'grafik' => true.
@@ -83,12 +83,6 @@ function tamil_pool_grafiken(): array {
 }
 
 /**
- * Worte einer ernsten Meldung: Ein Teller Essen über „Tote nach Feuer in Restaurant“ oder ein Festwagen über
- * „Masernfälle nach Tempelfest“ wäre schlimmer als ein neutrales Bild.
- */
-const TAMIL_POOL_ERNST = '/\btot|\btöt|todes|getötet|gestorben|\bstirbt|\bmord|ermordet|unfall|unglück|feuer\b|\bbrand\b|anschlag|angriff|überfall|krieg|gewalt|verletzt|opfer|trauer|gedenk|protest|verhaft|festgenommen|vergift|masern|krank|infekt|seuche|virus|erdrutsch|\bflut|überschwemm|erdbeben|abschieb|gericht(?!e)|urteil|prozess|polizei|betrug|betrüg|einbruch|vermisst|missbrauch|insolven|geschlossen|schließt/iu';
-
-/**
  * Die Auswahl für einen Beitrag: aus dem Pool seiner Rubrik alles, was passt.
  *
  * @param array<int,array<string,mixed>> $liste   Pool der Rubrik.
@@ -98,8 +92,9 @@ const TAMIL_POOL_ERNST = '/\btot|\btöt|todes|getötet|gestorben|\bstirbt|\bmord
 function tamil_pool_passend( array $liste, int $post_id, bool $ohne_ki ): array {
 	$text  = html_entity_decode( get_the_title( $post_id ) . ' ' . get_post_meta( $post_id, 'standfirst', true ), ENT_QUOTES, 'UTF-8' );
 	$orte  = tamil_pool_orte();
-	$ernst = (bool) preg_match( TAMIL_POOL_ERNST, $text );
-	$genau = $ernst ? array() : array_filter( $liste, static fn( array $p ): bool => isset( $orte[ $p['datei'] ] ) && preg_match( '/' . $orte[ $p['datei'] ] . '/iu', $text ) );
+	$ernst = tamil_ernst( $text, in_category( 'kino', $post_id ) ); // inc/ernst.php
+	// Der Bundestag ist auch über einer ernsten Meldung richtig („Bundestag berät über Asyl“), ein Festwagen nicht
+	$genau = array_filter( $liste, static fn( array $p ): bool => ( ! $ernst || 'news-1.webp' === $p['datei'] ) && isset( $orte[ $p['datei'] ] ) && preg_match( '/' . $orte[ $p['datei'] ] . '/iu', $text ) );
 	if ( $genau ) {
 		return array_values( $genau );
 	}
@@ -115,6 +110,6 @@ function tamil_pool_passend( array $liste, int $post_id, bool $ohne_ki ): array 
 		}
 	}
 	$rest = array_values( array_filter( $liste, static fn( array $p ): bool => ! isset( $orte[ $p['datei'] ] ) ) );
-	// Ernste Nachrichten und was sonst nur ein fremder Ort bebildern würde: die ruhige Grafik
-	return ! $rest || ( $ernst && $ohne_ki ) ? tamil_pool_grafiken() : $rest;
+	// Ernste Meldungen jeder Rubrik und was sonst nur ein fremder Ort bebildern würde: die ruhige Grafik
+	return ! $rest || $ernst ? tamil_pool_grafiken() : $rest;
 }
