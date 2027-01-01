@@ -13,6 +13,11 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   „nur eine Quelle“ verworfen worden. Jetzt nennt die Recherche je weiterer Quelle ein eigenes wörtliches Stück
   (`weitere_fundstellen`, Datenbank V23). Strenger als vorher: Jede Zahl der Aussage muss dann in dieser Quelle selbst
   stehen. Zitate mit „[…]“ werden auf das längste Stück gekürzt, wenn jedes Stück wörtlich im selben Dokument steht.
+- **Suche nach der zweiten Quelle.** Gesucht wurde mit sechs Wörtern der eigenen Überschrift, das findet fast nur den
+  eigenen Artikel. Jetzt kommt eine breite Anfrage dazu („Tamilen … Ort“, sieben Tage), in der Google-Ausgabe des
+  Landes (DE, AT, CH), die passendsten Treffer zuerst. Dafür prüft der Abgleich strenger: Der Ortsname zählt nicht mehr
+  doppelt, und ein Artikel zu einer tamilischen Story muss selbst etwas Tamilisches nennen. Gegen echtes Google ist das
+  ungetestet (kein Netz in der Cloud-Sitzung).
 - **Kein Beitrag geht von selbst online, ohne dass die zweite KI das Thema für unbedenklich erklärt.** · Befund der
   Gesamtprobe: 26 von 50 erfundenen heiklen Titeln („Tamilische Familie muss Deutschland verlassen“) gingen an der
   Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende

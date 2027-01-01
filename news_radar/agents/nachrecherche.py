@@ -34,7 +34,7 @@ from ..sources import clean_text
 from ..workflow import repo
 from ..workflow.models import Claim, SourceDocument
 from . import Kontext, verlag
-from .research import _suchbegriffe, google_news_suche, ist_google, ist_volltext
+from .research import _suchbegriffe, ist_google, ist_volltext, suche_fuer
 
 log = logging.getLogger(__name__)
 
@@ -175,12 +175,39 @@ def _titel(story: dict) -> str:
     return split_source_suffix(story.get("titel") or "")[0]
 
 
+TAMIL_ODER = "(Tamilen OR tamilische OR tamilischer OR tamilisches OR tamilischen)"
+_BEZUG_RE = re.compile(r"tamil|tamoul|sri[- ]?lank|srilank|eelam|jaffna|hindu|[\u0b80-\u0bff]", re.I)
+
+
+def _ortswort(wort: str, ort: str) -> bool:
+    """„Krefelder“ und „Krefeld“ sind dasselbe Wort."""
+    stamm = ort.lower()[:6]
+    return len(stamm) >= 3 and (wort.lower().startswith(stamm) or (len(wort) >= 4 and stamm.startswith(wort.lower())))
+
+
+def breite_anfrage(story: dict) -> str:
+    """Was schreibt ein anderes Haus darüber? Es wählt andere Wörter als unsere Überschrift, Google verlangt aber alle.
+    Darum: alles über Tamilen an diesem Ort (die Suche reicht sieben Tage zurück, das sind wenige Artikel), ohne Ort mit dem längsten
+    Hauptwort der Überschrift. `rangfolge` und `passt_zur_story` sortieren danach aus."""
+    ort = (story.get("ort") or "").strip()
+    if ort:
+        return f"{TAMIL_ODER} {ort}"
+    nomen = [w for w in re.findall(r"[A-ZÄÖÜ][\wäöüß]{7,}", _titel(story)) if not w.lower().startswith("tamil")]
+    return f"{TAMIL_ODER} {max(nomen, key=len)}" if nomen else ""
+
+
+def rangfolge(story: dict, treffer: list[dict]) -> list[dict]:
+    """Treffer mit den meisten Titelwörtern der Story zuerst: Nur die ersten werden gelesen."""
+    worte = stichworte(story)
+    return sorted(treffer, key=lambda t: -sum(w in (t.get("titel") or "").lower() for w in worte))
+
+
 def suchanfragen(story: dict, texte: list[str], fehl: list[str]) -> list[str]:
-    """Höchstens MAX_ANFRAGEN Anfragen: Titel, Titel + Ort, Personen + Ort, Titel + Fehlstelle."""
+    """Höchstens MAX_ANFRAGEN Anfragen: Titel, Tamilen am Ort, Titel + Ort, Personen + Ort, Titel + Fehlstelle."""
     basis = _suchbegriffe(_titel(story))
     kurz = " ".join(basis.split()[:4])
     ort = (story.get("ort") or "").strip()
-    anfragen = [basis] if basis else []
+    anfragen = [a for a in (basis, breite_anfrage(story)) if a]
     if ort and ort.lower() not in basis.lower():
         anfragen.append(f"{kurz} {ort}".strip())
     for name in personen(texte):
@@ -194,9 +221,11 @@ def suchanfragen(story: dict, texte: list[str], fehl: list[str]) -> list[str]:
 
 
 def stichworte(story: dict) -> list[str]:
-    """Wortanfänge (bis 6 Zeichen) der tragenden Titelwörter – „tamil…“ zählt nicht, das steht überall."""
+    """Wortanfänge (bis 6 Zeichen) der tragenden Titelwörter – „tamil…“ zählt nicht, das steht überall, und der Ort auch
+    nicht: Ihn prüft `passt` für sich, sonst passte jeder Artikel aus derselben Stadt."""
+    ort = (story.get("ort") or "").strip()
     worte = re.findall(r"[\wäöüß]{4,}", _titel(story).lower())
-    return list(dict.fromkeys(w[:6] for w in worte if w not in _STOP and not w.startswith("tamil")))
+    return list(dict.fromkeys(w[:6] for w in worte if w not in _STOP and not w.startswith("tamil") and not _ortswort(w, ort)))
 
 
 def passt(text: str, worte: list[str], ort: str, jahr: int | tuple[int, ...] | None = None, datum=None) -> bool:
@@ -220,10 +249,12 @@ def passt(text: str, worte: list[str], ort: str, jahr: int | tuple[int, ...] | N
 
 
 def passt_zur_story(story: dict, docs: list[SourceDocument]):
-    """Prüfung „passt dieser Text zur Story?“ mit ihren Stichwörtern, Ort, Jahr und Termin."""
+    """Prüfung „passt dieser Text zur Story?“ mit ihren Stichwörtern, Ort, Jahr und Termin. Nennt die Überschrift der
+    Story Tamilen oder Hindus, muss auch der Artikel das irgendwo tun."""
     worte, ort = stichworte(story), (story.get("ort") or "").strip()
     jahr, datum = story_zeit(story, docs)
-    return lambda text: passt(text, worte, ort, jahr, datum)
+    bezug = bool(_BEZUG_RE.search(_titel(story)))
+    return lambda text: (not bezug or bool(_BEZUG_RE.search(text or ""))) and passt(text, worte, ort, jahr, datum)
 
 
 def story_zeit(story: dict, docs: list[SourceDocument]) -> tuple[tuple[int, ...] | None, object]:
@@ -370,7 +401,7 @@ def _aus_bildquellen(ctx: Kontext, story_text: str) -> list[Kandidat]:
 
 
 def _suche(ctx: Kontext, story: dict, anfragen: list[str], bekannt_titel: set[str]) -> tuple[list[Kandidat], list[dict]]:
-    suche = ctx.suche or google_news_suche
+    suche = suche_fuer(ctx, story)
     kandidaten, hinweise = [], []
     for q in anfragen:
         schalter.pruefen(ctx.store, "redaktion")  # unmittelbar vor jeder Suche
@@ -399,14 +430,14 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
     anfragen = suchanfragen(story, texte, fehl)
     erg = Ergebnis(runde=runde, fehlend=fehl, anfragen=anfragen)
     worte, ort = stichworte(story), (story.get("ort") or "").strip()
-    jahr, datum = story_zeit(story, docs)
+    passend = passt_zur_story(story, docs)
     primaer_hosts = _primaer_hosts(ctx)
     story_text = " ".join([story.get("titel") or ""] + [f"{d.titel} {d.text[:3000]}" for d in docs])
 
     kandidaten = _aus_dokumenten(docs) + _aus_storys(ctx, story, worte, ort) + _aus_register(ctx, story, worte, ort) + _aus_bildquellen(ctx, story_text)
     gefunden, hinweise = _suche(ctx, story, anfragen, {d.titel.lower() for d in docs})
     kandidaten += gefunden
-    for t in hinweise[:MAX_HINWEISE]:
+    for t in rangfolge(story, hinweise)[:MAX_HINWEISE]:
         key = repo.dokument_hinzufuegen(ctx.store, sid, url=t["url"], publisher=t.get("publisher", ""),
                                         quelle="Nachrecherche (suche)", rights="zitat", art="hinweis",
                                         titel=t.get("titel", ""), text="",
@@ -414,7 +445,7 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
         if not key:
             continue
         doc = next(d for d in repo.dokumente(ctx.store, sid) if d.doc_key == key)
-        if verlag.aufloesen(ctx, sid, doc, primaer_hosts, _paywall_hosts(ctx), passt_zur_story(story, docs)):
+        if verlag.aufloesen(ctx, sid, doc, primaer_hosts, _paywall_hosts(ctx), passend):
             erg.neu.append(key)  # Originalartikel beim Verlag gefunden: ein Beleg, kein Hinweis
             erg.wege["verlag"] += 1
         else:
@@ -450,7 +481,7 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
         if _PAYWALL_RE.search(text[:4000]):
             erg.abgelehnt["paywall"] += 1
             continue
-        if not passt(text, worte, ort, jahr, datum):
+        if not passend(text):
             erg.abgelehnt["passt_nicht"] += 1
             continue
         if k.doc_key:
