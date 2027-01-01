@@ -180,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--grund", default="", help="Pflicht bei „an“")
     st.add_argument("--wer", default="konsole", help="Person für das Protokoll (Standard: konsole)")
     sich = sub.add_parser("sicherung", help="Sicherung und Wiederherstellung")
-    sich.add_argument("aktion", choices=("erstellen", "pruefen", "wiederherstellen"))
+    sich.add_argument("aktion", choices=("erstellen", "pruefen", "wiederherstellen", "auslagern", "ausgelagert", "holen"))
     sich.add_argument("stand", nargs="?", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD (wie --datum)")
     sich.add_argument("--ziel", default="", help="Ordner der Sicherungen (Standard: wo der Betrieb sie ablegt)")
     sich.add_argument("--datum", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD")
@@ -296,6 +296,22 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Sicherung: {out['datenbank']} · {out['bilder']}")
             return 0
         datum = args.datum or args.stand
+        if args.aktion in ("auslagern", "ausgelagert", "holen"):
+            from . import sicherung_extern as extern
+
+            try:
+                fern = extern.ziel_aus()
+                if fern is None:
+                    raise extern.Fehler(f"Zugang fehlt: {', '.join(extern.VARIABLEN)}")
+                if args.aktion == "auslagern":
+                    print(f"Ausgelagert: {', '.join(extern.auslagern(fern, ziel))}")
+                elif args.aktion == "ausgelagert":
+                    print("\n".join(f"{s}  {n}" for n, s in sorted(extern.ausgelagert(fern).items())) or "nichts")
+                else:
+                    print(f"Geladen: {', '.join(str(p) for p in extern.holen(fern, ziel, datum))}")
+            except (extern.Fehler, ValueError) as exc:
+                raise SystemExit(str(exc)) from None
+            return 0
         vorhanden = f"Vorhandene Stände in {ziel}: {', '.join(sicherung.staende(ziel)) or 'keine'}"
         if not datum:
             raise SystemExit(f"Stand fehlt (YYYY-MM-DD). {vorhanden}")

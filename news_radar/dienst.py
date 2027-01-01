@@ -306,6 +306,12 @@ def plan(settings: Settings, env: Mapping[str, str] | None = None) -> list[PlanE
         PlanEintrag("sicherung", ("sicherung", "erstellen", "--ziel", str(settings.data_dir / "backup")),
                     Regel(um=(3, 0)), 1800, (), "Datenbank und Bilder sichern (lokal, läuft auch im Stopp)"),
     ]
+    # Kopie außerhalb des Servers, sobald die Zugänge gesetzt sind (unvollständig oder falsch: der Lauf meldet es)
+    from .sicherung_extern import VARIABLEN as s3
+
+    if any((env.get(n) or "").strip() for n in s3):
+        eintraege.append(PlanEintrag("sicherung-extern", ("sicherung", "auslagern", "--ziel", str(settings.data_dir / "backup")),
+                                     Regel(um=(3, 20)), 3600, (), "Letzte Sicherung auf einen Speicher außerhalb des Servers"))
     # Wächter: meldet Stillstand und Störungen, läuft auch im Stopp (sonst bliebe ein vergessener Schalter unbemerkt)
     eintraege.append(PlanEintrag("waechter", ("waechter", "lauf"), Regel(alle=600), 120, (),
                                  "Stillstand und Störungen erkennen, einmal je Problem melden, Entwarnung geben"))

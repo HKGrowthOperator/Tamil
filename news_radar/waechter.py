@@ -279,6 +279,13 @@ def _betrieb(store, settings: Settings, jetzt: datetime, vor) -> list[Problem]:
         out.append(Problem("keine_sicherung", "warnung", "Keine aktuelle Sicherung",
                            f"Die letzte gelungene Sicherung ist {_dauer(jetzt - bezug)} her." if sicherung else
                            "Es gibt noch keine gelungene Sicherung.", "Speicherplatz und Protokoll der App prüfen."))
+    extern = _zeit(_wert(store, "SELECT MAX(ende) FROM dienst_laeufe WHERE aufgabe = 'sicherung-extern' AND ergebnis = 'ok'"))
+    probiert = _zeit(_wert(store, "SELECT MAX(start) FROM dienst_laeufe WHERE aufgabe = 'sicherung-extern'"))
+    if probiert and jetzt - probiert < timedelta(days=2) and (extern is None or jetzt - extern > timedelta(hours=SICHERUNG_STD)):
+        out.append(Problem("keine_externe_sicherung", "warnung", "Sicherung verlässt den Server nicht",
+                           f"Die letzte gelungene Kopie nach außen ist {_dauer(jetzt - extern)} her." if extern else
+                           "Die Kopie nach außen ist noch nie gelungen.",
+                           "Die Variablen SICHERUNG_S3_* in Coolify und den Speicher beim Anbieter prüfen."))
     try:
         frei = shutil.disk_usage(settings.data_dir).free // (1024 * 1024)
     except OSError:

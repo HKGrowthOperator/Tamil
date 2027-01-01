@@ -3,6 +3,18 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 02.01.2027, Radar (Nacht)
+
+Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … Mache alles richtig.“
+
+- **Kein Beitrag geht von selbst online, ohne dass die zweite KI das Thema für unbedenklich erklärt.** · Befund der
+  Gesamtprobe: 26 von 50 erfundenen heiklen Titeln („Tamilische Familie muss Deutschland verlassen“) gingen an der
+  Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende
+  Antwort hält an. Die erweiterte Wortliste gilt daneben weiter und lässt sich durch ein „nein“ nicht aufheben. Entwürfe,
+  die vorher geprüft wurden, bleiben beim Menschen. Gilt auch für den Agent-Modus (Feld `heikel` im Block `pruefung`).
+- **Sicherung außerhalb des Servers (aus, bis ein Speicher eingetragen ist).** · Befund: Datenbank und Sicherung liegen auf
+  demselben Volume. · Täglich eine geprüfte Kopie in einen S3-Speicher (`SICHERUNG_S3_*`), feste Plätze statt Löschen.
+
 ## 1.1.2027 (Nachmittag)
 
 Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in

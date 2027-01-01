@@ -53,7 +53,7 @@ def _sqlite_kopie(von: Path, nach: Path) -> None:
         quelle.close()
 
 
-def _fertig_umbenennen(ziel: Path, schreiben) -> None:
+def fertig_umbenennen(ziel: Path, schreiben) -> None:
     """Erst in eine Nebendatei, dann umbenennen: bricht die Sicherung ab (Platte voll, Neustart), bleibt ein älterer
     Stand desselben Tages heil und es liegt keine halbe Sicherung unter dem echten Namen."""
     teil = ziel.with_name(ziel.name + ".teil")
@@ -62,7 +62,8 @@ def _fertig_umbenennen(ziel: Path, schreiben) -> None:
         schreiben(teil)
         teil.replace(ziel)
     finally:
-        teil.unlink(missing_ok=True)
+        for rest in ("", "-wal", "-shm"):  # eine Datenbank im WAL-Modus legt beim Prüfen Begleitdateien an
+            teil.with_name(teil.name + rest).unlink(missing_ok=True)
 
 
 def _bilder_zum_stand(quelle: Path, stamp: str) -> Path | None:
@@ -76,7 +77,7 @@ def erstellen(data_dir: Path, ziel: Path, stamp: str | None = None) -> dict:
     ziel.mkdir(parents=True, exist_ok=True)
     stamp = stand(stamp or date.today().isoformat())
     db_ziel = ziel / f"radar-{stamp}.sqlite"
-    _fertig_umbenennen(db_ziel, lambda teil: _sqlite_kopie(data_dir / "radar.sqlite", teil))
+    fertig_umbenennen(db_ziel, lambda teil: _sqlite_kopie(data_dir / "radar.sqlite", teil))
     bilder = data_dir / "bilder"
     tgz = ziel / f"bilder-{stamp}.tgz"
 
@@ -85,7 +86,7 @@ def erstellen(data_dir: Path, ziel: Path, stamp: str | None = None) -> dict:
             if bilder.is_dir():
                 tar.add(bilder, arcname="bilder")
 
-    _fertig_umbenennen(tgz, packen)
+    fertig_umbenennen(tgz, packen)
     grenze = datetime.now(timezone.utc) - timedelta(days=AUFBEWAHREN_TAGE)
     for alt in ziel.glob("*"):  # nur eigene Sicherungen löschen, nie andere Dateien im Ordner
         if alt.is_file() and _EIGENE_RE.fullmatch(alt.name) and datetime.fromtimestamp(alt.stat().st_mtime, timezone.utc) < grenze:

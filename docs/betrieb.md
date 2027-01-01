@@ -104,8 +104,12 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
   <YYYY-MM-DD>` (prüft Integrität vorher; ohne Datum nennt der Befehl die vorhandenen Stände), danach die App neu
   starten. Der bisherige Stand bleibt als `radar.sqlite.vor-restore-<Zeit>` liegen.
 - Aufbewahrt werden 14 Stände der Datenbank und 3 Bildarchive; fehlt zum Stand ein Bildarchiv, nimmt die
-  Wiederherstellung das nächste spätere. Alles liegt auf demselben Volume wie das Original: für einen Ausfall des Servers
-  das Volume in Coolify zusätzlich nach außen sichern.
+  Wiederherstellung das nächste spätere. Alles liegt auf demselben Volume wie das Original.
+- Kopie außerhalb des Servers: `SICHERUNG_S3_URL` (`https://<endpunkt>/<bucket>`, privater Bucket bei einem
+  S3-Anbieter in der EU, zum Beispiel Hetzner Object Storage), `SICHERUNG_S3_ID`, `SICHERUNG_S3_GEHEIMNIS`, wahlweise
+  `SICHERUNG_S3_REGION`. Dann lädt der Dienst täglich 03:20 die geprüfte Datenbank hoch, montags auch die Bilder. Elf
+  feste Plätze werden reihum überschrieben, nichts ist älter als fünf Wochen. Stände zeigen:
+  `python -m news_radar sicherung ausgelagert`. Neuer Server: `sicherung holen`, dann wie oben `wiederherstellen`.
 - Website: beide Volumes in Coolify sichern (Backups der Persistent Storages).
 - systemd-Variante (HK-Server, nur Alternative): `deploy/install.sh`, `deploy/restore.sh`.
 

@@ -46,6 +46,7 @@ NAMEN = {
     "verzeichnis": "Verzeichnis",
     "digest": "Digest",
     "sicherung": "Sicherung",
+    "sicherung_extern": "Sicherung außerhalb des Servers",
     "bericht": "Lesezugang /api/bericht",
     "stopps": "Stopp-Schalter",
 }
@@ -254,6 +255,11 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende
                  "ohne NOTIFY_WEBHOOK_URL nur im Log (optional)"]))
     out.append(eintrag("sicherung", hinweis=[_letzter_lauf(store, "sicherung"),
                                               "täglich 03:00 nach backup/, läuft auch im Stopp"]))
+    from .sicherung_extern import VARIABLEN as s3
+
+    out.append(eintrag("sicherung_extern", zugaenge=[n for n in s3 if not (env.get(n) or "").strip()],
+                       hinweis=[_letzter_lauf(store, "sicherung-extern") if "sicherung-extern" in plan else
+                                "die Sicherung liegt nur auf demselben Server; fällt er aus, ist sie mit weg"]))
 
     tokens = [n for n, w in (("RADAR_LESE_TOKEN", settings.lese_token), ("RADAR_AGENT_TOKEN", settings.agent_token)) if w]
     out.append(eintrag(
