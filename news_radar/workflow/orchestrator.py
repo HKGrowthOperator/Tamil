@@ -614,6 +614,10 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     fehlt, _ = pruefer.abdeckung(felder, urteile)  # jeder Satz muss geprüft sein, sonst Überarbeitung
     probleme += [SatzUrteil(nr=0, satz=s, urteil="ungedeckt", claim_ids=[], fundstelle="nicht geprüft", kern=True)
                  for s in fehlt]
+    teaser = pruefer.teaser_retten(neu, [u for u in urteile if u.satz.strip() not in p.get("fc_ungedeckt", [])], probleme)
+    if teaser:  # nur der Anreißer war nicht gedeckt: kein neuer Text, kein verworfener Beitrag
+        neu, probleme = {**neu, "teaser": teaser}, []
+    neu = pruefer.vorschau_sichern(neu)
     modell = ctx.settings.modell_fuer("pruefer")
     repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile]},
                            von=modell)
@@ -627,6 +631,8 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     hinweise = [h for h in p.get("hinweise", []) if not h.startswith("Faktencheck: nicht belegt")]
     kopf = (f"Geprüft von zweiter KI ({modell}): {len(urteile)} Sätze gegen die Dokumente geprüft, "
             + (f"{len(gestrichen)} gestrichen" if gestrichen else "alle gedeckt"))
+    if teaser:
+        kopf += "; Teaser durch geprüfte Sätze ersetzt"
     hinweise = [kopf] + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
     hinweise += p.get("text_hinweise", []) + _lektorat_fragen(p.get("lektorat_fakten", []), urteile, neu)
     hinweise += [h for h in _regelbefunde(ctx, story, neu) if h not in hinweise]  # am endgültigen Text gemessen

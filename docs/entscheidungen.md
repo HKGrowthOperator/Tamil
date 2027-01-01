@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Nur der Teaser nicht gedeckt:** Der Radar ersetzt ihn durch Sätze, die die zweite KI als gedeckt beurteilt hat. ·
+  Vorher: neu schreiben, beim zweiten Mal verwerfen, obwohl der Text geprüft war.
+- **Suchmaschinen-Titel und -Beschreibung** prüfte niemand gegen den Text; gestrichene Angaben konnten dort stehen
+  bleiben. · Nennen sie etwas, das nicht im geprüften Beitrag steht, gelten Titel und Teaser.
 - **Artikel ohne `<p>`:** Steht der Text in `<div>`, `<br>`, Listen oder nur in den strukturierten Angaben
   (`articleBody`), liest der Radar ihn jetzt auch; bisher blieb so eine Meldung ein bloßer Hinweis ohne Beitrag. Weist
   die Seite den Text als nicht frei zugänglich aus, wird er nicht gelesen.

@@ -411,6 +411,42 @@ def pruefung_anwenden(felder: dict, urteile: list[SatzUrteil], claims: list[Clai
     return {**felder, "inhalt_html": html_text}, gestrichen, probleme
 
 
+TEASER_MIN, TEASER_MAX = 40, 220
+
+
+def teaser_retten(felder: dict, urteile: list[SatzUrteil], probleme: list[SatzUrteil]) -> str | None:
+    """Ist nur der Teaser beanstandet, steht ein geprüfter Text da, dem nur der Anreißer fehlt. Statt ihn neu schreiben
+    zu lassen oder zu verwerfen: die gedeckten Sätze des Teasers behalten, sonst ein gedeckter Satz aus dem Text (nach
+    Möglichkeit nicht der erste). Es kommt also nur hinein, was die zweite KI gedeckt fand. None, wenn das nicht reicht."""
+    im_teaser = saetze_des_entwurfs({"teaser": felder.get("teaser")})
+    titel = {norm_satz(s) for s in saetze_des_entwurfs({"titel": felder.get("titel")})}
+    schlecht = {norm_satz(u.satz) for u in probleme}
+    if not schlecht or schlecht & titel or not schlecht <= {norm_satz(s) for s in im_teaser}:
+        return None
+    gut = {norm_satz(u.satz) for u in urteile if u.urteil == "gedeckt"} - schlecht - titel
+    rest = " ".join(s for s in im_teaser if norm_satz(s) in gut)
+    if len(rest) >= TEASER_MIN:
+        return rest
+    absaetze = re.findall(r"<p>(.*?)</p>", felder.get("inhalt_html") or "", re.S)  # ohne Überschriften und Quellenzeile
+    saetze = [s for a in absaetze for s in saetze_des_entwurfs({"inhalt_html": a})]
+    wahl = [s for s in saetze if norm_satz(s) in gut and TEASER_MIN <= len(s) <= TEASER_MAX]
+    return next((s for s in wahl if s != saetze[0]), wahl[0] if wahl else None)
+
+
+def vorschau_sichern(felder: dict) -> dict:
+    """Suchmaschinen-Titel und -Beschreibung schreibt die SEO-Rolle vor der Endprüfung, und die prüft sie nicht: Nennen
+    sie etwas, das nicht (mehr) im geprüften Text steht, gelten Titel und Teaser des Beitrags."""
+    from .seo import META_MAX, TITEL_MAX, kuerzen
+
+    text = " ".join(saetze_des_entwurfs(felder)).lower()
+    out = dict(felder)
+    for feld, ersatz, laenge in (("seo_titel", "titel", TITEL_MAX), ("meta_beschreibung", "teaser", META_MAX)):
+        wert = felder.get(feld) or ""
+        if wert and not all(_traegt(f, text, True, _tage_monate(wert)) for f in fakten_beleg(wert)):
+            out[feld] = kuerzen(felder.get(ersatz) or "", laenge)
+    return out
+
+
 def anmerkung(probleme: list[SatzUrteil]) -> str:
     zeilen = [f"- „{u.satz[:200]}“ ({u.urteil})" for u in probleme]
     return ("Die zweite Prüfung (gegen die Dokumente) hat diese Sätze beanstandet. Streiche sie oder formuliere sie so, "
