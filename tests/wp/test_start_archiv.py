@@ -58,3 +58,11 @@ def test_frisches_ohne_foto_steht_vor_altem_mit_foto(wp_cli):
         $viele = array(); for ( $i = 0; $i < 8; $i++ ) { $viele[] = $n( 'Qs G', 4, get_post_thumbnail_id( $fotos[ $i ] ) ); } $aus[] = $name( tamil_oben_zeigbar( array_merge( $neu, $viele ) ) );
         foreach ( array_merge( $neu, $alt, $viele, array( $f ) ) as $i ) { wp_delete_post( $i, true ); } echo wp_json_encode( $aus );"""))
     assert r == ["ABD", "FAB", "ABCDE", "DE", "ABCDE", "G" * 8]
+
+
+def test_sammelkategorie_ist_keine_rubrik(wp_cli):
+    """„Uncategorized“ steht nirgends; ein Beitrag ohne Rubrik zeigt nur sein Datum."""
+    r = json.loads(wp_cli("""$p = wp_insert_post( array( 'post_title' => 'Qr ohne Rubrik', 'post_status' => 'publish', 'post_content' => 'x' ) ); $t = get_term_by( 'slug', 'uncategorized', 'category' );
+        $t = $t ? $t->term_id : wp_insert_term( 'Uncategorized', 'category', array( 'slug' => 'uncategorized' ) )['term_id']; wp_set_post_categories( $p, array( $t ) ); $k = tamil_hauptkategorie( $p ); $h = tamil_anr_imbild( $p ); wp_delete_post( $p, true );
+        echo wp_json_encode( array( $k, str_contains( $h, 'ncategorized' ), str_contains( $h, 'Qr ohne Rubrik' ) ) );"""))
+    assert r == [None, False, True]

@@ -47,3 +47,9 @@ def test_feste_im_eigenen_kalender(wp, wp_cli):
 def test_fest_steht_im_kalender_der_redaktion(wp_cli):
     html = wp_cli("""wp_set_current_user( 1 ); $_GET['monat'] = '2027-10'; ob_start(); tamil_site_kalender_seite(); echo ob_get_clean();""")
     assert '<p class="tk-fest">Deepavali</p>' in html and html.count('class="tk-fest"') == 3
+
+
+def test_ohne_termin_steht_das_naechste_fest_da(wp_cli):
+    r = json.loads(wp_cli("""$vor = static fn( $tage ) => static fn() => wp_date( 'Y-m-d', time() + $tage * DAY_IN_SECONDS ) . ' | Qf Fest';
+        $nah = $vor( 3 ); add_filter( 'theme_mod_tamil_feste', $nah ); $a = tamil_termin_leer(); $erst = array_key_first( tamil_feste() ); echo wp_json_encode( array( $a, tamil_feste()[ $erst ]['name'] ) );"""))
+    assert f"Nächstes Fest: {r[1]}" in r[0] and "/feste/" in r[0]

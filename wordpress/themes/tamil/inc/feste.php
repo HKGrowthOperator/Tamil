@@ -27,6 +27,32 @@ function tamil_fest_bald( string $tag ): string {
 	return array( __( 'heute', 'tamil' ), __( 'morgen', 'tamil' ) )[ $tage ] ?? sprintf( __( 'in %d Tagen', 'tamil' ), $tage );
 }
 
+/**
+ * Bildkachel, wenn kein Termin im Kalender steht: das nächste Fest in den kommenden zwei Monaten, sonst die Bitte um
+ * einen Termin.
+ */
+function tamil_termin_leer(): string {
+	$tag = (string) array_key_first( tamil_feste() );
+	if ( '' === $tag || $tag > wp_date( 'Y-m-d', time() + 60 * DAY_IN_SECONDS ) ) {
+		return tamil_grafik_leer(
+			__( 'Termin einreichen', 'tamil' ),
+			__( 'Gerade steht kein kommender Termin im Kalender. Kennt ihr einen? Schickt ihn der Redaktion, kostenlos für Vereine, Tempel und Schulen.', 'tamil' ),
+			tamil_einreichen_url(),
+			'events'
+		);
+	}
+	$datum = (string) wp_date( 'j. F', (int) ( new DateTimeImmutable( $tag . ' 12:00', wp_timezone() ) )->getTimestamp() );
+	$bald  = tamil_fest_bald( $tag );
+	return tamil_grafik_leer(
+		/* translators: %s: Name des Fests */
+		sprintf( __( 'Nächstes Fest: %s', 'tamil' ), tamil_feste()[ $tag ]['name'] ),
+		/* translators: %s: Tag, etwa „15. Januar, in 14 Tagen“ */
+		sprintf( __( 'Am %s. Feiert euer Tempel oder Verein? Noch steht kein Termin im Kalender, schickt ihn der Redaktion.', 'tamil' ), $datum . ( '' !== $bald ? ', ' . $bald : '' ) ),
+		tamil_eigene_url( 'feste' ),
+		'events'
+	);
+}
+
 tamil_eigene_seite(
 	'feste',
 	array(

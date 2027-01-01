@@ -161,12 +161,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 				echo $tamil_karte; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_termin(), Werte oben escapt
 			}
 			if ( ! $tamil_bald ) {
-				echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
-					__( 'Termin einreichen', 'tamil' ),
-					__( 'Gerade steht kein kommender Termin im Kalender. Kennt ihr einen? Schickt ihn der Redaktion, kostenlos für Vereine, Tempel und Schulen.', 'tamil' ),
-					tamil_einreichen_url(),
-					'events'
-				);
+				echo tamil_termin_leer(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 			}
 			?>
 		</ul>

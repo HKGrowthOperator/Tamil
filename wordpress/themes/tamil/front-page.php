@@ -185,4 +185,5 @@ if ( $tamil_a['archiv'] ) {
 	get_template_part( 'template-parts/home/archiv', null, array( 'ids' => $tamil_a['archiv'] ) );
 }
 
-get_footer();
+// Folgt auf das Billboard kein Block mehr, weiß der Fuß: keine zweite Eigenanzeige direkt darunter
+get_footer( null, array( 'davor' => '' !== $tamil_billboard && ! $tamil_a['rubriken'] && ! $tamil_a['archiv'] ? 'billboard' : '' ) );

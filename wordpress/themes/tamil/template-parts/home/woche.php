@@ -74,12 +74,7 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 						echo tamil_grafik_termin( $tamil_id, 'h3', count( $tamil_termine ) < 3 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_termin()
 					}
 					if ( ! $tamil_termine ) {
-						echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
-							__( 'Termin einreichen', 'tamil' ),
-							__( 'Gerade steht kein kommender Termin im Kalender. Kennt ihr einen? Schickt ihn der Redaktion, kostenlos für Vereine, Tempel und Schulen.', 'tamil' ),
-							tamil_einreichen_url(),
-							'events'
-						);
+						echo tamil_termin_leer(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 					}
 					?>
 				</ul>

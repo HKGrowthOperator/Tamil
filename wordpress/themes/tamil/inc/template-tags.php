@@ -262,14 +262,15 @@ function tamil_anzeige( string $platz ): void {
  * Abstand (kein Bereich im Bereich, axe landmark-complementary-is-top-level).
  *
  * @param string $klasse Klasse des umgebenden Elements („innen anzeige-zwischen“ oder ein Rasterbereich).
+ * @param string $davor  Werbeplatz, der unmittelbar darüber steht (dann keine zweite Eigenanzeige).
  */
-function tamil_leaderboard( string $klasse = 'innen anzeige-zwischen' ): bool {
+function tamil_leaderboard( string $klasse = 'innen anzeige-zwischen', string $davor = '' ): bool {
 	static $gezeigt = false;
 	if ( $gezeigt || ! function_exists( 'tamil_site_anzeige' ) ) {
 		return false;
 	}
 	$gezeigt = true;
-	$html    = tamil_site_anzeige( 'leaderboard', false );
+	$html    = tamil_site_anzeige( 'leaderboard', false, $davor );
 	if ( '' !== $html ) {
 		echo '<div class="' . esc_attr( $klasse ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Werbeplatz aus dem Plugin, dort escapt
 	}
