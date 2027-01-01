@@ -35,7 +35,7 @@ def _contains(text: str, term: str, exact: bool = False, suffix: int = 0) -> boo
         return term.rstrip("\u0bcd") in text
     flags = 0 if exact else re.I
     tail = rf"[a-zäöüß]{{0,{suffix}}}" if suffix else ""
-    return re.search(rf"(?<![\w]){re.escape(term)}{tail}(?![\w])", text, flags) is not None
+    return re.search(rf"(?<![\w]){re.escape(term)}{tail}(?![^\W_])", text, flags) is not None
 
 
 def score_item(item: NewsItem, keywords: dict[str, int]) -> int:

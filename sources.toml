@@ -915,7 +915,8 @@ herkunft = ["Sri Lanka", "Sri Lankan", "இலங்கை", "Tamil Nadu", "த�
 # Sri Lanka“, „ஜேர்மனியில் இலங்கை தமிழர் கைது“). Lateinisch am Wortanfang („deutsch“ trifft deutsche, Deutschland;
 # „schweiz“ trifft Schweizer), Tamil-Schrift als Teilstring („ஜேர்மன்“ trifft ஜேர்மனியில்). „ஆஸ்திரிய“ trifft nicht
 # ஆஸ்திரேலியா (Australien), „austria“ nicht Australia.
-dach_hinweise = ["deutsch", "german", "österreich", "oesterreich", "austria", "schweiz", "swiss", "switzerland",
+dach_hinweise = ["bundesrat", "nationalrat", "ständerat", "kantonsrat", "bundestag", "staatssekretariat für migration",
+         "bundesverwaltungsgericht", "verwaltungsgericht", "ausländerbehörde", "deutsch", "german", "österreich", "oesterreich", "austria", "schweiz", "swiss", "switzerland",
                  "ஜேர்மன்", "ஜெர்மன்", "யேர்மன்", "சுவிஸ்", "சுவிற்சர்லாந்", "சுவிட்சர்லாந்", "ஆஸ்திரிய",
                  "ஒஸ்ரிய", "ஒஸ்திரிய",
                  # Genf (UNHRC, Kundgebungen der Diaspora) – nicht in [regions.staedte], damit das Ranking gleich bleibt

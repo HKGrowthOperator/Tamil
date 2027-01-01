@@ -507,3 +507,9 @@ def test_orte_mit_tamilischem_tempel_sind_kein_ausland(settings):
     for titel in ("Farben, Klänge und Spezialitäten: Ein Hauch Sri Lanka in Kirchheim", "Hinduistisches Tempelfest in Kirchheim",
                   "Mit bunten Gewändern wurde in Kirchheim einer hinduistischen Göttin gehuldigt"):
         assert filtering.select([item(titel, source="Google News DACH")], settings, set(), [], now=NOW), titel
+
+
+def test_gendern_mit_unterstrich_und_behoerden_als_dach_hinweis(settings):
+    for titel in ("Tamil_innen in Basel feiern Neujahr", "Tamil:innen in Bern feiern Neujahr",
+                  "Bundesrat verlängert Migrationsabkommen mit Sri Lanka", "Bundesverwaltungsgericht stoppt Rückführung nach Sri Lanka"):
+        assert filtering.select([item(titel, source="Google News DACH")], settings, set(), [], now=NOW), titel
