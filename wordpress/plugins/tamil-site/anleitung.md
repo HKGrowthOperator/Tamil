@@ -22,7 +22,7 @@ wird nur, was ihr speichert.
 | Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
 | Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |
 | Die Woche posten | Beiträge → Wochenüberblick | Ein fertiger Text für WhatsApp-Kanal, Instagram und Facebook: Filme mit Städten und Termine der nächsten sieben Tage, neue Beiträge der letzten sieben Tage. Abgesagtes fehlt |
-| Seiten je Stadt | nichts zu tun | `/stadt/berlin/` entsteht von selbst aus Kinolisten, Terminen und „Ort der Meldung“; gut zum Teilen in örtlichen Gruppen |
+| Seiten je Stadt | nichts zu tun | `/stadt/berlin/` entsteht von selbst aus Kinolisten, Terminen und „Ort der Meldung“; gut zum Teilen in örtlichen Gruppen. „Kalender abonnieren“ bringt die Termine dieser Stadt aufs Handy |
 | Lesezahlen | Startseite der Verwaltung „Meistgelesen“, ausführlich unter Beiträge → Lesezahlen | Welche Artikel gelesen werden und ob die Leser von Google, WhatsApp oder Instagram kommen. Darunter: wonach Leser gesucht und nichts gefunden haben. Einschalten: Einstellungen → Tamil.de Website → Funktionen |
 | Konzert-Tickets | Design → Customizer → Production | Der Ticket-Knopf verschwindet nach dem eingetragenen letzten Tag |
 | Jemand fragt nach seinen Daten | Werkzeuge → Personenbezogene Daten exportieren oder löschen | Findet Einsendungen, Vorschläge fürs Verzeichnis und Werbebuchungen zu einer E-Mail-Adresse. Bezahlte Buchungen bleiben; die Kopie im Cockpit dort löschen |

@@ -39,6 +39,9 @@ if ( ! $tamil_eine ) {
 				<?php if ( ! $tamil_nichts ) : ?>
 					<a class="textlink" href="<?php echo esc_url( tamil_wa_teilen( tamil_stadt_titel( $tamil_s ), tamil_stadt_url( $tamil_s['slug'] ) ) ); ?>"><?php esc_html_e( 'Per WhatsApp schicken', 'tamil' ); ?></a>
 				<?php endif; ?>
+				<?php if ( $tamil_s['termine'] ) : ?>
+					<a class="textlink" href="<?php echo esc_url( (string) preg_replace( '#^https?:#', 'webcal:', home_url( '/termine.ics?stadt=' . $tamil_s['slug'] ) ), array( 'webcal' ) ); ?>"><?php esc_html_e( 'Kalender abonnieren', 'tamil' ); ?></a>
+				<?php endif; ?>
 			<?php endif; ?>
 			<a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a>
 		</p>

@@ -3,7 +3,8 @@
  * Erzeugte Dateien unter festen Adressen: Nachrichten-Sitemap für Google News und Termine als Kalenderdatei.
  *
  *   /news-sitemap.xml      Beiträge der letzten 48 Stunden (Vorgabe von Google News); steht in der robots.txt
- *   /termine.ics           alle kommenden Termine, zum Abonnieren im Kalender auf Handy und Rechner
+ *   /termine.ics           alle kommenden Termine, zum Abonnieren im Kalender auf Handy und Rechner;
+ *                          ?stadt=berlin nur die einer Stadt (leer, wenn dort nichts ansteht, damit ein Abo gültig bleibt)
  *   <Beitrag>?kalender=1   ein einzelner Termin zum Speichern
  *
  * Die Adressen brauchen keine Umschreibregeln: Verglichen wird der Pfad der Anfrage, sobald WordPress geladen ist.
@@ -32,6 +33,11 @@ function tamil_site_dateien_ausliefern(): void {
 			tamil_site_datei_senden( 'application/xml', tamil_site_news_sitemap() );
 			break;
 		case 'termine.ics':
+			$stadt = isset( $_GET['stadt'] ) && is_string( $_GET['stadt'] ) ? sanitize_title( wp_unslash( $_GET['stadt'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- öffentlicher Link, liest nur
+			if ( '' !== $stadt && function_exists( 'tamil_staedte_aktuell' ) ) {
+				$eine = tamil_staedte_aktuell()[ $stadt ] ?? array();
+				tamil_site_datei_senden( 'text/calendar', tamil_site_ics( $eine['termine'] ?? array(), (string) ( $eine['name'] ?? '' ) ), 'termine-' . $stadt . '.ics' );
+			}
 			$ids = array_map( 'intval', tamil_site_upcoming_events( 200, array( 'fields' => 'ids' ) )->posts );
 			tamil_site_datei_senden( 'text/calendar', tamil_site_ics( $ids ), 'termine.ics' );
 	}
@@ -136,11 +142,12 @@ function tamil_site_ics_zeile( string $zeile ): string {
  * Termine als iCalendar. Ohne Uhrzeit wird es ein ganztägiger Eintrag; mit Beginn, aber ohne Ende steht kein Ende da
  * (nichts erfinden). Zeiten gehen als UTC hinaus, das versteht jeder Kalender.
  *
- * @param int[] $ids Beiträge mit Termin.
+ * @param int[]  $ids   Beiträge mit Termin.
+ * @param string $stadt Name der Stadt für den Titel des Kalenders, leer für alle.
  */
-function tamil_site_ics( array $ids ): string {
+function tamil_site_ics( array $ids, string $stadt = '' ): string {
 	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-	$name = wp_strip_all_tags( (string) get_bloginfo( 'name' ) );
+	$name = wp_strip_all_tags( (string) get_bloginfo( 'name' ) ) . ( '' !== $stadt ? ', ' . $stadt : '' );
 	$out  = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tamil.de//Termine//DE\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n"
 		/* translators: %s: Name der Website */
 		. tamil_site_ics_zeile( 'X-WR-CALNAME:' . tamil_site_ics_text( sprintf( __( 'Termine von %s', 'tamil-site' ), $name ) ) )

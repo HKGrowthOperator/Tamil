@@ -102,3 +102,11 @@ def test_oeffnungszeiten_fuer_suchmaschinen(wp_cli):
     }
     raus = json.loads(wp_cli(f"echo wp_json_encode( array_map( 'tamil_site_vz_zeiten_schema', json_decode( '{json.dumps(list(proben))}', true ) ) );".replace("\\", "\\\\")))
     assert raus == list(proben.values())
+
+
+def test_kalender_einer_stadt(wp, stadt):
+    assert 'href="webcal:' in wp.get("/stadt/qxuebingen/").text and "/termine.ics?stadt=qxuebingen" in wp.get("/stadt/qxuebingen/").text
+    ics = wp.get("/termine.ics?stadt=qxuebingen")
+    assert ics.headers["Content-Type"].startswith("text/calendar") and ics.text.count("BEGIN:VEVENT") == 1 and "Qx Tempelfest" in ics.text
+    leer = wp.get("/termine.ics?stadt=qxnirgends")
+    assert leer.status_code == 200 and "BEGIN:VEVENT" not in leer.text and "END:VCALENDAR" in leer.text
