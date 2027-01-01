@@ -210,3 +210,20 @@ def test_alter_kinoentwurf_geht_mit_getrenntem_namen_und_spielzeit_nach_wordpres
     assert meta["kino_fakten"]["kinos"][0]["kino"] == "Filmpalast am ZKM"
     assert fakten["kinos"][0]["kino"] == "Filmpalast am ZKM - Karlsruhe"  # Entwurf selbst unverändert
     assert "18.10.2026 bis 25.10.2026" in render.render_kino_liste(fakten)
+
+
+def test_film_ohne_ende_bleibt_auch_in_der_zweiten_woche(settings):
+    """Cineplexx nennt nur den Filmstart; solange der Film im Programm steht, gehört er in die laufende Kinowoche."""
+    show = kp.Show("Jailer 2", "Cineplexx", "Wien", "AT", von=date(2026, 10, 2), offen=True)
+    assert [i.facts["woche"] for i in kp.aggregate_shows([show], NOW)] == ["2026-W42"]
+    bald = kp.Show("Jana Nayagan", "Cineplexx", "Wien", "AT", von=date(2026, 10, 23), offen=True)
+    assert [i.facts["woche"] for i in kp.aggregate_shows([bald], NOW)] == ["2026-W43"]
+
+
+def test_kinoheld_fehlerantwort_ist_keine_leere_liste(settings):
+    class Http(FakeHttp):
+        def post(self, url, **kw):
+            return self._resp({"data": {"search": None}, "errors": [{"message": "kaputt"}]})
+
+    with pytest.raises(ValueError, match="kaputt"):
+        kp.fetch_kinoheld(Source(name="kinoheld", type="kino", provider="kinoheld"), settings, http=Http({}))

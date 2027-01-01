@@ -50,6 +50,7 @@ class Show:
     bis: date | None = None
     url: str = ""
     provider: str = ""
+    offen: bool = False  # läuft seit `von`, Ende unbekannt: zählt auch für die laufende Kinowoche
 
 
 def is_tamil(*texts: str) -> bool:
@@ -183,7 +184,10 @@ def fetch_kinoheld(source: Source, settings: Settings, http=requests) -> list[Sh
     resp = http.post(url, json={"query": KINOHELD_QUERY}, headers={"User-Agent": USER_AGENT}, timeout=15)
     resp.raise_for_status()
     shows = []
-    treffer = resp.json().get("data", {}).get("search", []) or []
+    daten = resp.json()
+    if daten.get("errors"):  # GraphQL meldet Fehler mit Status 200; eine leere Liste zöge alle Spielorte ab
+        raise ValueError(f"kinoheld: {str(daten['errors'])[:200]}")
+    treffer = (daten.get("data") or {}).get("search") or []
     for r in treffer:
         if r.get("__typename") != "Show" or not is_tamil(r.get("name")):
             continue
@@ -228,7 +232,8 @@ def fetch_cineplexx(source: Source, settings: Settings, http=requests) -> list[S
         url = f"https://www.cineplexx.at/film/{m['shortURL']}" if m.get("shortURL") else "https://www.cineplexx.at/"
         for cid in m.get("cinemaIds") or []:
             c = cinemas.get(cid, {})
-            shows.append(Show(film, c.get("name", f"Cineplexx {cid}"), _cineplexx_city(c), "AT", von=von, url=url, provider="cineplexx"))
+            shows.append(Show(film, c.get("name", f"Cineplexx {cid}"), _cineplexx_city(c), "AT", von=von, url=url, provider="cineplexx",
+                              offen=True))
     return shows
 
 
@@ -297,6 +302,8 @@ def _weeks_of(show: Show, weeks: list[tuple[int, int]]) -> list[tuple[int, int]]
         return [w] if w in weeks else []
     if show.von or show.bis:
         von, bis = show.von or show.bis, show.bis or show.von
+        if show.offen and not show.bis:  # noch im Programm: sonst fehlte der Film ab der zweiten Woche
+            bis = max(bis, date.fromisocalendar(weeks[0][0], weeks[0][1], 4))
         return [w for w in weeks if _week_overlaps(w, von, bis)]
     return []
 
