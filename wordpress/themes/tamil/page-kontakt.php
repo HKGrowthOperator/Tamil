@@ -123,21 +123,20 @@ $tamil_masse = static function ( string $platz, array $f ): string {
 			<div class="block-kopf">
 				<h2 class="block-titel" id="werben-titel"><?php esc_html_e( 'Werben auf Tamil.de', 'tamil' ); ?></h2>
 				<?php if ( tamil_seite( 'werben' ) ) : ?>
-					<a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'werben' ) ); ?>"><?php esc_html_e( 'Werbeplatz buchen', 'tamil' ); ?></a>
+					<a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'werben' ) ); ?>"><?php esc_html_e( 'Werbung anfragen', 'tamil' ); ?></a>
 				<?php endif; ?>
 			</div>
 			<?php /* translators: %d: Anzahl der Werbeplätze */ ?>
 			<p class="block__zeile"><?php echo esc_html( sprintf( __( '%d feste Werbeplätze, die auf jeder Seite an derselben Stelle stehen: Leserinnen und Leser wissen, wo Werbung steht, und Kunden wissen, was sie buchen.', 'tamil' ), count( $tamil_formate ) ) ); ?></p>
 			<div class="tafel-wrap">
 				<table class="tafel plaetze">
-					<thead><tr><th scope="col"><?php esc_html_e( 'Platz', 'tamil' ); ?></th><th scope="col"><?php esc_html_e( 'Format', 'tamil' ); ?></th><th scope="col"><?php esc_html_e( 'Wo', 'tamil' ); ?></th><th scope="col"><?php esc_html_e( 'Preis', 'tamil' ); ?></th></tr></thead>
+					<thead><tr><th scope="col"><?php esc_html_e( 'Platz', 'tamil' ); ?></th><th scope="col"><?php esc_html_e( 'Format', 'tamil' ); ?></th><th scope="col"><?php esc_html_e( 'Wo', 'tamil' ); ?></th></tr></thead>
 					<tbody>
 						<?php foreach ( $tamil_formate as $tamil_platz => $tamil_f ) : ?>
 							<tr>
 								<th scope="row"><?php echo esc_html( $tamil_f['name'] ); ?></th>
 								<td class="masse"><?php echo esc_html( $tamil_masse( (string) $tamil_platz, $tamil_f ) ); ?></td>
 								<td><?php echo esc_html( ucfirst( $tamil_f['wo'] ) ); ?></td>
-								<td class="preis"><?php esc_html_e( 'auf Anfrage', 'tamil' ); ?></td>
 							</tr>
 						<?php endforeach; ?>
 					</tbody>
@@ -145,7 +144,7 @@ $tamil_masse = static function ( string $platz, array $f ): string {
 			</div>
 			<p class="aktionen">
 				<?php if ( tamil_seite( 'werben' ) ) : ?>
-					<a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'werben' ) ); ?>"><?php esc_html_e( 'Alles zu Werbeplätzen und Buchung', 'tamil' ); ?></a>
+					<a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'werben' ) ); ?>"><?php esc_html_e( 'Alle Werbeplätze und Anfrage', 'tamil' ); ?></a>
 				<?php endif; ?>
 				<?php if ( $tamil_email ) : ?>
 					<a class="textlink" href="mailto:<?php echo esc_attr( antispambot( $tamil_email ) ); ?>?subject=<?php echo rawurlencode( __( 'Werbeanfrage', 'tamil' ) ); ?>"><?php esc_html_e( 'Werbeanfrage per E-Mail', 'tamil' ); ?></a>

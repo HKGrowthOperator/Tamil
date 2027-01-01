@@ -32,7 +32,7 @@ function tamil_site_werbung_admin_hinweise(): string {
 		$out .= '<div class="notice notice-warning inline"><p>' . esc_html__( 'Der Funktionsschalter „Werbebuchung“ ist aus (Einstellungen → Tamil.de Website). Die Seite „Werben“, die Auslieferung gebuchter Anzeigen und die Zahlungsmeldungen sind abgeschaltet.', 'tamil-site' ) . '</p></div>';
 	}
 	if ( ! tamil_site_stripe_bereit() ) {
-		$out .= '<div class="notice notice-warning inline"><p>' . esc_html__( 'Stripe ist nicht eingerichtet: STRIPE_SECRET_KEY und STRIPE_WEBHOOK_SECRET fehlen in der Umgebung. Die Seite „Werben“ zeigt „Online-Zahlung noch nicht eingerichtet“; kein Platz ist online buchbar.', 'tamil-site' ) . '</p></div>';
+		$out .= '<div class="notice notice-warning inline"><p>' . esc_html__( 'Stripe ist nicht eingerichtet: STRIPE_SECRET_KEY und STRIPE_WEBHOOK_SECRET fehlen in der Umgebung. Die Seite „Werben“ führt zum Anfrageformular; kein Platz ist online buchbar.', 'tamil-site' ) . '</p></div>';
 	} elseif ( tamil_site_stripe_testmodus() ) {
 		$out .= '<div class="notice notice-info inline"><p>' . esc_html__( 'Stripe im Testmodus: Zahlungen sind nicht echt.', 'tamil-site' ) . '</p></div>';
 	}

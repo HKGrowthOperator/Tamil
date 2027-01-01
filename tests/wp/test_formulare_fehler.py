@@ -80,7 +80,8 @@ def seite_werben(wp_cli):
 
 def test_buchung_wiederfinden_mit_eigenen_fehlern(wp, seite_werben):
     kopf = {"X-Tamil-Funktionen": "werbung"}
-    html = requests.get(seite_werben, headers=kopf, timeout=30).text
+    assert 'value="wiederfinden"' not in requests.get(seite_werben, headers=kopf, timeout=30).text  # ohne Zahlung und Buchungen nicht nötig
+    html = requests.get(f"{seite_werben}?wb=uebersicht", headers=kopf, timeout=30).text
     form = re.search(r'<form class="wb-formular"[^>]*>(?:(?!</form>).)*name="tamil_wb_aktion" value="wiederfinden"', html, re.S)
     assert form and " novalidate" in form.group(0)[:200]
     nonce = re.search(r'name="_wpnonce" value="([^"]+)"[^>]*>\s*<input type="hidden" name="tamil_wb_aktion" value="wiederfinden"', html).group(1)

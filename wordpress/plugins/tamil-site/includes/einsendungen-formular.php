@@ -743,7 +743,7 @@ function tamil_site_einsendung_formular( string $art ): void {
 	}
 	$zustand      = tamil_site_einsendung_zustand();
 	$aktiv        = ( $zustand['art'] ?? '' ) === $art;
-	$werte        = $aktiv ? (array) ( $zustand['werte'] ?? array() ) : array();
+	$werte        = $aktiv ? (array) ( $zustand['werte'] ?? array() ) : (array) apply_filters( 'tamil_site_einsendung_vorbelegung', array(), $art );
 	$fehler       = $aktiv ? (array) ( $zustand['fehler'] ?? array() ) : array();
 	$meldung      = $aktiv ? (string) ( $zustand['meldung'] ?? '' ) : '';
 	$einwilligung = tamil_site_einsendung_einwilligung();

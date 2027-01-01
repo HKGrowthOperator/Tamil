@@ -1269,7 +1269,6 @@ ul.formular-wahl:not([hidden]), .seite .inhalt > ul.formular-wahl { display: fle
 .formular-wahl a[aria-current] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
 .formular-wahl ~ [hidden] { display: none; }
 /* Maße aus dem Plugin halten „728 × 90“ und „768 px“ mit geschützten Leerzeichen zusammen; sonst darf die Zelle umbrechen */
-.tafel.plaetze .preis { white-space: nowrap; }
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
 .formular-wahl:not([hidden]) ~ .kontakt__formular { margin-top: 0; }
 .tf, .kontakt__formular { scroll-margin-top: 16px; } /* Sprung zum Formular: Luft unter dem festen Kopf */
@@ -1373,11 +1372,20 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 /* Verzeichnis */
 .vz-suche { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end; padding: 16px 0; border-top: 1px solid var(--linie-stark); border-bottom: 1px solid var(--linie); }
 .vz-suche .vz-aktion { margin: 0; }
-.vz-vorschlagen a, .vz-zurueck a, .vz-aenderung a, .vz-seiten a {
+/* Handy: Suche breit, Auswahl zu zweit nebeneinander, damit die ersten Einträge ohne langes Blättern zu sehen sind */
+@media (max-width: 480px) {
+  .vz-suche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .vz-suche > :is(:first-child, .vz-aktion) { grid-column: 1 / -1; }
+}
+.vz-einleitung { max-width: 42em; margin-bottom: 20px; }
+.vz-einleitung a { white-space: nowrap; }
+.vz-zahl { margin-top: 12px; font-size: 15px; color: var(--leise); }
+.vz-zahl a { margin-left: 8px; }
+.vz-zurueck a, .vz-aenderung a, .vz-seiten a {
   display: inline-flex; align-items: center; min-height: 44px; font-weight: 600;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
 }
-.vz-vorschlagen a:hover, .vz-zurueck a:hover, .vz-aenderung a:hover, .vz-seiten a:hover { color: var(--rot); }
+.vz-zurueck a:hover, .vz-aenderung a:hover, .vz-seiten a:hover { color: var(--rot); }
 .vz-leer { padding: 16px 0; color: var(--leise); }
 .vz-liste { margin-top: 8px; border-top: 1px solid var(--linie-stark); list-style: none !important; padding: 0 !important; }
 .inhalt .vz-liste li + li { margin-top: 0; }
@@ -1402,6 +1410,11 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 .wb-tabelle thead th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--linie-stark); font-size: 13px; font-weight: 600; color: var(--leise); }
 .wb-tabelle td, .wb-tabelle tbody th { padding: 10px 12px 10px 0; border-top: 1px solid var(--linie); }
 .wb-tabelle tbody th { font-weight: 650; }
+.wb-wo { display: flex; gap: 14px; align-items: flex-start; }
+.wb-anfragen { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.inhalt .wb-knopf, .inhalt .wb-knopf:hover { text-decoration: none; }
+.wb-zahlung-aus > p + p { margin-top: 14px; }
+.wb-zahlung-aus + .wb-tabelle-wrap { margin-top: 24px; }
 .inhalt .wb-preise { list-style: none; padding: 0; }
 .inhalt .wb-preise li + li { margin-top: 2px; }
 .wb-platzhalter { font-style: normal; color: var(--leise); }
@@ -1412,6 +1425,9 @@ input[type="file"] { padding: 10px; font-size: 15px; }
   .wb-tabelle tr { padding: 10px 0; border-bottom: 1px solid var(--linie); }
   .wb-tabelle td, .wb-tabelle tbody th { border-top: 0; padding: 2px 0; }
   .wb-tabelle td[data-label]::before { font-weight: 600; color: var(--leise); }
+  .wb-tabelle td.wb-wo { display: flex; }
+  .wb-tabelle td.wb-wo[data-label]::before { content: none; }
+  .wb-anfragen { margin: 0; }
   /* Preis wie die anderen Angaben hinter der Beschriftung in derselben Zeile (Q2-11) */
   .wb-tabelle td[data-label] .wb-preise { display: inline; }
   .wb-tabelle td[data-label] .wb-preise li { display: inline; }

@@ -250,7 +250,7 @@ def test_preisseite_platzhalter_und_naechster_termin(wb):
     assert "200,00 €" in html  # sidebar 7 Tage
     zeile = re.search(r"<tr><th scope=\"row\">Billboard</th>.*?</tr>", html, re.S).group(0)
     assert zeile.count("auf Anfrage") == 2 and "€" not in zeile  # Preis und Termin, keine Tage-Liste ohne Preis
-    assert "Online-Zahlung noch nicht eingerichtet" not in html  # Stripe (Fake) ist eingerichtet
+    assert "wb-zahlung-aus" not in html  # Stripe (Fake) ist eingerichtet
     zeile = re.search(r"<tr><th scope=\"row\">Half Page</th>.*?</tr>", html, re.S).group(0)
     assert "wb=buchen" in zeile and re.search(r"\d\d\.\d\d\.\d{4}", zeile)
     zeile = re.search(r"<tr><th scope=\"row\">Billboard</th>.*?</tr>", html, re.S).group(0)
@@ -277,14 +277,14 @@ def ohne_stripe(wp, wp_cli):
 
 
 def test_ohne_stripe_klarer_stand_statt_fehler(ohne_stripe):
-    """Ohne Schlüssel: „Online-Zahlung noch nicht eingerichtet“ auf der Preisseite und im Buchungsweg, kein Buchen-Knopf,
+    """Ohne Schlüssel: Weg über die Anfrage auf der Preisseite und im Buchungsweg, kein Buchen-Knopf,
     kein Formular für Kundendaten und keine Reservierung."""
     html = requests.get(ohne_stripe, timeout=30).text
-    assert "Online-Zahlung noch nicht eingerichtet" in html and "wb=buchen" not in html
+    assert "Werbung anfragen" in html and "wb=buchen" not in html
     assert "200,00 €" in html  # der Preis steht trotzdem da
     for adresse in (f"{ohne_stripe}?wb=buchen", f"{ohne_stripe}?wb=buchen&platz=sidebar&laufzeit=7"):
         html = requests.get(adresse, timeout=30).text
-        assert "Online-Zahlung noch nicht eingerichtet" in html, adresse
+        assert "Werbung anfragen" in html, adresse
         assert 'name="tamil_wb_aktion" value="buchen"' not in html and "Freie Termine zeigen" not in html
         assert "kritischer Fehler" not in html and "Fatal" not in html
     assert _php("echo wp_json_encode( tamil_site_werbung_buchbar( 'sidebar', 7 ) );") is False
@@ -306,7 +306,7 @@ def test_buchen_spalte_und_steuerhinweis_nur_wenn_sinnvoll(wb):
     _php("update_option( 'tamil_site_werbung_angebote', array( 'laufzeiten' => array( 7 ), 'vorlauf' => 2 ), false );")
     html = requests.get(wb.seite, timeout=30).text  # keine Preise: nichts buchbar, kein Steuerhinweis
     assert not _buchen_spalte(html) and "Preise inklusive Umsatzsteuer" not in html and "<td></td></tr>" not in html
-    assert "auf Anfrage" in html
+    assert "Preis je Laufzeit" not in html and "auf Anfrage" not in html  # zwei Spalten, die nichts sagen
 
 
 def test_ohne_stripe_preise_ohne_buchen_spalte(ohne_stripe):
@@ -852,3 +852,20 @@ def test_deinstallation_entfernt_tabellen_und_option():
                  "tamil_site_werbung_angebote"):
         assert name in text
     assert "DROP TABLE IF EXISTS" in text
+
+
+def test_werben_ohne_preise_mit_anfrageformular(ohne_stripe):
+    """Ohne Preis und ohne Zahlung: keine leeren Spalten, das Formular steht auf derselben Seite und kennt den gewählten Platz."""
+    alt = _php("echo wp_json_encode( get_option( 'tamil_site_funktionen', array() ) );")
+    _php("""$f = (array) get_option( 'tamil_site_funktionen', array() ); $f['einreichungen'] = true; update_option( 'tamil_site_funktionen', $f );
+        $a = get_option( 'tamil_site_werbung_angebote' ); $a['plaetze']['sidebar']['preise'] = array(); update_option( 'tamil_site_werbung_angebote', $a, false ); echo 1;""")
+    try:
+        antwort = requests.get(f"{ohne_stripe}?anfrage=sidebar", timeout=30)
+        html = antwort.text
+        assert "Preis je Laufzeit" not in html and "Nächster freier Termin" not in html and "auf Anfrage" not in html
+        assert "?anfrage=sidebar#tf-werbung" in html and 'id="tf-werbung"' in html
+        assert 'name="tf[platz_zeitraum]" maxlength="300" value="Half Page, "' in html
+        assert "no-store" in antwort.headers.get("Cache-Control", "")
+        assert 'value="Half' not in requests.get(f"{ohne_stripe}?anfrage=quatsch", timeout=30).text
+    finally:
+        _php(f"update_option( 'tamil_site_funktionen', json_decode( '{json.dumps(alt or {})}', true ) ?: array() ); echo 1;")
