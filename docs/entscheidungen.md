@@ -32,6 +32,11 @@ Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/ue
   lagen in einer langen Tabelle. · Entstehen von selbst aus Kinolisten, Terminen und „Ort der Meldung“, nichts zu pflegen.
   Bei Google und in der Sitemap stehen nur Städte mit Programm; sonst bleibt die Adresse erreichbar, aber „noindex“
   (`themes/tamil/inc/stadtseiten.php`).
+- **Zeitauslöser im Container.** · Befund: Geplante Beiträge, Sicherung und Löschfristen hingen daran, dass jemand die Seite
+  aufruft und der Server sich über die eigene öffentliche Adresse erreicht. · `docker/start.sh` stößt `wp-cron.php` jede
+  Minute von innen an; der übliche Weg von WordPress bleibt zusätzlich an.
+- **Kalender und Wochenüberblick** (Beiträge → …): der Monat auf einen Blick; ein fertiger Text für WhatsApp, Instagram und
+  Facebook aus Kinolisten, Terminen und neuen Beiträgen. Beide zeigen nur, sie veröffentlichen nichts.
 - **Redaktion:** Prüfliste, Kopieren, Schlagwort-Vorschläge, Weitersagen, Übersicht, tote Links. Nur Hinweise und
   Vorschläge; nichts ändert sich ohne Speichern.
 - **Umzug der Domain:** Liste vergeblich aufgerufener alter Adressen, mit einem Klick umgeleitet; feste Seiten, tote Links.
