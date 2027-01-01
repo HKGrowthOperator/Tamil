@@ -79,6 +79,12 @@ Beiträge → Anleitung.
   Beiträge. · „Nichts ist leer“.
 - **Seitentitel von Suche, 404 und Folgeseiten** setzt das Theme selbst auf Deutsch. · Im Container fehlt das Sprachpaket,
   wenn der Download beim Bau scheitert.
+- **Kein Springen bei langsamem Netz.** · Befund: Kam das HTML stückweise an, wanderte auf Kino, Events, Kontakt und
+  Einreichen Sichtbares (bis 0,30; gut ist unter 0,10). · Die Kuppel steht im HTML am Ende ihres Bereichs; Auswahl der
+  Formulare und Filter sind von Anfang an da und per `@media (scripting)` ohne Skript ausgeblendet. Nicht mehr mit `hidden`
+  verstecken und per Skript zeigen, was im ersten Bildschirm steht.
+- **Gleiches Datum, feste Reihenfolge:** Der zuletzt angelegte Beitrag zuerst. · Sonst entschied die Datenbank bei jeder
+  Abfrage neu, und beim Blättern konnte ein Beitrag doppelt stehen oder fehlen.
 - **`*.md` im Theme und Plugin** liefert der Webserver nicht aus (Dockerfile).
 - **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
   CSV-Ausgabe für die Buchhaltung.
