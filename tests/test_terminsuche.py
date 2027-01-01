@@ -1,5 +1,5 @@
 """Unscharfe Suche einer Terminseite (Eventfrog) und Programmseiten mit Jahreszahl in der Adresse. Kein Netz."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -50,7 +50,11 @@ def test_treffer_ohne_tamilisches_wort_wird_nachgelesen(ctx):
     assert picked == {"https://e.ch/jana": False, "https://e.ch/pongal": True}  # den ersten beurteilt noch das kleine Modell
     ctx.gelesen.clear()
     fundstelle.ergaenzen(ctx, [termin(i.title, i.url) for i in alle], set(), NOW)
-    assert ctx.gelesen == ["https://e.ch/kaputt"]  # nur der Ausfall wird noch einmal versucht
+    assert ctx.gelesen == []  # der Ausfall wartet ein paar Stunden
+    spaeter = NOW + timedelta(hours=fundstelle.NOCH_EINMAL_H, minutes=1)
+    ctx.uhr = lambda: spaeter
+    fundstelle.ergaenzen(ctx, [termin(i.title, i.url) for i in alle], set(), spaeter)
+    assert ctx.gelesen == ["https://e.ch/kaputt"]  # nur er wird noch einmal versucht
 
 
 def test_kalender_der_community_bleiben_eindeutig(ctx):

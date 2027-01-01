@@ -94,4 +94,25 @@ def test_ausfall_einer_seite_haelt_nichts_auf(umgebung):
     ctx, _ = umgebung
     ctx.fetch_text = lambda u: (_ for _ in ()).throw(net.HTTPError(500, u))
     items, n = fundstelle.ergaenzen(ctx, [google()], set(), NOW)
-    assert n == 1 and items[0].summary == google().summary
+    assert n == 1 and items == []  # kein Urteil: die Meldung wartet
+
+
+@pytest.mark.parametrize("fehler", ["leer", "ausnahme"])
+def test_nicht_lesbare_seite_ist_kein_urteil(umgebung, fehler):
+    """Ausfall oder 429: nicht 14 Tage lang als „nennt nichts Tamilisches“ merken, sondern nach Stunden neu lesen."""
+    ctx, gelesen = umgebung
+    lesbar = ctx.fetch_text
+
+    def weg(url):
+        gelesen.append(url)
+        if fehler == "ausnahme":
+            raise net.HTTPError(429, url)
+        return ""
+
+    ctx.fetch_text = weg
+    for _ in range(2):  # der zweite Scan gleich danach fragt die Seite nicht noch einmal
+        assert fundstelle.ergaenzen(ctx, [google()], set(), NOW)[0] == []
+    assert len(gelesen) == 1
+    ctx.fetch_text = lesbar
+    spaeter = NOW + timedelta(hours=fundstelle.NOCH_EINMAL_H, minutes=1)
+    assert "tamilischer" in fundstelle.ergaenzen(ctx, [google()], set(), spaeter)[0][0].summary

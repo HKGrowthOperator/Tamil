@@ -39,6 +39,14 @@ def anriss(text: str) -> str:
     return clean_text(text[:200] + " … " + text[m.start() - 250:m.end() + 350])[:900]
 
 
+NOCH_EINMAL_H = 6  # eine Seite ohne lesbaren Text (Ausfall, 429) darf nach so vielen Stunden noch einmal
+UNLESBAR = "?"  # so lange steht das statt des Anrisses in der Tabelle; die Meldung wartet
+
+
+class NichtLesbar(Exception):
+    """Die Seite kam ohne Text zurück: kein Urteil darüber, ob sie etwas Tamilisches nennt."""
+
+
 def _lesen(ctx: Kontext, item: NewsItem, dienst: str) -> str:
     from ..writer import split_source_suffix
 
@@ -47,7 +55,12 @@ def _lesen(ctx: Kontext, item: NewsItem, dienst: str) -> str:
         if not item.verlag_url:
             return ""
         url = verlag.artikel_finden(ctx, item.verlag_url, split_source_suffix(clean_text(item.title))[0])
-    return anriss(ctx.text_von(url)) if url else ""
+    if not url:
+        return ""
+    text = ctx.text_von(url)
+    if not (text or "").strip():
+        raise NichtLesbar(url)
+    return anriss(text)
 
 
 def _gesucht(item: NewsItem, quelle) -> bool:
@@ -90,6 +103,8 @@ def ergaenzen(ctx: Kontext, items: list[NewsItem], gesehen: set[str], now: datet
     bekannt = dict(store.db.execute("SELECT uid, anriss FROM fundstellen").fetchall())
     offen, je_seite = [], {}
     for uid, (item, dienst) in sorted(stumm.items(), key=lambda x: x[1][0].published, reverse=True):
+        if bekannt.get(uid) == UNLESBAR:
+            continue
         if uid in bekannt:
             if _anhaengen(item, bekannt[uid]):
                 out.append(item)
@@ -108,23 +123,23 @@ def _alle_lesen(ctx: Kontext, offen: list[tuple[NewsItem, str]]) -> list[NewsIte
     if not offen:
         return []
     fertig, ende = [], time.monotonic() + MAX_SEKUNDEN
-    pool = ThreadPoolExecutor(max_workers=6)
+    hosts = {verlag._host(i.verlag_url or i.url) for i, _ in offen}
+    pool = ThreadPoolExecutor(max_workers=min(6, 2 * len(hosts)))  # höchstens zwei zugleich je Anbieter
     auftraege = {pool.submit(_lesen, ctx, item, dienst): item for item, dienst in offen}
     try:
         for f in as_completed(auftraege, timeout=max(1, ende - time.monotonic())):
-            item = auftraege[f]
+            item, zeit = auftraege[f], now_iso()
             try:
                 text = f.result()
             except schalter.Gestoppt:
                 raise
             except Exception as exc:  # noqa: BLE001 – nicht lesbar: einmal versucht, die Überschrift entscheidet
                 log.info("Fundstelle: %s nicht gelesen (%s)", item.url[:100], exc)
-                if item.kind == "event":
-                    continue  # nicht gemerkt: der nächste Abruf versucht es noch einmal
-                text = ""
+                text = UNLESBAR
+                zeit = (ctx.uhr() - timedelta(days=TAGE, hours=-NOCH_EINMAL_H)).isoformat(timespec="seconds")
             ctx.store._write("INSERT OR REPLACE INTO fundstellen (uid, url, anriss, ts) VALUES (?,?,?,?)",
-                             (item.uid, item.url, text, now_iso()))
-            if _anhaengen(item, text):
+                             (item.uid, item.url, text, zeit))
+            if text != UNLESBAR and _anhaengen(item, text):
                 fertig.append(item)
     except TimeoutError:
         log.info("Fundstelle: Zeit um, %d von %d Artikeln gelesen", len(fertig), len(offen))
