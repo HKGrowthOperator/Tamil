@@ -2550,6 +2550,8 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .inhalt p { orphans: 3; widows: 3; }
   /* Rezept für die Küche und Festkalender für die Pinnwand: keine Knöpfe, nichts mitten durchgeschnitten */
   @page { margin: 14mm 12mm; }
+  html, body, .site, main { min-height: 0 !important; height: auto !important; } /* sonst folgt eine leere Seite */
+  .kopf__innen, .kopf .innen, main .innen, .artikel { width: auto !important; max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; } /* Logo und Text an einer Kante */
   .rezept-leiste:not(:has(.rezept-menge)), .rezept-menge button, .rezept-leiste > button, .seitenkopf .aktionen, [aria-labelledby="neu-titel"] { display: none !important; }
   h1, h2, h3, h4 { break-after: avoid; }
   li, figure, .fest { break-inside: avoid; }
