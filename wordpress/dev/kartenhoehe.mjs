@@ -35,7 +35,8 @@ async function messen(page) {
         if (bg && bg !== "transparent" && !/rgba\(0, 0, 0, 0\)/.test(bg)) return x.getBoundingClientRect();
       }
       // ohne eigene Fläche: die Kästen des Inhalts (Bild, Titel, Vorspann mit seiner Zeilenzahl), nicht die Karte selbst
-      const rs = [...el.querySelectorAll("*")].filter((x) => x.children.length === 0 || x.matches("p, .rahmen") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(x).backgroundColor)).map((x) => x.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0);
+      // ohne <mark> (Suchwort): es kann in der abgeschnittenen vierten Zeile des Vorspanns stehen und zählt dann nicht
+      const rs = [...el.querySelectorAll("*:not(mark)")].filter((x) => x.children.length === 0 || x.matches("p, .rahmen") || !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(x).backgroundColor)).map((x) => x.getBoundingClientRect()).filter((q) => q.width > 0 && q.height > 0);
       return { top: Math.min(...rs.map((q) => q.top)), bottom: Math.max(...rs.map((q) => q.bottom)) };
     };
     const reihen = [];

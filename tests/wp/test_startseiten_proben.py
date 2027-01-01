@@ -38,8 +38,12 @@ MERKMALE = ("probe-wahl", "oben--probe", "data-stadt-bereich", "stadt--oben", "a
 
 @pytest.fixture
 def proben(wp_cli):
-    """Schaltet die Proben für den Test ein oder aus und stellt danach den alten Stand des Schalters wieder her."""
+    """Schaltet die Proben für den Test ein oder aus und stellt danach den alten Stand des Schalters wieder her. Ein von
+    Hand gesetztes Cover (der Import setzt eines, es gilt sieben Tage) ruht so lange: Es ginge dem neuesten Beitrag vor."""
     alt = wp_cli("echo wp_json_encode( get_theme_mod( 'tamil_startseiten_proben', null ) );").strip()
+    cover, seit = json.loads(wp_cli("echo wp_json_encode( array( (int) get_theme_mod( 'tamil_aufmacher_id', 0 ), (int) get_option( TAMIL_COVER_SEIT, 0 ) ) );"))
+    if cover:
+        wp_cli("remove_theme_mod( 'tamil_aufmacher_id' ); tamil_flush_auswahl();")
 
     def schalte(an: bool) -> None:
         wp_cli("set_theme_mod( 'tamil_startseiten_proben', '1' );" if an else "remove_theme_mod( 'tamil_startseiten_proben' );")
@@ -47,6 +51,8 @@ def proben(wp_cli):
     yield schalte
     wp_cli(f"$a = json_decode( '{alt}' ); if ( null === $a ) {{ remove_theme_mod( 'tamil_startseiten_proben' ); }}"
            " else { set_theme_mod( 'tamil_startseiten_proben', $a ); } tamil_flush_auswahl();")
+    if cover:
+        wp_cli(f"set_theme_mod( 'tamil_aufmacher_id', {cover} ); {seit} ? update_option( TAMIL_COVER_SEIT, {seit}, false ) : delete_option( TAMIL_COVER_SEIT ); tamil_flush_auswahl();")
 
 
 def _seite(wp, pfad: str) -> str:
@@ -231,10 +237,11 @@ def test_news_first_heute_wichtig_nur_mit_beitrag_von_heute(wp, wp_cli, proben):
     proben(True)
     ids, bilder = [], []
     try:
-        for n in (1, 2):  # zwei von heute: einer wird Aufmacher, der andere steht in der Zeitfolge
+        for n in (1, 2):  # zwei von heute: einer wird Aufmacher, der andere (Bild zu schmal für den Hero) steht in der Zeitfolge
+            breite = 1600 if n == 1 else 900
             bild = int(wp_cli(
                 "$id = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'proben-test', 'post_status' => 'inherit' ), 'proben-test.jpg' );"
-                " wp_update_attachment_metadata( $id, array( 'width' => 1600, 'height' => 1200, 'file' => 'proben-test.jpg', 'sizes' => array() ) ); echo $id;"))
+                f" wp_update_attachment_metadata( $id, array( 'width' => {breite}, 'height' => 675, 'file' => 'proben-test.jpg', 'sizes' => array() ) ); echo $id;"))
             bilder.append(bild)
             ids.append(int(wp_cli(
                 f"$p = wp_insert_post( array( 'post_title' => 'Proben-Test heute {n}', 'post_status' => 'publish', 'post_content' => '<p>Ein Satz zum Test.</p>',"
@@ -568,7 +575,8 @@ def test_ausgabe_streifen_ersetzt_diese_woche(wp, wp_cli, proben):
     for f, karte in zip(d["filme"], karten):
         meta = re.sub(r"<[^>]+>", "", re.search(r'<p class="meta">.*?</p>', karte, re.S).group(0))
         assert (f["zahl"] in meta) if f["zahl"] else (f"{f['kinos']} Kino" in meta), meta
-    assert len(re.findall(r"\d+ Kinos? in (?:Deutschland|Österreich|der Schweiz)|ab heute noch \d+ von \d+ Kinos", haupt)) == len(d["filme"])
+    # (läuft ein Film in mehreren Ländern, steht die Zahl ohne Land)
+    assert len(re.findall(r">\d+ Kinos?(?: in (?:Deutschland|Österreich|der Schweiz))?<|ab heute noch \d+ von \d+ Kinos", haupt)) == len(d["filme"])
 
 
 def test_ausgabe_kinozahl_ab_heute_noch_n_von_m(wp, wp_cli, proben, beitraege):

@@ -96,7 +96,10 @@ if ( count( $tamil_land_da ) > 1 || count( $tamil_staedte ) > 1 ) :
 endif;
 $tamil_filter = (string) ob_get_clean();
 
-// Das Jahr: vergangene Termine dieses Jahres nach Monaten
+// Das Jahr: vergangene Termine dieses Jahres nach Monaten. Anfang des Jahres gibt es davon noch keine oder kaum welche;
+// dann zeigt „Rückblick“ die letzten zwölf Monate (seit 4.5.0, am 1. Januar war die Seite unten leer).
+$tamil_rueck  = (int) wp_date( 'n' ) < 4;
+$tamil_ab     = $tamil_rueck ? wp_date( 'Y-m-01', (int) strtotime( substr( $tamil_heute, 0, 7 ) . '-01 -12 months' ) ) : $tamil_jahr . '-01-01';
 $tamil_vorbei = function_exists( 'tamil_site_upcoming_events' ) ? tamil_ids(
 	array(
 		'posts_per_page' => 100,
@@ -106,7 +109,7 @@ $tamil_vorbei = function_exists( 'tamil_site_upcoming_events' ) ? tamil_ids(
 		'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 			array(
 				'key'     => 'event_datum',
-				'value'   => array( $tamil_jahr . '-01-01', $tamil_heute ),
+				'value'   => array( $tamil_ab, $tamil_heute ),
 				'compare' => 'BETWEEN',
 				'type'    => 'CHAR',
 			),
@@ -136,7 +139,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 		<?php if ( $tamil_nur_oben ) : ?>
 			<?php echo $tamil_filter; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- oben escapt ?>
 		<?php endif; ?>
-		<ul class="termine-raster<?php echo 1 === count( $tamil_bald ) ? ' termine-raster--eins' : ( 2 === count( $tamil_bald ) ? ' termine-raster--zwei' : '' ); ?>">
+		<ul class="termine-raster<?php echo count( $tamil_bald ) < 2 ? ' termine-raster--eins' : ( 2 === count( $tamil_bald ) ? ' termine-raster--zwei' : '' ); ?>">
 			<?php
 			foreach ( $tamil_bald as $tamil_i => $tamil_id ) {
 				// die erste Karte ist das größte Bild im ersten Bildschirm: sofort und vorrangig laden
@@ -187,14 +190,14 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 	<?php if ( $tamil_monate ) : ?>
 		<section class="block" aria-labelledby="das-jahr">
 			<?php /* translators: %s: Jahr */ ?>
-			<h2 class="block-titel" id="das-jahr"><?php echo esc_html( sprintf( __( 'Das Jahr %s', 'tamil' ), $tamil_jahr ) ); ?></h2>
+			<h2 class="block-titel" id="das-jahr"><?php echo esc_html( $tamil_rueck ? __( 'Rückblick', 'tamil' ) : sprintf( __( 'Das Jahr %s', 'tamil' ), $tamil_jahr ) ); ?></h2>
 			<p class="block__zeile"><?php esc_html_e( 'Feste und Aufführungen, die schon waren, nach Monaten.', 'tamil' ); ?></p>
 			<?php $tamil_erster = true; ?>
 			<?php foreach ( $tamil_monate as $tamil_monat => $tamil_liste ) : ?>
 				<?php $tamil_ts = (int) strtotime( $tamil_monat . '-01' ); ?>
 				<details class="monat"<?php echo $tamil_erster ? ' open' : ''; ?>>
 					<summary>
-						<span class="monat__name"><?php echo esc_html( wp_date( 'F', $tamil_ts ) ); ?></span>
+						<span class="monat__name"><?php echo esc_html( wp_date( $tamil_rueck ? 'F Y' : 'F', $tamil_ts ) ); ?></span>
 						<?php /* translators: %d: Anzahl */ ?>
 						<span class="monat__zahl"><?php echo esc_html( sprintf( _n( '%d Termin', '%d Termine', count( $tamil_liste ), 'tamil' ), count( $tamil_liste ) ) ); ?></span>
 					</summary>

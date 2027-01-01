@@ -537,14 +537,15 @@ function tamil_site_ig_ids( string $art, int $anzahl ): array {
 }
 
 /**
- * Gewählte Ansicht der Bibliothek: ?art=reels|beitraege|alle, Standard Reels (gibt es keine, alles).
+ * Gewählte Ansicht der Bibliothek: ?art=reels|beitraege|alle, Standard Reels; bei weniger als vier Reels alles,
+ * sonst stünde die Seite fast leer.
  */
 function tamil_site_ig_ansicht(): string {
 	$art = isset( $_GET['art'] ) && is_string( $_GET['art'] ) ? sanitize_key( $_GET['art'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nur Filter der Ansicht
 	if ( in_array( $art, array( 'reels', 'beitraege', 'alle' ), true ) ) {
 		return $art;
 	}
-	return tamil_site_ig_anzahl()['reel'] > 0 ? 'reels' : 'alle';
+	return tamil_site_ig_anzahl()['reel'] >= 4 ? 'reels' : 'alle';
 }
 
 /**

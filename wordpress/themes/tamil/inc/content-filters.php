@@ -59,13 +59,19 @@ function tamil_body_class( array $classes ): array {
 add_filter( 'body_class', 'tamil_body_class' );
 
 /**
- * Die Suche zeigt Beiträge, keine Seiten oder Anhänge.
+ * Die Suche zeigt Beiträge, keine Seiten oder Anhänge. Zwölf Karten je Seite gehen in zwei und drei Spalten auf; bei
+ * Suche, Schlagwort, Datum und Autor gilt das nur, solange die Einstellung „Blogseiten zeigen maximal“ auf dem
+ * WordPress-Standard (10) steht.
  */
 function tamil_search_nur_beitraege( WP_Query $query ): void {
 	if ( ! is_admin() && $query->is_main_query() && $query->is_search() ) {
 		$query->set( 'post_type', 'post' );
 	}
-	if ( ! is_admin() && $query->is_main_query() && $query->is_category() ) {
+	if ( is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+	$liste = $query->is_search() || $query->is_tag() || $query->is_date() || $query->is_author();
+	if ( $query->is_category() || ( $liste && 10 === (int) get_option( 'posts_per_page' ) ) ) {
 		$query->set( 'posts_per_page', 12 );
 	}
 }

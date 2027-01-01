@@ -92,6 +92,17 @@ def test_sperre_verhindert_gleichzeitigen_lauf_und_rechte_werden_nachgeruestet(w
     assert r["lauf"] is True and r["rechte"] == [True, True, True]
 
 
+def test_rolle_kommt_erst_nach_dem_upgrade(wp_cli):
+    """tamil-site zuerst aktiviert, tamil-radar danach: Die Rolle bekommt ihr Recht trotzdem, ohne neue Datenversion."""
+    code = r"""
+    get_role( 'radar' )->remove_cap( 'tamil_einsendungen_abholen' );
+    $version = tamil_site_datenversion();
+    tamil_site_upgrade_pruefen();
+    echo wp_json_encode( array( $version === TAMIL_SITE_DATENVERSION, get_role( 'radar' )->has_cap( 'tamil_einsendungen_abholen' ), get_role( 'administrator' )->has_cap( 'tamil_einsendungen_abholen' ) ) );
+    """
+    assert _php_json(wp_cli, code) == [True, True, False]
+
+
 def test_schritte_laufen_einmal_in_reihenfolge(wp_cli):
     code = r"""
     $GLOBALS['tamil_test_log'] = array();

@@ -81,7 +81,7 @@ Schwarz. Ecken gerundet (10 px, klein 6 px), unverändert. Anzeigen bleiben neut
 „Eleganter Milchglaseffekt über die ganze Seite … ein bisschen Transparenz, ein bisschen Glas.“ Vorbilder, gemessen:
 Apple-Navigation (`saturate(1.8) blur(20px)` auf 80 % Weiß), Arc (`blur(20px) saturate(1.6)` auf 82 %, Haarlinie),
 Linear (`blur(20px)`, helle Haarlinie), Stripe (`blur(12px)` auf 45 %). **Regel: Glas bekommen nur stehende Leisten,
-schwebende Felder und die Zone unter Schrift im Bild.** Inhaltsflächen, Karten auf Weiß, „Diese Woche“, Fuß und
+schwebende Felder und der Saum unter den Strichen des Hero; nie über dem Motiv eines Fotos.** Inhaltsflächen, Karten auf Weiß, „Diese Woche“, Fuß und
 Anzeigen bleiben deckend. Tokens `--glas-*` in `design/tokens.css` und `theme.css`.
 
 | Stelle | Glas | Schrift, ungünstigster Fall (hinter dem Glas reines Weiß bzw. Schwarz) |
@@ -91,8 +91,8 @@ Anzeigen bleiben deckend. Tokens `--glas-*` in `design/tokens.css` und `theme.cs
 | Paneel „Mehr“ | Weiß 86 %, `saturate(1.8) blur(20px)`, Haarlinie, weicher Schatten, am Desktop unten 10 px gerundet | Schwarz 15,2 : 1, Grau `#555` 5,4 : 1 |
 | Suchfeld im Kopf | Schwarz 16 % auf dem roten Kopf, helle Haarlinie; mit Fokus deckend weiß, Schrift schwarz | Weiß 7,8 : 1 |
 | Social-Icons | runde Knöpfe, Weiß 14 %, helle Haarlinie; überfahren, im Fokus und gedrückt weiß mit Icon in Tamil-Rot | Icon 4,8 : 1 (Kopf), 5,1 : 1 („Neu“) |
-| Hero | untere 62 % des Bilds: `saturate(1.3) blur(14px)`, weich eingeblendet (Maske); Verlauf nur noch bis 66 % Schwarz | Weiß auf weißem Foto ab der Dachzeile 4,9 : 1 |
-| Große Bildfelder (Aufmacher, großes Feld der Top-Meldungen, große Kacheln) | `saturate(1.3) blur(8px)` unter dem Titel, Verlauf 56–66 % | Weiß 4,9 : 1 |
+| Hero | seit 4.5.0 nur ein Saum von 72 px unter den Strichen: `saturate(1.3) blur(6px)`; Verlauf bis 66 % Schwarz | Weiß auf weißem Foto ab der Dachzeile 4,9 : 1 |
+| Große Bildfelder (Aufmacher, großes Feld der Top-Meldungen, große Kacheln) | **kein Glas seit 4.5.0** (verdeckte Gesichter), nur Verlauf 56–66 % | Weiß 4,9 : 1 |
 | Schild „Symbolbild“ | Schwarz 60 %, `saturate(1.4) blur(10px)` | Weiß 5,7 : 1 |
 
 - **Der Kopf ist immer fest Tamil-Rot**, die Farbe steht an `.kopf` selbst. Rubriken werden nur beim Überfahren mit der
@@ -254,14 +254,15 @@ gemeinsamer Kante für Kopf, Bild und Text), höchstens 70 Zeichen je Zeile.
   E-Mail, Link kopieren leise; ab 600 px in einer Zeile), Redaktion; Werbeplatz „Im Artikel“ nach dem zweiten Absatz
   (Festlegung F3); Textspalte mittig wie im Entwurf; Werbeplatz 02 ab 1280 px rechts daneben, darunter nach dem Bild;
   „Weiterlesen“ mit vier Bildkarten (Desktop zu viert in 4:3, Tablet 2 × 2, Handy wischbar).
-- **Rubrik:** Seitenkopf, Aufmacher mit „Neu in der Rubrik“ daneben (drei Karten 16:9 als Stapel, Handy wischbar),
+- **Rubrik:** Seitenkopf, „Neu in der Rubrik“: Aufmacher und daneben zwei Karten als Stapel, Kanten auf einer Linie (Handy: Aufmacher
+  quadratisch, Karten wischbar),
   „Weitere Beiträge“ als Kartenraster mit Vorspann, Seiten, Kacheln.
 - **Kino:** Seitenkopf, Bereich „Im Programm“ in Titan (Filme als Karten mit Titel im Bild), „Nach Stadt“ (Tabelle,
   jede Zeile mit dem Bild des Films), „Aus dem Kinojahr“ (Kartenraster).
 - **Termine:** Seitenkopf, Bereich „Ab heute“ in Titan (Termine der nächsten 14 Tage, sonst die nächsten drei; Karten
   mit dem Datum des Termins in der Dachzeile, Ort und Eintritt darunter), „Kommende Termine“ nach Monaten (Kartenraster:
   Datum mit Uhrzeit in der Dachzeile, Ort, Veranstalter, Eintritt unter dem Bild; Filter nach Land und Stadt als Knöpfe
-  mit `aria-pressed`, nur mit Skript), „Das Jahr“ (vergangene Termine als Karten, Monate zum Aufklappen).
+  mit `aria-pressed`, nur mit Skript), „Das Jahr“ (vergangene Termine als Karten, Monate zum Aufklappen; Januar bis März „Rückblick“ auf zwölf Monate).
 - **Kontakt:** Formulare des Plugins (Nachricht, Termin, Kooperation, mit Danke-Anzeige), daneben Redaktionsdaten nur
   aus dem Customizer und „Andere Wege“; darunter die Werbeplätze aus dem Plugin mit „Preis: auf Anfrage“. Kein alter
   Seiteninhalt.
@@ -269,8 +270,8 @@ gemeinsamer Kante für Kopf, Bild und Text), höchstens 70 Zeichen je Zeile.
 - **Verzeichnisprofil** (`single-tamil_vz_eintrag.php`): Dachzeile, Name, Bild mit Nachweis, Profil des Plugins,
   Link zur Karte (OpenStreetMap, nicht eingebettet); ohne Lesezeit und Teilen-Leiste.
 - **Impressum, Datenschutz:** außerhalb des Echtbetriebs der Hinweis „Entwurf: Der Text von KBS folgt.“
-- **Suche, 404, Seiten, Archive:** Seitenkopf, Blöcke mit Blocktitel, Kartenraster; Seiten in der Artikelspalte,
-  Plugin-Inhalte bis 720 px. Bildnachweise im Fuß eingeklappt („Bildnachweise dieser Seite (n)“).
+- **Suche, 404, Seiten, Archive:** Seitenkopf, Blöcke mit Blocktitel, Kartenraster; Seiten ab 600 px an der linken Kante des
+  Inhalts, Formulare zweispaltig bis 920 px (ab 1024 px). Bildnachweise im Fuß eingeklappt („Bildnachweise dieser Seite (n)“).
 
 ## Startseiten-Proben, nur mit Option (Theme 3.16.0)
 

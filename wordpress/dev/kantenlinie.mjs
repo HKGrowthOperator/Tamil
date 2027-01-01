@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Bildkanten auf gemeinsamen Linien (Luis, 22.11.2026: „Das muss alles auf einer Höhe sein“).
-// Regel je mehrspaltigem Block der Startseite: Die Oberkante der Bilder ist in allen Spalten gleich, die Unterkante
+// Regel je mehrspaltigem Block: Die Oberkante der Bilder ist in allen Spalten gleich, die Unterkante
 // des letzten Bilds jeder Spalte ebenso. Text unter einer Karte zählt nicht (gemessen wird der Bildrahmen .rahmen).
 // Dazu teilen alle Blöcke dieselbe linke und rechte Kante (die Inhaltsbreite der Seite).
 //   node wordpress/dev/kantenlinie.mjs <basis-url> [--widths 820,1280,1440] [--alles] [weitere Pfade …]
-// Ohne Pfade: Startseite und /?probe=ausgabe. --alles zeigt auch die Blöcke, die stimmen (mit ihren Kanten).
+// Ohne Pfade: Startseite, /?probe=ausgabe und die Seiten mit Kartenrastern (Rubrik, Kino, Events, Production, Suche; /reels/ gibt es nur mit Inhalten). --alles zeigt auch die Blöcke, die stimmen (mit ihren Kanten).
 // Exit 1 bei einer Abweichung über 1 px.
 import { createRequire } from "node:module";
 
@@ -26,9 +26,13 @@ const BLOECKE = [
   { name: "Ausgabe: Stadtstreifen", wurzel: ".streifen__bahn", rahmen: "[data-stadt-karte]:not([hidden]) .rahmen", kanten: "rechts", einzelnFrei: true },
   { name: "Ausgabe: Beistücke", wurzel: ".ausgabe__rest > .ausgabe__stuecke", rahmen: ".rahmen", kanten: "beide" },
   { name: "Ausgabe: Weitere Meldungen", wurzel: ".ausgabe__weitere > .ausgabe__stuecke", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Bühne der Rubrikseite", wurzel: ".buehne", rahmen: ".rahmen", kanten: "beide" },
+  { name: "Kartenraster", wurzel: ".karten--raster", rahmen: ".rahmen", kanten: "links" },
+  { name: "Termine (Ab heute)", wurzel: ".termine-raster", rahmen: ".rahmen", kanten: "links" },
+  { name: "Instagram-Raster", wurzel: ".ig-raster", rahmen: ".rahmen", kanten: "links" },
   { name: "Rubrikkacheln", wurzel: ".kacheln ul", rahmen: ".rahmen", kanten: "beide" },
 ];
-const PFADE = ["/", "/?probe=ausgabe"];
+const PFADE = ["/", "/?probe=ausgabe", "/category/news/", "/category/kino/", "/events/", "/production/", "/?s=tamil"];
 const GRENZE = 1;
 
 function argumente(argv) {

@@ -12,7 +12,8 @@
  * und erhöht danach TAMIL_SITE_DATENVERSION. Seiten und Rechte werden bei jedem Lauf abgeglichen, nummerierte Schritte
  * laufen genau dann, wenn die gespeicherte Version kleiner ist als ihre Nummer. Alles muss idempotent sein.
  *
- * Bei jedem Seitenaufruf kostet die Routine einen Optionsvergleich (die Option wird mit autoload geladen).
+ * Bei jedem Seitenaufruf kostet die Routine einen Optionsvergleich und einen Blick auf die Rechte der Rolle „radar“
+ * (beides ist schon geladen, geschrieben wird nur, wenn etwas fehlt).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -103,10 +104,14 @@ function tamil_site_datenversion(): int {
 }
 
 /**
- * Früh bei jedem Aufruf: nur wenn die Version nicht stimmt, wird nachgeholt.
+ * Früh bei jedem Aufruf: nur wenn die Version nicht stimmt, wird nachgeholt. Die Rechte werden immer verglichen (die
+ * Rollen sind schon geladen): Kommt tamil-radar erst nach diesem Plugin dazu, gibt es die Rolle beim Upgrade noch nicht.
  */
 function tamil_site_upgrade_pruefen(): void {
 	if ( tamil_site_datenversion() >= TAMIL_SITE_DATENVERSION ) {
+		foreach ( tamil_site_upgrade_rechte() as $rolle => $rechte ) {
+			tamil_site_rechte_nachruesten( $rolle, $rechte );
+		}
 		return;
 	}
 	$fehler = (int) get_option( 'tamil_site_upgrade_fehler', 0 );
