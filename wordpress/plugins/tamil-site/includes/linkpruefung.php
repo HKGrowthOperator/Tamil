@@ -1,7 +1,8 @@
 <?php
 /**
  * Tote Links und fehlende Bilder in den eigenen Texten finden, bevor es Leser oder Google tun. Geprüft wird nur, was auf
- * diese Website zeigt (auch über frühere Adressen und tamil.de); fremde Websites werden nicht angefragt. Läuft einmal
+ * diese Website zeigt (auch über frühere Adressen und tamil.de); fremde Websites werden nicht angefragt. Bilder, die der
+ * Browser der Leser von anderen Websites lädt, stehen ebenfalls auf der Liste. Läuft einmal
  * in der Woche von selbst und auf Knopfdruck unter Werkzeuge → „Umzug und alte Adressen“.
  *
  * @package tamil-site
@@ -82,9 +83,12 @@ function tamil_site_text_links( string $html ): array {
 		return $aus;
 	}
 	foreach ( $m as $t ) {
-		if ( tamil_site_link_tot( $t[3] ) ) {
+		$bild   = 'img' === strtolower( $t[1] );
+		$quelle = $bild ? tamil_site_bildquelle( $t[3] ) : '';
+		$art    = 'kaputt' === $quelle || tamil_site_link_tot( $t[3] ) ? ( $bild ? 'bild' : 'link' ) : ( '' !== $quelle ? 'fremdbild' : '' );
+		if ( '' !== $art ) {
 			$aus[ $t[3] ] = array(
-				'art' => 'img' === strtolower( $t[1] ) ? 'bild' : 'link',
+				'art' => $art,
 				'url' => html_entity_decode( $t[3], ENT_QUOTES | ENT_HTML5 ),
 			);
 		}
@@ -174,6 +178,7 @@ function tamil_site_links_abschnitt(): void {
 	$worte    = array(
 		'link'         => __( 'Link führt ins Leere', 'tamil-site' ),
 		'bild'         => __( 'Bild im Text fehlt', 'tamil-site' ),
+		'fremdbild'    => __( 'Bild wird von einer anderen Website geladen', 'tamil-site' ),
 		'beitragsbild' => __( 'Datei des Beitragsbilds fehlt', 'tamil-site' ),
 	);
 	?>
@@ -225,7 +230,7 @@ function tamil_site_links_uebersicht( $punkte ): array {
 	if ( $zahl ) {
 		$punkte[] = array(
 			/* translators: %d: Anzahl */
-			'text' => sprintf( _n( '%d Link oder Bild in Beiträgen führt ins Leere', '%d Links oder Bilder in Beiträgen führen ins Leere', $zahl, 'tamil-site' ), $zahl ),
+			'text' => sprintf( _n( '%d Link oder Bild in Beiträgen braucht eine Korrektur', '%d Links oder Bilder in Beiträgen brauchen eine Korrektur', $zahl, 'tamil-site' ), $zahl ),
 			'url'  => tamil_site_umzug_url(),
 		);
 	}

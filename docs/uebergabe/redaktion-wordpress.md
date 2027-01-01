@@ -6,7 +6,7 @@ oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion sp
 | Aufgabe | Wo | Was passiert |
 |---|---|---|
 | Überblick | Startseite der Verwaltung, „Tamil.de: Was ansteht“ | Freigaben, geplante und nicht erschienene Beiträge, Lücken, tote Links, liegen gebliebene Einsendungen |
-| Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …) und was den Beitrag besser macht |
+| Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …), was den Beitrag besser macht, ob es die Nachricht schon gibt, ob Bilder im Text kaputt sind oder von fremden Websites kommen |
 | Schlagwörter | Im Editor unter der Prüfliste zum Anklicken; für alte Beiträge: Beiträge → Schlagwörter ergänzen | Vorgeschlagen werden nur vorhandene Schlagwörter, die im Text stehen |
 | Termin im Text | Im Editor in der Prüfliste (Rubrik Events ohne Beginn) | Steht das Datum im Text, trägt ein Klick es als Beginn ein |
 | Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |

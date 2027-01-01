@@ -350,7 +350,7 @@ function tamil_site_umzug_ausfuehren(): void {
 			tamil_site_links_pruefen();
 			$zahl = count( tamil_site_links_offen() );
 			/* translators: %d: Anzahl */
-			$text = $zahl ? sprintf( _n( 'Geprüft: %d Link oder Bild führt ins Leere.', 'Geprüft: %d Links oder Bilder führen ins Leere.', $zahl, 'tamil-site' ), $zahl ) : __( 'Geprüft: alles erreichbar.', 'tamil-site' );
+			$text = $zahl ? sprintf( _n( 'Geprüft: %d Link oder Bild braucht eine Korrektur.', 'Geprüft: %d Links oder Bilder brauchen eine Korrektur.', $zahl, 'tamil-site' ), $zahl ) : __( 'Geprüft: alles in Ordnung.', 'tamil-site' );
 			break;
 		case 'vergessen':
 			tamil_site_tote_vergessen( tamil_site_normalize_path( (string) wp_unslash( $_POST['alt'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Schlüssel einer vorhandenen Liste

@@ -81,3 +81,11 @@ def test_uebersicht_meldet_liegen_gebliebene_einsendungen(wp_cli):
         $wpdb->delete( $t, array( 'vorgangsnummer' => $v ) );
         echo wp_json_encode( array( $alt - $frisch, $ohne ) );"""))
     assert r == [1, 0]
+
+
+def test_pruefliste_kennt_kaputte_fremde_und_doppelte(wp_cli):
+    r = json.loads(wp_cli("""$q = array_map( 'tamil_site_bildquelle', array( 'file:///C:/bild.png', 'img/a.jpg', '', '/wp-content/a.jpg', home_url( '/a.jpg' ), 'data:image/png;base64,xx', '//cdn.example/a.jpg', 'https://CDN.example:8443/a' ) );
+        $id = wp_insert_post( array( 'post_title' => 'Zwillingsprobe: Tempelverein Musterhausen sammelt Spenden', 'post_status' => 'publish', 'post_content' => 'x' ) );
+        $z = array( tamil_site_pruefung_zwilling( 'Musterhausen: Tempelverein sammelt zwillingsprobe Geld', 0 ) === $id, tamil_site_pruefung_zwilling( 'Tempelverein Musterhausen feiert Sommerfest', 0 ), tamil_site_pruefung_zwilling( get_the_title( $id ), $id ) );
+        wp_delete_post( $id, true ); echo wp_json_encode( array( $q, $z ) );"""))
+    assert r[0] == ["kaputt", "kaputt", "kaputt", "", "", "", "cdn.example", "cdn.example"] and r[1] == [True, 0, 0]

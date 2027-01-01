@@ -9,7 +9,7 @@ def test_findet_nur_eigene_tote_ziele_und_vergisst_behobenes(wp_cli):
         $text = '<p><a class="x" href="/gibt-es-nicht-qx/">a</a> <a href="https://tamil.de/auch-nicht-qx/?utm=1">b</a> <a href="/kontakt/">c</a>'
           . '<a href="/category/kino/#oben">d</a> <a href="https://example.com/weg/">e</a> <a href="mailto:a@b.de">f</a> <a href="#x">g</a>'
           . '<a href="www.beispiel.de">h</a> <a href="/?s=kino">i</a><img alt="" src="' . home_url( '/wp-content/uploads/2020/01/fehlt-qx.jpg' ) . '">'
-          . '<img alt="" src="' . content_url( 'themes/tamil/assets/img/icon-32.png?v=2' ) . '"></p>';
+          . '<img alt="" src="' . content_url( 'themes/tamil/assets/img/icon-32.png?v=2' ) . '"><img alt="" src="https://bilder.example/a.jpg"><img alt="" src="img/a.jpg"></p>';
         $id = wp_insert_post( array( 'post_title' => 'Testfall Links', 'post_content' => $text, 'post_status' => 'publish' ) );
         $meine = static fn() => array_values( wp_list_filter( tamil_site_links_offen(), array( 'id' => $id ) ) );
         tamil_site_links_pruefen(); $vorher = $meine();
@@ -19,7 +19,8 @@ def test_findet_nur_eigene_tote_ziele_und_vergisst_behobenes(wp_cli):
         echo wp_json_encode( array( $vorher, $nachher, $weg ) );"""))
     vorher, nachher, weg = r
     assert [(f["art"], re.sub(r"^https?://127\.0\.0\.1:\d+", "", f["url"])) for f in vorher] == [
-        ("link", "/gibt-es-nicht-qx/"), ("link", "https://tamil.de/auch-nicht-qx/?utm=1"), ("bild", "/wp-content/uploads/2020/01/fehlt-qx.jpg")]
+        ("link", "/gibt-es-nicht-qx/"), ("link", "https://tamil.de/auch-nicht-qx/?utm=1"), ("bild", "/wp-content/uploads/2020/01/fehlt-qx.jpg"),
+        ("fremdbild", "https://bilder.example/a.jpg"), ("bild", "img/a.jpg")]
     assert [f["url"] for f in nachher] == ["/gibt-es-nicht-qx/"] and weg == []
 
 

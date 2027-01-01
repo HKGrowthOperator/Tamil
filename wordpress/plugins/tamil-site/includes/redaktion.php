@@ -104,6 +104,14 @@ function tamil_site_pruefung( array $a ): array {
 		}
 	}
 
+	if ( '' !== $titel ) {
+		$zwilling = tamil_site_pruefung_zwilling( $titel, (int) ( $a['id'] ?? 0 ) );
+		if ( $zwilling ) {
+			/* translators: 1: Überschrift, 2: Datum */
+			$melden( 'tipp', __( 'schon berichtet?', 'tamil-site' ), sprintf( __( 'Vielleicht gibt es das schon: „%1$s“ vom %2$s. Dann lieber den vorhandenen Beitrag ergänzen.', 'tamil-site' ), get_the_title( $zwilling ), (string) get_the_date( 'j. F Y', $zwilling ) ) );
+		}
+	}
+
 	$text    = wp_strip_all_tags( str_replace( '<', ' <', strip_shortcodes( (string) $a['inhalt'] ) ) );
 	$woerter = (int) preg_match_all( '/[\p{L}\p{M}\p{N}]+/u', $text );
 	if ( 0 === $woerter ) {
@@ -115,10 +123,25 @@ function tamil_site_pruefung( array $a ): array {
 		$melden( 'tipp', __( 'Leerzeichen', 'tamil-site' ), sprintf( __( 'Hier fehlt vielleicht ein Leerzeichen: %s', 'tamil-site' ), '„' . implode( '“, „', $klebt ) . '“' ) );
 	}
 	$ohne_alt = 0;
+	$fremd    = array();
+	$kaputt   = 0;
 	$marken   = new WP_HTML_Tag_Processor( (string) $a['inhalt'] );
 	while ( $marken->next_tag( 'img' ) ) {
 		$alt       = $marken->get_attribute( 'alt' );
 		$ohne_alt += is_string( $alt ) && '' !== trim( $alt ) ? 0 : 1;
+		$quelle    = tamil_site_bildquelle( (string) $marken->get_attribute( 'src' ) );
+		$kaputt   += 'kaputt' === $quelle ? 1 : 0;
+		if ( ! in_array( $quelle, array( '', 'kaputt' ), true ) ) {
+			$fremd[ $quelle ] = $quelle;
+		}
+	}
+	if ( $kaputt ) {
+		/* translators: %d: Anzahl der Bilder */
+		$melden( 'fehlt', __( 'Bild im Text', 'tamil-site' ), sprintf( _n( '%d Bild im Text ist nicht hochgeladen (aus Word oder einer E-Mail kopiert?). Leser sehen eine Lücke. Bitte in die Mediathek laden und neu einfügen.', '%d Bilder im Text sind nicht hochgeladen (aus Word oder einer E-Mail kopiert?). Leser sehen Lücken. Bitte in die Mediathek laden und neu einfügen.', $kaputt, 'tamil-site' ), $kaputt ) );
+	}
+	if ( $fremd ) {
+		/* translators: %s: Domains */
+		$melden( 'fehlt', __( 'fremdes Bild', 'tamil-site' ), sprintf( __( 'Ein Bild im Text wird von einer anderen Website geladen (%s). Es kann dort jederzeit verschwinden, und jeder Leser wird dorthin gemeldet. Bitte in die Mediathek laden, wenn wir es verwenden dürfen.', 'tamil-site' ), implode( ', ', $fremd ) ) );
 	}
 	if ( $ohne_alt ) {
 		/* translators: %d: Anzahl der Bilder */
@@ -174,6 +197,59 @@ function tamil_site_pruefung( array $a ): array {
 }
 
 /* ---- Editor ------------------------------------------------------------------------------ */
+
+/**
+ * Woher kommt ein Bild im Text? Leer = eigene Website oder eingebettet, „kaputt“ = Adresse, die kein Leser öffnen kann
+ * (Datei auf dem eigenen Rechner, halbe Adresse), sonst die fremde Domain.
+ */
+function tamil_site_bildquelle( string $src ): string {
+	$src = trim( html_entity_decode( $src, ENT_QUOTES | ENT_HTML5 ) );
+	if ( preg_match( '#^(?:https?:)?//([^/:?\#]+)#i', $src, $m ) ) {
+		$host = strtolower( $m[1] );
+		return strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) === $host ? '' : $host;
+	}
+	return str_starts_with( $src, '/' ) || str_starts_with( $src, 'data:image/' ) ? '' : 'kaputt';
+}
+
+/**
+ * Wurde dieselbe Nachricht in den 60 Tagen davor oder danach schon veröffentlicht? Verglichen werden die Wörter der
+ * Überschriften ab vier Buchstaben; mindestens drei und sechs von zehn müssen gleich sein.
+ *
+ * @return int Beitrag oder 0.
+ */
+function tamil_site_pruefung_zwilling( string $titel, int $post_id ): int {
+	static $vorrat = array();
+	$woerter       = static fn( string $t ): array => array_unique( array_filter( explode( ' ', tamil_site_suche_norm( $t ) ), static fn( string $w ): bool => mb_strlen( $w ) > 3 ) );
+	$meine         = $woerter( $titel );
+	if ( count( $meine ) < 3 ) {
+		return 0;
+	}
+	$tag    = $post_id && 'publish' === get_post_status( $post_id ) ? (string) get_post_time( 'Y-m-d', false, $post_id ) : current_time( 'Y-m-d' );
+	$monat  = substr( $tag, 0, 7 );
+	$grenze = static fn( string $um ): string => (string) gmdate( 'Y-m-d', (int) strtotime( $tag . ' ' . $um ) );
+	if ( ! isset( $vorrat[ $monat ] ) ) {
+		global $wpdb;
+		$von = gmdate( 'Y-m-d', (int) strtotime( $monat . '-01 -60 days' ) );
+		$bis = gmdate( 'Y-m-d', (int) strtotime( $monat . '-01 +92 days' ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- nur Überschriften, je Aufruf einmal
+		$vorrat[ $monat ] = (array) $wpdb->get_results( $wpdb->prepare( "SELECT ID, post_title, post_date FROM {$wpdb->posts} WHERE post_type = 'post' AND post_status = 'publish' AND post_date >= %s AND post_date < %s ORDER BY post_date DESC LIMIT 1000", $von, $bis ) );
+		foreach ( $vorrat[ $monat ] as $zeile ) {
+			$zeile->woerter = $woerter( $zeile->post_title );
+		}
+	}
+	$beste = array( 0, 0.6 );
+	foreach ( $vorrat[ $monat ] as $zeile ) {
+		if ( (int) $zeile->ID === $post_id || $zeile->post_date < $grenze( '-60 days' ) || $zeile->post_date > $grenze( '+61 days' ) ) {
+			continue;
+		}
+		$gleich = count( array_intersect( $meine, $zeile->woerter ) );
+		$anteil = $gleich / max( 1, min( count( $meine ), count( $zeile->woerter ) ) );
+		if ( $gleich >= 3 && $anteil >= $beste[1] ) {
+			$beste = array( (int) $zeile->ID, $anteil );
+		}
+	}
+	return $beste[0];
+}
 
 /**
  * REST: Prüfliste für den ungespeicherten Stand des Editors.
