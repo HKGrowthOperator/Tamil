@@ -22,6 +22,7 @@ require_once TAMIL_SITE_DIR . 'includes/funktionen.php';
 require_once TAMIL_SITE_DIR . 'includes/meta.php';
 require_once TAMIL_SITE_DIR . 'includes/metabox.php';
 require_once TAMIL_SITE_DIR . 'includes/queries.php';
+require_once TAMIL_SITE_DIR . 'includes/suche.php';
 require_once TAMIL_SITE_DIR . 'includes/ads.php';
 require_once TAMIL_SITE_DIR . 'includes/redirects.php';
 require_once TAMIL_SITE_DIR . 'includes/seo.php';

@@ -26,6 +26,7 @@ global $wpdb;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- eigene Tabellen entfernen
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_einsendungen" );
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_einsendungen_protokoll" );
+$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_suche" );
 // phpcs:enable
 $tamil_site_einsendungen_ordner = trailingslashit( defined( 'TAMIL_SITE_EINSENDUNG_ORDNER' ) ? (string) TAMIL_SITE_EINSENDUNG_ORDNER : wp_upload_dir( null, false )['basedir'] . '/tamil-einsendungen' );
 if ( is_dir( $tamil_site_einsendungen_ordner ) ) {

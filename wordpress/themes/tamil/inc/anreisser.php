@@ -174,7 +174,9 @@ function tamil_anr_zeile( int $post_id, array $opt = array() ): string {
 }
 
 /**
- * Suchwort in schon escaptem HTML mit <mark> hervorheben (nur im Text, nie in Tags oder Attributen).
+ * Suchwort in schon escaptem HTML mit <mark> hervorheben (nur im Text, nie in Tags oder Attributen). Mit dem Suchindex
+ * des Plugins gilt derselbe Vergleich wie bei den Treffern: jedes Suchwort für sich, ohne Rücksicht auf Umlaute und
+ * Endungen („zuerich konzerte“ hebt „Zürich“ und „Konzert“ hervor); hervorgehoben wird das ganze Wort.
  */
 function tamil_markiere( string $html, string $wort ): string {
 	$wort = trim( $wort );
@@ -182,14 +184,28 @@ function tamil_markiere( string $html, string $wort ): string {
 		return $html;
 	}
 	$muster = '/' . preg_quote( esc_html( $wort ), '/' ) . '/iu';
+	$formen = function_exists( 'tamil_site_suche_woerter' ) ? array_merge( array(), ...tamil_site_suche_woerter( $wort ) ) : array();
 	$teile  = preg_split( '/(<[^>]*>)/u', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
 	if ( ! is_array( $teile ) ) {
 		return $html;
 	}
 	foreach ( $teile as $i => $teil ) {
-		if ( '' !== $teil && '<' !== $teil[0] ) {
-			$teile[ $i ] = (string) preg_replace( $muster, '<mark>$0</mark>', $teil );
+		if ( '' === $teil || '<' === $teil[0] ) {
+			continue;
 		}
+		$teile[ $i ] = $formen ? (string) preg_replace_callback(
+			'/&[a-z0-9#]+;(*SKIP)(*FAIL)|[\p{L}\p{M}\p{N}]+/iu',
+			static function ( array $m ) use ( $formen ): string {
+				$norm = tamil_site_suche_norm( $m[0] );
+				foreach ( $formen as $form ) {
+					if ( mb_strlen( $form ) < 4 ? str_starts_with( $norm, $form ) : str_contains( $norm, $form ) ) {
+						return '<mark>' . $m[0] . '</mark>';
+					}
+				}
+				return $m[0];
+			},
+			$teil
+		) : (string) preg_replace( $muster, '<mark>$0</mark>', $teil );
 	}
 	return implode( '', $teile );
 }
