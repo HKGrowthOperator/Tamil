@@ -67,6 +67,7 @@ require_once TAMIL_SITE_DIR . 'includes/sicherung.php';
 require_once TAMIL_SITE_DIR . 'includes/linkpruefung.php';
 require_once TAMIL_SITE_DIR . 'includes/sicherheit.php';
 require_once TAMIL_SITE_DIR . 'includes/datenschutz.php';
+require_once TAMIL_SITE_DIR . 'includes/anleitung.php';
 
 /**
  * Aktivieren und Deaktivieren: Umschreibregeln nicht sofort neu erzeugen. Beim Aktivieren lief init noch ohne das

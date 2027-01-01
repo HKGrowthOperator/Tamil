@@ -45,10 +45,10 @@ def test_schrittnummern_eindeutig_und_hoechstens_datenversion(wp_cli):
         foreach ( tamil_site_upgrade_register()['schritte'] as $x ) { $s[] = array( $x['version'], $x['name'] ); }
         echo wp_json_encode( array( 'version' => TAMIL_SITE_DATENVERSION, 'schritte' => $s ) );""")
     nummern = [n for n, _ in r["schritte"]]
-    assert r["version"] == 5
+    assert r["version"] == 6
     assert len(nummern) == len(set(nummern)), f"Schrittnummer doppelt: {r['schritte']}"
     assert all(1 <= n <= r["version"] for n in nummern), r["schritte"]
-    assert dict((name, n) for n, name in r["schritte"]) == {"einsendungen": 2, "werbung": 3, "verzeichnis": 4, "suchindex": 5}
+    assert dict((name, n) for n, name in r["schritte"]) == {"einsendungen": 2, "werbung": 3, "verzeichnis": 4, "suchindex": 5, "lesezahlen": 6}
 
 
 def test_upgrade_von_1_legt_alle_tabellen_an(wp_cli):
@@ -63,7 +63,7 @@ def test_upgrade_von_1_legt_alle_tabellen_an(wp_cli):
     assert r["ok"] is True
     assert not any(r["vorher"].values())
     assert all(r["nachher"].values()), r["nachher"]
-    assert r["version"] == 5
+    assert r["version"] == 6
 
 
 def test_upgrade_von_2_ergaenzt_werbung_und_verzeichnis(wp_cli):
@@ -94,5 +94,5 @@ def test_upgrade_von_2_ergaenzt_werbung_und_verzeichnis(wp_cli):
     assert r["merker"] == [1, 1], "Einsendung aus F1 darf beim Nachholen nicht verloren gehen"
     assert not any(r["vorher"].values())
     assert all(r["nachher"].values()), r["nachher"]
-    assert r["version"] == 5
+    assert r["version"] == 6
     assert r["rechte"] == [True, True, True]

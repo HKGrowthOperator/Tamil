@@ -44,7 +44,31 @@ Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/ue
   der Seite Werben, der gewählte Platz ist vorbelegt; Preise nur, wenn welche gepflegt sind.
 - **Vergangenes ist erkennbar.** · Artikel zu vorbei gegangenen Terminen und Filmen sagen das oben und zeigen den Weg zu
   Aktuellem; Production blendet den Ticket-Knopf nach dem letzten Tag aus.
-- **Sicherheit:** XML-RPC aus, Anmeldung nach zehn falschen Passwörtern gebremst, Kopfzeilen gesetzt.
+- **Sicherheit:** XML-RPC aus, Anmeldung nach zehn falschen Passwörtern gebremst, Kopfzeilen gesetzt, `readme.html` und
+  Lizenzdateien gesperrt, kein Gravatar. Eine neuere WordPress-Version steht in der Übersicht; eingespielt wird sie über
+  Coolify, nicht in der Verwaltung.
+- **Tägliche Sicherung der SQLite-Datei**, sieben Kopien, höchstens acht Tage (`includes/sicherung.php`). · Länger nicht,
+  weil Einsendungen mit Löschfristen darin stehen. Sie liegen im selben Volume: Gegen den Verlust des Servers hilft nur
+  der Download.
+- **Entwurf per Link (sieben Tage, sperrbar)** für die Freigabe durch den Kunden, ohne WordPress-Zugang.
+- **Fremdes im Artikel lädt erst nach Klick** (Instagram, Karten, Musik; wie bisher schon Videos). · Gilt auch für Code aus
+  alten Beiträgen; der Filter sitzt beim Ausgeben, der gespeicherte Text bleibt unverändert.
+- **Bilder von anderen Websites** lassen sich je Beitrag in die Mediathek holen. · Nie von selbst: Ob wir ein Bild zeigen
+  dürfen, entscheidet ein Mensch. Offen ist nur der FSK-Artikel.
+- **22 fehlende Bilder in übernommenen Artikeln** liegen in `wordpress/docker/inhalte/textbilder/` und kommen beim Start des
+  Testsystems einmal dazu. Ein Bild ohne brauchbare Adresse lässt das Theme weg.
+- **Fotos:** Der Aufnahmeort (GPS) wird beim Hochladen entfernt; ein Fotograf in den Bilddaten wird als Nachweis
+  vorgeschlagen. Der Bildausschnitt ist je Beitrag wählbar.
+- **Datenschutz ohne erfundenen Text.** · Der Text kommt vom Kunden. Die technischen Angaben dafür (was, wie lange, wohin)
+  stehen fertig in der Verwaltung unter Einstellungen → Datenschutz → Leitfaden; Auskunft und Löschung laufen über die
+  Werkzeuge von WordPress. Was dort steht, muss zum Code passen: Bei neuen Daten `includes/datenschutz.php` mitändern.
+- **Ältere Beiträge verlinken, „Fehler gefunden?“, Suche ohne Treffer.** · Der Editor schlägt passende Artikel vor; Leser
+  melden Fehler über das Kontaktformular; unter Lesezahlen steht, wonach vergeblich gesucht wurde (nur mit dem Schalter
+  „lesezahlen“, ohne Angabe zur Person).
+- **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
+  CSV-Ausgabe für die Buchhaltung.
+- **Formulare** verkleinern große Handyfotos im Browser und fragen bei einem Datum in der Vergangenheit nach.
+- **Probeläufe:** Plugin 1.3.2 → 1.4.0 und zurück ohne Verlust; 3.020 Beiträge; Bau und Start des echten Containers.
 
 ## 1.1.2027
 

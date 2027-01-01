@@ -1,34 +1,7 @@
 # WordPress für die Redaktion
 
-Was die Website im Alltag abnimmt, und wo es steht (Plugin tamil-site ab 1.4.0, Theme ab 4.6.0). Alles wird angezeigt
-oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion speichert.
+Die Anleitung liegt beim Plugin, damit die Redaktion sie in der Verwaltung unter **Beiträge → Anleitung** lesen kann:
+[wordpress/plugins/tamil-site/anleitung.md](../../wordpress/plugins/tamil-site/anleitung.md). Nur dort ändern.
 
-| Aufgabe | Wo | Was passiert |
-|---|---|---|
-| Überblick | Startseite der Verwaltung, „Tamil.de: Was ansteht“ | Freigaben, geplante und nicht erschienene Beiträge, Lücken, tote Links, liegen gebliebene Einsendungen |
-| Monat planen | Beiträge → Kalender | Erschienene, geplante und vorbereitete Beiträge und die Termine je Tag; „+“ legt einen Entwurf für den Tag an |
-| Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …), was den Beitrag besser macht, ob es die Nachricht schon gibt, ob Bilder im Text kaputt sind oder von fremden Websites kommen |
-| Bildausschnitt | Im Editor rechts „Bildausschnitt“: ins Beitragsbild klicken | Der gewählte Punkt (etwa ein Gesicht) bleibt in jeder Karte und im Bild zum Weitersagen zu sehen; gilt sofort |
-| Entwurf zeigen | Im Editor rechts „Entwurf per Link zeigen“ → „Link erstellen“ | Link zum Verschicken: Der Empfänger liest den Entwurf ohne WordPress-Zugang. Gilt sieben Tage, lässt sich sperren, führt nach dem Erscheinen zum Artikel |
-| Fotos hochladen | wie immer | Der genaue Aufnahmeort (Handyfotos) wird automatisch aus der Datei gelöscht. Steht der Fotograf in der Datei, trägt WordPress „Foto: Name“ als Beschriftung ein; bitte prüfen |
-| Schlagwörter | Im Editor unter der Prüfliste zum Anklicken; für alte Beiträge: Beiträge → Schlagwörter ergänzen | Vorgeschlagen werden nur vorhandene Schlagwörter, die im Text stehen |
-| Video, Instagram-Beitrag, Karte einfügen | Im Text: Link auf eine eigene Zeile oder den Code des Anbieters als HTML | Erscheint als roter Kasten mit Knopf. Erst nach dem Klick gehen Daten an den Anbieter |
-| Ältere Beiträge verlinken | Im Editor unter der Prüfliste, „In den Text setzen“ | Bis zu drei passende Beiträge, die noch nicht verlinkt sind; der Klick setzt „Mehr dazu: …“ hinter den passenden Absatz. Vergangene Termine und alte Kinolisten werden nicht vorgeschlagen |
-| Termin im Text | Im Editor in der Prüfliste (Rubrik Events ohne Beginn) | Steht das Datum im Text, trägt ein Klick es als Beginn ein |
-| Termin fällt aus | Im Beitrag unter dem Text, „Stand“ auf „Abgesagt“ oder „Verschoben“ | Steht dann im Artikel, im Kalender, in abonnierten Handy-Kalendern und bei Google; Tickets und Startseite entfallen |
-| Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |
-| Kinoliste | Im Beitrag unter dem Text, „Vorspann und Termin“ → „Kinoliste“ | Je Spielort eine Zeile `Stadt \| Kino \| Termine \| Link`; Tabelle im Artikel, Rubrik Kino und Startseite entstehen daraus |
-| Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu) |
-| Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
-| Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |
-| Die Woche posten | Beiträge → Wochenüberblick | Ein fertiger Text für WhatsApp-Kanal, Instagram und Facebook: Filme mit Städten und Termine der nächsten sieben Tage, neue Beiträge der letzten sieben Tage. Abgesagtes fehlt |
-| Seiten je Stadt | nichts zu tun | `/stadt/berlin/` entsteht von selbst aus Kinolisten, Terminen und „Ort der Meldung“; gut zum Teilen in örtlichen Gruppen |
-| Lesezahlen | Startseite der Verwaltung „Meistgelesen“, ausführlich unter Beiträge → Lesezahlen | Welche Artikel gelesen werden und ob die Leser von Google, WhatsApp oder Instagram kommen. Darunter: wonach Leser gesucht und nichts gefunden haben. Einschalten: Einstellungen → Tamil.de Website → Funktionen |
-| Konzert-Tickets | Design → Customizer → Production | Der Ticket-Knopf verschwindet nach dem eingetragenen letzten Tag |
-| Jemand fragt nach seinen Daten | Werkzeuge → Personenbezogene Daten exportieren oder löschen | Findet Einsendungen, Vorschläge fürs Verzeichnis und Werbebuchungen zu einer E-Mail-Adresse. Bezahlte Buchungen bleiben; die Kopie im Cockpit dort löschen |
-| Tote Links, alte Adressen | Werkzeuge → Umzug und alte Adressen | Siehe [umzug-wordpress.md](umzug-wordpress.md) |
-| Bilder von anderen Websites | Werkzeuge → Umzug und alte Adressen, „Bilder in die eigene Mediathek holen“ | Je Beitrag ein Klick: Dateien kommen in die Mediathek, der Text zeigt danach auf sie. Nur für Bilder, die ihr zeigen dürft |
-
-Besucher bekommen fertige Seiten aus einem Speicher (fünf Minuten). Er leert sich bei jeder Änderung von selbst, von Hand
-ist nichts zu tun. Wer angemeldet ist, sieht immer den neuesten Stand. Abschalten lässt er sich in `wp-config.php` mit
-`define( 'TAMIL_SITE_SEITENSPEICHER', false );`.
+Besucher bekommen fertige Seiten aus einem Speicher (fünf Minuten). Abschalten lässt er sich in `wp-config.php` mit
+`define( 'TAMIL_SITE_SEITENSPEICHER', false );`. Umzug der Domain: [umzug-wordpress.md](umzug-wordpress.md).

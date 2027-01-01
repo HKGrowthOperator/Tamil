@@ -585,11 +585,12 @@ function tamil_site_uebersicht(): void {
 	$punkte = tamil_site_uebersicht_punkte();
 	if ( ! $punkte ) {
 		echo '<p>' . esc_html__( 'Nichts offen.', 'tamil-site' ) . '</p>';
-		return;
+	} else {
+		echo '<ul>';
+		foreach ( $punkte as $p ) {
+			printf( '<li><a href="%s">%s</a></li>', esc_url( $p['url'] ), esc_html( $p['text'] ) );
+		}
+		echo '</ul>';
 	}
-	echo '<ul>';
-	foreach ( $punkte as $p ) {
-		printf( '<li><a href="%s">%s</a></li>', esc_url( $p['url'] ), esc_html( $p['text'] ) );
-	}
-	echo '</ul>';
+	printf( '<p><a href="%s">%s</a></p>', esc_url( admin_url( 'edit.php?page=tamil-anleitung' ) ), esc_html__( 'Anleitung: was es gibt und wo es steht', 'tamil-site' ) );
 }

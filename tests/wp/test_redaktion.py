@@ -89,3 +89,10 @@ def test_pruefliste_kennt_kaputte_fremde_und_doppelte(wp_cli):
         $z = array( tamil_site_pruefung_zwilling( 'Musterhausen: Tempelverein sammelt zwillingsprobe Geld', 0 ) === $id, tamil_site_pruefung_zwilling( 'Tempelverein Musterhausen feiert Sommerfest', 0 ), tamil_site_pruefung_zwilling( get_the_title( $id ), $id ) );
         wp_delete_post( $id, true ); echo wp_json_encode( array( $q, $z ) );"""))
     assert r[0] == ["kaputt", "kaputt", "kaputt", "", "", "", "cdn.example", "cdn.example"] and r[1] == [True, 0, 0]
+
+
+def test_anleitung_in_der_verwaltung(wp, wp_sitzung):
+    html = wp_sitzung.get(wp.url + "/wp-admin/edit.php?page=tamil-anleitung", timeout=30).text
+    assert html.count('class="card"') >= 20 and "Stadt | Kino | Termine | Link" in html
+    for ziel in re.findall(r'href="([^"]*wp-admin/[^"]+)"', html.split("<h1>Anleitung")[1].split("</body>")[0]):
+        assert wp_sitzung.get(ziel.replace("&amp;", "&").replace("&#038;", "&"), timeout=30).status_code == 200, ziel
