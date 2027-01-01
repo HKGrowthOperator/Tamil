@@ -58,6 +58,15 @@ class Merkmale:
     woerter: set[str] = field(default_factory=set)
 
 
+# Dasselbe in anderer Sprache, als Wortstamm: „Hindu temple opens“ und „Hindu-Tempel eröffnet“
+_GLEICHES_WORT = {"temple": "tempel", "opens": "eroffn", "opened": "eroffn", "openin": "eroffn", "offnet": "eroffn",
+                  "inaugu": "eroffn", "einwei": "eroffn", "eingew": "eroffn", "celebr": "feiern", "feiert": "feiern",
+                  "parlia": "parlam", "counci": "stadtr", "deport": "abschi", "abgesc": "abschi", "school": "schule",
+                  "electe": "gewahl", "wahlt": "gewahl"}
+_TAMIL_WORT = (("கோவில்", "tempel"), ("கோயில்", "tempel"), ("ஆலய", "tempel"), ("பாடசாலை", "schule"), ("நாடுகடத்த", "abschi"),
+               ("தேர்தல்", "gewahl"), ("திறப்பு", "eroffn"))
+
+
 def _glatt(text: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(c))
 
@@ -71,7 +80,7 @@ def merkmale(text: str, settings: Settings) -> Merkmale:
     orte, namen = set(), set()
     for stadt in {**r.staedte, **r.suchorte}:
         schreibweisen = [stadt, *r.aliases.get(stadt, []), *_SCHREIBWEISEN.get(stadt, [])]
-        if any(filtering._contains(text, n, stadt in r.exakt) for n in schreibweisen):
+        if filtering._nennt_stadt(text, stadt, r) or any(filtering._contains(text, n, stadt in r.exakt) for n in schreibweisen):
             orte.add(stadt)
             namen |= {_glatt(n) for n in schreibweisen}
     zahlen = {z for z in (re.sub(r"[.,' ]", "", m) for m in re.findall(r"\d[\d.,']*\d", text))
@@ -79,7 +88,8 @@ def merkmale(text: str, settings: Settings) -> Merkmale:
     woerter = set()
     for w in re.findall(r"[^\W\d_]{5,}", _glatt(text)):
         if w not in namen and not w.startswith(_ALLGEMEIN_GLATT):
-            woerter.add(w[:STAMM])
+            woerter.add(_GLEICHES_WORT.get(w[:STAMM], w[:STAMM]))
+    woerter |= {deutsch for tamil, deutsch in _TAMIL_WORT if tamil in text}
     return Merkmale(orte, zahlen, woerter)
 
 

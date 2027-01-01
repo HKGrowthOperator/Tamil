@@ -14,6 +14,9 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
   Artikel nachgelesen statt verworfen. Ein Name allein macht nie eine Story, das entscheidet die Rolle „signal“.
   Gegenprobe mit den 73 Themen aus dem Rückblick 2026 (eigene Arbeitstitel, darum leichter als Pressetitel): 65 kommen durch,
   acht ohne erkennbares Wort werden im Artikel nachgelesen, keines geht verloren.
+- **Doppelte trotz anderer Ortsangabe.** „Zürcher Kreis 5“, „Neukölln“, „Uentrop“, „Bümpliz“ und „St.Gallen“ zählen jetzt
+  auch beim Vergleich zweier Meldungen als Ort, „temple opens“ und „Tempel eröffnet“ als dieselben Wörter. Das wählt nur
+  Paare aus, ob es dieselbe Geschichte ist, entscheidet weiter das Modell.
 - **Fremde Feste in gemischten Kalendern** (Garba, Bollywood, Holi) gehen ohne tamilisches Wort im Titel erst an „signal“
   (`[bezug] fremdfest`). Vorher galten sie als eindeutig.
 
