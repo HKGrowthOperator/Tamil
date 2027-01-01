@@ -53,6 +53,26 @@ _HEIKEL_RE = re.compile(
     r"extremis\w+|hetze|zwangs(?:heirat|ehe)\w*|beschneidung\w*|depression(?:en)?|suizid\w*|selbstmord\w*|"
     r"staatspräsident\w*|bundespräsident\w*|bundeskanzler\w*|bundesrat|bundesrät\w+|nationalrat|nationalrät\w+|"
     r"ständerat|ständerät\w+|bundestag\w*|"
+    # Tod, Unglück, Katastrophe (01.01.2027: 26 von 50 erfundenen heiklen Titeln gingen durch)
+    r"stirbt|starb(?:en)?|sterben|verstirbt|erfror(?:en)?|erfriert|trauer\w*|trauert|nachruf\w*|beerdigung\w*|bestattung\w*|"
+    r"abschied von|babyleiche\w*|(?:verkehrs|arbeits|bade|auto|schwerer |tödlicher )unfall\w*|zusammenstoß\w*|"
+    r"zusammenstoss\w*|fahrerflucht|bewusstlos\w*|zusammengebrochen|bricht zusammen|kollabier\w*|"
+    r"abgestürzt|massenpanik|gedränge|"
+    r"großeinsatz\w*|notarzt\w*|rettungskräfte|feuerwehreinsatz\w*|erdrutsch\w*|erdbeben\w*|tsunami\w*|zyklon\w*|"
+    r"hochwasser\w*|überschwemmung\w*|flutkatastrophe\w*|naturkatastrophe\w*|unwetter\w*|"
+    # Gesundheit und Warnungen
+    r"diabetes|epidemie\w*|pandemie\w*|masern\w*|infektion\w*|infiziert\w*|impf(?:ung|pflicht|stoff)\w*|salmonell\w*|"
+    r"\w*vergiftung(?:en)?|rückruf\w*|heilmittel\w*|wundermittel\w*|arzneimittel\w*|medikament\w*|hungerstreik\w*|"
+    # Straftaten und Nachteile für Menschen
+    r"zollfahnd\w*|zollbeamt\w*|der zoll|zoll stellt|beschlagnahm\w*|sichergestellt\w*|schwarzarbeit\w*|"
+    r"zusammengeschlagen|(?:bewusstlos|krankenhausreif) geschlagen|belästig\w*|mobbing|gemobbt\w*|obdachlos\w*|"
+    r"diskriminier\w*|approbation|zulassung (?:verliert|verloren|entzogen)|verliert (?:die )?(?:zulassung|approbation)|"
+    r"fristlos\w*|in der kritik|unter verdacht|steht in verdacht|klagen an|rechtsstreit\w*|nachbarschaftsstreit\w*|"
+    r"streiten (?:um|sich|vor)|lärmbeschwerde\w*|"
+    # Aufenthalt und Politik
+    r"(?:deutschland|österreich|die schweiz|das land) verlassen|duldung|aufenthaltserlaubnis entzogen|(?:tamil )?eelam|"
+    r"kandidat(?:in|en|innen)? (?:für|zu)[mr]? (?:den |die |das )?\w*(?:rat|rats|tag|wahl|amt|parlament)|premierminister\w*|"
+    r"(?:sri lankas|indiens|sri-lankischer|sri lankischer) präsident\w*|präsident(?:in)? (?:von |aus )?(?:sri lanka|indien)\w*|"
     r"landtag\w*|abgeordnete\w*|dissanayake|kantonsr[aä]t\w*|gro(?:ss|ß)r[aä]t\w*|"
     # Kandidaturen und Wahlen vor Ort; „zum Vorsitzenden gewählt“ im Verein bleibt frei
     r"kandidier\w*|spitzenkandidat\w*|listenplatz|stichwahl\w*|in den (?:stadt|gemeinde|kreis|bezirks)rat gewählt|"
@@ -63,7 +83,9 @@ _HEIKEL_RE = re.compile(
 # es einen Schauspieler wirklich, stehen Polizei, Gericht oder Festnahme mit im Text und greifen weiter.
 _TAT_RE = re.compile(
     r"\b(?:mord(?:e|es|fall|anklage|versuch|verdacht)?|ermordet\w*|mörder\w*|erschossen\w*|leiche[n]?|erpress\w*|"
-    r"menschenhandel\w*|drogen\w*|schutzgeld\w*|terror\w*)\b", re.I)
+    r"menschenhandel\w*|drogen\w*|schutzgeld\w*|terror\w*|überfall(?:en)?|überfällt|raubüberf\w*|einbruch|einbrüche|"
+    r"einbrecher\w*|eingebrochen|diebstahl\w*|gestohlen\w*|geldwäsche\w*|lebensgefahr\w*|"
+    r"(?:fällt|fiel|stürzt|stürzte) (?:[\w()]+ ){0,4}(?:vom|aus|in die tiefe))\b", re.I)
 # Tamil hängt Endungen an: Wortanfänge für Mullivaikkal, Völkermord, Heldengedenktag
 _HEIKEL_TA_RE = re.compile(r"(?<![\u0b80-\u0bff])(?:முள்ளிவாய்க்கா|இனப்படுகொலை|இனவழிப்பு|மாவீரர்|படுகொலை)")
 

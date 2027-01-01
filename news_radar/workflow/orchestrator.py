@@ -311,7 +311,7 @@ def _story(ctx: Kontext, job: dict) -> dict:
 def _letzte_fassung(ctx: Kontext, story_id: int) -> dict:
     for v in reversed(repo.fassungen(ctx.store, story_id=story_id)):
         if v["rolle"] in ("text", "ueberarbeitung", "lektorat", "seo", "pruefung"):
-            return {k: w for k, w in v["inhalt"].items() if k not in ("faktencheck", "pruefung")}
+            return {k: w for k, w in v["inhalt"].items() if k not in ("faktencheck", "pruefung", "heikel", "heikel_grund")}
     raise RuntimeError("Keine Textfassung vorhanden")
 
 
@@ -619,7 +619,8 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         return _verwerfen(ctx, story, "Zweite KI (Endprüfung): verworfen – zu viele Prüfrunden")
     felder = _letzte_fassung(ctx, sid)
     claims = [c for c in repo.claims(ctx.store, sid) if c.support == "bestaetigt"]
-    urteile = pruefer.entwurf_pruefen(ctx, story, felder, claims, repo.dokumente(ctx.store, sid), job["id"])
+    ergebnis = pruefer.entwurf_pruefen(ctx, story, felder, claims, repo.dokumente(ctx.store, sid), job["id"])
+    urteile = ergebnis.saetze
     beanstandet = {u.satz.strip() for u in urteile if u.urteil != "gedeckt"}
     zusatz = [SatzUrteil(nr=0, satz=s, urteil="ungedeckt", claim_ids=[], fundstelle="", kern=False)
               for s in p.get("fc_ungedeckt", []) if s.strip() not in beanstandet]
@@ -632,8 +633,11 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         neu, probleme = {**neu, "teaser": teaser}, []
     neu = pruefer.vorschau_sichern(neu)
     modell = ctx.settings.modell_fuer("pruefer")
-    repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile]},
+    repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile],
+                                                 "heikel": ergebnis.heikel, "heikel_grund": ergebnis.heikel_grund},
                            von=modell)
+    if ergebnis.heikel == "ja":  # vor dem Bild: zu heiklen Themen entsteht auch kein Symbolbild
+        repo.story_setzen(ctx.store, sid, sensibel=True)
     if probleme:
         if not p.get("endpruefung"):
             hinweise = p.get("hinweise", []) + ["Zweite KI: Text nach Beanstandung einmal überarbeitet"]
@@ -646,10 +650,19 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
             + (f"{len(gestrichen)} gestrichen" if gestrichen else "alle gedeckt"))
     if teaser:
         kopf += "; Teaser durch geprüfte Sätze ersetzt"
-    hinweise = [kopf] + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
+    hinweise = [kopf] + heikel_hinweis(ergebnis.heikel, ergebnis.heikel_grund) + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
     hinweise += p.get("text_hinweise", []) + _lektorat_fragen(p.get("lektorat_fakten", []), urteile, neu)
     hinweise += [h for h in _regelbefunde(ctx, story, neu) if h not in hinweise]  # am endgültigen Text gemessen
     return [("bild", _weiter(p, hinweise=hinweise))]
+
+
+def heikel_hinweis(heikel: str, grund: str) -> list[str]:
+    if heikel == "nein":
+        return []
+    thema = " ".join(grund.split())[:100]
+    if heikel != "ja":
+        return [f"Zweite KI ist nicht sicher, ob das Thema heikel ist{f' ({thema})' if thema else ''}: bitte selbst lesen"]
+    return [f"Sensibles Thema ({thema or 'laut zweiter KI'}): vor der Freigabe eine zweite Person lesen lassen"]
 
 
 def _lektorat_fragen(fragen: list[dict], urteile: list, felder: dict) -> list[str]:
@@ -771,8 +784,10 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
     primaer = docs[0] if docs else None
     weitere = weitere_quellen(docs)
     if story.get("sensibel"):
-        hinweise = ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"] + \
-            [h for h in hinweise if not h.startswith("Sensibles Thema")]
+        # der genauere Hinweis der zweiten KI steht vorn und gilt vor dem allgemeinen
+        eigene = [h for h in hinweise if h.startswith("Sensibles Thema")]
+        hinweise = (eigene[:1] or ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"]) + \
+            [h for h in hinweise if h not in eigene]
     if typ == "event" and fakten is None:
         # Ende, Veranstalter, Eintritt, Land aus dem Beitrag nur nach Prüfung gegen die Belege; die strukturierten
         # Daten der Quelle (Scan) bleiben die Grundlage (Übergabe 6, 6e a)

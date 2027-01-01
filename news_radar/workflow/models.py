@@ -134,6 +134,9 @@ class EntwurfPruefung(BaseModel):
     """Zweite KI vor „neu im Cockpit“: jeder Satz des Entwurfs gegen die Dokumente."""
     saetze: list[SatzUrteil]
     gesamt: str = Field(description="ein Satz zum Gesamteindruck")
+    heikel: Literal["nein", "ja", "unklar"] = Field(
+        "unklar", description="ja, wenn ein Mensch den Beitrag vor der Veröffentlichung lesen muss; im Zweifel unklar")
+    heikel_grund: str = Field("", description="bei ja oder unklar: das Thema in wenigen Wörtern, sonst leer")
 
 
 class LektoratHinweis(BaseModel):

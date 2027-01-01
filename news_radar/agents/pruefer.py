@@ -10,6 +10,8 @@ Harte Regeln bleiben im Code; die zweite KI kann nur strenger sein, nie lockerer
 - kurzmeldung_regel: mindestens eine bestätigte Kernaussage, kein Widerspruch in einer Kernaussage, bei Terminen
   Datum und Ort bestätigt. Geschrieben wird dann nur aus bestätigten Claims; unbestätigte Kernaussagen fallen aus dem
   Text (kern = false, Hinweis im Entwurf).
+- heikel: Die zweite KI sagt zu jedem Entwurf, ob das Thema heikel ist. „ja“, „unklar“ oder keine Antwort heißt: nie
+  ohne Menschen. „nein“ hebt nie auf, was die Wortliste erkennt (01.01.2027).
 - pruefung_anwenden: ungedeckte Nebensätze werden gestrichen; eine ungedeckte oder widersprüchliche Kernaussage (oder
   ein Satz, der sich nicht streichen lässt) heißt Überarbeitung bzw. kein Entwurf.
 """
@@ -73,20 +75,25 @@ def story_pruefen(ctx: Kontext, story: dict, claims: list[Claim], docs: list[Sou
 
 
 def entwurf_pruefen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim], docs: list[SourceDocument],
-                    job_id: int | None = None) -> list[SatzUrteil]:
+                    job_id: int | None = None) -> EntwurfPruefung:
+    """Urteil je Satz und dazu, ob das Thema heikel ist (dann gibt immer ein Mensch frei)."""
     alle = saetze_des_entwurfs(felder)
-    urteile = _entwurf_fragen(ctx, story, felder, claims, docs, list(enumerate(alle, 1)), job_id)
+    urteile, erste = _entwurf_fragen(ctx, story, felder, claims, docs, list(enumerate(alle, 1)), job_id)
     fehlt, _ = abdeckung(felder, urteile)
     if fehlt and len(fehlt) * 2 < len(alle):
         # Einzelne Sätze vergessen: nur nach ihnen fragen, statt den ganzen Beitrag neu schreiben zu lassen
         offen = set(fehlt)
-        urteile += _entwurf_fragen(ctx, story, felder, claims, docs,
-                                   [(n, s) for n, s in enumerate(alle, 1) if s in offen], job_id)
-    return urteile
+        mehr, zweite = _entwurf_fragen(ctx, story, felder, claims, docs,
+                                       [(n, s) for n, s in enumerate(alle, 1) if s in offen], job_id)
+        urteile += mehr
+        if erste.heikel == "nein":  # die strengere Antwort gilt
+            erste = zweite
+    return erste.model_copy(update={"saetze": urteile})
 
 
 def _entwurf_fragen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim], docs: list[SourceDocument],
-                    nummeriert: list[tuple[int, str]], job_id: int | None) -> list[SatzUrteil]:
+                    nummeriert: list[tuple[int, str]],
+                    job_id: int | None) -> tuple[list[SatzUrteil], EntwurfPruefung]:
     from .research import dokumente_fuer_prompt
 
     entwurf = {k: felder.get(k) for k in ("titel", "teaser", "inhalt_html")}
@@ -102,7 +109,7 @@ def _entwurf_fragen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim]
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
         raise OhneErgebnis("Prüfer", antwort)
-    return an_text_binden([s for _, s in nummeriert], antwort.daten.saetze)
+    return an_text_binden([s for _, s in nummeriert], antwort.daten.saetze), antwort.daten
 
 
 # ---- Bindung an den Text (Befund P1 der Prüfung vom 13.11.2026) ------------------------------------------

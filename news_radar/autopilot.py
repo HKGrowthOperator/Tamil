@@ -266,7 +266,17 @@ def _a2(d: dict, weit: bool = False) -> dict:
     return _r(True, "keine offenen Hinweise")
 
 
-def _a3(store, settings, d: dict, story: dict | None) -> dict:
+def _urteil_heikel(store, d: dict) -> dict:
+    """Urteil der zweiten KI aus der letzten Prüfung, ob das Thema heikel ist; fehlt es, gilt es als offen."""
+    pruefungen = [v for v in repo.fassungen(store, story_id=d["story_id"]) if v["rolle"] == "pruefung"] \
+        if d.get("story_id") else []
+    inhalt = pruefungen[-1]["inhalt"] if pruefungen else None
+    if not isinstance(inhalt, dict):
+        return {}
+    return inhalt["pruefung"] if isinstance(inhalt.get("pruefung"), dict) else inhalt  # Agent-Modus: im Block
+
+
+def _a3(store, settings, d: dict, story: dict | None, weit: bool = False) -> dict:
     from .agents.factcheck import sensibel_treffer
     from .bilder import heikel_mehrsprachig
     from .social import regelwerk
@@ -285,7 +295,16 @@ def _a3(store, settings, d: dict, story: dict | None) -> dict:
     # Berichte über Gedenkanlässe mit LTTE-Bezug nennen „LTTE“ oft nicht; als Termin sind sie ohnehin gesperrt (13.11.)
     if d.get("kategorie") != "kino" and filtering.gedenkbegriff(" ".join(texte), "", settings):
         return _r(False, "heikles Thema (Gedenkanlass mit möglichem LTTE-Bezug) – immer von Hand")
-    return _r(True, "kein heikles Thema erkannt")
+    if weit and d.get("typ") == "kino_termine":
+        return _r(True, "Kinoliste nach fester Vorlage")
+    # Die Wortliste kennt nur, was jemand hineingeschrieben hat („Mann aus Sri Lanka stirbt nach Streit“ ging durch):
+    # ohne ein ausdrückliches „nein“ der zweiten KI geht nichts von selbst online (01.01.2027)
+    urteil = _urteil_heikel(store, d)
+    if urteil.get("heikel") != "nein":
+        thema = str(urteil.get("heikel_grund") or "")[:80]
+        return _r(False, f"heikles Thema nach Urteil der zweiten KI ({thema or 'ohne Begründung'}) – immer von Hand"
+                  if urteil.get("heikel") == "ja" else "zweite KI hat nicht bestätigt, dass das Thema unbedenklich ist")
+    return _r(True, "kein heikles Thema: Wortliste und zweite KI")
 
 
 def _a4(store, settings, d: dict, weit: bool = False) -> dict:
@@ -379,7 +398,7 @@ def _a7(store, settings) -> dict:
 def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str, dict]:
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
     weit = umfang_weit(store, settings, konf)
-    return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story),
+    return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story, weit),
             "A4": _a4(store, settings, d, weit), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt),
             "A7": _a7(store, settings)}
 
