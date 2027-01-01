@@ -87,7 +87,8 @@ def adresse_passt(url: str, titel: str) -> bool:
     """Steht der Titel in der Adresse (…/tamilischer-verein-in-koeln-gewinnt-integrationspreis-100.html)?"""
     pfad = set(re.findall(r"[a-z0-9]+", unquote(urlsplit(url).path).lower().translate(_UMLAUT)))
     worte = {w for w in re.findall(r"[a-z0-9]+", " ".join(_worte(titel)).translate(_UMLAUT)) if len(w) >= 4}
-    return len(worte) >= 4 and len(worte & pfad) / len(worte) >= 0.75
+    # Drei Wörter reichen nur, wenn alle dastehen („Hinduistisches Tempelfest in Kirchheim“)
+    return len(worte) >= 3 and len(worte & pfad) / len(worte) >= (0.75 if len(worte) >= 4 else 1)
 
 
 class _Suche:

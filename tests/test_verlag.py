@@ -192,3 +192,9 @@ def test_kaputte_sitemap_kostet_keine_zeit():
         verlag._LOC_RE.findall(muell), verlag._TITEL_RE.findall(muell)
     assert time.monotonic() - start < 2
     assert verlag._LOC_RE.findall("<loc> <![CDATA[https://a.de/x]]> </loc><loc>\n https://a.de/y </loc>")[0] == "https://a.de/x"
+
+
+def test_kurzer_titel_in_der_adresse():
+    url = "https://www.teckbote.de/nachrichten/kirchheim/hinduistisches-tempelfest-in-kirchheim_arid-510419.html"
+    assert verlag.adresse_passt(url, "Hinduistisches Tempelfest in Kirchheim")
+    assert not verlag.adresse_passt(url, "Hinduistisches Lichterfest in Kirchheim") and not verlag.adresse_passt(url, "Tempelfest in Kirchheim")
