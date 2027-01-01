@@ -259,7 +259,7 @@ function tamil_site_umzug_pruefung(): array {
 	$melden( tamil_site_indexierbar(), __( 'Google darf die Website aufnehmen.', 'tamil-site' ), __( 'Google ist ausgesperrt (Testsystem). Beim Start WP_ENVIRONMENT_TYPE auf production stellen.', 'tamil-site' ) );
 	$melden( (bool) get_option( 'blog_public' ), __( 'Einstellung „Suchmaschinen“ steht richtig.', 'tamil-site' ), __( 'Unter Einstellungen → Lesen ist „Suchmaschinen davon abhalten“ angehakt.', 'tamil-site' ), admin_url( 'options-reading.php' ) );
 	$melden( '/%postname%/' === get_option( 'permalink_structure' ), __( 'Adressen der Beiträge haben die richtige Form.', 'tamil-site' ), __( 'Die Adressen der Beiträge stehen nicht auf „Beitragsname“.', 'tamil-site' ), admin_url( 'options-permalink.php' ) );
-	$melden( str_starts_with( get_locale(), 'de' ), __( 'Sprache der Website ist Deutsch.', 'tamil-site' ), __( 'Die Sprache der Website ist nicht Deutsch (Datumsangaben wären englisch).', 'tamil-site' ), admin_url( 'options-general.php' ) );
+	$melden( tamil_site_sprachpaket(), __( 'Das deutsche Sprachpaket ist da.', 'tamil-site' ), __( 'Das deutsche Sprachpaket von WordPress fehlt. Besucher sehen trotzdem Deutsch, die Verwaltung ist englisch. Unter Einstellungen → Allgemein „Deutsch“ wählen und speichern.', 'tamil-site' ), admin_url( 'options-general.php' ) );
 
 	$fehlend = array_filter( array_keys( TAMIL_SITE_RUBRIKEN ), static fn( string $s ): bool => ! get_term_by( 'slug', $s, 'category' ) );
 	/* translators: %s: Liste */
