@@ -376,7 +376,8 @@ def _zusammenlegen(ctx: Kontext, story: dict, docs: list, andere: dict, grund: s
     for d in docs:
         if repo.dokument_hinzufuegen(store, andere["id"], url=d.url, publisher=d.publisher, quelle=d.quelle,
                                      published_at=d.published_at, language=d.language, rights=d.rights,
-                                     primaer=d.primaer, art=d.art, titel=d.titel, text=d.text):
+                                     primaer=d.primaer, art=d.art, titel=d.titel, text=d.text,
+                                     verlag_url=d.verlag_url):
             neu.append(d)
     text = f"Doppelt: gleiche Geschichte wie Story {andere['id']} „{(andere.get('titel') or '')[:120]}“ – {grund}"
     _verwerfen(ctx, story, text)

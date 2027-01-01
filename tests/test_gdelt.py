@@ -63,3 +63,22 @@ def test_klartext_statt_json(quelle, monkeypatch):
         sources.fetch_gdelt(q, s)
     monkeypatch.setattr(sources, "_get", lambda url, **kw: antwort(b"{}"))
     assert sources.fetch_gdelt(q, s) == []
+
+
+def test_unbekannte_seite_aus_gdelt_ist_allein_kein_beleg(quelle, tmp_path):
+    from news_radar.agents import research
+    from news_radar.store import Store
+    from news_radar.workflow import orchestrator, repo
+    from news_radar.workflow.fake import FakeAnthropic
+
+    s, _ = quelle
+    s.data_dir = tmp_path
+    with Store(s.db_path) as store:
+        ctx = orchestrator.kontext(s, store, client=FakeAnthropic(), suche=lambda q: [],
+                                   fetch_text=lambda u: "Die tamilische Schule in Konz feiert. " * 60)
+        primaer = {}
+        for name, url in (("unbekannt", "https://irgendwer.example/a"), ("register", "https://hindutempleberlin.de/a")):
+            sid = repo.story_anlegen(store, typ="news", titel=f"Tamilische Schule {name}")
+            repo.dokument_hinzufuegen(store, sid, url=url, quelle="GDELT · x.example", publisher=name, art="zusammenfassung", text="x")
+            primaer[name] = research.belege_sammeln(ctx, repo.story(store, sid))[0].primaer
+        assert primaer == {"unbekannt": False, "register": True}

@@ -67,7 +67,7 @@ def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher
             keys.append(key)
     for rel in item.related[:4]:
         key = repo.dokument_hinzufuegen(
-            ctx.store, story_id, url=rel.url, uid=rel.uid, publisher=rel.source, quelle=rel.source,
+            ctx.store, story_id, url=rel.url, uid=rel.uid, publisher=rel.source.removeprefix("GDELT · "), quelle=rel.source,
             published_at=(rel.source_published or rel.published).isoformat(timespec="minutes"), language=rel.language,
             rights="zitat",
             art="hinweis" if ist_google(rel.url) else "zusammenfassung", titel=clean_text(rel.title),
@@ -101,6 +101,8 @@ def google_news_suche(query: str, limit: int = 5) -> list[dict]:
 
 def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
     """Volltexte nachladen und – wenn nur eine Quelle da ist – nach einer zweiten suchen."""
+    from . import nachrecherche
+
     sid = story["id"]
     for doc in repo.dokumente(ctx.store, sid):
         if doc.art != "zusammenfassung" or not doc.url or ist_google(doc.url) or doc.url.endswith("#daten"):
@@ -113,8 +115,10 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
         except Exception as exc:  # noqa: BLE001 – eine kaputte Seite stoppt die Recherche nicht
             log.info("Volltext nicht geladen (%s): %s", doc.url[:80], exc)
         if len(text) >= VOLLTEXT_MIN:
-            # Der Artikel selbst ist die Primärquelle seines eigenen Berichts
-            repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=True)
+            # Der Artikel selbst ist die Primärquelle seines eigenen Berichts. Nicht bei der freien Suche: dort kann jede
+            # Seite der Welt stehen, also gilt dieselbe Regel wie für Google News (bekannte Häuser, sonst zwei Verlage)
+            allein = not doc.quelle.startswith("GDELT") or nachrecherche._ist_primaer(doc.url, nachrecherche._primaer_hosts(ctx))
+            repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=allein)
     _originale_lesen(ctx, story, repo.dokumente(ctx.store, sid))
     docs = repo.dokumente(ctx.store, sid)
     verlage = {d.publisher for d in docs if d.art in ("volltext", "zusammenfassung") and d.publisher}
