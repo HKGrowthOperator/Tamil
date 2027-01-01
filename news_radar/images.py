@@ -271,11 +271,18 @@ def _encode(img: Image.Image, quality: int = 86, ki: bool = False) -> bytes:
     return buf.getvalue()
 
 
+def zuschneiden(img: Image.Image) -> Image.Image:
+    """Auf das Beitragsformat. Hochformate (Handyfotos, Porträts) tragen das Wichtige oben: aus der Mitte geschnitten,
+    fehlten die Köpfe."""
+    hoch = img.height > img.width
+    return ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS, centering=(0.5, 0.25 if hoch else 0.45))
+
+
 def from_upload(data: bytes, slug: str, credit: str = "") -> FeaturedImage:
     """Eigenes Bild der Redaktion: auf 1200×675 zuschneiden, neu kodieren (EXIF weg). Kein Standardnachweis: Rechte
     und Nachweis trägt die Redaktion im Formular „Lizenz eintragen“ ein (Spezifikation Bilder 3.4)."""
     img = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
-    fitted = ImageOps.fit(img, SIZE, Image.Resampling.LANCZOS)
+    fitted = zuschneiden(img)
     return FeaturedImage(_encode(fitted), f"{slug}.jpg", "image/jpeg", credit, "upload", breite=img.size[0],
                          hoehe=img.size[1])
 

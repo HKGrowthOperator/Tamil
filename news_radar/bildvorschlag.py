@@ -810,7 +810,7 @@ def _setzen(store: Store, settings: Settings, entwurf: dict, story_id: int, weg:
             alt: str | None, von: str) -> dict:
     herkunft = bild.get("herkunft") or weg  # symbolbild: Herkunft „ki“ wie bei der eingebauten KI-Stufe
     ki = bool(bild.get("ki"))
-    data = images._encode(ImageOps.fit(bild["img"].convert("RGB"), SIZE, Image.Resampling.LANCZOS), ki=ki)
+    data = images._encode(images.zuschneiden(bild["img"].convert("RGB")), ki=ki)
     basis = (entwurf.get("bild_datei") or f"{(entwurf.get('uid') or 'bild')[:12]}-{entwurf['id']}.jpg")
     basis = re.sub(r"(?:-e\d+)?-(?:\d+|[0-9a-f]{8})$", "", basis.removesuffix(".jpg"))
     # Entwurfsnummer fest im Namen: zwei Entwürfe teilen nie eine Datei (und nie einen Lizenz-Datensatz)

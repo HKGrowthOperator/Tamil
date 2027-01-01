@@ -180,3 +180,25 @@ def test_alt_text_des_pressebilds_behauptet_keinen_inhalt(ctx, monkeypatch):
                              quelle=mit, quelle_bild="https://stm.example/bild.jpg")
     assert bild.felder["alt"] == "Pressebild zum Thema: Tempelfest in Hamm"
     assert lizenz.alt_fehler(bild.felder["alt"], FELDER["titel"]) == ""
+
+
+def test_stock_sucht_ein_zweites_mal_mit_einfachem_begriff(monkeypatch, ctx):
+    """Der Begriff aus dem Text findet nichts: ein fester Begriff zum Thema statt gleich der Bildkarte."""
+    from news_radar import images, prompts
+
+    gefragt = []
+    monkeypatch.setattr(ctx.settings, "pexels_key", "k")
+    monkeypatch.setattr(images, "from_pexels", lambda begriff, *a: gefragt.append(begriff))
+    assert media._stock(ctx, "arangetram hamm", "s", "bharatanatyam") is None
+    assert gefragt == ["arangetram hamm", "bharatanatyam dance"]
+    assert set(prompts.thema_slugs()) - set(media.STOCK_SUCHE) <= {"diaspora-stadt", "behoerde-deutschland", "bahnhof-ankunft"}
+
+
+def test_hochformat_behaelt_den_kopf():
+    from news_radar import images
+
+    bild = Image.new("RGB", (900, 1600), "blue")
+    bild.paste("red", (300, 300, 600, 600))  # Kopf im oberen Drittel
+    breite, hoehe = images.SIZE
+    fertig = images.zuschneiden(bild)
+    assert fertig.size == (breite, hoehe) and fertig.getpixel((breite // 2, 100)) == (255, 0, 0)

@@ -27,7 +27,7 @@ from PIL import Image, ImageOps
 
 from .. import bilder, images, lizenz, net, prompts, schalter
 from ..config import Source
-from ..images import SIZE, FeaturedImage
+from ..images import FeaturedImage
 from ..store import now_iso
 from ..workflow import costs, repo
 from ..workflow.providers import usage_protokollieren
@@ -115,7 +115,7 @@ def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
                 log.info("Pressebild nicht übernommen: Logo oder Grafik (wenige Farben)")
                 return None
             original = gedreht.size  # Originalmaße nach EXIF-Drehung
-            fitted = ImageOps.fit(gedreht.convert("RGB"), SIZE, Image.Resampling.LANCZOS)
+            fitted = images.zuschneiden(gedreht.convert("RGB"))
     except (requests.RequestException, ValueError, OSError) as exc:
         log.info("Pressebild nicht übernommen: %s", exc)
         return None
@@ -140,7 +140,7 @@ def _register(ctx: Kontext, story_id: int, slug: str) -> Bild | None:
                                     [d.url for d in repo.dokumente(ctx.store, story_id)])
     if b is None:
         return None
-    fitted = ImageOps.fit(b["img"].convert("RGB"), SIZE, Image.Resampling.LANCZOS)
+    fitted = images.zuschneiden(b["img"].convert("RGB"))
     img = FeaturedImage(images._encode(fitted), f"{slug}.jpg", "image/jpeg", b["nachweis"], "quelle",
                         breite=b["original_breite"], hoehe=b["original_hoehe"])
     return Bild(img, b["rechteinhaber"], b["lizenz"], umfang=b["umfang"], attribution=b["nachweis"],
@@ -150,7 +150,30 @@ def _register(ctx: Kontext, story_id: int, slug: str) -> Bild | None:
                         **lizenz.masse_felder(img)})
 
 
-def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
+# Zweiter Versuch, wenn der Suchbegriff des Textes nichts findet („arangetram hamm stage“): ein fester, einfacher
+# Begriff je Thema. Ohne ihn blieb es bei der Bildkarte, obwohl es passende Symbolfotos gibt.
+STOCK_SUCHE = {
+    "tempelfest": "hindu temple festival", "tempel-innen": "hindu temple oil lamp", "gemeindefest": "indian festival food",
+    "tamilschule": "classroom notebooks", "kolam": "rangoli", "pongal": "pongal festival",
+    "bharatanatyam": "bharatanatyam dance", "parai-musik": "drums hands", "kino-saal": "cinema seats",
+    "kino-abend": "cinema night", "filmplakat-wand": "cinema foyer", "konzert-buehne": "concert crowd stage",
+    "musik-studio": "recording studio microphone", "sri-lanka-kueste": "sri lanka coast", "sri-lanka-stadt": "colombo street",
+    "tamil-nadu-tempel": "tamil nadu temple", "chennai-stadt": "chennai", "rezept-kueche": "indian spices kitchen",
+    "gericht-tisch": "dosa", "strassenkueche": "street food cooking", "cricket": "cricket match",
+    "fussball": "football pitch", "event-halle": "event hall stage", "hochzeit": "indian wedding decoration",
+    "buch-literatur": "books reading", "tamil-sprache": "handwriting notebook",
+}
+
+
+def _stock(ctx: Kontext, suchbegriff: str, slug: str, thema: str = "") -> Bild | None:
+    for begriff in dict.fromkeys(b for b in (suchbegriff.strip(), STOCK_SUCHE.get(thema, "")) if b):
+        bild = _stock_suche(ctx, begriff, slug)
+        if bild is not None:
+            return bild
+    return None
+
+
+def _stock_suche(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
     s = ctx.settings
     seit = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat(timespec="seconds")
     benutzt = {r[0] for r in ctx.store.db.execute(
@@ -240,7 +263,7 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
         elif stufe == "register":
             bild = _register(ctx, story["id"], slug)
         elif stufe == "stock":
-            bild = _stock(ctx, felder.get("bild_suchbegriff") or felder.get("titel") or "", slug)
+            bild = _stock(ctx, felder.get("bild_suchbegriff") or felder.get("titel") or "", slug, thema)
         elif stufe == "pool" and thema:
             img = pool.pick(thema, slug)
             if img:
