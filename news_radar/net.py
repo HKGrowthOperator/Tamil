@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import ipaddress
+import re
 import socket
 import time
 from dataclasses import dataclass
@@ -179,15 +180,35 @@ class Fetched:
 
     @property
     def text(self) -> str:
-        charset = "utf-8"
-        for part in self.content_type.split(";")[1:]:
-            key, _, value = part.strip().partition("=")
-            if key.lower() == "charset" and value:
-                charset = value.strip('"')
+        return zu_text(self.content, self.content_type)
+
+
+_META_CHARSET_RE = re.compile(rb"""<meta[^>]{0,200}?charset=["']?\s*([\w-]{2,20})|<\?xml[^>]{0,100}?encoding=["']([\w-]{2,20})""", re.I)
+
+
+def zu_text(inhalt: bytes, content_type: str = "") -> str:
+    """Bytes einer Seite als Text. Gültiges UTF-8 gilt immer als UTF-8, auch wenn der Server etwas anderes meldet; sonst
+    zählen Kopfzeile, Angabe in der Seite und zuletzt Windows-1252. Sonst würde aus „Köln“ „K�ln“ oder „KÃ¶ln“."""
+    gemeldet = re.search(r"charset=\s*[\"']?([\w-]+)", content_type or "", re.I)
+    kandidaten = [gemeldet.group(1)] if gemeldet else []
+    if m := _META_CHARSET_RE.search(inhalt[:4096]):
+        kandidaten.append((m.group(1) or m.group(2)).decode("ascii"))
+    if not (kandidaten and kandidaten[0].lower().startswith("utf-16")):
         try:
-            return self.content.decode(charset, errors="replace")
+            return inhalt.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = inhalt.decode("utf-8-sig", errors="replace")
+            kaputt = text.count("\ufffd")
+            if kaputt < sum(1 for z in text if ord(z) > 127) - kaputt:
+                return text  # UTF-8 mit einzelnen kaputten Zeichen
+    for charset in kandidaten:
+        if charset.lower().replace("-", "") == "utf8":
+            continue
+        try:
+            return inhalt.decode("cp1252" if charset.lower() in ("iso-8859-1", "latin1", "latin-1") else charset, errors="replace")
         except LookupError:
-            return self.content.decode("utf-8", errors="replace")
+            continue
+    return inhalt.decode("cp1252", errors="replace")
 
 
 class HTTPError(requests.HTTPError):

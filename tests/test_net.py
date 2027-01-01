@@ -134,3 +134,21 @@ def test_peer_address_is_checked_after_connect(monkeypatch):
     finally:
         srv.shutdown()
 
+
+
+SATZ = "Pongal-Fest in Köln: „Grüezi“ – 500 Gäste"
+
+
+@pytest.mark.parametrize("inhalt, typ", [
+    (SATZ.encode(), "text/html"), (SATZ.encode(), "text/html; charset=ISO-8859-1"), (SATZ.encode(), "text/html; charset=quatsch"),
+    (SATZ.encode("cp1252"), "text/html"), (SATZ.encode("cp1252"), "text/html; charset=iso-8859-1"),
+    (SATZ.encode("cp1252"), "text/html; charset=UTF-8"), (b"\xef\xbb\xbf" + SATZ.encode(), "text/html"),
+    (SATZ.encode("utf-16"), "text/html; charset=utf-16")])
+def test_umlaute_bleiben_lesbar(inhalt, typ):
+    assert net.zu_text(inhalt, typ) == SATZ
+
+
+def test_zeichensatz_aus_der_seite_und_einzelne_kaputte_zeichen():
+    seite = '<html><head><meta http-equiv="Content-Type" content="text/html; charset=iso-8859-15"></head>10 €'
+    assert net.zu_text(seite.encode("iso-8859-15"), "text/html").endswith("10 €")
+    assert net.zu_text("தமிழ் விழா Köln ".encode() + b"\xff", "text/html") == "தமிழ் விழா Köln \ufffd"

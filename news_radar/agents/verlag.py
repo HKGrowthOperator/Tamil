@@ -163,7 +163,9 @@ class _Suche:
                 if _gleiches_haus(url, self.host) and "comment" not in url.lower():
                     feeds.append(url)
         for url in list(dict.fromkeys(feeds))[:3]:
-            for e in feedparser.parse(io.BytesIO(self.holen(url).encode("utf-8"))).entries:
+            # der Text ist schon entschlüsselt: eine Angabe wie encoding="ISO-8859-1" gälte sonst ein zweites Mal
+            feed = re.sub(r"""(<\?xml[^>]{0,80}?)\s+encoding=["'][^"']*["']""", r"\1", self.holen(url), count=1)
+            for e in feedparser.parse(io.BytesIO(feed.encode("utf-8"))).entries:
                 if titel_gleich(titel, clean_text(e.get("title", ""))) and self.treffer(e.get("link", "")):
                     return e["link"]
         return ""
