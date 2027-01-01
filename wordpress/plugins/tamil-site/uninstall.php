@@ -13,6 +13,14 @@ delete_option( 'tamil_site_redirects_csv' );
 delete_option( 'tamil_site_tote_adressen' );
 delete_option( 'tamil_site_linkpruefung' );
 wp_clear_scheduled_hook( 'tamil_site_links_woche' );
+wp_clear_scheduled_hook( 'tamil_site_sicherung_tag' );
+
+// Kopien der Datenbank (enthalten Einsendungen)
+if ( defined( 'FQDB' ) && is_dir( dirname( (string) FQDB ) . '/sicherung' ) ) {
+	$tamil_site_kopien = dirname( (string) FQDB ) . '/sicherung/';
+	array_map( 'wp_delete_file', array_merge( (array) glob( $tamil_site_kopien . 'tamil-*' ), array( $tamil_site_kopien . 'index.php', $tamil_site_kopien . '.htaccess' ) ) );
+	rmdir( $tamil_site_kopien ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- leerer eigener Ordner
+}
 delete_option( 'tamil_site_adressen' );
 delete_option( 'tamil_site_funktionen' );
 delete_option( 'tamil_site_datenversion' );

@@ -15,7 +15,8 @@ Es muss nichts kopiert werden, nur die Domain zeigt danach dorthin.
 1. **Alte Seite sichern:** vollständige Sicherung beim bisherigen Anbieter (Dateien und Datenbank), Download aufbewahren.
 2. **Nachzügler übernehmen:** Beiträge, die seit der Übernahme vom 11.11.2026 auf der alten Seite erschienen sind, mit
    `tools/export_site.py` und `tools/migration.py` nachziehen (Skill `tamil-migration`).
-3. **Neue Seite sichern:** Volumes `uploads` und `database` (`docs/betrieb.md`, Sicherung).
+3. **Neue Seite sichern:** Werkzeuge → Umzug → „Jetzt sichern“ und die Datei herunterladen (Datenbank); dazu in Coolify die
+   Volumes `uploads` und `database`. Zurückspielen: unten, „Sicherung der Datenbank“.
 4. **Testinhalte entfernen:** Knopf „Testinhalte entfernen“ (Beispiel-Einträge im Verzeichnis, Startseiten-Proben).
 5. **Rechtstexte prüfen:** Impressum, Datenschutz (Instagram, YouTube, Einsendungen), Zustimmung.
 6. **Coolify „tamil-web“:** Domains `https://tamil.de` und `https://www.tamil.de` eintragen, `WP_URL_PUBLIC=https://tamil.de`,
@@ -30,6 +31,22 @@ Es muss nichts kopiert werden, nur die Domain zeigt danach dorthin.
 10. **Radar:** WordPress-Adresse im Radar auf `https://tamil.de` stellen (Backend-Chat).
 
 **Rückweg:** A-Einträge auf den alten Server zurückstellen. Den alten Server mindestens vier Wochen stehen lassen.
+
+## Sicherung der Datenbank
+
+Jede Nacht um 3 Uhr legt das Plugin eine geprüfte Kopie in `wp-content/database/sicherung/` ab und behält die letzten sieben.
+Dasselbe passiert vor „Adresse ersetzen“. Die Kopien liegen auf demselben Server: Vor großen Änderungen eine herunterladen.
+Bilder sind nicht enthalten, dafür das Volume `uploads` in Coolify sichern.
+
+Zurückspielen in Coolify („tamil-web“ → Terminal), `<datei>` durch den Namen der Kopie ersetzen:
+
+```bash
+cd /var/www/html/wp-content/database && ls sicherung/
+gunzip -c sicherung/<datei> > neu.sqlite && chown www-data:www-data neu.sqlite
+mkdir -p vorher && mv -f tamil.sqlite* vorher/ && mv neu.sqlite tamil.sqlite
+```
+
+Danach „Restart“ drücken und die Seite ansehen. Ist alles in Ordnung, den Ordner `vorher` löschen (`rm -r vorher`).
 
 ## Weg B: Paket in ein anderes WordPress einspielen
 

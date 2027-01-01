@@ -334,7 +334,17 @@ function tamil_site_umzug_ausfuehren(): void {
 			/* translators: %d: Anzahl */
 			$text = sprintf( __( '%d Beispiel-Einträge entfernt, Startseiten-Proben aus.', 'tamil-site' ), count( $ids ) );
 			break;
+		case 'sicherung':
+			$fehler = '' === tamil_site_sicherung_erstellen();
+			$text   = $fehler ? __( 'Die Sicherung ist fehlgeschlagen. Ist noch Platz auf dem Server?', 'tamil-site' ) : __( 'Sicherung angelegt.', 'tamil-site' );
+			break;
 		case 'adresse':
+			// Erst sichern, dann in allen Texten ersetzen; ohne Kopie nicht anfangen
+			if ( '' !== tamil_site_sicherung_quelle() && '' === tamil_site_sicherung_erstellen() ) {
+				$fehler = true;
+				$text   = __( 'Nichts ersetzt: Die Sicherung davor ist fehlgeschlagen. Ist noch Platz auf dem Server?', 'tamil-site' );
+				break;
+			}
 			$zahl = tamil_site_adresse_ersetzen( esc_url_raw( wp_unslash( $_POST['adresse'] ?? '' ) ), false );
 			/* translators: %d: Anzahl */
 			$text = sprintf( __( 'Adresse in %d Einträgen ersetzt.', 'tamil-site' ), $zahl );
@@ -417,6 +427,8 @@ function tamil_site_umzug_seite(): void {
 		</div>
 		<p class="description"><?php esc_html_e( '„Fehlendes anlegen“ ergänzt Rubriken, Seiten und Grundeinstellungen. Vorhandenes bleibt, wie es ist.', 'tamil-site' ); ?></p>
 
+		<?php tamil_site_sicherung_abschnitt(); ?>
+
 		<h2><?php esc_html_e( 'Frühere Adresse in Texten ersetzen', 'tamil-site' ); ?></h2>
 		<?php $adressen = tamil_site_umzug_adressen(); ?>
 		<?php if ( ! $adressen ) : ?>
@@ -427,7 +439,7 @@ function tamil_site_umzug_seite(): void {
 				<input type="hidden" name="adresse" value="<?php echo esc_attr( $adresse ); ?>">
 				<?php /* translators: 1: alte Adresse, 2: Anzahl, 3: neue Adresse */ ?>
 				<?php echo esc_html( sprintf( _n( '%1$s steht in %2$d Eintrag. Neu: %3$s', '%1$s steht in %2$d Einträgen. Neu: %3$s', $zahl, 'tamil-site' ), $adresse, $zahl, untrailingslashit( home_url() ) ) ); ?>
-				<button class="button" onclick="return confirm( <?php echo esc_attr( (string) wp_json_encode( __( 'Adresse in allen Texten ersetzen? Vorher eine Sicherung der Datenbank anlegen.', 'tamil-site' ) ) ); ?> )"><?php esc_html_e( 'Ersetzen', 'tamil-site' ); ?></button>
+				<button class="button" onclick="return confirm( <?php echo esc_attr( (string) wp_json_encode( '' !== tamil_site_sicherung_quelle() ? __( 'Adresse in allen Texten ersetzen? Vorher wird die Datenbank gesichert.', 'tamil-site' ) : __( 'Adresse in allen Texten ersetzen? Vorher eine Sicherung der Datenbank anlegen.', 'tamil-site' ) ) ); ?> )"><?php esc_html_e( 'Ersetzen', 'tamil-site' ); ?></button>
 			</form>
 		<?php endforeach; ?>
 
