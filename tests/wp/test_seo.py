@@ -453,3 +453,12 @@ def test_werben_bleibt_auffindbar_buchungsschritte_nicht(wp_cli):
     code = ("$r = array( tamil_site_werbung_vertraulich() ); foreach ( array( 'wb' => 'buchen', 'buchung' => 'abc' ) as $k => $v ) {"
             " $_GET = array( $k => $v ); $r[] = tamil_site_werbung_vertraulich(); } echo wp_json_encode( $r );")
     assert json.loads(wp_cli(code)) == [False, True, True]
+
+
+def test_titel_deutsch_auch_ohne_sprachpaket(wp):
+    """Suche, Fehlerseite, Seitenzahl und Monatsarchiv hängen nicht am Sprachpaket von WordPress; Sonderzeichen sind maskiert."""
+    titel = lambda pfad: re.search(r"<title>([^<]*)", wp.get(pfad).text).group(1)
+    assert titel("/?s=maya").startswith("Suche: „maya“") and "&lt;b&gt;" in titel("/?s=%3Cb%3E")
+    assert titel("/qx-gibt-es-nicht/").startswith("Seite nicht gefunden")
+    assert "Seite 2" in titel("/page/2/")
+    assert not re.search(r"Month:|Monat:", wp.get("/2026/10/").text)

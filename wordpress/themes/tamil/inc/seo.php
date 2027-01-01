@@ -87,6 +87,31 @@ function tamil_seo_titel_events( $teile ) {
 add_filter( 'document_title_parts', 'tamil_seo_titel_events' );
 
 /**
+ * Suche, Fehlerseite und Seitenzahl immer deutsch. WordPress übersetzt sie nur, wenn sein Sprachpaket geladen ist, und
+ * das holt der Server beim Bauen aus dem Netz.
+ *
+ * @param array<string,string> $teile Titel-Teile.
+ * @return array<string,string>
+ */
+function tamil_seo_titel_deutsch( array $teile ): array {
+	if ( is_search() ) {
+		/* translators: %s: Suchbegriff */
+		$teile['title'] = sprintf( __( 'Suche: „%s“', 'tamil' ), get_search_query( false ) );
+	} elseif ( is_404() ) {
+		$teile['title'] = __( 'Seite nicht gefunden', 'tamil' );
+	}
+	$seite = max( (int) get_query_var( 'paged' ), (int) get_query_var( 'page' ) );
+	if ( isset( $teile['page'] ) && $seite > 1 ) {
+		/* translators: %d: Seitenzahl */
+		$teile['page'] = sprintf( __( 'Seite %d', 'tamil' ), $seite );
+	}
+	return $teile;
+}
+add_filter( 'document_title_parts', 'tamil_seo_titel_deutsch', 20 );
+// „Oktober 2026“ statt „Monat: Oktober 2026“
+add_filter( 'get_the_archive_title_prefix', '__return_empty_string' );
+
+/**
  * Standard-Teilenbild (1200 × 630, Logo neben einem Foto aus dem Rubrik-Pool mit Nachweis im Bild), solange in den
  * Einstellungen des Plugins keins gesetzt ist. Das Plugin nimmt es für Startseite, Rubriken und Seiten ohne Bild.
  * Das Foto wird nur beschnitten, das Logo steht daneben und nicht darauf (CC BY-SA, Spezifikation Bilder 2.3).
