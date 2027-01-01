@@ -91,7 +91,7 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
 - **Artikel lesen, wenn nur der Text Tamilen nennt.** · Befund: Google News und GDELT suchen im ganzen Artikel, liefern
   aber nur die Überschrift; solche Treffer fielen still heraus. · Höchstens zwölf Artikel je Scan, zwei je Verlag,
   Ergebnis 14 Tage gemerkt (Migration 21). Das kleine Modell entscheidet danach, ob Tamilen Thema sind.
-- **Ergiebigste Google-Abfragen alle 18 Minuten** statt einmal je Stunde. · Weiter 6 Abrufe je Lauf; die Runde über alle
+- **Ergiebigste Google-Abfragen alle 15 Minuten** (seit dem Nachmittag mit „Tamil Film/Schule/Verein …“) statt einmal je Stunde. · Weiter 6 Abrufe je Lauf; die Runde über alle
   Orte dauert dafür länger.
 - **Kein Feed-Eintrag geht verloren.** · Befund: Brachte ein Feed mehr Neues als `max_items`, blieb der Rest liegen, bis
   sich der Feed wieder änderte; ebenso nach einem abgebrochenen Scan. · Jetzt liest der nächste Scan den Feed noch einmal

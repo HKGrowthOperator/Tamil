@@ -30,7 +30,7 @@ def test_jede_suchabfrage_kommt_in_einer_runde_dran(google, monkeypatch, tmp_pat
     monkeypatch.setattr(sources, "_get", lambda url, **kw: gefragt.append(url) or SimpleNamespace(content=url))
     alle = sources.region_queries(quelle, s)
     with Store(tmp_path / "r.sqlite") as store:
-        for _ in range(-(-len(alle) // 4) + 1):
+        for _ in range(-(-len(alle) // 3) + 1):
             sources._RUNDE.clear()  # neuer Prozess
             sources.fetch_all(s, store, stand_merken=False)
     assert set(gefragt) == set(alle)

@@ -156,11 +156,11 @@ def test_region_queries_and_rotation(settings):
     urls = sources.region_queries(src, settings)
     orte = {**settings.regions.staedte, **settings.regions.suchorte}
     assert all("when%3A2d" in u for u in urls) and len(urls) == len(set(urls)) \
-        == 4 * 3 + 2 + 1 + 6 + 7 * 3 + 4 + len(orte)
+        == 5 * 3 + 2 + 1 + 6 + 7 * 3 + 4 + len(orte)
     assert "gl=DE&ceid=DE:de" in urls[0] and any("hl=en&gl=CH" in u for u in urls)
     # ohne Ortsangabe zuerst, damit Lokalpresse aus kleinen Orten dabei ist; Romandie und Tessin nur Schweizer Verlage
-    assert not any(land in u for u in urls[:12] for land in ("Deutschland", "Schweiz", "%C3%96sterreich"))
-    assert all("gl=CH" in u and "site%3A" in u for u in urls[12:15]) and "hl=fr" in urls[12] and "hl=it" in urls[14]
+    assert not any(land in u for u in urls[:15] for land in ("Deutschland", "Schweiz", "%C3%96sterreich"))
+    assert all("gl=CH" in u and "site%3A" in u for u in urls[15:18]) and "hl=fr" in urls[15] and "hl=it" in urls[17]
     assert len(urls) <= int(src.params["max_queries"])
     for ort in ("Berlin", "Graz", "Linz", "Salzburg", "Duisburg", "Genf"):  # früher schnitt max_queries Graz bis Salzburg ab
         assert any(sources.quote_plus(f" {ort} when") in u for u in urls), ort
@@ -378,7 +378,7 @@ def test_teilausfall_haelt_den_takt_ein(monkeypatch, settings, tmp_path):
 
 
 def test_abfragen_ohne_ort_kommen_oefter_dran():
-    """Gleich viele Abrufe je Lauf, aber die ergiebigsten Abfragen sind nach 18 Minuten wieder dran."""
+    """Gleich viele Abrufe je Lauf, aber die ergiebigsten Abfragen sind nach 15 Minuten wieder dran."""
     from news_radar.config import load_settings
 
     s = load_settings()
@@ -387,8 +387,8 @@ def test_abfragen_ohne_ort_kommen_oefter_dran():
     vorn = 3 * len(quelle.params["ohne_ort"])
     laeufe = [sources.auswahl_je_lauf(quelle, n, m) for m in range(0, 180, 3)]
     assert all(len(set(x)) == len(x) <= 6 and max(x) < n for x in laeufe)
-    assert {i for x in laeufe[:6] for i in x if i < vorn} == set(range(vorn))
-    assert {i for x in laeufe[:32] for i in x} == set(range(n))
+    assert {i for x in laeufe[:5] for i in x if i < vorn} == set(range(vorn))
+    assert {i for x in laeufe[:45] for i in x} == set(range(n))
 
 
 def test_unsichtbare_trennstellen_und_zerlegte_umlaute():

@@ -32,13 +32,15 @@ query = "(Tamil OR tamilisch OR tamilische OR Tamilen OR Tamilin)"
 when = "2d"
 max_queries = 150
 per_run = 6
-vorrang_je_lauf = 2  # davon für die Abfragen ohne Ortsangabe: alle 18 Minuten statt einmal je Stunde
+vorrang_je_lauf = 3  # davon für die Abfragen ohne Ortsangabe: alle 15 Minuten statt einmal je Stunde
 # 01.01.2027: ohne Ortsangabe (Lokalpresse nennt oft nur den eigenen Ort: „tamilische Schule in Konz“). Nur deutsche
-# Wortformen, nicht das bloße „Tamil“ (träfe vor allem Tamil Nadu).
+# Wortformen; „Tamil“ allein träfe vor allem Tamil Nadu, darum nur zusammen mit Film, Schule, Verein … (den Bezug zu DACH
+# prüft danach der Filter).
 ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',
             '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
             '(Hindutempel OR "Hindu-Tempel" OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
-            '("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft)']
+            '("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft)',
+            '(Tamil (Film OR Kino OR Schule OR Unterricht OR Verein OR Fest OR Konzert) OR Kollywood OR "Tamil Eelam" OR "Ganesha-Tempel" OR Deepavali OR Thaipongal)']
 # Französische und italienische Schweiz: nur Schweizer Verlage, damit keine Meldungen aus Frankreich dazukommen
 themen_fr = ['(tamoul OR tamoule OR tamouls OR tamoules) (site:24heures.ch OR site:tdg.ch OR site:letemps.ch OR site:rts.ch OR site:laliberte.ch)',
              '(tamoul OR tamoule OR tamouls OR tamoules) (site:arcinfo.ch OR site:lenouvelliste.ch OR site:swissinfo.ch OR site:20min.ch OR site:lematin.ch)']
