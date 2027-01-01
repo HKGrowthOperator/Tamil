@@ -32,3 +32,8 @@ def test_steht_im_artikel_und_vorn_in_weiterlesen(wp, wp_cli, film):
     html = wp.get(f"/?p={film['kritik']}").text
     assert "Spielorte und Zeiten" in html.split("</header>")[1]
     assert json.loads(wp_cli(f"echo wp_json_encode( tamil_related( {film['kritik']}, 4 ) );"))[:2] == [film["liste"], film["news"]]
+
+
+def test_wertung_auf_der_karte_im_kinoprogramm(wp_cli, film):
+    html = wp_cli(f"echo tamil_grafik_kino( tamil_kino_film( {film['liste']} ) );")
+    assert '<span class="meta__rubrik">Kritik: 8,5 von 10</span>' in html

@@ -71,6 +71,26 @@ function tamil_film_beitraege( int $post_id ): array {
 }
 
 /**
+ * Unsere Kritik zum Film dieses Beitrags (er selbst oder der neueste andere mit Wertung).
+ *
+ * @return array{id:int,note:string,wort:string,satz:string}|null
+ */
+function tamil_film_kritik( int $post_id ): ?array {
+	if ( ! function_exists( 'tamil_site_kritik' ) ) {
+		return null;
+	}
+	if ( tamil_site_kritik( $post_id ) ) {
+		return array( 'id' => $post_id ) + tamil_site_kritik( $post_id );
+	}
+	foreach ( tamil_film_beitraege( $post_id ) as $id ) {
+		if ( tamil_site_kritik( $id ) ) {
+			return array( 'id' => $id ) + tamil_site_kritik( $id );
+		}
+	}
+	return null;
+}
+
+/**
  * Zeilen unter dem Titel: wo der Film läuft und unsere Kritik; leer, wenn es nichts davon gibt.
  */
 function tamil_film_hinweis( int $post_id ): string {
@@ -87,15 +107,10 @@ function tamil_film_hinweis( int $post_id ): string {
 		$tag      = '' !== $start ? (string) wp_date( 'j. F', (int) ( new DateTimeImmutable( $start . ' 12:00', wp_timezone() ) )->getTimestamp() ) : '';
 		$zeilen[] = array( sprintf( $satz, $f['film'], $f['kinos'], $tag ), $f['link'], __( 'Spielorte und Zeiten', 'tamil' ) );
 	}
-	if ( function_exists( 'tamil_site_kritik' ) && ! tamil_site_kritik( $post_id ) ) {
-		foreach ( tamil_film_beitraege( $post_id ) as $id ) {
-			$k = tamil_site_kritik( $id );
-			if ( $k ) {
-				/* translators: %s: Note */
-				$zeilen[] = array( sprintf( __( 'Unsere Wertung: %s von 10.', 'tamil' ), $k['note'] ), (string) get_permalink( $id ), __( 'Zur Kritik', 'tamil' ) );
-				break;
-			}
-		}
+	$k = tamil_film_kritik( $post_id );
+	if ( $k && $k['id'] !== $post_id ) {
+		/* translators: %s: Note */
+		$zeilen[] = array( sprintf( __( 'Unsere Wertung: %s von 10.', 'tamil' ), $k['note'] ), (string) get_permalink( $k['id'] ), __( 'Zur Kritik', 'tamil' ) );
 	}
 	$html = '';
 	foreach ( $zeilen as [ $satz, $url, $link ] ) {

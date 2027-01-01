@@ -345,14 +345,18 @@ function tamil_grafik_kino( array $f, string $ebene = 'h3', bool $sofort = false
 	// „Tamil in meiner Stadt“ zählt nur Kinos mit Vorstellung ab heute und sagt das selbst (inc/proben.php)
 	$zahl  = '' !== trim( (string) ( $f['zahl_text'] ?? '' ) ) ? (string) $f['zahl_text'] : $zahl;
 	$ebene = tamil_ebene( $ebene );
-	$kat   = tamil_hauptkategorie( (int) $f['post'] );
+	// Gibt es unsere Kritik zum Film, steht die Wertung an der Stelle der Rubrik (wie in tamil_meta())
+	$kritik = tamil_film_kritik( (int) $f['post'] );
+	$kat    = tamil_hauptkategorie( (int) $f['post'] );
+	/* translators: %s: „7,5 von 10“ */
+	$vorn = $kritik ? sprintf( __( 'Kritik: %s', 'tamil' ), $kritik['satz'] ) : ( $kat ? $kat->name : '' );
 	return sprintf(
 		'<li class="grafik grafik--karte" data-grafik="kino"><a class="anr imbild-anr" href="%1$s"><div class="rahmen r169">%6$s<div class="imbild"><p class="meta">%5$s<span>%4$s</span></p><%2$s class="titel">%3$s</%2$s></div></div>%7$s</a></li>',
 		esc_url( $f['link'] ),
 		$ebene,
 		esc_html( $f['film'] ),
 		esc_html( $zahl ),
-		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
+		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',
 		tamil_bild(
 			(int) $f['post'],
 			array(
