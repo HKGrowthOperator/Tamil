@@ -1162,6 +1162,7 @@ def neu_starten(store: Store, story_id: int, notiz: str) -> bool:
         return False  # höchstens zwei Neustarts je Story (verworfen oder Fehler), Prüfrunden begrenzt
     if verworfen and store.db.execute("SELECT 1 FROM drafts WHERE story_id = ?", (story_id,)).fetchone():
         return False
+    jobs.pruefung_ersetzen(store, story_id)  # sie urteilt nach den alten Aussagen und läse das Dokument nicht
     if jobs.offen_fuer_story(store, story_id):
         return False  # die laufende Nachrecherche bzw. Recherche liest das neue Dokument ohnehin
     _recherche_neu(store, story_id, notiz)

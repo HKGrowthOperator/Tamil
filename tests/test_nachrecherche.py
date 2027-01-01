@@ -434,3 +434,15 @@ def test_neustart_einer_verworfenen_story_wird_protokolliert(settings):
         assert orchestrator.neu_starten(store, sid, "Neue Quelle: WDR")
         neu = ereignisse(store, "neu_gestartet")
     assert neu and neu[0]["story"] == sid and neu[0]["vorher"] == "verworfen" and "WDR" in neu[0]["grund"]
+
+
+def test_neue_quelle_ersetzt_die_wartende_pruefung(settings):
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="news", titel="Story")
+        repo.story_setzen(store, sid, status="recherche_erforderlich")
+        orchestrator.jobs.einreihen(store, sid, "recherche", payload={"url": "https://a.example/1"})
+        store._write("UPDATE workflow_jobs SET status = 'fertig'")
+        orchestrator.jobs.einreihen(store, sid, "pruefung")
+        store._write("UPDATE workflow_jobs SET status = 'wartet_budget' WHERE schritt = 'pruefung'")
+        assert orchestrator.neu_starten(store, sid, "Neue Quelle: WDR")
+        assert [j["schritt"] for j in orchestrator.jobs.offen_fuer_story(store, sid)] == ["recherche"]

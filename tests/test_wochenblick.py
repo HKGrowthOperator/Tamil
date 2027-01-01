@@ -80,3 +80,16 @@ def test_schalter_und_plan(env):
     schalter.setzen(store, "redaktion", True, wer="luis", grund="x")
     with pytest.raises(schalter.Gestoppt):
         wochenblick.lauf(orchestrator.kontext(s, store), DO)
+
+
+def test_abbruch_vor_dem_entwurf_wird_nachgeholt(env, monkeypatch):
+    s, store = env
+    ctx = orchestrator.kontext(s, store)
+    fuellen(store)
+    with monkeypatch.context() as m:
+        m.setattr(orchestrator, "entwurf_anlegen", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("Neustart")))
+        with pytest.raises(RuntimeError):
+            wochenblick.lauf(ctx, DO)
+    n = store.db.execute("SELECT COUNT(*) FROM stories").fetchone()[0]
+    assert wochenblick.lauf(ctx, DO).get("entwurf")
+    assert store.db.execute("SELECT COUNT(*) FROM stories").fetchone()[0] == n

@@ -26,6 +26,7 @@ from ..workflow import repo
 from ..workflow.costs import BudgetErschoepft
 from ..workflow.models import ClusterErgebnis
 from ..workflow.providers import json_block
+from ..workflow.stoerung import ApiStoerung
 from . import Kontext
 
 log = logging.getLogger(__name__)
@@ -136,7 +137,8 @@ def gleicher_artikel(store, story: dict, docs: list) -> dict | None:
 def gleiche_story(ctx: Kontext, story: dict, claims: list, job_id: int | None = None) -> tuple[dict, str] | None:
     """Gibt es die Geschichte schon? Vergleicht die belegten Aussagen mit älteren Storys, die leben oder fertig sind.
     Rückgabe (andere Story, Grund) oder None. Nur die jüngere Story weicht, nie beide. Hat diese Story schon einen
-    Entwurf, bleibt sie. Fällt das Modell aus, läuft die Story weiter – eine Dublette ist besser als ein Stillstand."""
+    Entwurf, bleibt sie. Liefert das Modell nichts Brauchbares, läuft die Story weiter; fehlt Budget oder ist die API
+    gestört, wartet der Schritt (danach wird ohnehin nichts geschrieben, und die Dublette fiele sonst nie mehr auf)."""
     store = ctx.store
     if story["typ"] != "news" or not claims or story.get("herkunft") == "nachtrag" or store.db.execute(
             "SELECT 1 FROM drafts WHERE story_id = ?", (story["id"],)).fetchone():
@@ -154,7 +156,7 @@ def gleiche_story(ctx: Kontext, story: dict, claims: list, job_id: int | None = 
     if not wahl:
         return None
     paare = [{"nr": n, "neu": hier[:900], "bestehend": texte[s["id"]][:900]} for n, s in enumerate(wahl, 1)]
-    for nr, grund in entscheiden(ctx, paare, story_id=story["id"], job_id=job_id):
+    for nr, grund in entscheiden(ctx, paare, story_id=story["id"], job_id=job_id, warten=True):
         return wahl[nr - 1], grund
     return None
 
@@ -171,16 +173,18 @@ def _aussagen(store, storys: list[dict]) -> dict[int, str]:
     return {sid: f"{titel[sid]}. {' '.join(je[sid][:8])}" if sid in je else t for sid, t in texte.items()}
 
 
-def entscheiden(ctx: Kontext, paare: list[dict], *, story_id: int | None = None, job_id: int | None = None
-                ) -> list[tuple[int, str]]:
+def entscheiden(ctx: Kontext, paare: list[dict], *, story_id: int | None = None, job_id: int | None = None,
+                warten: bool = False) -> list[tuple[int, str]]:
     """Haiku über Paare (nr, neu, bestehend): die Nummern gleicher Geschichten mit Grund, in der Reihenfolge der Paare.
-    Ohne Budget oder bei einem Ausfall leer; der Stopp-Schalter bricht ab."""
+    Ohne Budget oder bei einem Ausfall leer (mit `warten` gehen Budget und API-Störung an den Aufrufer); der Stopp-Schalter bricht ab."""
     if not paare or ctx.claude is None:
         return []
     try:
         antwort = ctx.claude.call("cluster", prompts.load_prompt("cluster"), json_block("paare", paare), ClusterErgebnis,
                                   story_id=story_id, job_id=job_id)
-    except BudgetErschoepft:
+    except (BudgetErschoepft, ApiStoerung):
+        if warten:
+            raise
         return []
     except schalter.Gestoppt:
         raise

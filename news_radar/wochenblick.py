@@ -144,13 +144,14 @@ def lauf(ctx, jetzt: datetime | None = None) -> dict:
     von, bis = zeitraum(jetzt)
     jahr, woche, _ = von.isocalendar()
     key = f"wochenblick:{jahr}-W{woche:02d}"
-    if repo.story_zu(store, schluessel=key):
+    sid = repo.story_zu(store, schluessel=key)
+    if sid and store.db.execute("SELECT 1 FROM drafts WHERE story_id = ?", (sid,)).fetchone():
         return {"ergebnis": "schon da"}
     events, filme = sammeln(store, von, bis)
     if len(events) < MINDESTENS:
         return {"ergebnis": "zu wenige Termine", "termine": len(events)}
     felder = text(events, filme, von, bis)
-    sid = repo.story_anlegen(store, typ=TYP, titel=felder["titel"], kategorie="events", schluessel=key, relevanz=8,
+    sid = sid or repo.story_anlegen(store, typ=TYP, titel=felder["titel"], kategorie="events", schluessel=key, relevanz=8,
                              begruendung=felder["begruendung"])
     repo.fassung_speichern(store, sid, "vorlage", felder, von="wochenblick-vorlage")
     did = orchestrator.entwurf_anlegen(ctx, repo.story(store, sid), felder, {"uid": key}, typ="artikel", fakten={},

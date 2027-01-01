@@ -60,6 +60,12 @@ def einreihen(store, story_id: int | None, schritt: str, *, prio: int = PRIO_NOR
         return cur.lastrowid if cur.rowcount == 1 else None
 
 
+def pruefung_ersetzen(store, story_id: int) -> None:
+    """Eine noch nicht begonnene Prüfung schließen, weil eine neue Quelle die Recherche neu startet."""
+    store._write("UPDATE workflow_jobs SET status = 'fertig', fehler = 'ersetzt: neue Quelle', aktualisiert = ? WHERE "
+                 "story_id = ? AND schritt = 'pruefung' AND status IN ('offen', 'wartet_budget')", (_iso(_now()), story_id))
+
+
 def ist_nachtrag(store, story_id: int | None) -> bool:
     if story_id is None:
         return False

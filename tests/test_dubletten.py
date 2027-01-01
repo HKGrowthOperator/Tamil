@@ -142,3 +142,20 @@ def test_bericht_nach_dem_fest_wird_eigener_artikel(settings, tage, eigene):
                                  schluessel=f"event:{tag}:hamm:fest-pongal")
         z = cluster.zuordnen(_ctx(settings, store, None), [meldung("Pongal-Fest in Hamm", "", "https://rn.example/9")])[0]
         assert z.story_id == (None if eigene else sid)
+
+
+def test_gleiche_story_wartet_auf_budget_statt_die_dublette_durchzulassen(settings):
+    from news_radar.agents import dubletten
+    from news_radar.workflow.costs import BudgetErschoepft
+
+    paar = [{"nr": 1, "neu": "a", "bestehend": "b"}]
+    with Store(settings.db_path) as store:
+        ctx = _ctx(settings, store, FakeAnthropic())
+
+        def leer(*a, **k):
+            raise BudgetErschoepft("Tagesbudget")
+
+        ctx.claude.call = leer
+        assert dubletten.entscheiden(ctx, paar) == []  # Scan: weiter ohne
+        with pytest.raises(BudgetErschoepft):
+            dubletten.entscheiden(ctx, paar, warten=True)
