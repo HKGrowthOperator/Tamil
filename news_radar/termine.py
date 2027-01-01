@@ -17,7 +17,7 @@ LAENDER = ("DE", "AT", "CH")
 LAND_ERLAUBT = (*LAENDER, "DACH")  # wie tamil_radar_sanitize_meta( …, 'land' ) im Plugin
 
 # Feste, geprüfte Zuordnung Stadt → Land. Nur Namen, die im DACH-Raum genau ein Land meinen; mehrdeutige fehlen mit
-# Absicht (Baden, Freiburg/Fribourg, Rheinfelden, Laufenburg, Neustadt, Halle). Unbekannt = leer, nie geraten.
+# Absicht (Baden, Burgdorf, Freiburg/Fribourg, Münsingen, Neuenburg, Rheinfelden, Laufenburg, Neustadt, Halle). Unbekannt = leer, nie geraten.
 STAEDTE = {
     "DE": ("Aachen", "Augsburg", "Berlin", "Bielefeld", "Bochum", "Bonn", "Braunschweig", "Bremen", "Bremerhaven",
            "Chemnitz", "Darmstadt", "Dormagen", "Dortmund", "Dresden", "Duisburg", "Düsseldorf", "Erfurt", "Erlangen",
@@ -27,12 +27,26 @@ STAEDTE = {
            "Mainz", "Mannheim", "Mönchengladbach", "Mülheim an der Ruhr", "München", "Münster", "Neuss", "Nürnberg",
            "Oberhausen", "Offenbach", "Oldenburg", "Osnabrück", "Paderborn", "Pforzheim", "Potsdam", "Recklinghausen",
            "Regensburg", "Remscheid", "Rostock", "Saarbrücken", "Siegen", "Solingen", "Stuttgart", "Ulm", "Velbert",
-           "Wiesbaden", "Witten", "Wolfsburg", "Wuppertal", "Würzburg"),
+           "Wiesbaden", "Witten", "Wolfsburg", "Wuppertal", "Würzburg",
+           # 01.01.2027: Orte mit Tempeln, Vereinen und Schulen außerhalb der Großstädte
+           "Ahlen", "Ansbach", "Arnsberg", "Backnang", "Bamberg", "Bayreuth", "Bergisch Gladbach", "Bergkamen",
+           "Bocholt", "Böblingen", "Bottrop", "Celle", "Delmenhorst", "Detmold", "Ennepetal", "Esslingen",
+           "Flensburg", "Friedrichshafen", "Fürth", "Fulda", "Gießen", "Gladbeck", "Göppingen", "Gütersloh", "Hanau",
+           "Hattingen", "Herford", "Hilden", "Hildesheim", "Iserlohn", "Kaiserslautern", "Kamen", "Kempten", "Kevelaer",
+           "Kleve", "Konz", "Landshut", "Ludwigsburg", "Lüdenscheid", "Lünen", "Marburg", "Marl", "Menden", "Minden",
+           "Moers", "Nordhorn", "Passau", "Ratingen", "Ravensburg", "Reutlingen", "Rheine", "Rosenheim",
+           "Rüsselsheim", "Schwelm", "Schwerte", "Siegburg", "Sindelfingen", "Soest", "Speyer", "Trier", "Troisdorf",
+           "Tübingen", "Unna", "Werl", "Werne", "Wesel", "Wetzlar", "Wilhelmshaven", "Worms"),
     "AT": ("Bregenz", "Dornbirn", "Feldkirch", "Graz", "Innsbruck", "Klagenfurt", "Linz", "Salzburg", "St. Pölten",
-           "Steyr", "Villach", "Wels", "Wien"),
+           "Steyr", "Villach", "Wels", "Wien", "Amstetten", "Bludenz", "Hallein", "Hohenems", "Kapfenberg", "Kufstein",
+           "Leoben", "Leonding", "Lustenau", "Mödling", "Traun", "Wiener Neustadt"),
     "CH": ("Aarau", "Basel", "Bern", "Biel", "Chur", "Dietikon", "Genf", "Kreuzlingen", "Lausanne", "Lugano", "Luzern",
            "Olten", "Rafz", "Schaffhausen", "Seon", "Solothurn", "St. Gallen", "Thun", "Uster", "Wetzikon", "Wil",
-           "Winterthur", "Zug", "Zürich"),
+           "Winterthur", "Zug", "Zürich", "Adliswil", "Bellinzona", "Biberist", "Brugg", "Bülach", "Derendingen",
+           "Dübendorf", "Emmenbrücke", "Frauenfeld", "Gerlafingen", "Glattbrugg", "Gossau", "Grenchen", "Herisau",
+           "Horgen", "Kloten", "Köniz", "Kriens", "Langenthal", "Lenzburg", "Liestal", "Locarno", "Muttenz",
+           "Neuchâtel", "Opfikon", "Ostermundigen", "Pratteln", "Renens", "Rorschach", "Spreitenbach",
+           "St. Margrethen", "Thalwil", "Trimbach", "Wädenswil", "Wettingen", "Zofingen"),
 }
 SCHREIBWEISEN = {"zurich": "Zürich", "zuerich": "Zürich", "munich": "München", "muenchen": "München",
                  "cologne": "Köln", "koeln": "Köln", "duesseldorf": "Düsseldorf", "nuremberg": "Nürnberg",
@@ -74,6 +88,8 @@ def _segment(seg: str) -> tuple[str, set[str]]:
                 stadt, land = stadt_land(" ".join(woerter[-n:]))
                 if stadt:
                     break
+    if not stadt and "-" in seg:  # „Hamm-Uentrop“, „Zürich-Oerlikon“: Stadt mit Stadtteil
+        stadt, land = stadt_land(seg.split("-")[0])
     if land:
         laender.add(land)
     return stadt, laender
@@ -177,6 +193,38 @@ def _woerter(text: str) -> list[str]:
     return re.findall(r"[^\W_]+", (text or "").casefold())
 
 
+_PREIS_WORT = {"eur": "euro", "chf": "franken", "fr": "franken", "sfr": "franken", "frs": "franken", "free": "frei",
+               "kostenlos": "frei", "kostenfrei": "frei", "kostenloser": "frei", "freier": "frei", "gratis": "frei",
+               "adults": "erwachsene", "adult": "erwachsene", "kids": "kinder", "children": "kinder", "from": "ab"}
+_PREIS_FUELL = {"eintritt", "entry", "admission", "entrance", "preis", "tickets", "ticket", "karten"}
+
+
+def _preis_form(text: str) -> str:
+    """Preisangaben in einer Form: „€10“, „10,- €“, „10.00 EUR“ → „10 euro“; „Fr. 15.-“ → „15 franken“; gratis → frei."""
+    text = re.sub(r"(?<=\d)[.,](?:00\b|[-–—]+)", " ", (text or "").casefold()).replace("€", " euro ")
+    return " ".join(_PREIS_WORT.get(w, w) for w in _woerter(text))
+
+
+_FREI_RE = re.compile(r"\b(?:eintritt|entry|admission|entrance|tickets?)(?: \w+){0,2} frei\b|"
+                      r"\bfrei(?: \w+)? (?:eintritt|entry|admission|entrance)\b")
+
+
+def preis_belegt(wert: str, docs) -> bool:
+    """Steht der Eintritt in einem Dokument, gleich wie Währung und „frei“ dort geschrieben sind? Jede Zahl muss
+    unmittelbar neben ihrer Währung stehen, „frei“ muss sich auf den Eintritt beziehen (nicht „free parking“)."""
+    kern = [w for w in _preis_form(wert).split() if w not in _PREIS_FUELL]
+    zahlen, waehrung = [w for w in kern if w.isdigit()], {"euro", "franken"} & set(kern)
+    if not kern or (zahlen and len(waehrung) != 1) or not (zahlen or "frei" in kern):
+        return False
+    w = next(iter(waehrung), "")
+    for d in docs or []:
+        form = _preis_form(f"{getattr(d, 'titel', '') or ''} {getattr(d, 'text', '') or ''}")
+        if set(kern) <= set(form.split()) and ("frei" not in kern or _FREI_RE.search(form)) and all(
+                re.search(rf"\b(?:{z} {w}|{w} {z})\b", form) for z in zahlen):
+            return True
+    return False
+
+
 def in_belegen(wert: str, docs) -> bool:
     """Steht der Wert in einem Dokument? Jedes Wort (und jede Zahl) des Werts muss in demselben Dokument vorkommen."""
     woerter = _woerter(wert)
@@ -255,7 +303,7 @@ def angaben_pruefen(felder: dict, quelle: dict | None, docs) -> tuple[dict, list
                 hinweise.append(f"Termin: Land {wert} lässt sich weder aus der Stadt noch aus einem Dokument belegen "
                                 "– leer gelassen")
                 continue
-        elif not in_belegen(wert, docs):
+        elif not (in_belegen(wert, docs) or key == "event_preis" and preis_belegt(wert, docs)):
             hinweise.append(f"Termin: {label} „{wert[:80]}“ steht in keinem Dokument – nicht übernommen")
             continue
         fakten[key] = wert

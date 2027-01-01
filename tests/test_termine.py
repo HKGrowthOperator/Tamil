@@ -216,3 +216,21 @@ def test_utc_wird_ortszeit_und_offen_nur_als_ganzes_wort():
     meta = termine.termin_meta("2026-11-14", "Saal am Stadtbahnhof, Bern", "", {})
     assert meta["ort"] == "Bern" and meta["event_land"] == "CH"
     assert "ort" not in termine.termin_meta("2026-11-14", "Ort folgt", "", {})
+
+
+@pytest.mark.parametrize("wert, quelle, belegt", [
+    ("10 Euro", "Eintritt: €10", True), ("15 CHF", "Eintritt Fr. 15.-", True), ("ab 20 Euro", "Tickets ab 20,00 €", True),
+    ("Eintritt frei", "Free entry for everyone", True), ("kostenlos", "Der Eintritt ist frei.", True),
+    ("Erwachsene 10 €, Kinder 5 €", "Adults 10€, kids 5€", True),
+    ("Eintritt frei", "Free parking, Tickets 10 €", False), ("10 Euro", "am 10. Mai, Eintritt 5 €", False),
+    ("10 Euro", "Eintritt 10 CHF", False), ("12 Euro", "Eintritt 10 €", False), ("Spende erbeten", "Eintritt 5 €", False)])
+def test_eintritt_in_anderer_schreibweise(wert, quelle, belegt):
+    fakten, hinweise = termine.angaben_pruefen({"event_datum": "2027-02-14", "event_preis": wert}, {}, [_doc(quelle)])
+    assert (fakten.get("event_preis") == wert) is belegt and any("Eintritt „" in h for h in hinweise) is not belegt
+
+
+@pytest.mark.parametrize("ort, stadt, land", [
+    ("Hindu-Tempel, 59071 Hamm-Uentrop", "Hamm", "DE"), ("Zürich-Oerlikon", "Zürich", "CH"), ("Turnhalle Langenthal", "Langenthal", "CH"),
+    ("Stadthalle, 59425 Unna", "Unna", "DE"), ("Saal, Baden-Baden", "", ""), ("Saal, Burgdorf", "", "")])
+def test_stadtteil_und_kleinere_orte(ort, stadt, land):
+    assert termine.ort_teile(ort) == (stadt, land)
