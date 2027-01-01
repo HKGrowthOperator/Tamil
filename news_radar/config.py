@@ -174,6 +174,8 @@ class Settings:
     # KI-Symbolbilder (neu erzeugt oder aus dem Bildpool) nur mit eigenem Ja (Spezifikation Bilder 4.1, L11):
     # Standard aus, unabhängig von GEMINI_API_KEY und BILD_MODUS
     bild_ki_freigabe: bool = False
+    # Fotos von Tempeln, Vereinen und Veranstaltern ohne schriftliche Erlaubnis: nur mit Schalter ohne Menschen
+    fotos_veranstalter: bool = False
     bild_retry_pause: float = 2.0
     wp_url: str = ""
     wp_user: str = ""
@@ -335,6 +337,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         bild_modell=env("BILD_MODELL", "") or "gemini-nano-banana-2.1",
         bild_groesse=(env("BILD_GROESSE", "") or "1K").upper(),
         bild_modus=(env("BILD_MODUS", "") or "ki").lower(),
+        fotos_veranstalter=(env("RADAR_FOTOS_VERANSTALTER", "") or "").strip().lower() in ("1", "ja", "true", "an"),
         bild_ki_freigabe=(env("BILD_KI_FREIGABE", "") or "0").strip().lower() in ("1", "ja", "true", "an"),
         wp_url=env("WP_URL", "").rstrip("/"),
         wp_user=env("WP_USER", ""),

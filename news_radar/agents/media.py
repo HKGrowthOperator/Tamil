@@ -3,7 +3,8 @@
 - archiv: lizenzierte eigene Bilder unter data/archiv/ mit archiv.json (Rechteinhaber, Lizenz, Umfang, Ablauf, Themen)
 - quelle: Pressebild der Quelle nur, wenn im Register `bild_nutzen = true` steht (dokumentierte Erlaubnis)
 - register: Teilbild einer Belegseite, deren Host im Bildquellen-Register steht (Tempel, Verein, Veranstalter …; Regeln
-  wie der Weg „quelle“ in bildvorschlag.py), keine Plakate, nie bei heiklen Themen
+  wie der Weg „quelle“ in bildvorschlag.py), keine Plakate, nie bei heiklen Themen; nur mit RADAR_FOTOS_VERANSTALTER=an,
+  denn eine schriftliche Erlaubnis liegt nicht vor (sonst setzt ein Mensch das Foto im Cockpit)
 - stock: Unsplash/Pexels mit Schlüssel, Lizenz der Plattform
 - pool: Reserve-Symbolbilder (KI) je Thema – nur mit BILD_KI_FREIGABE
 - ki: neues KI-Symbolbild – nur mit BILD_KI_FREIGABE, höchstens RADAR_KI_BILDER_JE_ARTIKEL je Story, nur mit Budget
@@ -248,6 +249,9 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
     for stufe in s.bild_reihenfolge:
         bild = None
         if stufe in ("pool", "ki") and not s.bild_ki_freigabe:  # KI-Bilder nur mit eigenem Ja (L11)
+            versucht.append(stufe)
+            continue
+        if stufe == "register" and not s.fotos_veranstalter:
             versucht.append(stufe)
             continue
         if heikel and stufe in ("archiv", "register", "stock", "pool"):

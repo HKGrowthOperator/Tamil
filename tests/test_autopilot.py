@@ -722,8 +722,8 @@ def test_kinoliste_nur_mit_umfang_weit_und_kommendem_spieltag(store, settings):
     assert zustand(store, alt)["zustand"] == "wartet" and "A5" in zustand(store, alt)["gruende"][0]
 
 
-def test_bild_der_quelle_ohne_erlaubnis_nur_auf_dem_testsystem(store, settings):
-    """presse-redaktionell heißt: keine ausdrückliche Lizenz. Auf der echten Seite gibt das ein Mensch frei."""
+def test_bild_der_quelle_ohne_erlaubnis_gibt_ein_mensch_frei(store, settings):
+    """presse-redaktionell heißt: keine ausdrückliche Lizenz. Ohne Schalter wartet das auch auf dem Testsystem."""
     did = entwurf(store)
     repo.asset_anlegen(store, datei="t.jpg", daten=b"x", herkunft="quelle", draft_id=did, rechteinhaber="Tempel Hamm",
                        lizenz="Material der Quelle", lizenz_kuerzel="presse-redaktionell", umfang="website",
@@ -735,6 +735,8 @@ def test_bild_der_quelle_ohne_erlaubnis_nur_auf_dem_testsystem(store, settings):
     (settings.bilder_dir).mkdir(parents=True, exist_ok=True)
     (settings.bilder_dir / "t.jpg").write_bytes(b"x")
     d = store.get_draft(did)
+    assert not autopilot._a4(store, settings, d, True)["ok"]
+    settings.fotos_veranstalter = True
     assert autopilot._a4(store, settings, d, True)["ok"]
     eng = autopilot._a4(store, settings, d, False)
     assert not eng["ok"] and "Mensch" in eng["grund"]

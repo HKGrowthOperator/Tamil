@@ -297,8 +297,8 @@ def _a4(store, settings, d: dict, weit: bool = False) -> dict:
     if gesperrt:
         return _r(False, gesperrt)
     asset = lizenz.asset_fuer(store, d) or {}
-    if asset.get("lizenz_kuerzel") == "presse-redaktionell" and not weit:
-        return _r(False, "Bild der Quelle ohne schriftliche Erlaubnis – auf tamil.de gibt ein Mensch frei")
+    if asset.get("lizenz_kuerzel") == "presse-redaktionell" and not (weit and settings.fotos_veranstalter):
+        return _r(False, "Bild der Quelle ohne schriftliche Erlaubnis – gibt ein Mensch frei")
     ki = asset.get("herkunft") in ("ki", "pool") or asset.get("lizenz_kuerzel") == "ki-symbolbild"
     if ki and "KI-generiert" not in (d.get("bild_credit") or ""):
         return _r(False, "KI-Bild ohne Kennzeichnung im Nachweis")

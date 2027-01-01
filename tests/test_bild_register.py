@@ -16,6 +16,7 @@ FELDER = {"titel": "Thaipusam in Zürich", "kategorie": "community", "teaser": "
 @pytest.fixture
 def ctx(settings, monkeypatch):  # noqa: F811
     monkeypatch.setattr(quellencheck, "robots_status", lambda url, **kw: "erlaubt")
+    settings.fotos_veranstalter = True  # Schalter RADAR_FOTOS_VERANSTALTER, Standard aus
     store = Store(settings.db_path)
     yield Kontext(settings=settings, store=store, budget=costs.Budget(store, 5, 150))
     store.close()
@@ -39,6 +40,24 @@ def _besorgen(ctx, story, felder=FELDER, stem="s1"):
 def test_stufe_steht_nach_archiv_und_vor_stock():
     r = BILD_REIHENFOLGE
     assert r.index("archiv") < r.index("register") < r.index("stock")
+
+
+def test_ohne_schalter_kein_fremdes_foto(ctx, monkeypatch):
+    """Ohne schriftliche Erlaubnis setzt nur ein Mensch das Foto; die Kette nimmt ein eigenes oder freies Bild."""
+    abrufe = []
+    ctx.settings.fotos_veranstalter = False
+    _netz(monkeypatch, {DOK: seite(), OG: jpeg()}, abrufe)
+    bild, versucht = _besorgen(ctx, _story(ctx))
+    assert bild.image.origin == "karte" and "register" in versucht and not abrufe
+
+
+def test_schalter_ist_von_haus_aus_aus(monkeypatch):
+    from news_radar import config
+
+    monkeypatch.delenv("RADAR_FOTOS_VERANSTALTER", raising=False)
+    assert config.load_settings().fotos_veranstalter is False
+    monkeypatch.setenv("RADAR_FOTOS_VERANSTALTER", "an")
+    assert config.load_settings().fotos_veranstalter is True
 
 
 def test_bild_vom_veranstalter_mit_lizenz_datensatz(ctx, monkeypatch):

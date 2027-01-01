@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Fotos von Veranstaltern nur nach Freigabe durch einen Menschen, auch auf dem Testsystem.** · Projektkoordination,
+  01.01. (Urheberrecht; das Testsystem ist öffentlich) · Die Kette nimmt ohne schriftliche Erlaubnis kein Foto von
+  Tempeln, Vereinen oder Veranstaltern, sondern ein eigenes, ein freies oder die Bildkarte. Setzt ein Mensch oder die
+  Agent-Sitzung ein solches Foto, hält der Autopilot den Entwurf an. Schalter `RADAR_FOTOS_VERANSTALTER`, Standard aus.
 - **Kandidaturen und Wahlen vor Ort sind heikel:** „Tamilin kandidiert für den Kantonsrat“ wäre auf dem Testsystem ohne
   Mensch online gegangen, obwohl Politik immer von Hand läuft. Vereinswahlen bleiben frei.
 - **Autopilot (nur Testsystem, Umfang „weit“):** Der Hinweis „Neue Quelle: …“ hält nicht mehr an. Meldete ein zweites
@@ -130,7 +134,8 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
   Ort mit kommendem Termin und ein weiteres gemeinsames Merkmal, entscheidet das Cluster-Modell, ob sie diesen Termin
   ankündigt; dann wird sie zur weiteren Quelle. Umgekehrt (Termin nach Nachricht) bleibt der Termin eigen, weil der
   Kalender der Website ihn braucht. Berichte nach dem Fest bleiben eigene Beiträge.
-- **Fotos von Tempeln, Vereinen und Veranstaltern von selbst.** · Radar, 01.01. · Die automatische Bildkette nimmt das
+- **Fotos von Tempeln, Vereinen und Veranstaltern von selbst.** · Radar, 01.01. · **Am selben Tag abgeschaltet**
+  (Eintrag oben, `RADAR_FOTOS_VERANSTALTER`). · Die automatische Bildkette nimmt das
   Teilbild einer Belegseite, wenn deren Host im Bildquellen-Register steht (Stufe `register`, Soll laut Spezifikation
   Bilder 2, Lücke L7). Alle Prüfungen des Agent-Wegs gelten (Agentur, Logo, Host, Größe), dazu robots.txt, nie heikle
   Themen, nie Plakate, kein Bild zweimal. Lizenz bleibt `presse-redaktionell`, nur Website. Der Autopilot gibt solche
