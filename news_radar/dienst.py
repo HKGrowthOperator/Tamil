@@ -96,7 +96,8 @@ def takt_text(regel: Regel) -> str:
 def faellig(jetzt: datetime, letzte: datetime | None, regel: Regel) -> bool:
     """Intervall: beim ersten Mal sofort, dann alle `alle` Sekunden. Uhrzeit: wenn seit `letzte` ein Termin lag."""
     if regel.alle:
-        return letzte is None or (jetzt - letzte).total_seconds() >= regel.alle
+        # über UTC: Beim Ende der Sommerzeit springt die Ortszeit eine Stunde zurück, der Scan stünde sonst so lange still
+        return letzte is None or (jetzt.astimezone(timezone.utc) - letzte.astimezone(timezone.utc)).total_seconds() >= regel.alle
     return letzte is not None and letzter_termin(jetzt, regel) > letzte
 
 
@@ -187,9 +188,12 @@ class Dienst:
         for l in self.langlaeufer:
             if l.proc is not None and l.proc.poll() is None and self._worker_haengt(l, mono):
                 log.error("worker ohne Lebenszeichen seit über %s Minuten – wird neu gestartet", WORKER_STILL // 60)
-                self.store.event("worker_neustart", grund="ohne Lebenszeichen")
                 l.proc.kill()
                 l.proc.wait()
+                try:
+                    self.store.event("worker_neustart", grund="ohne Lebenszeichen")
+                except sqlite3.Error as exc:
+                    log.warning("Neustart nicht vermerkt: %s", exc)
             if l.proc is not None and l.proc.poll() is not None:
                 lief = mono - l.gestartet
                 l.fehlstarts = 0 if lief > 600 else l.fehlstarts + 1
@@ -249,7 +253,10 @@ class Dienst:
             if a.regel.um is not None and a.letzte is None:
                 a.letzte = jetzt
         while not self.stop:
-            self.schritt()
+            try:
+                self.schritt()
+            except Exception:  # noqa: BLE001 – z. B. kein Speicher für einen neuen Prozess: der nächste Takt versucht es neu
+                log.exception("Takt des Dienstes fehlgeschlagen")
             time.sleep(takt)
         self.beenden()
 
