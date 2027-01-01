@@ -41,6 +41,34 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 - **Deutsche Meldungen nur über Tamil Nadu oder Sri Lanka fallen heraus,** wenn sie keine Tamilen nennen · 01.01. ·
   präzisiert den Eintrag vom 12.11. (deutscher Text zählt als DACH-Bezug).
 
+Zweiter Auftrag Luis, 1.1. nachmittags („Das Backend ist die meiste Arbeit. Setze um, fange an und erweitere.“). Die
+Einzelheiten hat die Sitzung gewählt, nicht Luis:
+
+- **Wächter gegen stillen Stillstand.** · Befund: Von 13.11. an fehlte der Schlüssel, und niemand merkte es. · Alle
+  zehn Minuten prüft `news_radar waechter`, ob Beiträge entstehen und ankommen. Meldung im Cockpit und an
+  `NOTIFY_WEBHOOK_URL`, mit Handgriff und Entwarnung. Er liest nur.
+- **Störung beim Anbieter kostet keine Story.** · Guthaben leer, Schlüssel ungültig, Überlast: Der Radar hält die
+  bezahlten Schritte an und macht von selbst weiter. Auch eine kurz nicht erreichbare Website kostet keine Freigabe.
+- **Mehrdeutige Treffer prüft erst das kleine Modell** (`[bezug] stark` in `sources.toml`). · Befund: Meldungen wie
+  „Kurdische Diaspora in Berlin“ belegten einen der fünf Tagesplätze. · Nur mit Modell; ohne Modell wie bisher.
+- **Gleiche Geschichte, andere Überschrift oder Sprache:** wird vor dem Schreiben erkannt und angehängt statt doppelt
+  geschrieben.
+- **Google-News-Funde werden gelesen.** · Google liefert nur Titel. Der Radar sucht den Artikel beim Verlag selbst
+  (Sitemap, Feed, WordPress-Suche), nie über den Google-Link. Gegen echte Verlagsseiten noch nicht geprobt.
+- **Ohne lesbaren Beleg kein bezahlter Aufruf.** · Solche Storys enden mit „Ohne Beleg verworfen“ und leben wieder auf,
+  sobald eine neue Quelle dazukommt.
+- **GDELT als Quelle.** · Freie Nachrichtensuche, Nutzung laut Anbieter auch kommerziell mit Nennung. · Eine Abfrage je
+  15 Minuten. Eine unbekannte Seite, die nur dort auftaucht, ist allein kein Beleg. Gegen den echten Dienst noch nicht
+  geprobt.
+- **Derselbe Verlag ist nie seine eigene zweite Quelle,** auch wenn der Artikel auf zwei Wegen gefunden wurde.
+- **Tagesplätze verteilen sich:** gespeicherte Funde bekommen bis 12 Uhr ein Drittel, bis 18 Uhr zwei Drittel. So
+  bleibt Platz für frische Meldungen.
+- **Drei Storys zugleich** (`RADAR_PARALLEL_JOBS`) und Messung der Zeit vom Fund zum Entwurf unter `/kosten`. · Ziel
+  von Luis: fünf Minuten.
+- **Absage eines schon veröffentlichten Termins** meldet der Wächter. Der Radar ändert den Beitrag nicht selbst.
+- **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=an` ließe einen Bericht von ARD, ZDF, SRF, ORF und Ähnlichen allein
+  als Beleg gelten. Mehr Beiträge, aber ohne zweite Quelle. Wartet auf Luis.
+
 ## 28.12.2026
 
 - **Eigener Anthropic-Schlüssel von Luis bis zur Übergabe.** · Luis, 28.12. („Vorerst eigener Schlüssel“) · Ändert

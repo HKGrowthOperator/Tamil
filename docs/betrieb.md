@@ -71,6 +71,27 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
 - Zufallswerte (Passwörter, Tokens) erzeugt das Werkzeug selbst und gibt sie nie aus. Luis liest sie in Coolify nach.
 - Ohne `curl` im Image rollt Coolify jeden Deploy über den Healthcheck zurück.
 
+## Wächter und Störungen
+
+- `python -m news_radar waechter status` zeigt alle offenen Probleme; der Dienst prüft alle 10 Minuten. Dieselbe Liste
+  steht oben im Cockpit und in `/api/bericht`.
+- Alarm aufs Handy oder in einen Chat: `NOTIFY_WEBHOOK_URL` setzen. Ohne die Variable steht der Alarm nur im Cockpit.
+- „Stillstand“ heißt: Es entstehen oder erscheinen keine Beiträge (Schlüssel fehlt, Guthaben leer, Suche steht, Budget
+  verbraucht). Jede Meldung nennt den Handgriff; ist das Problem weg, kommt eine Entwarnung.
+- Anbieter der KI gestört: Der Radar pausiert nur die bezahlten Schritte und versucht es von selbst wieder. Nichts
+  neu starten, keine Story geht verloren.
+- Website nicht erreichbar: Freigegebene Beiträge bleiben freigegeben und gehen beim nächsten Lauf hinaus.
+- Datenbank: Migrationen 19 und 20 laufen beim Start von selbst. Letzter Stand davor: die Sicherung von 03:00.
+
+## Suche und Tempo
+
+- GDELT fragt höchstens alle 15 Minuten. Antwortet der Dienst nicht, steht das unter **Quellen**; die übrigen Quellen
+  laufen weiter. Abschalten: `enabled = false` am Eintrag in `sources.toml`.
+- Mehr Beiträge zugleich: `RADAR_PARALLEL_JOBS` (Standard 3). Die Tagesgrenze bleibt `RADAR_ENTWUERFE_TAG`.
+- `RADAR_VERLAGE_ALLEIN` (Standard aus): `an` lässt einen Bericht der öffentlich-rechtlichen Sender allein als Beleg
+  gelten. Nur nach Ja von Luis.
+- Zeit vom Fund zum fertigen Entwurf: Cockpit → **Kosten**.
+
 ## Sicherung und Wiederherstellung
 
 - Radar: täglich 03:00 `python -m news_radar sicherung erstellen --ziel /app/data/backup`; wiederherstellen per

@@ -190,7 +190,7 @@ stateDiagram-v2
   neu --> recherche_erforderlich: Agent-Import ohne tragfähige Belege → Job nachrecherche
   neu --> verworfen: Agent-Import „verwerfen“
   recherche_erforderlich --> neu: Story ergänzt (Vorschlag mit story_id, Herkunft radar oder nachtrag) · Quelle von Hand (admin)
-  verworfen --> neu: neue Quelle im Scan, wenn mangels Beleg verworfen (Notiz „Zweite KI: verworfen …“)
+  verworfen --> neu: neue Quelle im Scan, wenn mangels Beleg verworfen (Notiz „Zweite KI: verworfen …“ oder „Ohne Beleg verworfen …“)
   fehler --> neu: Quelle von Hand · neue Quelle im Scan
   recherche --> fehler: Job tot nach 3 Versuchen
   geprueft --> fehler: Job tot
@@ -223,6 +223,7 @@ Beleg einer Story. Text und Titel stammen immer aus dem selbst abgerufenen Dokum
 | `doc_key` | Text | ja | `Q1`, `Q2` … stabil je Story | eindeutig je Story |
 | `url`, `url_norm` | Text | nein | Meldung, Recherche, Nachtrag, Redaktion | `url_norm` eindeutig je Story; Abruf über `net.safe_get` |
 | `uid` | Text | nein | Kennung der Meldung | – |
+| `verlag_url` | Text | nein | Startseite des Verlags laut Google News (Migration 20) | nur zum Auffinden des Originals |
 | `publisher` | Text | nein | Verlag (`Redaktion` bei „Quelle ergänzen“) | – |
 | `quelle` | Text | nein | Name im Register | – |
 | `published_at`, `retrieved_at` | Zeit | nein | Quelle / Abruf | – |

@@ -15,7 +15,7 @@
 # Register (Blueprint 19.10.): enabled (false = abgeschaltet, bleibt im Register), prioritaet A/B/C, betreiber,
 # robots (Ergebnis von `quellen pruefen`), paywall, bild_nutzen (Pressebilder nur mit dokumentierter Erlaubnis),
 # vertrag, rechtlich_geprueft (Datum), notiz. Auswahl 20 von 28 am 08.11.2026 nach `quellen pruefen`; 11.11.2026
-# elf Quellen aus der Quellen-Inventur dazu (Tempel, Vereine, Kinoreihen, Lokalpresse, SEM) → 27 von 39 aktiv (die vier Kino-Seiten zurückgestellt).
+# elf Quellen aus der Quellen-Inventur dazu (Tempel, Vereine, Kinoreihen, Lokalpresse, SEM) → 27 von 39 aktiv, seit 01.01.2027 36 von 44 (die vier Kino-Seiten zurückgestellt).
 
 # ---- Presse DACH über Google News (rotierend) ----
 [[source]]

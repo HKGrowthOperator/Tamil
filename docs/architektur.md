@@ -24,12 +24,12 @@ publisher.py ── REST (Anwendungspasswort ki-agent) ──► Plugin tamil-ra
 | Einstieg | `__main__.py`, `dienst.py` | CLI; `dienst` startet im Container gunicorn, Worker und Zeitplan (Scan, Digest, Sicherung, Bildpool) |
 | Quellen | `sources.py`, `kino_providers.py`, `net.py`, `quellencheck.py`, `sources.toml` | Abruf mit SSRF-Schutz (`net.safe_get`), ETag, Quellenregister |
 | Auswahl | `filtering.py`, `dates.py` | Relevanz, DACH-Bezug, Ausland-Filter, Datumserkennung (auch tamilische Monate) |
-| Redaktion v2 | `workflow/` (Jobs, Kosten, Budget, Provider, Orchestrator, Schema, Repo), `agents/` (relevance, cluster, research, factcheck, schreiben, copydesk, seo, media) | Rollen mit Belegen und Budget-Reservierung |
+| Redaktion v2 | `workflow/` (Jobs, Kosten, Budget, Provider, Orchestrator, Schema, Repo), `agents/` (relevance, cluster, dubletten, research, verlag, factcheck, schreiben, copydesk, seo, media) | Rollen mit Belegen und Budget-Reservierung |
 | Agent-Modus | `agent_v2.py`, `web/api.py` | Mappe exportieren, Texte mit denselben Gates importieren |
 | Prompts | `prompts/*.md` | Prompt je Rolle als Markdown, Version = Hash des Inhalts |
 | Bilder | `bilder.py`, `images.py`, `agents/media.py` | Reihenfolge Archiv → Quelle → Stock → Pool → KI → Karte, Lizenz je Bild |
 | Veröffentlichen | `publisher.py`, `wordpress.py` | idempotent, `story_id` als Meta |
-| Betrieb | `sicherung.py`, `notify.py`, `bewertung.py`, `abnahme/` | Backup/Restore, Digest, Blindbewertung, Abnahme-Szenarien |
+| Betrieb | `waechter.py`, `workflow/stoerung.py`, `sicherung.py`, `notify.py`, `bewertung.py`, `abnahme/` | Stillstand melden, Pause bei Störung der Modell-API, Backup/Restore, Digest, Blindbewertung, Abnahme-Szenarien |
 
 ## Cockpit (`news_radar/web/`)
 

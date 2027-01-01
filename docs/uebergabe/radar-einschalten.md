@@ -22,6 +22,9 @@ Erst danach Schritt 2. Sonst schreibt der Radar zuerst Meldungen vom November.
 Speichern, neu starten. Prüfen: Cockpit → **Bereitschaft** → „Redaktion mit Modell (Worker)“ steht auf „läuft“. Zusätzlich beim Anbieter
 des Schlüssels ein Ausgabenlimit setzen.
 
+Empfohlen: `NOTIFY_WEBHOOK_URL` (Adresse eines Chat-Kanals, zum Beispiel Slack). Dann meldet sich der Radar von selbst,
+wenn keine Beiträge mehr entstehen. Ohne die Variable steht das nur im Cockpit.
+
 ## 3. Eine Woche messen
 
 - Cockpit → **Kosten** (7 Tage): Kosten je Entwurf, Hochrechnung auf den Monat, wie viele Entwürfe alle Regeln bestehen

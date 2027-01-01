@@ -64,7 +64,7 @@ Job.
 | | |
 |---|---|
 | Auslöser | Scan: Meldung gehört zu einer bestehenden Story |
-| Regel | neues Dokument an der Story; Story in `recherche_erforderlich`/`fehler` ohne offenen Job startet neu (eine laufende Nachrecherche liest das Dokument ohnehin); eine mangels Beleg verworfene Story („Zweite KI: verworfen …“) wird wieder zugeordnet und startet neu; offener Entwurf bekommt Hinweis und Quelle |
+| Regel | neues Dokument an der Story; Story in `recherche_erforderlich`/`fehler` ohne offenen Job startet neu (eine laufende Nachrecherche liest das Dokument ohnehin); eine mangels Beleg verworfene Story („Zweite KI: verworfen …“, „Ohne Beleg verworfen …“) wird wieder zugeordnet und startet neu; offener Entwurf bekommt Hinweis und Quelle |
 | Stopp | `redaktion` |
 | Protokoll | `log` `story_angereichert` |
 | Mensch | entscheidet über den Entwurf wie sonst |
@@ -144,6 +144,16 @@ Job.
 | Stopp | Digest ruht bei `alles` |
 | Protokoll | `dienst_laeufe` (Digest) |
 | Mensch | – |
+
+### A9a Wächter
+
+| | |
+|---|---|
+| Auslöser | alle 10 Min. |
+| Regel | liest nur: Scan fertig, Jobs bewegen sich, Entwürfe entstehen, Budget, Freigegebenes kommt an, Quellen, Sicherung, Speicherplatz, Absage eines veröffentlichten Termins; je Problem eine Meldung, Stillstand täglich erinnert, Entwarnung |
+| Stopp | keiner: Er ändert nichts und meldet auch einen vergessenen Schalter |
+| Protokoll | Zustand der offenen Meldungen in der Datenbank; `dienst_laeufe` |
+| Mensch | Handgriff steht in der Meldung |
 
 ### A10 Sicherung
 
