@@ -78,8 +78,7 @@
   --glas-haarlinie-dunkel: rgb(0 0 0 / 0.1);        /* Haarlinie an hellem Glas */
   --glas-filter: none;                              /* Kopf, Zeile „Neu“ */
   --glas-filter-hell: none;                         /* Paneel „Mehr“ */
-  --glas-filter-hero: none;                         /* Zone unter der Schrift im Hero */
-  --glas-filter-bild: none;                         /* Zone unter der Schrift großer Bildfelder */
+  --glas-filter-hero: none;                         /* Saum am unteren Rand des Hero */
   --glas-filter-schild: none;                       /* Schilder im Bild */
   --glas-neu: var(--schwarz);                       /* Zeile „Neu“, wenn sie über dem Hero liegt */
   --glas-paneel: var(--grund);
@@ -450,6 +449,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .band__liste a, .mehr summary { font-size: 14px; }
   .kopf__suchfeld { width: 140px; }
 }
+/* unter 1100 px nur die Lupe (führt zur Suchseite), damit alle Rubriken Platz haben */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .kopf__suchfeld { width: 42px; }
+  .kopf__suchfeld input { display: none; }
+}
 @media (min-width: 1240px) {
   :root { --band-innen: 12px; }
   .kopf__logo { margin-right: 18px; }
@@ -768,7 +772,8 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 /* Karten einer Reihe gleich hoch (Luis 21.11.2026: „die karten auf einer höhe“): gleiches Bildformat je Reihe, Titel
    unten im Bild, der Vorspann darunter hält immer drei Zeilen Platz, auch wenn er kürzer ist */
-.karten--raster .karte .vorspann, .neben.karten--reihe .vorspann { min-height: calc(3 * 1.45em); }
+.neben.karten--reihe .vorspann { min-height: calc(3 * 1.45em); }
+@media (min-width: 600px) { .karten--raster .karte .vorspann { min-height: calc(3 * 1.45em); } } /* am Handy steht im Raster nichts daneben */
 .karte__zusatz { margin-top: 8px; }
 .karte__zusatz + .vorspann { margin-top: 4px; }
 /* Lange Listen: Karten ab der dritten erst rechnen, malen und ihre Bilder laden, wenn sie in die Nähe kommen
@@ -802,6 +807,16 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   }
   .neben.karten .titel, .rubrikblock .karte .titel { font-size: 20px; line-height: 1.2; }
 }
+/* Tablet ab 768 px: Kartenraster in drei Spalten (3, 6, 9 und 12 Karten gehen auf), Reihen aus drei Karten nebeneinander,
+   „Diese Woche“ mit je einer Karte für Kino und Termine ebenso (4.5.0; vorher blieb rechts unten ein Loch) */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .karten--raster, .rubrikblock .karten--reihe:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px; }
+  .karten--raster:has(> :nth-child(2):last-child), .karten--raster:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .karten--raster .karte .titel, .rubrikblock .karten--reihe:has(> :nth-child(3):last-child) .karte .titel { font-size: 17px; line-height: 1.22; }
+  .karten--raster .karte .rahmen, .rubrikblock .karten--reihe:has(> :nth-child(3):last-child) .rahmen { aspect-ratio: 4 / 3; }
+  #diese-woche .woche__raster.ohne-gross.ohne-klein.termine-1 > .woche__gruppe { grid-column: auto; }
+  .karten--raster > li:nth-child(n+3) { contain-intrinsic-size: auto 265px; }
+}
 @media (min-width: 1024px) {
   .oben .neben.karten { margin-top: 40px; }
   .neben.karten, .rubrikblock .karten--reihe { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
@@ -815,6 +830,11 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   }
   .karten--raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 24px; margin-top: 16px; }
   .karten--raster .karte .titel { font-size: 19px; }
+  /* genau zwei oder vier Karten: die Reihe geht auf, statt ein Loch zu lassen */
+  .karten--raster:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .karten--raster:has(> :nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .karten--raster:has(> :nth-child(4):last-child) .karte .titel { font-size: 17px; line-height: 1.22; }
+  .karten--raster:has(> :nth-child(4):last-child) .karte .rahmen { aspect-ratio: 4 / 3; }
   /* „Weitere Meldungen“ (Startseite) und „Neu in der Rubrik“: drei Karten untereinander, so hoch wie der Aufmacher */
   .meldungen .karten--reihe { display: grid; gap: 16px; overflow: visible; margin: 12px 0 0; padding: 0; }
   .karte--meldung .titel { font-size: 20px; }
@@ -837,7 +857,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* Bühne der Rubrik: Aufmacher und die nächsten vier daneben (Desktop) */
 .buehne .aufmacher .rahmen { margin-inline: calc(-1 * var(--rand)); }
-.buehne__seite { margin-top: 24px; }
+.buehne > .block-titel { margin-bottom: 10px; }
+@media (max-width: 599px) {
+  /* quadratisch statt 4:3: über dem Titel (bis fünf Zeilen) bleibt das Gesicht zu sehen */
+  .buehne .aufmacher .rahmen { aspect-ratio: 1 / 1; }
+  .buehne .aufmacher .titel { font-size: 24px; }
+}
+.buehne__seite { margin-top: 20px; }
 
 /* Seitennavigation */
 .seiten { margin-top: 24px; }
@@ -957,21 +983,41 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .termine-raster--eins .grafik .anr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
   .programm { grid-template-columns: minmax(0, 1fr); }
   .buehne .aufmacher .rahmen { margin-inline: 0; }
+  .buehne__seite .karten--reihe { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; margin-inline: 0; padding-inline: 0; overflow: visible; } /* Tablet: zwei Karten über die volle Breite */
   .buehne .aufmacher .titel { font-size: 34px; line-height: 1.1; }
   .buehne .aufmacher .imbild { padding: 90px 28px 22px; }
 }
 @media (min-width: 1024px) {
   .seitenkopf { padding-top: 40px; }
   .seitenkopf__titel { font-size: 34px; }
-  .buehne { display: grid; grid-template-columns: minmax(0, 1fr) 388px; column-gap: 32px; align-items: start; padding-top: 16px; }
-  .buehne__seite { margin-top: 0; }
-  .buehne__seite .block-titel { margin-bottom: 0; }
+  /* Zeile „Neu in der Rubrik“ über beiden Spalten, darunter eine Bildzeile (Aufmacher und Stapel gleich hoch) und eine
+     Zeile für den Vorspann des Aufmachers (subgrid); geprüft von wordpress/dev/kantenlinie.mjs */
+  .buehne { display: grid; grid-template-columns: minmax(0, 1fr) 388px; grid-template-rows: auto auto auto; column-gap: 32px; padding-top: 16px; }
+  .buehne > .block-titel { grid-column: 1 / -1; margin-bottom: 12px; }
+  .buehne > .aufmacher { grid-column: 1; grid-row: 2 / span 2; }
+  .buehne > .aufmacher, .buehne > .aufmacher > .anr { display: grid; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr); }
+  .buehne > .aufmacher > .anr { grid-row: 1 / -1; }
+  .buehne > .aufmacher .rahmen { grid-row: 1; }
+  .buehne > .buehne__seite { grid-column: 2; grid-row: 2; margin-top: 0; }
+  .buehne__seite .karten--reihe { display: flex; flex-direction: column; align-items: stretch; gap: 16px; height: 100%; margin: 0; padding: 0; overflow: visible; }
+  .buehne__seite .karten--reihe > li { flex: 1 1 0; display: grid; }
+  .buehne__seite .karte, .buehne__seite .karte .anr { display: grid; }
+  .buehne__seite .karte .rahmen { aspect-ratio: auto; min-height: 180px; }
+  .buehne--0 > .aufmacher { grid-column: 1 / -1; }
+  .buehne--0 > .aufmacher .rahmen { aspect-ratio: 21 / 9; }
   .buehne .aufmacher .imbild { padding: 120px 32px 26px; }
   .buehne .aufmacher .titel { font-size: 38px; }
   .block { margin-top: 56px; }
   .programm { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; }
   .programm.ohne-gross { grid-template-columns: minmax(0, 1fr); }
-  .programm.ohne-gross .woche__gruppe ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .programm.ohne-gross .woche__gruppe ul:has(> .grafik--leer) { display: block; }
+  .programm .grafik--leer .anr { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; }
+  :is(.programm, .termine-raster) .grafik--leer .grafik__inhalt { padding: 24px 40px; }
+  :is(.programm, .termine-raster) .grafik--leer .grafik__orte { font-size: 17px; }
+  :is(.programm, .termine-raster) .grafik--leer .titel { font-size: 26px; line-height: 1.16; }
+  .termine-raster--eins .grafik--leer .anr { align-items: center; }
+  :is(.programm, .termine-raster) .grafik--leer { border-radius: var(--radius); overflow: hidden; }
+  .programm.ohne-gross .woche__gruppe ul:not(:has(> .grafik--leer)) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .termine-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .tafel-wrap, .block > .tafel-wrap { max-width: 900px; }
   /* ein einziger Termin: quer über die volle Breite, Bild links, Text rechts; zwei teilen sich die Breite */
@@ -1176,6 +1222,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* ---------- Seiten: Kontakt, Suche, 404, Seiten mit Plugin-Inhalt, Production, TV ---------- */
 .knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 16px; }
+.knoepfe .knopf { max-width: 100%; padding-block: 8px; white-space: normal; text-align: center; } /* langer Kartentitel bricht am Handy um */
 .kontakt { display: grid; gap: 40px; margin-top: 16px; }
 .kontakt__formular .hinweis-box { margin-top: 24px; }
 .kontakt__daten .angaben { margin-top: 4px; border-top: 0; }
@@ -1184,6 +1231,13 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .wege li a { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--linie); font-weight: 600; }
 .wege li a:hover { color: var(--rot); }
 .formular-wrap { margin-top: 16px; }
+/* Einreichen: Die Sprungliste wird mit Skript zur Auswahl, es steht nur das gewählte Formular da (app.js). Ohne Skript
+   bleiben alle Formulare untereinander. */
+.seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; padding: 0; list-style: none; max-width: none; }
+.inhalt .formular-wahl li + li { margin-top: 0; }
+.formular-wahl a { display: inline-flex; align-items: center; text-decoration: none; }
+.formular-wahl a[aria-current] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
+.formular-wahl ~ [hidden] { display: none; }
 /* Maße aus dem Plugin halten „728 × 90“ und „768 px“ mit geschützten Leerzeichen zusammen; sonst darf die Zelle umbrechen */
 .tafel.plaetze .preis { white-space: nowrap; }
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
@@ -1202,7 +1256,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .seite .artikel__titel { font-size: 28px; }
 .seite .inhalt > p, .seite .inhalt > ul, .seite .inhalt > ol, .seite .inhalt > h2, .seite .inhalt > h3, .seite .inhalt > h4, .seite .inhalt > blockquote { max-width: 34em; }
 
-.sender { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 24px 32px; border-top: 1px solid var(--linie-stark); padding-top: 16px; }
+.sender { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 24px 32px; border-top: 1px solid var(--linie-stark); padding-top: 16px; }
 .player { aspect-ratio: 16 / 9; display: grid; place-items: center; background: var(--schwarz); }
 .player .knopf { background: var(--hell); color: var(--rot); border-color: var(--hell); }
 .player .knopf:hover { background: var(--hell-leise); color: var(--tinte); border-color: var(--hell-leise); }
@@ -1212,10 +1266,16 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 @media (min-width: 600px) {
   .seite .artikel__titel { font-size: 32px; }
+  .seite.artikel { max-width: var(--breite); } /* dieselbe linke Kante wie alle anderen Seiten (4.5.0) */
 }
 @media (min-width: 1024px) {
   .kontakt { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 64px; align-items: start; }
-  .seite .artikel__kopf, .seite .artikel__text { max-width: 720px; }
+  /* Verzeichnis, Formulare und Werben nutzen die Breite (4.5.0) */
+  .seite.artikel { max-width: var(--breite); }
+  .seite .artikel__kopf, .seite .artikel__text { max-width: none; margin-inline: 0; }
+  .seite .tf-formular, .seite .vz-form { max-width: 920px; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; align-items: start; }
+  :is(.seite .tf-formular, .seite .vz-form) > :not(.tf-feld, .vz-feld),
+  :is(.seite .tf-formular, .seite .vz-form) > :is(.tf-auswahl, .tf-feld:has(textarea, [type="file"], [type="checkbox"], [id$="-titel"]), .vz-feld:has(textarea, [type="file"], [type="checkbox"], fieldset)) { grid-column: 1 / -1; }
   .seite .artikel__titel { font-size: 34px; }
 }
 
@@ -1519,7 +1579,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   .artikel__kopf.seitenkopf--signet { min-height: 0; }
   .artikel__kopf .signatur--kopf { top: 0; display: none; }
 }
-@media (min-width: 1200px) { .artikel__kopf .signatur--kopf { display: block; } }
+@media (min-width: 1200px) { .artikel__kopf .signatur--kopf { display: block; } .artikel__kopf.seitenkopf--signet { min-height: 112px; } } /* die Kuppel endet über dem Inhalt */
 
 /* Sonderstellen (404, Production „Live mit dir!“): 03 Spatial, ganz und ohne Anschnitt; am Handy unter dem Kopf, ab
    1024 px rechts daneben */
@@ -2202,6 +2262,16 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
+/* Mehrere Filme neben Bildkacheln (4.5.0): Die Kinokarten zeigen dann nur das Bild mit dem Titel und füllen die Spalte
+   gemeinsam bis zur Unterkante der großen Kachel. Die Städte darunter verschoben die Bildkante um 50 px; sie stehen auf
+   der Kinoseite. */
+@media (min-width: 600px) {
+  #diese-woche .woche__raster:not(.ohne-gross.ohne-klein):has(.woche__gruppe--kino li:nth-child(2)) > .woche__gruppe--kino .grafik__inhalt,
+  #diese-woche .woche__raster:not(.ohne-gross.ohne-klein):has(.woche__gruppe--kino li:nth-child(2)) > .woche__gruppe--kino > .woche__art {
+    position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  #diese-woche .woche__raster:not(.ohne-gross.ohne-klein):has(.woche__gruppe--kino li:nth-child(2)) > .woche__gruppe--kino li.grafik { position: relative; flex: 1 1 auto; }
+}
 @media (min-width: 600px) and (max-width: 1023px) {
   #diese-woche .woche__raster:not(.ohne-klein):has(.woche__gruppe--kino li:only-child) { grid-template-areas: "gross gross" "klein kino" ". kino" "termin termin"; }
   #diese-woche .woche__raster.ohne-gross:not(.ohne-klein):has(.woche__gruppe--kino li:only-child) { grid-template-areas: "klein kino" ". kino" "termin termin"; }
@@ -2293,12 +2363,13 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; pointer-events: none;
   background-image: var(--hero-verlauf);
 }
-/* Milchglas unter der Schrift (4.2.0): Das Foto wird nach unten weich unscharf, die Maske blendet die Zone ein. Die
-   Zone hängt am Bild (untere 62 %), nicht am Textblock: Bricht der Titel anders um, bewegt sie sich nicht. */
+/* Milchglas am unteren Rand (4.2.0; seit 4.5.0 nur noch ein Saum unter den Strichen): Vorher reichte die Zone über die
+   unteren 62 % und machte Gesichter unkenntlich; Luis will das ganze Bild sehen. Die Lesbarkeit trägt allein der
+   Verlauf (--hero-verlauf, Kontrast ohne Glas gerechnet). */
 .hero::before {
-  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 62%; pointer-events: none; /* über den Bildern, unter dem Text */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 72px; pointer-events: none; /* über den Bildern, unter dem Text */
   -webkit-backdrop-filter: var(--glas-filter-hero); backdrop-filter: var(--glas-filter-hero);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 55%); mask-image: linear-gradient(to bottom, transparent 0, #000 55%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 80%); mask-image: linear-gradient(to bottom, transparent 0, #000 80%);
 }
 .hero__titel a, .hero__strich { pointer-events: auto; }
 .hero { --hero-auf: 84px; } /* Höhe, über die der Verlauf unter der Schrift aufbaut = Innenabstand über dem Text */
@@ -2427,8 +2498,13 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
     scroll-snap-type: x mandatory; margin: 0 calc(-1 * var(--rand)); padding: 4px var(--rand) 6px; scroll-padding-inline: var(--rand);
   }
   #diese-woche .woche__raster::-webkit-scrollbar { display: none; }
-  #diese-woche .woche__raster > * { flex: 0 0 min(86%, 340px); scroll-snap-align: start; min-width: 0; }
-  #diese-woche .woche__raster > :only-child { flex-basis: 100%; }
+  /* jede Karte einzeln in der Reihe (auch Kino und Termine): So ist keine Karte höher als ihre Nachbarn und darunter
+     bleibt keine leere schwarze Fläche. Die Zeilen „Im Kino“ und „Termine“ hören nur Vorleseprogramme. */
+  #diese-woche .woche__gruppe, #diese-woche .woche__gruppe > ul { display: contents; }
+  #diese-woche .woche__art { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #diese-woche .kachel, #diese-woche li.grafik { flex: 0 0 min(86%, 340px); align-self: stretch; scroll-snap-align: start; min-width: 0; }
+  #diese-woche .kachel > .anr { display: flex; flex-direction: column; height: 100%; }
+  #diese-woche .kachel > .anr > .rahmen { flex: 1 1 auto; aspect-ratio: 4 / 3; }
 }
 
 
@@ -2452,8 +2528,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   :root {
     --glas-filter: saturate(var(--glas-saettigung)) blur(var(--glas-unschaerfe));
     --glas-filter-hell: saturate(1.8) blur(var(--glas-unschaerfe));
-    --glas-filter-hero: saturate(1.3) blur(14px);
-    --glas-filter-bild: saturate(1.3) blur(8px);
+    --glas-filter-hero: saturate(1.3) blur(6px);
     --glas-filter-schild: saturate(1.4) blur(10px);
     --glas-neu: rgb(0 0 0 / 0.66);
     --glas-paneel: rgb(255 255 255 / 0.86);
@@ -2468,7 +2543,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glas-filter: none; --glas-filter-hell: none; --glas-filter-hero: none; --glas-filter-bild: none; --glas-filter-schild: none;
+    --glas-filter: none; --glas-filter-hell: none; --glas-filter-hero: none; --glas-filter-schild: none;
     --neu-ueber: 0px; --neu-datum: var(--hell-leise);
     --feld-grund: var(--grund); --feld-linie: var(--hell); --feld-schrift: var(--tinte); --feld-leise: var(--leise); --feld-akzent: var(--rot);
     --hero-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.5) 38%, rgb(0 0 0 / 0.8) 100%);
@@ -2489,18 +2564,10 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 @media (min-width: 1024px) {
   .mehr__paneel { border-color: var(--glas-haarlinie-dunkel); border-radius: 0 0 var(--radius) var(--radius); }
 }
-/* Schrift im Bild: weiche Glaszone unter dem Titel, die Maske blendet sie ein; der dunkle Verlauf ist dort heller
-   (--verlauf-glas), das Foto bleibt sichtbar. Nur in den großen Bildfeldern (Aufmacher, großes Feld der
-   Top-Meldungen, große Kacheln): Mit Glas unter allen 25 Bildtiteln der Startseite dauerten beim Scrollen 23–37 % der
-   Bilder länger als 20 ms, nur mit den großen 8 % (gemessen bei 1440 px ohne Grafikkarte). Kleine Karten und die
-   dunklen Flächen („Diese Woche“, Streifen) behalten ihren Verlauf aus 4.1.2. */
+/* Schrift im Bild: nur der dunkle Verlauf (--verlauf-glas), kein Glas. Bis 4.4.1 lag in den großen Bildfeldern eine
+   unscharfe Zone unter dem Titel; bei Porträts verschwand darin das halbe Gesicht (Befund 1.1.2027, News-Aufmacher). */
 .woche, .streifen { --verlauf-glas: initial; }
-:is(.aufmacher, .top__gross, .kachel--gross) .imbild { isolation: isolate; background-image: var(--verlauf-glas, var(--verlauf)); }
-:is(.aufmacher, .top__gross, .kachel--gross) .imbild::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  -webkit-backdrop-filter: var(--glas-filter-bild); backdrop-filter: var(--glas-filter-bild);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 34px, #000 84px); mask-image: linear-gradient(to bottom, transparent 0, rgb(0 0 0 / 0.5) 34px, #000 84px);
-}
+:is(.aufmacher, .top__gross, .kachel--gross) .imbild { background-image: var(--verlauf-glas, var(--verlauf)); }
 
 /* ---------- Mehr Bewegung (4.2.0; Luis, 12.12.2026: „generell muss auf die Seite mehr Animation rein“) ----------
    Baut auf Bewegung D auf (Abschnitt „Bewegung beim Scrollen“, assets/js/app.js): dort kommen die Liste „Neueste“,
@@ -2587,4 +2654,6 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 @media (min-width: 1024px) {
   .ig-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
   .ig-raster .titel { font-size: 18px; }
+  .reels__reihe:not(:has(> :nth-child(5))) { overflow: visible; margin-inline: 0; padding-inline: 0; gap: 16px; } /* bis vier: volle Breite wie das Raster */
+  .reels__reihe:not(:has(> :nth-child(5))) > * { flex: 0 0 calc((100% - 48px) / 4); }
 }

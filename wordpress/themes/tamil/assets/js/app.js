@@ -19,6 +19,34 @@
     });
   }
 
+  // Einreichen: Die Liste der Sprungziele wird zur Auswahl, sichtbar ist nur das gewählte Formular (4.5.0). Gewählt ist,
+  // was die Adresse nennt (#tf-…), sonst das Formular mit einer Rückmeldung, sonst das erste. Ohne Skript bleibt alles.
+  $$(".inhalt > ul").some(function (liste) {
+    var wege = $$("a[href^='#tf-']", liste);
+    var felder = wege.map(function (w) { return document.getElementById(w.getAttribute("href").slice(1)); });
+    if (wege.length < 2 || wege.length !== liste.children.length || felder.indexOf(null) > -1) return false;
+    liste.classList.add("formular-wahl");
+    wege.forEach(function (w) { w.classList.add("chip"); });
+    var zeige = function (nr) {
+      felder.forEach(function (f, i) {
+        var titel = f.previousElementSibling;
+        f.hidden = i !== nr;
+        if (titel && /^H[2-4]$/.test(titel.tagName)) titel.hidden = i !== nr;
+        if (i === nr) wege[i].setAttribute("aria-current", "true"); else wege[i].removeAttribute("aria-current");
+      });
+    };
+    var ausAdresse = function () { return wege.findIndex(function (w) { return w.getAttribute("href") === location.hash; }); };
+    var meldung = felder.findIndex(function (f) { return $(".tf-danke, .tf-meldung, .tf-fehler", f); });
+    zeige(Math.max(0, ausAdresse() > -1 ? ausAdresse() : meldung));
+    wege.forEach(function (w, i) {
+      w.addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", w.getAttribute("href")); zeige(i); });
+    });
+    window.addEventListener("hashchange", function () {
+      if (ausAdresse() > -1) { zeige(ausAdresse()); felder[ausAdresse()].scrollIntoView(); }
+    });
+    return true;
+  });
+
   // Rubrikband am Handy und Tablet: die aktive Rubrik beim Laden in die Mitte holen (nur der Streifen scrollt, nie die
   // Seite) und einen Verlauf am rechten Rand zeigen, solange rechts noch Rubriken folgen
   var streifen = $(".band__liste");

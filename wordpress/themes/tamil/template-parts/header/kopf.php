@@ -92,7 +92,7 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 			<a class="kopf__suche" href="<?php echo esc_url( add_query_arg( 's', '', home_url( '/' ) ) ); ?>" aria-label="<?php esc_attr_e( 'Suche', 'tamil' ); ?>"><?php echo $tamil_lupe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- festes SVG ?><span><?php esc_html_e( 'Suche', 'tamil' ); ?></span></a>
 			<form class="kopf__suchfeld" role="search" method="get" action="<?php echo esc_url( home_url( '/' ) ); ?>">
 				<label class="nur-vorlesen" for="kopf-suche"><?php esc_html_e( 'Suchbegriff', 'tamil' ); ?></label>
-				<input id="kopf-suche" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Film, Stadt, Fest', 'tamil' ); ?>">
+				<input id="kopf-suche" type="search" name="s" value="<?php echo esc_attr( get_search_query() ); ?>" placeholder="<?php esc_attr_e( 'Suchen', 'tamil' ); ?>">
 				<button type="submit" aria-label="<?php esc_attr_e( 'Suchen', 'tamil' ); ?>"><?php echo $tamil_lupe; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- festes SVG ?></button>
 			</form>
 		</div>

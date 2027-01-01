@@ -53,7 +53,7 @@ $tamil_gross  = $tamil_lead ? tamil_anr_imbild(
 		<div class="programm<?php echo '' === $tamil_gross ? ' ohne-gross' : ''; ?>">
 			<?php echo $tamil_gross; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild() ?>
 			<div class="woche__gruppe">
-				<p class="woche__art" id="t-filme"><?php echo esc_html( $tamil_filme && '' !== $tamil_filme[0]['stand'] ? $tamil_filme[0]['stand'] : __( 'Filme mit laufender Spielzeit', 'tamil' ) ); ?></p>
+				<p class="woche__art<?php echo $tamil_filme ? '' : ' nur-vorlesen'; ?>" id="t-filme"><?php echo esc_html( $tamil_filme && '' !== $tamil_filme[0]['stand'] ? $tamil_filme[0]['stand'] : __( 'Filme mit laufender Spielzeit', 'tamil' ) ); ?></p>
 				<?php if ( $tamil_lfilm && ! $tamil_rest ) : ?>
 					<div class="programm__fakten">
 						<?php /* translators: %d: Anzahl der Kinos */ ?>
