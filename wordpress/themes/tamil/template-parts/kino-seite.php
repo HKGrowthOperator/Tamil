@@ -14,11 +14,12 @@ defined( 'ABSPATH' ) || exit;
 $tamil_rubrik = $args['rubrik'];
 $tamil_filme  = $args['filme'];
 $tamil_posts  = array_map( 'intval', wp_list_pluck( $tamil_filme, 'post' ) );
-$tamil_ids    = array_values( array_diff( array_map( 'intval', $args['ids'] ), $tamil_posts ) );
-$tamil_lead   = (int) ( array_values( array_filter( $tamil_posts, 'tamil_bild_zeigbar' ) )[0] ?? ( $tamil_posts[0] ?? 0 ) );
-$tamil_lfilm  = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] === $tamil_lead ) )[0] ?? array();
-$tamil_rest   = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] !== $tamil_lead ) );
-$tamil_gross  = $tamil_lead ? tamil_anr_imbild(
+tamil_seite_beitraege( $tamil_posts ); // stehen nicht in der Hauptabfrage, ihre Bilder sollen sich unten nicht wiederholen
+$tamil_ids   = array_values( array_diff( array_map( 'intval', $args['ids'] ), $tamil_posts ) );
+$tamil_lead  = (int) ( array_values( array_filter( $tamil_posts, 'tamil_bild_zeigbar' ) )[0] ?? ( $tamil_posts[0] ?? 0 ) );
+$tamil_lfilm = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] === $tamil_lead ) )[0] ?? array();
+$tamil_rest  = array_values( array_filter( $tamil_filme, static fn( $f ) => (int) $f['post'] !== $tamil_lead ) );
+$tamil_gross = $tamil_lead ? tamil_anr_imbild(
 	$tamil_lead,
 	array(
 		'klasse' => 'kachel kachel--gross',

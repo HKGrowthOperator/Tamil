@@ -211,6 +211,11 @@ function tamil_kino_spielzeit( array $fakten ): array {
 }
 
 /**
+ * So viele Filme stehen auf der Kino-Seite unter „Im Programm“.
+ */
+const TAMIL_KINO_PROGRAMM = 6;
+
+/**
  * Kino in Kurzform: je Beitrag mit Kinoliste Film, Städte, Zahl der Kinos, Link, Stand und Spielzeit. Nur Listen mit
  * Spieltagen ab heute; was vorbei ist, fällt weg (wie vergangene Feste). Geprüft werden die 20 neuesten Kinolisten.
  *

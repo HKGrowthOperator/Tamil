@@ -132,6 +132,10 @@ function tamil_search_nur_beitraege( WP_Query $query ): void {
 	if ( $query->is_category() || ( $liste && 10 === (int) get_option( 'posts_per_page' ) ) ) {
 		$query->set( 'posts_per_page', 12 );
 	}
+	// Die Filme aus „Im Programm“ stehen auf Seite 1 schon oben: ohne sie bleiben zwölf Karten und keine Lücke
+	if ( $query->is_category( 'kino' ) && ! $query->is_feed() ) {
+		$query->set( 'post__not_in', array_map( 'intval', wp_list_pluck( tamil_kino_filme( TAMIL_KINO_PROGRAMM ), 'post' ) ) );
+	}
 }
 add_action( 'pre_get_posts', 'tamil_search_nur_beitraege' );
 

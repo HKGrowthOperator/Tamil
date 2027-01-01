@@ -25,7 +25,7 @@ if ( 'kino' === $tamil_slug && 1 === $tamil_paged && function_exists( 'tamil_sit
 		null,
 		array(
 			'rubrik' => $tamil_rubrik,
-			'filme'  => tamil_kino_filme( 6 ),
+			'filme'  => tamil_kino_filme( TAMIL_KINO_PROGRAMM ),
 			'ids'    => $tamil_ids,
 		)
 	);

@@ -92,6 +92,8 @@ Beiträge → Anleitung.
 - **Fünf Überschriften berichtigt.** · Befund: Die Übernahme aus der alten Seite machte aus Großbuchstaben „ZUM Ersten MAL IN
   Tamil Cinema!“ und „Dhanush’S Internationaler Film“. · Einmaliger Schritt (Datenversion 7, `includes/titel.php`), nur wenn die
   Überschrift noch genau so dasteht. Adresse und Datum bleiben. Die Importdaten (`posts.json`) sind ebenso berichtigt.
+- **Kino ohne Lücke.** · Die Filme aus „Im Programm“ zählten in der Liste „Aus dem Kinojahr“ mit und fehlten dort; unten blieb
+  eine einzelne Karte. · Die Abfrage der Rubrik lässt sie jetzt aus, der RSS-Feed nennt sie weiter.
 - **`*.md` im Theme und Plugin** liefert der Webserver nicht aus (Dockerfile).
 - **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
   CSV-Ausgabe für die Buchhaltung.
