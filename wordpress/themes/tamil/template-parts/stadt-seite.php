@@ -11,6 +11,7 @@ $tamil_alle    = tamil_staedte_aktuell();
 $tamil_eine    = '' !== $tamil_s['slug'];
 $tamil_weitere = array_diff_key( $tamil_alle, array( $tamil_s['slug'] => 1 ) );
 $tamil_text    = $tamil_eine ? tamil_stadt_beitraege( $tamil_s['slug'], array_merge( array_map( 'intval', wp_list_pluck( $tamil_s['filme'], 'post' ) ), $tamil_s['termine'] ) ) : array();
+$tamil_adr     = $tamil_eine ? tamil_stadt_adressen( $tamil_s['slug'] ) : array();
 $tamil_laender = array(
 	'DE' => __( 'Deutschland', 'tamil' ),
 	'AT' => __( 'Österreich', 'tamil' ),
@@ -77,6 +78,17 @@ if ( ! $tamil_eine ) {
 			<?php /* translators: %s: Stadt */ ?>
 			<h2 class="block-titel" id="t-berichte"><?php echo esc_html( sprintf( __( 'Berichte aus %s', 'tamil' ), $tamil_s['name'] ) ); ?></h2>
 			<?php echo tamil_zeilen( $tamil_text ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
+		</section>
+	<?php endif; ?>
+
+	<?php if ( $tamil_adr ) : ?>
+		<section class="block vz" aria-labelledby="t-adressen">
+			<?php /* translators: %s: Stadt */ ?>
+			<h2 class="block-titel" id="t-adressen"><?php echo esc_html( sprintf( __( 'Geschäfte, Vereine und Tempel in %s', 'tamil' ), $tamil_s['name'] ) ); ?></h2>
+			<ul class="vz-liste">
+				<?php echo implode( '', array_map( 'tamil_site_vz_karte', $tamil_adr['ids'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_site_vz_karte() ?>
+			</ul>
+			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( $tamil_adr['url'] ); ?>"><?php echo esc_html( $tamil_adr['gesamt'] > count( $tamil_adr['ids'] ) ? /* translators: %d: Anzahl */ sprintf( __( 'Alle %d Einträge', 'tamil' ), $tamil_adr['gesamt'] ) : __( 'Zum Verzeichnis', 'tamil' ) ); ?></a></p>
 		</section>
 	<?php endif; ?>
 

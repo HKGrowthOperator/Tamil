@@ -184,7 +184,21 @@ function tamil_stadt_bekannt( string $slug ): string {
 			}
 		}
 	}
-	return '';
+	return tamil_stadt_adressen( $slug )['name'] ?? '';
+}
+
+/**
+ * Einträge des Verzeichnisses in dieser Stadt (Plugin tamil-site, Schalter „verzeichnis“).
+ *
+ * @return array{name:string,ids:int[],gesamt:int,url:string}|array{} Leer, wenn es keine gibt.
+ */
+function tamil_stadt_adressen( string $slug ): array {
+	static $da = array();
+	if ( ! isset( $da[ $slug ] ) ) {
+		$adressen    = function_exists( 'tamil_site_vz_stadt' ) ? tamil_site_vz_stadt( $slug ) : array( 'ids' => array() );
+		$da[ $slug ] = $adressen['ids'] ? $adressen : array();
+	}
+	return $da[ $slug ];
 }
 
 /**
@@ -287,6 +301,7 @@ add_action(
 );
 
 add_filter( 'template_include', static fn( $vorlage ) => tamil_stadt_seite() ? TAMIL_THEME_DIR . '/template-parts/stadt-seite.php' : $vorlage );
+add_filter( 'tamil_site_vz_css_laden', static fn( $ja ): bool => $ja || tamil_stadt_adressen( (string) ( tamil_stadt_seite()['slug'] ?? '' ) ) );
 add_filter( 'body_class', static fn( array $k ): array => tamil_stadt_seite() ? array_merge( $k, array( 'stadtseite' ) ) : $k );
 
 /**
@@ -318,6 +333,10 @@ add_filter(
  * Überschrift der Seite.
  */
 function tamil_stadt_titel( array $s ): string {
+	if ( '' !== $s['slug'] && ! $s['filme'] && ! $s['termine'] && tamil_stadt_adressen( $s['slug'] ) ) {
+		/* translators: %s: Stadt */
+		return sprintf( __( 'Tamilisches Leben in %s', 'tamil' ), $s['name'] );
+	}
 	/* translators: %s: Stadt */
 	return '' === $s['slug'] ? __( 'Tamilisches Kino und Events nach Stadt', 'tamil' ) : sprintf( __( 'Tamilisches Kino und Events in %s', 'tamil' ), $s['name'] );
 }
@@ -384,7 +403,7 @@ add_filter(
 	'tamil_site_nicht_indexieren',
 	static function ( $nicht ) {
 		$s = tamil_stadt_seite();
-		return $s ? ( '' === $s['slug'] ? ! tamil_staedte_aktuell() : ! $s['filme'] && ! $s['termine'] ) : $nicht;
+		return $s ? ( '' === $s['slug'] ? ! tamil_staedte_aktuell() : ! $s['filme'] && ! $s['termine'] && ! tamil_stadt_adressen( $s['slug'] ) ) : $nicht;
 	}
 );
 

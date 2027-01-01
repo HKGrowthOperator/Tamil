@@ -31,6 +31,11 @@ function tamil_site_vz_css_frueh(): void {
 	if ( ! tamil_site_funktion_an( 'verzeichnis' ) ) {
 		return;
 	}
+	/** Zeigt diese Seite Einträge außerhalb des Shortcodes (Theme: Seite einer Stadt)? */
+	if ( apply_filters( 'tamil_site_vz_css_laden', false ) ) {
+		tamil_site_vz_css();
+		return;
+	}
 	$post = is_singular() ? get_queried_object() : null;
 	if ( is_singular( TAMIL_SITE_VZ_TYP ) || ( $post instanceof WP_Post && has_shortcode( $post->post_content, 'tamil_verzeichnis' ) ) ) {
 		tamil_site_vz_css();
@@ -410,6 +415,46 @@ function tamil_site_vz_weitere( int $id, int $anzahl = 3 ): array {
 }
 
 /**
+ * Einträge einer Stadt (für die Seite der Stadt im Theme), Premium zuerst. Leer, solange der Baustein aus ist.
+ *
+ * @param string $slug Name der Stadt als Adressteil, z. B. „muenchen“.
+ * @return array{name:string,ids:array<int,int>,gesamt:int,url:string}
+ */
+function tamil_site_vz_stadt( string $slug, int $anzahl = 6 ): array {
+	$aus = array(
+		'name'   => '',
+		'ids'    => array(),
+		'gesamt' => 0,
+		'url'    => '',
+	);
+	if ( '' === $slug || ! tamil_site_funktion_an( 'verzeichnis' ) ) {
+		return $aus;
+	}
+	foreach ( tamil_site_vz_vorhandene_werte( 'stadt' ) as $stadt ) {
+		if ( sanitize_title( $stadt ) !== $slug ) {
+			continue;
+		}
+		$leer    = array_fill_keys( array( 'art', 'land', 'region', 'kategorie', 'suche' ), '' );
+		$treffer = tamil_site_vz_abfrage(
+			array_merge(
+				$leer,
+				array(
+					'stadt' => $stadt,
+					'seite' => 1,
+				)
+			)
+		);
+		return array(
+			'name'   => $stadt,
+			'ids'    => array_slice( array_map( 'intval', wp_list_pluck( $treffer->posts, 'ID' ) ), 0, $anzahl ),
+			'gesamt' => (int) $treffer->found_posts,
+			'url'    => add_query_arg( 'vz_stadt', rawurlencode( $stadt ), tamil_site_vz_seite_url() ),
+		);
+	}
+	return $aus;
+}
+
+/**
  * Kategorien als slug → „Art: Name“.
  *
  * @return array<string,string>
@@ -591,6 +636,47 @@ function tamil_site_vz_sitemap( $typen ) {
 add_filter( 'wp_sitemaps_post_types', 'tamil_site_vz_sitemap' );
 
 /**
+ * Öffnungszeiten in der Form, die Suchmaschinen lesen („Mo–Fr 10–18.30 Uhr“ wird „Mo-Fr 10:00-18:30“). Freitext, der
+ * sich nicht eindeutig lesen lässt, ergibt nichts: lieber keine Angabe für Google als eine falsche.
+ *
+ * @return array<int,string>
+ */
+function tamil_site_vz_zeiten_schema( string $text ): array {
+	$tage  = array(
+		'mo' => 'Mo',
+		'di' => 'Tu',
+		'mi' => 'We',
+		'do' => 'Th',
+		'fr' => 'Fr',
+		'sa' => 'Sa',
+		'so' => 'Su',
+	);
+	$tag   = '(?:mo|di|mi|do|fr|sa|so)(?:ntag|enstag|ttwoch|nnerstag|eitag|mstag|nntag)?\.?';
+	$zeit  = '(?:[01]?\d|2[0-4])(?:[:.][0-5]\d)?';
+	$kurz  = static fn( string $t ): string => $tage[ substr( $t, 0, 2 ) ];
+	$stund = static function ( string $z ): string {
+		$teile = preg_split( '/[:.]/', $z );
+		return sprintf( '%02d:%02d', (int) $teile[0], (int) ( $teile[1] ?? 0 ) );
+	};
+	$aus   = array();
+	$text  = str_replace( array( '–', '—', ' bis ', 'sonnabend' ), array( '-', '-', '-', 'sa' ), mb_strtolower( $text ) );
+	foreach ( (array) preg_split( '/[\r\n;]+/', $text, -1, PREG_SPLIT_NO_EMPTY ) as $zeile ) {
+		$zeile = trim( (string) preg_replace( array( '/\s*uhr\b/', '/\s*-\s*/', '/\s+/' ), array( '', '-', ' ' ), $zeile ), ' .,' );
+		if ( '' === $zeile || preg_match( "/^$tag(?:-$tag)?:? (?:geschlossen|ruhetag)$/", $zeile ) ) {
+			continue;
+		}
+		if ( ! preg_match( "/^((?:$tag)(?:(?:-|, ?| und )$tag)*):? ($zeit-$zeit(?:(?:, ?| und )$zeit-$zeit)*)$/", $zeile, $m ) ) {
+			return array();
+		}
+		$wann = implode( ',', array_map( static fn( string $g ): string => implode( '-', array_map( $kurz, explode( '-', $g ) ) ), (array) preg_split( '/, ?| und /', $m[1] ) ) );
+		foreach ( (array) preg_split( '/, ?| und /', $m[2] ) as $spanne ) {
+			$aus[] = $wann . ' ' . implode( '-', array_map( $stund, explode( '-', $spanne ) ) );
+		}
+	}
+	return $aus;
+}
+
+/**
  * Schema.org für ein Profil: Geschäft, Organisation oder Gebetsstätte; nur öffentliche Felder.
  *
  * @return array<string,mixed>
@@ -624,7 +710,7 @@ function tamil_site_vz_schema( int $id ): array {
 		'telephone'    => $w['telefon'] ?? '',
 		'email'        => $w['email'] ?? '',
 		'sameAs'       => $w['website'] ?? '',
-		'openingHours' => 'LocalBusiness' === $schema['@type'] ? ( $w['oeffnungszeiten'] ?? '' ) : '',
+		'openingHours' => 'LocalBusiness' === $schema['@type'] ? tamil_site_vz_zeiten_schema( (string) ( $w['oeffnungszeiten'] ?? '' ) ) : array(),
 	);
 	return array_merge( $schema, array_filter( $weitere ) );
 }

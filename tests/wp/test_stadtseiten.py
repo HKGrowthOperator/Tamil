@@ -70,3 +70,35 @@ def test_suche_fuehrt_zur_stadt(wp, stadt):
         assert {"titel": "Kino und Events in Qxübingen", "url": f"{wp.url}/stadt/qxuebingen/", "art": "Stadt"} in t
     assert "/stadt/qxuebingen/" in wp.get("/", params={"s": "qxuebingen"}).text
     assert "/stadt/" not in wp.get("/wp-json/tamil-site/v1/suche", params={"s": "film"}).text
+
+
+def test_verzeichnis_der_stadt(wp, wp_cli, stadt):
+    """Einträge des Verzeichnisses stehen auf der Stadtseite, auch wenn dort sonst nichts läuft; mit Schalter aus nichts."""
+    an = {"X-Tamil-Funktionen": "verzeichnis"}
+    eintrag = wp_cli("echo (int) tamil_site_vz_eintrag_schreiben( 0, array( 'name' => 'Qx Kulturverein', 'art' => 'verein', 'plz' => '72070', 'stadt' => 'Qxübingen', 'land' => 'DE', 'email' => 'qx@example.test' ), 'publish' );").strip()
+    allein = wp_cli("echo (int) tamil_site_vz_eintrag_schreiben( 0, array( 'name' => 'Qx Tempel', 'art' => 'tempel', 'plz' => '72071', 'stadt' => 'Qxnurtempel', 'land' => 'DE', 'email' => 'qx@example.test' ), 'publish' );").strip()
+    try:
+        html = wp.get("/stadt/qxuebingen/", headers=an).text
+        teil = re.search(r'<section class="block vz".*?</section>', html, re.S).group(0)
+        assert "Geschäfte, Vereine und Tempel in Qxübingen" in teil and "Qx Kulturverein" in teil and "Qx Tempel" not in teil
+        assert "vz_stadt=Qx%C3%BCbingen" in teil and "verzeichnis.css" in html.split("</head>")[0]
+        nur = wp.get("/stadt/qxnurtempel/", headers=an)
+        assert nur.status_code == 200 and "Qx Tempel" in nur.text
+        assert "Tamilisches Leben in Qxnurtempel</h1>" in nur.text
+        aus = wp_cli("add_filter( 'tamil_site_funktion_an', static fn( $an, $n ) => 'verzeichnis' === $n ? false : $an, 10, 2 ); echo wp_json_encode( array( tamil_stadt_adressen( 'qxuebingen' ), tamil_stadt_bekannt( 'qxnurtempel' ) ) );")
+        assert json.loads(aus) == [[], ""]
+    finally:
+        wp_cli(f"wp_delete_post( {eintrag}, true ); wp_delete_post( {allein}, true );")
+
+
+def test_oeffnungszeiten_fuer_suchmaschinen(wp_cli):
+    """Nur eindeutig lesbare Zeiten gehen als openingHours an Google; Freitext ergibt nichts."""
+    proben = {
+        "Mo–Fr 10–18.30 Uhr\nSa 9:00 bis 14 Uhr": ["Mo-Fr 10:00-18:30", "Sa 09:00-14:00"],
+        "Mo, Mi und Fr: 9-12 und 14-18 Uhr; So geschlossen": ["Mo,We,Fr 09:00-12:00", "Mo,We,Fr 14:00-18:00"],
+        "Sonnabend 10-12 Uhr": ["Sa 10:00-12:00"],
+        "Nach Vereinbarung": [],
+        "Mo-Fr 10-18 Uhr\nSa nach Absprache": [],
+    }
+    raus = json.loads(wp_cli(f"echo wp_json_encode( array_map( 'tamil_site_vz_zeiten_schema', json_decode( '{json.dumps(list(proben))}', true ) ) );".replace("\\", "\\\\")))
+    assert raus == list(proben.values())
