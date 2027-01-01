@@ -35,8 +35,8 @@ function tamil_radar_sideload_base64( string $b64, string $filename, string $alt
 	$attachment_id = wp_insert_attachment(
 		array(
 			'post_mime_type' => $check['type'],
-			'post_title'     => sanitize_text_field( pathinfo( $filename, PATHINFO_FILENAME ) ),
-			'post_excerpt'   => sanitize_text_field( $credit ), // Caption = Bildnachweis
+			'post_title'     => wp_slash( sanitize_text_field( pathinfo( $filename, PATHINFO_FILENAME ) ) ),
+			'post_excerpt'   => wp_slash( sanitize_text_field( $credit ) ), // Caption = Bildnachweis
 			'post_content'   => '',
 			'post_status'    => 'inherit',
 		),
@@ -49,8 +49,8 @@ function tamil_radar_sideload_base64( string $b64, string $filename, string $alt
 		return $attachment_id;
 	}
 	wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $upload['file'] ) );
-	update_post_meta( $attachment_id, '_wp_attachment_image_alt', sanitize_text_field( $alt ) );
-	update_post_meta( $attachment_id, 'bild_credit', sanitize_text_field( $credit ) );
+	update_post_meta( $attachment_id, '_wp_attachment_image_alt', wp_slash( sanitize_text_field( $alt ) ) );
+	update_post_meta( $attachment_id, 'bild_credit', wp_slash( sanitize_text_field( $credit ) ) );
 	return (int) $attachment_id;
 }
 

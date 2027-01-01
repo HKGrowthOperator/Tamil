@@ -190,3 +190,75 @@ def test_kinoliste_waechst_auf_der_website_an_derselben_adresse(tmp_path, monkey
     seite = requests.get(online["link"], timeout=30)
     assert seite.status_code == 200 and "3 Spielorte" in seite.text
     assert all(f"Kino {o}" in seite.text for o in ("Mainz", "Bremen", "Essen"))
+
+
+def _probe(c, created, uid, **mehr):
+    post = c.create({"titel": "Probe", "inhalt": "<p>Text des Radars.</p>", "teaser": "Teaser", "status": "publish",
+                     "meta": {"radar_uid": uid}, **mehr})
+    created.append(post["id"])
+    return post
+
+
+def test_anfuehrungszeichen_backslash_und_umbruch_bleiben(client):
+    c, created = client
+    fakten = {"film": 'Der „Boss“ sagt "Hallo"', "kinos": [], "hinweis": "Zeile 1\nZeile 2 \\ Ende"}
+    uid = f"test-{uuid.uuid4().hex[:10]}"
+    meta = {"radar_uid": uid, "kino_fakten": fakten, "bild_credit": 'Foto: "A" \\ B'}
+    post = _probe(c, created, uid, meta=meta)
+    assert post["meta"]["kino_fakten"] == fakten and post["meta"]["bild_credit"] == 'Foto: "A" \\ B'
+    assert c.update(uid, {"meta": {"kino_fakten": fakten}})["meta"]["kino_fakten"] == fakten
+
+
+def test_gleichzeitige_aufrufe_legen_einen_beitrag_an(client):
+    from concurrent.futures import ThreadPoolExecutor
+
+    c, created = client
+    uid = f"test-{uuid.uuid4().hex[:10]}"
+    payload = {"titel": "Gleichzeitig", "inhalt": "<p>Text.</p>", "status": "draft", "meta": {"radar_uid": uid}}
+    with ThreadPoolExecutor(4) as pool:
+        codes = list(pool.map(lambda _: TamilRadarClient(URL, USER, PW)._req("POST", "beitrag", json=payload), range(4)))
+    ids = {d["id"] for code, d in codes if code == 201}
+    created.extend(ids)
+    assert len(ids) == 1 and all(code in (201, 409, 503) for code, _ in codes)
+    assert c.create(payload)["id"] in ids  # die Sperre ist wieder frei
+
+
+def test_papierkorb_zaehlt_als_vorhanden(client, wp_admin):
+    c, created = client
+    uid = f"test-{uuid.uuid4().hex[:10]}"
+    post = _probe(c, created, uid)
+    assert requests.delete(f"{URL}/wp-json/wp/v2/posts/{post['id']}", auth=wp_admin, timeout=30).status_code == 200
+    dup = c.create({"titel": "Probe", "inhalt": "<p>x</p>", "status": "publish", "meta": {"radar_uid": uid}})
+    assert dup["duplikat"] and dup["id"] == post["id"] and dup["status"] == "trash"
+
+
+def test_handarbeit_in_wordpress_wird_erkannt_und_nicht_ueberschrieben(client, wp_admin):
+    from news_radar.wordpress import VonHandGeaendert
+
+    c, created = client
+    uid = f"test-{uuid.uuid4().hex[:10]}"
+    post = _probe(c, created, uid)
+    assert post["von_hand"] is False
+    neu = {"titel": "Probe 2", "inhalt": "<p>Zweite Fassung.</p>", "teaser": "T2", "nur_unberuehrt": True}
+    assert c.update(uid, neu)["von_hand"] is False
+    r = requests.post(f"{URL}/wp-json/wp/v2/posts/{post['id']}", json={"title": "Von Hand verbessert"}, auth=wp_admin, timeout=30)
+    assert r.status_code == 200 and c.get(uid)["von_hand"] is True
+    with pytest.raises(VonHandGeaendert):
+        c.update(uid, neu)
+    assert c.get(uid)["titel"] == "Von Hand verbessert"
+    assert c.update(uid, {"meta": {"ort": "Hamm"}})["von_hand"] is True  # nur Daten: die Handarbeit bleibt erkannt
+    assert c.update(uid, {**neu, "nur_unberuehrt": False})["titel"] == "Probe 2"
+
+
+def test_freigabe_bringt_vorhandenen_entwurf_online(tmp_path, client):
+    c, created = client
+    uid = f"test-{uuid.uuid4().hex[:10]}"
+    _probe(c, created, uid, status="draft")
+    settings = load_settings()
+    settings.data_dir = tmp_path
+    with Store(settings.db_path) as store:
+        did = store.insert_draft({"uid": uid, "typ": "artikel", "titel": "Freigegebene Fassung", "teaser": "T", "kategorie": "news",
+                                  "inhalt_html": "<p>Freigegeben.</p>", "quelle_url": "https://example.test/a", "quelle_name": "Q",
+                                  "hinweise": [], "relevanz": 5, "original_json": {}})
+        info = publisher.publish_via_plugin(store.get_draft(did), settings, c, store, "publish")
+    assert info["status"] == "publish" and c.get(uid)["status"] == "publish" and c.get(uid)["titel"] == "Freigegebene Fassung"

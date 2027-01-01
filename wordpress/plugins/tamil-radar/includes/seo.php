@@ -28,23 +28,23 @@ function tamil_radar_write_seo( int $post_id, array $seo ): string {
 	$plugin      = tamil_radar_seo_plugin();
 	if ( 'rankmath' === $plugin ) {
 		if ( $title ) {
-			update_post_meta( $post_id, 'rank_math_title', $title );
+			update_post_meta( $post_id, 'rank_math_title', wp_slash( $title ) );
 		}
 		if ( $description ) {
-			update_post_meta( $post_id, 'rank_math_description', $description );
+			update_post_meta( $post_id, 'rank_math_description', wp_slash( $description ) );
 		}
 		if ( $focus ) {
-			update_post_meta( $post_id, 'rank_math_focus_keyword', $focus );
+			update_post_meta( $post_id, 'rank_math_focus_keyword', wp_slash( $focus ) );
 		}
 	} elseif ( 'yoast' === $plugin ) {
 		if ( $title ) {
-			update_post_meta( $post_id, '_yoast_wpseo_title', $title );
+			update_post_meta( $post_id, '_yoast_wpseo_title', wp_slash( $title ) );
 		}
 		if ( $description ) {
-			update_post_meta( $post_id, '_yoast_wpseo_metadesc', $description );
+			update_post_meta( $post_id, '_yoast_wpseo_metadesc', wp_slash( $description ) );
 		}
 		if ( $focus ) {
-			update_post_meta( $post_id, '_yoast_wpseo_focuskw', $focus );
+			update_post_meta( $post_id, '_yoast_wpseo_focuskw', wp_slash( $focus ) );
 		}
 	} else {
 		$felder = array(
@@ -54,7 +54,7 @@ function tamil_radar_write_seo( int $post_id, array $seo ): string {
 		);
 		foreach ( $felder as $key => $wert ) {
 			if ( $wert ) {
-				update_post_meta( $post_id, $key, $wert );
+				update_post_meta( $post_id, $key, wp_slash( $wert ) );
 			}
 		}
 		$plugin = 'eigen';

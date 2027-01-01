@@ -137,8 +137,8 @@ Ausführlich in [`wordpress/README.md`](wordpress/README.md). Kurz:
 2. Benutzer „ki-agent“ mit Rolle **Radar** anlegen, Profil → Anwendungspasswörter → `WP_APP_PASSWORD` in `.env`.
 3. Kategorien mit den Slugs aus `sources.toml` (`news`, `community`, `entertainment`, `kino`, `events`, `kueche`,
    `sport`, `kultur`). Fehlt eine, landet der Beitrag in `news`.
-4. `python -m news_radar publish --pruefen` zeigt, ob das Plugin antwortet. Ohne Plugin nutzt der Radar die Core-REST
-   (dann ohne Termin- und Kinofelder; SEO nur mit `WP_SEO_META=rankmath|yoast`).
+4. `python -m news_radar publish --pruefen` zeigt, ob das Plugin antwortet. Antwortet es nicht, wartet Freigegebenes; die Core-REST nutzt der
+   Radar nur mit `RADAR_WP_OHNE_PLUGIN=an` (dann ohne Termin- und Kinofelder; SEO nur mit `WP_SEO_META=rankmath|yoast`).
 
 ### Coolify (Dockerfile, ein Container)
 

@@ -3,7 +3,7 @@
  * Plugin Name:       Tamil.de News-Radar
  * Plugin URI:        https://github.com/HKGrowthOperator/Tamil
  * Description:       Anbindung des News-Radars (externes Werkzeug) an WordPress: Beiträge mit Bild, Meta und SEO per REST, Cockpit im Backend, Dashboard-Widget und Rolle „Radar“. Unabhängig vom Theme.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.6
  * Requires PHP:      8.1
  * Author:            HK Growth Operator
@@ -13,7 +13,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'TAMIL_RADAR_VERSION', '1.0.0' );
+define( 'TAMIL_RADAR_VERSION', '1.1.0' );
 define( 'TAMIL_RADAR_FILE', __FILE__ );
 define( 'TAMIL_RADAR_DIR', plugin_dir_path( __FILE__ ) );
 define( 'TAMIL_RADAR_URL', plugin_dir_url( __FILE__ ) );
