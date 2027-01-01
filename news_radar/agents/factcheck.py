@@ -13,6 +13,7 @@ Die Länge richtet sich nach der Zahl bestätigter Claims (redaktion.md: Länge 
 from __future__ import annotations
 
 import re
+import unicodedata
 from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 
@@ -110,16 +111,21 @@ def verlage(docs) -> int:
     return len(haeuser)
 
 
+_UNSICHTBAR_RE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")  # weicher Trennstrich, ZWJ/ZWNJ (oft in Tamil), BOM
+
+
 def _norm(text: str) -> str:
-    text = re.sub(r"[„“”\"'‚‘’«»]", "", (text or "").lower())
+    text = _UNSICHTBAR_RE.sub("", unicodedata.normalize("NFKC", text or "")).lower()
+    text = re.sub(r"[„“”\"'‚‘’«»]", "", re.sub(r"[‐‑‒–—−]", "-", text))
     return re.sub(r"\s+", " ", text).strip(" .…")
 
 
 def fundstelle_belegt(claim: Claim, doc: SourceDocument) -> bool:
-    """Steht die angegebene Fundstelle (normalisiert) wirklich im Dokument? Schützt vor erfundenen Belegen."""
+    """Steht die angegebene Fundstelle (normalisiert) wirklich im Dokument? Schützt vor erfundenen Belegen. Unter zwölf
+    Zeichen zählt sie nur, wenn sie eine ganze Zeile „Label: Wert“ der Seite ist („Ort: Hamm“)."""
     stelle = _norm(claim.fundstelle)
     if len(stelle) < 12:
-        return False
+        return ": " in stelle and any(stelle == _norm(z) for z in doc.text.split("\n"))
     return stelle in _norm(f"{doc.titel}. {doc.text}") or stelle in _norm(doc.text) or stelle in _norm(doc.titel)
 
 
