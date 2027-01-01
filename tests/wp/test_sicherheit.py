@@ -2,6 +2,8 @@
 
 import json
 
+import requests
+
 
 def test_kopfzeilen_und_kein_xmlrpc(wp):
     r = wp.get("/")
@@ -37,3 +39,13 @@ def test_neue_wordpress_version_steht_in_der_uebersicht(wp_cli):
 
 def test_kein_gravatar(wp_cli):
     assert wp_cli("echo (int) get_option( 'show_avatars' ), strlen( (string) get_avatar( 1 ) );") == "00"
+
+
+def test_keine_kommentare_ueber_die_hintertuer(wp, wp_cli):
+    """Die Website zeigt keine Kommentare, also darf WordPress auch keine annehmen (Spam, fremde E-Mail-Adressen)."""
+    nr, adresse = wp_cli("$p = get_posts( array( 'numberposts' => 1 ) )[0]; echo $p->ID, ' ', wp_make_link_relative( get_permalink( $p ) );").split()
+    r = requests.post(wp.url + "/wp-comments-post.php", data={"comment_post_ID": nr, "comment": "qx Spamprobe", "author": "qx", "email": "qx@example.org"}, allow_redirects=False, timeout=30)
+    assert r.status_code in (403, 302) and "#comment-" not in r.headers.get("location", "")
+    assert wp_cli("echo count( get_comments( array( 'search' => 'qx Spamprobe', 'status' => 'any' ) ) );") == "0"
+    assert wp.get(adresse + "feed/", allow_redirects=False).status_code == 301 and wp.get("/comments/feed/", allow_redirects=False).headers["location"].rstrip("/").count("/") == 2
+    assert "comments/feed" not in wp.get(adresse).text

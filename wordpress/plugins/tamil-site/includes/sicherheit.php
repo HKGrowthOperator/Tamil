@@ -35,6 +35,32 @@ add_filter( 'wp_headers', 'tamil_site_sicherheit_kopfzeilen' );
 // Kein Gravatar: WordPress fragte sonst für jedes Konto der Redaktion ein Bild bei einem fremden Dienst ab
 add_filter( 'pre_option_show_avatars', '__return_zero' );
 
+/*
+ * Kommentare gibt es auf Tamil.de nicht. WordPress nähme sie über /wp-comments-post.php trotzdem an und speicherte dabei
+ * E-Mail- und IP-Adresse; Spam-Programme nutzen genau das. Notizen der Redaktion im Editor sind davon nicht betroffen.
+ */
+add_filter( 'comments_open', '__return_false', 99 );
+add_filter( 'pings_open', '__return_false', 99 );
+add_filter( 'feed_links_show_comments_feed', '__return_false' );
+
+/** Kommentar-Feeds sind leer: zur Seite, zu der sie gehören. */
+function tamil_site_kein_kommentar_feed(): void {
+	if ( is_comment_feed() ) {
+		wp_safe_redirect( is_singular() ? (string) get_permalink() : home_url( '/' ), 301 );
+		exit;
+	}
+}
+add_action( 'template_redirect', 'tamil_site_kein_kommentar_feed', 0 );
+
+/** Der Menüpunkt „Kommentare“ bleibt nur, solange es alte Kommentare gibt (etwa vom Umzug). */
+function tamil_site_kommentare_menue(): void {
+	if ( 0 === (int) wp_count_comments()->all && 0 === (int) wp_count_comments()->spam ) {
+		remove_menu_page( 'edit-comments.php' );
+	}
+}
+add_action( 'admin_menu', 'tamil_site_kommentare_menue', 99 );
+add_action( 'admin_bar_menu', static fn( WP_Admin_Bar $leiste ) => $leiste->remove_node( 'comments' ), 99 );
+
 add_filter( 'xmlrpc_enabled', '__return_false' );
 add_filter( 'xmlrpc_methods', '__return_empty_array' );
 remove_action( 'wp_head', 'rsd_link' );
