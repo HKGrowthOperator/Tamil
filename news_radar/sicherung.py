@@ -18,6 +18,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 AUFBEWAHREN_TAGE = 14
+BILDER_STAENDE = 3  # Bilddateien ändern sich nie (Name mit Inhalts-Hash): 14 volle Archive füllten nur die Platte
 _STAND_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _EIGENE_RE = re.compile(r"^(radar-\d{4}-\d{2}-\d{2}\.sqlite|bilder-\d{4}-\d{2}-\d{2}\.tgz)$")
 
@@ -41,20 +42,45 @@ def _sqlite_kopie(von: Path, nach: Path) -> None:
         quelle.close()
 
 
+def _fertig_umbenennen(ziel: Path, schreiben) -> None:
+    """Erst in eine Nebendatei, dann umbenennen: bricht die Sicherung ab (Platte voll, Neustart), bleibt ein älterer
+    Stand desselben Tages heil und es liegt keine halbe Sicherung unter dem echten Namen."""
+    teil = ziel.with_name(ziel.name + ".teil")
+    teil.unlink(missing_ok=True)
+    try:
+        schreiben(teil)
+        teil.replace(ziel)
+    finally:
+        teil.unlink(missing_ok=True)
+
+
+def _bilder_zum_stand(quelle: Path, stamp: str) -> Path | None:
+    """Bildarchiv des Tages, sonst das nächste spätere (enthält auch die älteren Bilder), sonst das letzte davor."""
+    alle = sorted(p for p in quelle.glob("bilder-*.tgz") if _EIGENE_RE.fullmatch(p.name))
+    ab = [p for p in alle if p.name >= f"bilder-{stamp}.tgz"]
+    return ab[0] if ab else alle[-1] if alle else None
+
+
 def erstellen(data_dir: Path, ziel: Path, stamp: str | None = None) -> dict:
     ziel.mkdir(parents=True, exist_ok=True)
     stamp = stand(stamp or date.today().isoformat())
     db_ziel = ziel / f"radar-{stamp}.sqlite"
-    _sqlite_kopie(data_dir / "radar.sqlite", db_ziel)  # konsistent auch während Worker und Cockpit schreiben (WAL)
+    _fertig_umbenennen(db_ziel, lambda teil: _sqlite_kopie(data_dir / "radar.sqlite", teil))
     bilder = data_dir / "bilder"
     tgz = ziel / f"bilder-{stamp}.tgz"
-    with tarfile.open(tgz, "w:gz") as tar:
-        if bilder.is_dir():
-            tar.add(bilder, arcname="bilder")
+
+    def packen(teil: Path) -> None:
+        with tarfile.open(teil, "w:gz", compresslevel=1) as tar:  # JPEG wird durch stärkeres Packen nicht kleiner
+            if bilder.is_dir():
+                tar.add(bilder, arcname="bilder")
+
+    _fertig_umbenennen(tgz, packen)
     grenze = datetime.now(timezone.utc) - timedelta(days=AUFBEWAHREN_TAGE)
     for alt in ziel.glob("*"):  # nur eigene Sicherungen löschen, nie andere Dateien im Ordner
         if alt.is_file() and _EIGENE_RE.fullmatch(alt.name) and datetime.fromtimestamp(alt.stat().st_mtime, timezone.utc) < grenze:
             alt.unlink()
+    for alt in sorted(p for p in ziel.glob("bilder-*.tgz") if _EIGENE_RE.fullmatch(p.name))[:-BILDER_STAENDE]:
+        alt.unlink()
     return {"datenbank": db_ziel, "bilder": tgz}
 
 
@@ -90,9 +116,9 @@ def wiederherstellen(data_dir: Path, quelle: Path, stamp: str) -> dict:
     info = pruefen(db)
     data_dir.mkdir(parents=True, exist_ok=True)
     jetzt = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S")
-    tgz = quelle / f"bilder-{stamp}.tgz"
+    tgz = _bilder_zum_stand(quelle, stamp)
     neu_bilder = None
-    if tgz.is_file():
+    if tgz is not None:
         tmp = Path(tempfile.mkdtemp(prefix=f"bilder.restore-{jetzt}-", dir=data_dir))
         try:
             with tarfile.open(tgz, "r:gz") as tar:
