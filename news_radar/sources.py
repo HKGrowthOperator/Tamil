@@ -45,9 +45,10 @@ class Teilausfall(Exception):
     """Quelle lieferte nur einen Teil (z. B. ein Kino ohne Antwort): Meldungen gelten, die Quelle zählt nicht als
     vollständig gelaufen."""
 
-    def __init__(self, items: list, grund: str):
+    def __init__(self, items: list, grund: str, pause_minuten: int = 0):
         super().__init__(grund)
         self.items = items
+        self.pause_minuten = pause_minuten  # > 0: der Anbieter bat um Ruhe (429)
 
 
 @dataclass
@@ -144,12 +145,19 @@ class Conditional:
     def __init__(self, data: dict[str, tuple[str, str]] | None = None):
         self.data = dict(data or {})
         self.changed: dict[str, tuple[str, str]] = {}
+        self.verworfen: set[str] = set()
+
+    def verwerfen(self, url: str) -> None:
+        """Meldungen dieser Adresse kamen zu spät und zählen nicht: auch ihren Stand nicht merken, sonst hieße es beim
+        nächsten Abruf „unverändert“ und sie wären verloren."""
+        self.verworfen.add(url)
+        self.changed.pop(url, None)
 
     def get(self, url: str) -> tuple[str, str]:
         return self.data.get(url, ("", ""))
 
     def put(self, url: str, etag: str, last_modified: str) -> None:
-        if (etag or last_modified) and self.data.get(url) != (etag, last_modified):
+        if url not in self.verworfen and (etag or last_modified) and self.data.get(url) != (etag, last_modified):
             self.data[url] = self.changed[url] = (etag, last_modified)
 
 
@@ -363,20 +371,46 @@ def auswahl_je_lauf(source: Source, n: int, minute_of_day: int) -> list[int]:
         vorn + i for i in rotation(n - vorn, per_run - eigene, minute_of_day)]
 
 
+_RUNDE: dict[str, int] = {}  # Quelle → laufende Nummer des Teil-Laufs
+
+
+def _naechster_lauf(name: str, now: datetime) -> int:
+    """Nummer des Teil-Laufs: nach dem Start aus der Uhrzeit, danach je Lauf eins weiter. Allein nach der Uhr blieben
+    Abfragen liegen, sobald ein Takt länger als drei Minuten dauert (bei sechs Minuten manche für immer)."""
+    _RUNDE[name] = _RUNDE[name] + 1 if name in _RUNDE else (now.hour * 60 + now.minute) // 3
+    return _RUNDE[name]
+
+
 @fetcher("gnews_region")
 def fetch_gnews_region(source: Source, settings: Settings) -> list[NewsItem]:
+    """Ein Teil-Lauf. Fällt eine Abfrage aus, gelten die Treffer der anderen (Teilausfall); nach 429 und kurz vor Ende
+    des Zeitbudgets wird nicht weitergefragt."""
     urls = region_queries(source, settings)
-    now = datetime.now(timezone.utc)
-    picks = auswahl_je_lauf(source, len(urls), now.hour * 60 + now.minute)
+    picks = auswahl_je_lauf(source, len(urls), 3 * _naechster_lauf(source.name, datetime.now(timezone.utc)))
+    frist = time.monotonic() + max(5.0, settings.fetch_seconds - 15)
     items: list[NewsItem] = []
     seen: set[str] = set()
+    fehler: list[Exception] = []
     for n, idx in enumerate(picks):
         if n:
             time.sleep(float(source.params.get("pause", 0.8)))
-        for item in _feed_items(_get(urls[idx]).content, source):
+        try:
+            treffer = _feed_items(_get(urls[idx], frist=frist).content, source)
+        except (RateLimited, net.Zeitlimit) as exc:
+            fehler.append(exc)
+            break
+        except (requests.RequestException, ValueError) as exc:
+            fehler.append(exc)
+            continue
+        for item in treffer:
             if item.uid not in seen:
                 seen.add(item.uid)
                 items.append(item)
+    if fehler and not items:
+        raise fehler[-1]
+    if fehler:
+        raise Teilausfall(items, f"{len(fehler)} von {len(picks)} Abfragen: {fehler[-1]}",
+                          30 if isinstance(fehler[-1], RateLimited) else 0)
     return items
 
 
@@ -856,11 +890,13 @@ def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> l
     due = [s for s in settings.sources if _due(s, store, now, paused)]
     CONDITIONAL = Conditional(store.http_cache_load() if store is not None else None)
 
-    def record(fn, *args, **kw) -> None:
-        if store is None:
+    zu_spaet: set[str] = set()  # nach dem Zeitbudget fertig: Meldungen verworfen, also auch kein „ok“
+
+    def record(fn, name, *args, **kw) -> None:
+        if store is None or name in zu_spaet:
             return
         try:
-            fn(*args, **kw)
+            fn(name, *args, **kw)
         except Exception:  # noqa: BLE001 - z. B. Store schon geschlossen, Lauf lief weiter
             log.debug("Quellen-Status nicht gespeichert", exc_info=True)
 
@@ -873,7 +909,10 @@ def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> l
             return items, True
         except Teilausfall as teil:
             log.warning("Quelle nur teilweise: %s (%s)", source.name, teil)
-            record(store.source_partial, source.name, f"Teilausfall: {teil}")
+            if teil.pause_minuten:
+                record(store.source_failed, source.name, f"429 Teilausfall: {teil}", pause_minutes=teil.pause_minuten)
+            else:
+                record(store.source_partial, source.name, f"Teilausfall: {teil}")
             return teil.items, False
         except RateLimited as exc:
             log.warning("Quelle pausiert 30 Min. (429): %s", source.name)
@@ -896,12 +935,20 @@ def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> l
                 gelaufen.add(futures[fut].name)
             items += ergebnis
     except TimeoutError:
-        late = [futures[f].name for f in futures if not f.done()]
+        spaet = [futures[f] for f in futures if not f.done()]
+        late = [q.name for q in spaet]
+        for q in spaet:
+            record(getattr(store, "source_failed", None), q.name, f"Zeitbudget ({settings.fetch_seconds} s) überschritten")
+            zu_spaet.add(q.name)
+            CONDITIONAL.verwerfen(q.url)
         log.warning("Sammel-Zeitbudget (%ss) erreicht, ausstehend: %s", settings.fetch_seconds, ", ".join(late))
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
     if stand_merken and store is not None:
-        record(store.http_cache_save, dict(CONDITIONAL.changed))
+        try:
+            store.http_cache_save(dict(CONDITIONAL.changed))
+        except Exception:  # noqa: BLE001 - ohne Stand holt der nächste Lauf alles noch einmal
+            log.debug("Stand der Feeds nicht gespeichert", exc_info=True)
     items = merge_kino_items([it for it in items if it.title and it.url])
     for it in items:
         if it.kind == "kino":

@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Suche ohne stille Lücken:** Die Runde durch die Google-Abfragen zählt Läufe statt Uhrzeit (bei einem Takt von
+  sechs Minuten wären manche Orte nie drangekommen). Fällt eine Abfrage aus, gelten die Treffer der übrigen. Wer nach
+  dem Zeitbudget fertig wird, zählt als Ausfall, und sein „unverändert“-Stand wird nicht gemerkt.
 - **Zahlen im Faktencheck:** „4.500“, „4500“, „4'500“ und „4 500“ sind dieselbe Zahl, ebenso „35 Tausend“, „ten
   thousand“ und „1 lakh“. Bisher zerfiel „4.500“ in 4 und 500: Richtige Zahlen galten als erfunden, und „4 Redner,
   500 Gäste“ hätte „4.500 Gäste“ gedeckt.
