@@ -17,6 +17,7 @@ Harte Regeln bleiben im Code; die zweite KI kann nur strenger sein, nie lockerer
 from __future__ import annotations
 
 import re
+from difflib import SequenceMatcher
 
 from .. import prompts
 from ..workflow.models import Claim, EntwurfPruefung, SatzUrteil, SourceDocument, StoryPruefung
@@ -72,10 +73,23 @@ def story_pruefen(ctx: Kontext, story: dict, claims: list[Claim], docs: list[Sou
 
 def entwurf_pruefen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim], docs: list[SourceDocument],
                     job_id: int | None = None) -> list[SatzUrteil]:
+    alle = saetze_des_entwurfs(felder)
+    urteile = _entwurf_fragen(ctx, story, felder, claims, docs, list(enumerate(alle, 1)), job_id)
+    fehlt, _ = abdeckung(felder, urteile)
+    if fehlt and len(fehlt) * 2 < len(alle):
+        # Einzelne Sätze vergessen: nur nach ihnen fragen, statt den ganzen Beitrag neu schreiben zu lassen
+        offen = set(fehlt)
+        urteile += _entwurf_fragen(ctx, story, felder, claims, docs,
+                                   [(n, s) for n, s in enumerate(alle, 1) if s in offen], job_id)
+    return urteile
+
+
+def _entwurf_fragen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim], docs: list[SourceDocument],
+                    nummeriert: list[tuple[int, str]], job_id: int | None) -> list[SatzUrteil]:
     from .research import dokumente_fuer_prompt
 
     entwurf = {k: felder.get(k) for k in ("titel", "teaser", "inhalt_html")}
-    saetze = [{"nr": n, "satz": s} for n, s in enumerate(saetze_des_entwurfs(felder), 1)]
+    saetze = [{"nr": n, "satz": s} for n, s in nummeriert]
     user = (f"<aufgabe>entwurf</aufgabe>\n\n{json_block('story', _story_info(story))}\n\n"
             f"{json_block('entwurf', entwurf)}\n\n"
             f"{json_block('saetze', saetze)}\n\n"
@@ -87,7 +101,7 @@ def entwurf_pruefen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim]
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
         raise OhneErgebnis("Prüfer", antwort)
-    return list(antwort.daten.saetze)
+    return an_text_binden([s for _, s in nummeriert], antwort.daten.saetze)
 
 
 # ---- Bindung an den Text (Befund P1 der Prüfung vom 13.11.2026) ------------------------------------------
@@ -124,6 +138,38 @@ def saetze_des_entwurfs(felder: dict) -> list[str]:
 
 def norm_satz(satz: str) -> str:
     return " ".join((satz or "").split()).strip().lower()
+
+
+def _zeichen(satz: str) -> str:
+    return re.sub(r"[\W_]+", "", (satz or "").lower())
+
+
+def an_text_binden(saetze: list[str], urteile: list[SatzUrteil]) -> list[SatzUrteil]:
+    """Modelle geben einen Satz selten zeichengenau zurück: andere Anführungszeichen, ein fehlendes Komma. Solche Urteile
+    bekommen den Wortlaut des Entwurfs; sonst gälte der Satz als ungeprüft und der Beitrag würde neu geschrieben oder
+    verworfen. Gleich heißt: dieselben Buchstaben und Ziffern, oder fast gleich (ab 92 %) mit denselben Zahlen, Namen
+    und Verneinungen. Alles andere bleibt, wie es ist, und zählt nicht als Prüfung dieses Satzes."""
+    genau = {norm_satz(s) for s in saetze}
+    frei = [s for s in saetze if norm_satz(s) not in {norm_satz(u.satz) for u in urteile}]
+
+    def kern(satz: str) -> tuple:
+        worte = _WORT_RE.findall((satz or "").lower())
+        return (re.findall(r"\d+", satz or ""), re.findall(r"[A-ZÄÖÜ]\w+", satz or ""), [w for w in worte if _VERNEINUNG_RE.fullmatch(w) or _ist_zahlwort(w)])
+
+    out = []
+    for u in urteile:
+        ziel = None
+        if norm_satz(u.satz) not in genau and frei:
+            z = _zeichen(u.satz)
+            ziel = next((s for s in frei if z and _zeichen(s) == z), None)
+            if ziel is None:
+                wert, bester = max((SequenceMatcher(None, _zeichen(s), z).ratio(), s) for s in frei)
+                ziel = bester if wert >= 0.92 and kern(bester) == kern(u.satz) else None
+        if ziel is not None:
+            frei.remove(ziel)
+            u = u.model_copy(update={"satz": ziel})
+        out.append(u)
+    return out
 
 
 def abdeckung(felder: dict, urteile: list[SatzUrteil]) -> tuple[list[str], list[str]]:

@@ -238,7 +238,9 @@ def text_pruefen(ctx: Kontext, story: dict, entwurf: dict, claims: list[Claim], 
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
         raise OhneErgebnis("Faktencheck", antwort)
-    return list(antwort.daten.saetze)
+    from .pruefer import an_text_binden, saetze_des_entwurfs  # pruefer.py nutzt dieses Modul
+
+    return an_text_binden(saetze_des_entwurfs(entwurf), antwort.daten.saetze)
 
 
 @dataclass
