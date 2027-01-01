@@ -134,6 +134,8 @@ def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
 def _register(ctx: Kontext, story_id: int, slug: str) -> Bild | None:
     from .. import bildvorschlag
 
+    if ctx.fetch_text is not None:  # Kontext mit Fake-Netz (Tests, Abnahme): nie das echte Netz
+        return None
     b = bildvorschlag.register_bild(ctx.store, ctx.settings, story_id,
                                     [d.url for d in repo.dokumente(ctx.store, story_id)])
     if b is None:
