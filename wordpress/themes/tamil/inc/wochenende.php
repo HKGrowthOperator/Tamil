@@ -98,5 +98,6 @@ tamil_eigene_seite(
 		'kopf'  => static fn(): string => __( 'Dieses Wochenende: tamilisches Kino und Events', 'tamil' ),
 		'text'  => static fn(): string => __( 'Tamilische Filme, Feste und Konzerte am Wochenende in Deutschland, Österreich und der Schweiz, nach Tagen sortiert.', 'tamil' ),
 		'index' => static fn(): bool => (bool) tamil_wochenende()['programm'],
+		'suche' => static fn(): array => array( 'Wochenende' ),
 	)
 );

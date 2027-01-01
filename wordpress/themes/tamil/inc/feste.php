@@ -43,5 +43,6 @@ tamil_eigene_seite(
 			return __( 'Die nächsten tamilischen Feste:', 'tamil' ) . ' ' . implode( ', ', $teile ) . '.';
 		},
 		'index' => static fn(): bool => (bool) tamil_feste(),
+		'suche' => static fn(): array => array_merge( array( 'Feste', 'Feiertage' ), array_column( tamil_feste(), 'name' ), ...array_values( array_column( tamil_feste(), 'worte' ) ) ),
 	)
 );

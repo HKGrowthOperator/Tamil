@@ -27,3 +27,8 @@ def test_seite(wp, wp_cli):
     assert r.text.count('<li class="fest">') == len(da) and all(n in r.text for n in da)
     assert r.text.count("<ul") == r.text.count("</ul>") and r.text.count("<section") == r.text.count("</section>")
     assert (">Tamilische Feste</a>" in requests.get(wp.url + "/events/", timeout=60).text) is bool(da)
+
+
+def test_suche_fuehrt_zu_den_festen(wp_cli):
+    r = json.loads(wp_cli("""$z = static fn( $w ) => array_column( apply_filters( 'tamil_site_suche_ziele', array(), tamil_site_suche_norm( $w ) ), 'url' ); echo wp_json_encode( array( $z( 'Pongal' ), $z( 'diwa' ), $z( 'Po' ), $z( 'Visum' ) ) );"""))
+    assert [any(u.endswith("/feste/") for u in x) for x in r] == [True, True, False, False]

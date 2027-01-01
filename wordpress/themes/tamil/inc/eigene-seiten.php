@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
  * Seite anmelden (mit Angaben) oder alle lesen.
  *
  * @param string                                                                                    $slug    Pfad, zugleich Name der Vorlage „template-parts/<slug>-seite.php“.
- * @param array{titel:callable():string,kopf?:callable():string,text:callable():string,index:callable():bool}|null $angaben Name, Titel im Browser (sonst der Name), Beschreibung, im Index?
+ * @param array{titel:callable():string,kopf?:callable():string,text:callable():string,index:callable():bool,suche?:callable():string[]}|null $angaben Name, Titel im Browser (sonst der Name), Beschreibung, im Index?, Suchworte.
  * @return array<string,array<string,callable>>
  */
 function tamil_eigene_seite( string $slug = '', ?array $angaben = null ): array {
@@ -97,4 +97,29 @@ add_filter(
 			),
 		) : $seite;
 	}
+);
+
+/**
+ * Suche: „pongal“ oder „feste“ führt zuerst zu den Festen, „wochenende“ zum Wochenende (Angabe „suche“ einer Seite:
+ * Worte, von denen eines in der Anfrage steht; beim Tippen reichen vier Buchstaben).
+ */
+add_filter(
+	'tamil_site_suche_ziele',
+	static function ( array $ziele, string $norm ): array {
+		foreach ( '' === $norm ? array() : tamil_eigene_seite() as $slug => $s ) {
+			foreach ( isset( $s['suche'] ) && $s['index']() ? array_map( 'tamil_site_suche_norm', $s['suche']() ) : array() as $wort ) {
+				if ( str_contains( ' ' . $norm . ' ', ' ' . $wort . ' ' ) || ( mb_strlen( $norm ) > 3 && str_starts_with( $wort, $norm ) ) ) {
+					$ziele[] = array(
+						'titel' => $s['titel'](),
+						'url'   => tamil_eigene_url( $slug ),
+						'art'   => __( 'Seite', 'tamil' ),
+					);
+					break;
+				}
+			}
+		}
+		return $ziele;
+	},
+	10,
+	2
 );
