@@ -431,6 +431,16 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 		}
 		$werte[ $key ] = $wert;
 	}
+	// Vertippte Termine: Ende vor dem Beginn, oder alles schon vorbei (im Januar oft das alte Jahr).
+	if ( 'event' === $art && '' !== $werte['beginn'] && ! isset( $fehler['beginn'] ) && ! isset( $fehler['ende'] ) ) {
+		$beginn = new DateTimeImmutable( $werte['beginn'] );
+		$ende   = '' !== $werte['ende'] ? new DateTimeImmutable( $werte['ende'] ) : $beginn;
+		if ( $ende < $beginn ) {
+			$fehler['ende'] = __( 'Das Ende liegt vor dem Beginn.', 'tamil-site' );
+		} elseif ( $ende < current_datetime()->setTime( 0, 0 ) ) {
+			$fehler['beginn'] = __( 'Dieser Termin liegt in der Vergangenheit. Stimmt das Jahr?', 'tamil-site' );
+		}
+	}
 	$freitext = '';
 	$erstes   = '';
 	foreach ( tamil_site_einsendung_felder( $art ) as $key => $feld ) {
@@ -702,6 +712,17 @@ function tamil_site_einsendung_shortcode( $atts ): string {
 	}
 	$css = 'assets/einsendungen.css';
 	wp_enqueue_style( 'tamil-site-einsendungen', TAMIL_SITE_URL . $css, array(), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $css ) );
+	$js = 'assets/einsendungen.js';
+	wp_enqueue_script(
+		'tamil-site-einsendungen',
+		TAMIL_SITE_URL . $js,
+		array(),
+		TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ),
+		array(
+			'in_footer' => true,
+			'strategy'  => 'defer',
+		)
+	);
 	ob_start();
 	tamil_site_einsendung_formular( $art );
 	return (string) ob_get_clean();
@@ -778,7 +799,7 @@ function tamil_site_einsendung_formular( string $art ): void {
 			<p class="tf-feld">
 				<label for="<?php echo esc_attr( $bild_id ); ?>"><?php esc_html_e( 'Bild', 'tamil-site' ); ?></label>
 				<input type="file" id="<?php echo esc_attr( $bild_id ); ?>" name="tf_bild" accept="image/jpeg,image/png" aria-describedby="<?php echo esc_attr( $bild_id . '-hilfe' ); ?><?php echo isset( $fehler['bild'] ) ? ' ' . esc_attr( $bild_id . '-fehler' ) : ''; ?>"<?php echo isset( $fehler['bild'] ) ? ' aria-invalid="true"' : ''; ?>>
-				<span class="tf-hilfe" id="<?php echo esc_attr( $bild_id . '-hilfe' ); ?>"><?php esc_html_e( 'Freiwillig. JPEG oder PNG, höchstens 5 MB. Bei einem Fehler bitte das Bild noch einmal auswählen.', 'tamil-site' ); ?></span>
+				<span class="tf-hilfe" id="<?php echo esc_attr( $bild_id . '-hilfe' ); ?>"><?php esc_html_e( 'Freiwillig. JPEG oder PNG, höchstens 5 MB; größere Fotos werden vor dem Senden verkleinert. Bei einem Fehler bitte das Bild noch einmal auswählen.', 'tamil-site' ); ?></span>
 				<?php if ( isset( $fehler['bild'] ) ) : ?>
 				<span class="tf-fehler" id="<?php echo esc_attr( $bild_id . '-fehler' ); ?>"><?php echo esc_html( $fehler['bild'] ); ?></span>
 				<?php endif; ?>
