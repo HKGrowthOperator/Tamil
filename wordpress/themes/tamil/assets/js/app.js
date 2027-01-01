@@ -208,10 +208,11 @@
   // YouTube erst nach Klick laden – oder sofort, wenn die Zustimmung „externe_medien“ vorliegt (Plugin tamil-site)
   function ladeVideo(box, perKlick) {
     if (box.classList.contains("is-geladen")) return;
-    var id = box.getAttribute("data-video");
+    var id = box.getAttribute("data-video"), quelle = box.getAttribute("data-quelle");
+    if (!id && !quelle) return;
     var frame = document.createElement("iframe");
-    frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + (perKlick ? "?autoplay=1" : "");
-    frame.title = "YouTube-Video";
+    frame.src = quelle || "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + (perKlick ? "?autoplay=1" : "");
+    frame.title = quelle ? "Inhalt von " + box.getAttribute("data-name") : "YouTube-Video";
     frame.allow = "autoplay; encrypted-media; picture-in-picture";
     frame.allowFullscreen = true;
     if (!perKlick) frame.loading = "lazy";
@@ -221,7 +222,7 @@
     if (perKlick) frame.focus(); // der Knopf ist weg; der Fokus bleibt beim Video statt an den Seitenanfang zu springen
   }
   $$(".video-embed").forEach(function (box) {
-    var btn = $(".video-load", box); if (!btn) return;
+    var btn = $("button.video-load", box); if (!btn) return;
     btn.addEventListener("click", function () { ladeVideo(box, true); });
   });
 

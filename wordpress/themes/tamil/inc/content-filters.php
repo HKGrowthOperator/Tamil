@@ -145,6 +145,89 @@ function tamil_youtube_nach_klick_gespeichert( $html, $url ) {
 add_filter( 'embed_oembed_html', 'tamil_youtube_nach_klick_gespeichert', 10, 2 );
 
 /**
+ * Instagram-Beitrag im Text: Knopf statt Einbettung. Ein Klick öffnet dasselbe Abspielfeld wie auf der Seite Reels
+ * (assets/js/app.js, data-ig), ohne Skript führt er zu Instagram.
+ */
+function tamil_instagram_box( string $url ): string {
+	if ( ! preg_match( '~^https?://(?:www\.)?instagram\.com/(?:[\w.]+/)?(p|reel|tv)/([\w-]+)~i', $url, $t ) ) {
+		return '';
+	}
+	$ziel = 'https://www.instagram.com/' . strtolower( $t[1] ) . '/' . $t[2] . '/';
+	return sprintf(
+		'<div class="video-embed video-embed--flach"><a class="video-load" href="%1$s" target="_blank" rel="noopener" data-ig="%1$sembed/"><span class="titel">%2$s</span></a><span class="video-hint">%3$s</span></div>',
+		esc_url( $ziel ),
+		esc_html__( 'Beitrag auf Instagram ansehen', 'tamil' ),
+		esc_html__( 'Beim Öffnen werden Daten an Instagram übertragen.', 'tamil' )
+	);
+}
+
+/**
+ * Ein eingefügter Link zu Instagram auf eigener Zeile (WordPress selbst bettet Instagram nicht ein).
+ *
+ * @param string|null $result Vorab-Ergebnis anderer Filter.
+ * @param string      $url    Adresse, die eingebettet werden soll.
+ */
+function tamil_instagram_nach_klick( $result, $url ) {
+	$box = tamil_instagram_box( (string) $url );
+	return '' === $box ? $result : $box;
+}
+add_filter( 'pre_oembed_result', 'tamil_instagram_nach_klick', 11, 2 );
+
+/**
+ * Eingefügter Code anderer Anbieter im Text lädt erst nach einem Klick, wie YouTube: Rahmen (Karten, Spotify, Vimeo …)
+ * werden zur Box mit Knopf, Instagram-Zitate zum Abspielknopf, und die Skripte von Instagram, TikTok, X und Facebook
+ * fallen weg; deren Zitat mit Link bleibt stehen. Ohne das erführe der Anbieter von jedem Leser. Der gespeicherte
+ * Inhalt bleibt unverändert.
+ */
+function tamil_fremdes_nach_klick( string $content ): string {
+	if ( ! preg_match( '#<iframe|<script|instagram\.com/#i', $content ) ) {
+		return $content;
+	}
+	$eigen   = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	$content = (string) preg_replace( '#(?:<p>\s*)?<script\b[^>]*\ssrc\s*=\s*["\'](?:https?:)?//(?:[\w-]+\.)*(?:instagram\.com|tiktok\.com|ttwstatic\.com|twitter\.com|x\.com|facebook\.net)/[^>]*>\s*</script>(?:\s*</p>)?#i', '', $content );
+	$content = (string) preg_replace_callback(
+		'#<blockquote\b[^>]*>(?:(?!</blockquote>).)*</blockquote>#is',
+		static function ( array $m ): string {
+			// nur die Einbettung selbst, kein Zitat, in dem ein Link zu Instagram vorkommt
+			if ( ! preg_match( '#instagram-media|utm_source=ig_embed#', $m[0] ) || ! preg_match( '#https?://(?:www\.)?instagram\.com/[^\s"\'<]+#i', $m[0], $url ) ) {
+				return $m[0];
+			}
+			$box = tamil_instagram_box( $url[0] );
+			return '' === $box ? $m[0] : $box;
+		},
+		$content
+	);
+	return (string) preg_replace_callback(
+		'#(?:<p>\s*)?<iframe\b[^>]*\ssrc\s*=\s*(["\'])(.*?)\1[^>]*>.*?</iframe>(?:\s*</p>)?#is',
+		static function ( array $m ) use ( $eigen ): string {
+			$url  = html_entity_decode( $m[2], ENT_QUOTES | ENT_HTML5 );
+			$url  = str_starts_with( $url, '//' ) ? 'https:' . $url : $url;
+			$host = strtolower( (string) wp_parse_url( $url, PHP_URL_HOST ) );
+			if ( '' === $host || $eigen === $host ) {
+				return $m[0];
+			}
+			$youtube = tamil_youtube_id( $url );
+			if ( '' !== $youtube ) {
+				return tamil_youtube_box( $youtube );
+			}
+			$box  = tamil_instagram_box( $url );
+			$name = (string) preg_replace( '#^(?:www|player|open|embed|w)\.#', '', $host );
+			return '' !== $box ? $box : sprintf(
+				'<div class="video-embed" data-quelle="%1$s" data-name="%2$s"><button type="button" class="video-load">%3$s</button><span class="video-hint">%4$s</span></div>',
+				esc_url( $url ),
+				esc_attr( $name ),
+				/* translators: %s: Domain des Anbieters */
+				esc_html( sprintf( __( 'Inhalt von %s laden', 'tamil' ), $name ) ),
+				/* translators: %s: Domain des Anbieters */
+				esc_html( sprintf( __( 'Beim Laden werden Daten an %s übertragen.', 'tamil' ), $name ) )
+			);
+		},
+		$content
+	);
+}
+add_filter( 'the_content', 'tamil_fremdes_nach_klick', 12 );
+
+/**
  * Kino-Artikel: Die Spielortliste aus dem Radar (ul.kino-liste mit Überschrift davor) ersetzt das Theme durch die
  * Tabelle „Spielorte und Termine“ aus kino_fakten, wie in der Rubrik Kino. Hat die Redaktion die Kinoliste von Hand
  * eingetragen, steht keine Liste im Text; die Tabelle folgt dann am Ende. Der gespeicherte Inhalt bleibt unverändert.
@@ -182,6 +265,8 @@ add_filter( 'the_content', 'tamil_kino_liste_ersetzen', 15 );
  */
 function tamil_inhalt_altreste( string $content ): string {
 	$content = tamil_alte_uploads( tamil_altreste_entfernen( $content ) );
+	// Links ohne Inhalt: unsichtbar, aber mit der Tabulatortaste und im Vorleseprogramm da
+	$content = (string) preg_replace( '#<a\b(?![^>]*\s(?:id|name|aria-label)=)[^>]*>(?:\s|&nbsp;)*</a>#i', '', $content );
 	if ( ! preg_match( '#<img\b[^>]*\ssrc\s*=\s*["\'](?!https?:|/|data:image/)#i', $content ) ) {
 		return $content;
 	}
