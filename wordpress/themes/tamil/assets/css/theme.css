@@ -1737,7 +1737,26 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .aligncenter { margin-left: auto; margin-right: auto; }
 .wp-block-image img { border-radius: var(--radius); }
 .wp-block-separator { border: 0; border-top: 1px solid var(--linie); }
-.wp-block-button__link { border-radius: var(--radius-klein); }
+.wp-block-button__link, .wp-block-file .wp-block-file__button { border-radius: var(--radius-klein); }
+.inhalt .wp-element-button { text-decoration: none; }
+.wp-block-image .alignleft, .wp-block-image.alignleft { margin: 0.3em 1.4em 1em 0; }
+.wp-block-image .alignright, .wp-block-image.alignright { margin: 0.3em 0 1em 1.4em; }
+.inhalt .wp-block-details { border-block: 1px solid var(--linie); }
+.inhalt .wp-block-details + .wp-block-details { margin-top: -1px; }
+.inhalt .wp-block-details summary { justify-content: space-between; gap: 16px; }
+.inhalt .wp-block-details summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--rot); }
+.inhalt .wp-block-details[open] summary::after { content: "\2212"; }
+.wp-block-video video { border-radius: var(--radius); }
+.wp-block-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.wp-block-file .wp-block-file__button { margin: 0; }
+.inhalt p.has-drop-cap:not(:focus)::first-letter { margin: 0.06em 0.1em 0 0; font-size: 3.4em; line-height: 0.8; font-weight: 800; color: var(--rot); }
+/* Tabelle wie überall auf der Website: nur waagerechte Linien, lange Wörter nicht mitten durchtrennen */
+.inhalt .wp-block-table :is(th, td) { border: 0; border-top: 1px solid var(--linie); padding: 10px 12px 10px 0; word-break: normal; overflow-wrap: break-word; hyphens: auto; }
+.inhalt .wp-block-table thead { border: 0; }
+.inhalt .wp-block-table thead th { border: 0; border-bottom: 1px solid var(--linie-stark); padding-block: 8px; }
+.inhalt .wp-block-media-text { margin-block: 1.5em; }
+.inhalt .wp-block-media-text .wp-block-media-text__content > :last-child { margin-bottom: 0; }
+@media (max-width: 600px) { .inhalt .wp-block-media-text.is-stacked-on-mobile .wp-block-media-text__content { padding: 12px 0 0; } }
 
 /* ---------- Bewegung beim Scrollen: Variante D (Wahl von Luis am 16.11.2026) ----------
    Quelle: design/richtungen/klar2/bewegung/ (#d). Kopf und Fläche hängen am Scrollweg, große Bilder und Blocktitel

@@ -29,15 +29,35 @@ function tamil_inarticle_anzeige( string $content ): string {
 		}
 		$pos += 4;
 	}
-	// nicht mitten in einen Kasten des Themes (Spielorte, Termin): dann dahinter
-	$davor = substr( $content, 0, $pos );
-	if ( substr_count( $davor, '<section' ) > substr_count( $davor, '</section>' ) ) {
-		$ende = strpos( $content, '</section>', $pos );
-		$pos  = false === $ende ? $pos : $ende + 10;
-	}
+	$pos = tamil_hinter_kasten( $content, $pos );
 	return substr( $content, 0, $pos ) . "\n" . $anzeige . "\n" . substr( $content, $pos );
 }
 add_filter( 'the_content', 'tamil_inarticle_anzeige', 20 );
+
+/**
+ * Liegt die Stelle in einem Kasten (Spielorte, Termin, Spalten, Zitat, aufklappbarer Text …), dann die Stelle dahinter.
+ * Umschließt der Kasten den ganzen Artikel, bleibt sie, wo sie ist.
+ */
+function tamil_hinter_kasten( string $html, int $pos ): int {
+	$offen = array();
+	preg_match_all( '#<(/?)(section|blockquote|figure|details|table|ul|ol|div)\b([^>]*)>#i', $html, $tags, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
+	foreach ( $tags as $t ) {
+		if ( $t[0][1] >= $pos && ! in_array( true, $offen, true ) ) {
+			break;
+		}
+		if ( '/' !== $t[1][0] ) {
+			// Ein <div> ohne Block-Klasse ist nur eine Hülle aus altem Code
+			$offen[] = 'div' !== strtolower( $t[2][0] ) || str_contains( $t[3][0], 'wp-block-' );
+			continue;
+		}
+		array_pop( $offen );
+		if ( $t[0][1] >= $pos && ! in_array( true, $offen, true ) ) {
+			$ende = $t[0][1] + strlen( $t[0][0] );
+			return 'section' === strtolower( $t[2][0] ) || str_contains( substr( $html, $ende ), '</p>' ) ? $ende : $pos;
+		}
+	}
+	return $pos;
+}
 
 function tamil_excerpt_length(): int {
 	return 28;
