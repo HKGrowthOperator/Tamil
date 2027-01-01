@@ -85,6 +85,9 @@ WEIT_HINWEISE = (
     re.compile(r"^Fehlt: "),
     re.compile(r"^Termin-Angaben fehlen: (?:(?:Ende|Veranstalter|Eintritt)(?:, )?)+ – "),
     re.compile(r"^Kino-Vorlage ohne KI: "),
+    # Ein weiteres Haus berichtet dasselbe, während der Entwurf wartet: Gerade vielbeachtete Themen blieben sonst immer
+    # liegen. Spricht die neue Quelle von einer Absage, hält A5 an.
+    re.compile(r"^Neue Quelle: \S"),
     # gleichbedeutend mit den beiden ersten: Die Angabe steht nicht im Termin; die Länge ist schon angepasst
     re.compile(r"^Termin: (?:Ende|Veranstalter|Eintritt) .+ steht in keinem Dokument – nicht übernommen$"),
     re.compile(r"^Kein Volltext der Quelle verfügbar – höchstens \d+–\d+ Wörter"),

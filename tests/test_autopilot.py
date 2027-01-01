@@ -690,6 +690,7 @@ def test_umfang_abschaltbar_und_nie_auf_tamil_de(store, settings):
     ("Termin: Ende 2027-02-03 weicht von der Quelle ab (2027-02-04) – Quelle gilt", False),
     ("Kein Volltext der Quelle verfügbar – höchstens 80–150 Wörter, nichts auffüllen", True),
     ("Zahl „12“ steht in keinem Beleg", False),
+    ("Neue Quelle: WDR – https://www1.wdr.de/a", True),
     ("Zweite KI hat gestrichen: „Ein Satz.“", False),
 ])
 def test_luecken_der_quelle(store, settings, hinweis, geht):
