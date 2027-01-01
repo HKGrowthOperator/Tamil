@@ -446,3 +446,14 @@ def test_neue_quelle_ersetzt_die_wartende_pruefung(settings):
         store._write("UPDATE workflow_jobs SET status = 'wartet_budget' WHERE schritt = 'pruefung'")
         assert orchestrator.neu_starten(store, sid, "Neue Quelle: WDR")
         assert [j["schritt"] for j in orchestrator.jobs.offen_fuer_story(store, sid)] == ["recherche"]
+
+
+@pytest.mark.parametrize("titel, erwartet", [
+    ("Hamm: 20.000 Menschen feiern tamilisches Tempelfest - Westfälischer Anzeiger",
+     "Hamm Menschen feiern tamilisches Tempelfest"),
+    ("Was für ein Fest! Tausende bei der Prozession durch Hamm-Uentrop", "Fest Tausende Prozession Hamm-Uentrop"),
+    ("The Tamil community in Switzerland and the refugee crisis of 2026", "Tamil community Switzerland refugee crisis")])
+def test_suche_nach_zweiter_quelle_ohne_fuellwoerter_zahlen_und_verlag(titel, erwartet):
+    from news_radar.agents.research import _suchbegriffe
+
+    assert _suchbegriffe(titel) == erwartet

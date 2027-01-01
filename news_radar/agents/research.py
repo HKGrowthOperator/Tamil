@@ -91,9 +91,20 @@ def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher
     return keys
 
 
+# Füllwörter und Zahlen machen die Suche nach einer zweiten Quelle enger, ohne zu helfen: Jeder Verlag schreibt „20.000
+# Menschen“ oder „Tausende“ anders (Fund 01.01.2027: gesucht wurde auch nach „000“ und dem Namen des ersten Verlags).
+_FUELLWOERTER = frozenset(
+    "der die das den dem des ein eine einen einem einer eines und oder mit für von vom zum zur nach auf aus bei beim über "
+    "unter durch gegen ohne seit wegen was wie wer wird werden wurde wurden hat haben ist sind war waren sich nicht auch "
+    "noch nur neue neuer neues neuen heute jetzt mehr als "
+    "the and for with from that this are was were has have its their into after about".split())
+
+
 def _suchbegriffe(titel: str) -> str:
-    worte = [w for w in re.findall(r"[\wäöüß„“\"-]{3,}", titel) if w.lower() not in {"der", "die", "das", "und", "mit"}]
-    return " ".join(worte[:7])
+    from ..writer import split_source_suffix
+
+    worte = re.findall(r"[\wäöüß„“\"-]{3,}", split_source_suffix(titel)[0])
+    return " ".join([w for w in worte if w.strip("„“\"-").lower() not in _FUELLWOERTER and not w.isdigit()][:6])
 
 
 def google_news_suche(query: str, limit: int = 5) -> list[dict]:
