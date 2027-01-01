@@ -12,6 +12,13 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende
   Antwort hält an. Die erweiterte Wortliste gilt daneben weiter und lässt sich durch ein „nein“ nicht aufheben. Entwürfe,
   die vorher geprüft wurden, bleiben beim Menschen. Gilt auch für den Agent-Modus (Feld `heikel` im Block `pruefung`).
+- **Festlisten zu Pongal, Thaipusam, Puthandu, Deepavali.** · Vorschlag aus dem Vergleich mit zehn Magazinen, von Claude
+  gewählt, nicht von der Person. · Ab drei Wochen vor dem Fest und ab drei veröffentlichten Terminen entsteht ein Entwurf
+  (ohne KI), der mit neuen Festen wächst; Freigabe immer von Hand. Läuft mit dem Wochenblick (`RADAR_WOCHENBLICK=an`).
+  Festtage 2027 stehen mit Quelle in `news_radar/anlaesse.py`, 2028 muss nachgetragen werden.
+- **Kürzere Titel, Teaser ohne Wiederholung, einheitliche Schlagworte.** · Derselbe Vergleich: Radar-Titel hatten im
+  Mittel 78 Zeichen, der Altbestand 46. · Ziel 45 bis 65, höchstens 80. Zu lange Titel und wiederholende Teaser gehen als
+  Befund ans Lektorat, halten aber keinen Beitrag auf. Schlagworte übernehmen die Schreibweise der Website.
 - **Probelauf im Cockpit.** · Die Bereitschaft kennt nur, ob Variablen gesetzt sind. Der Probelauf ruft jeden Dienst einmal
   wirklich auf (je Modell ein Satz, eine Testnachricht) und nennt je Punkt den Handgriff. Er läuft nur auf Klick eines
   Admins oder mit `python -m news_radar probelauf`, durch Budget und Stopp-Schalter, und veröffentlicht nichts.

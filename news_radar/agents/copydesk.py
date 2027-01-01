@@ -141,6 +141,33 @@ def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laen
     return hinweise
 
 
+TITEL_MAX = 80
+WIEDERHOLT_AB = 0.6
+_FUELL = frozenset("aber alle auch beim damit dann dass dein diese dieser dieses doch durch eine einem einen einer eines "
+                   "euch eure für gibt haben ihre ihren kann mehr nach nicht noch oder schon sein seine sich sind über und "
+                   "unter vom von vor war waren was wenn werden wird wurde zum zur zwischen".split())
+
+
+def _inhaltswoerter(text: str) -> set[str]:
+    return {w for w in re.findall(r"[^\W\d_]{4,}", text.lower()) if w not in _FUELL}
+
+
+def stilbefunde(entwurf: dict) -> list[str]:
+    """Nur für das Lektorat, nie ein Hinweis am Entwurf und nie ein Grund, ihn aufzuhalten."""
+    titel, teaser = entwurf.get("titel") or "", entwurf.get("teaser") or ""
+    out = []
+    if len(titel) > TITEL_MAX:
+        out.append(f"Titel zu lang: {len(titel)} Zeichen, höchstens {TITEL_MAX}, Ziel 45–65. Den ganzen Titel ersetzen: „{titel}“")
+    absatz = re.search(r"<p>(.*?)</p>", entwurf.get("inhalt_html") or "", re.S)
+    worte = _inhaltswoerter(teaser)
+    if absatz and len(worte) >= 6:
+        anteil = len(worte & _inhaltswoerter(f"{titel} {_text(absatz.group(1))}")) / len(worte)
+        if anteil > WIEDERHOLT_AB:
+            out.append(f"Teaser wiederholt zu {anteil:.0%} Titel und ersten Absatz. Den ganzen Teaser ersetzen durch das, "
+                       f"was weiter unten steht (wer, warum, was man davon hat): „{teaser}“")
+    return out
+
+
 def lektorat(ctx: Kontext, story_id: int, entwurf: dict, job_id: int | None = None,
              befunde: list[str] | None = None) -> tuple[list[LektoratHinweis], list[str]]:
     """(Hinweise des Modells, Vermerke). `befunde` sind die Treffer der Regeln (Zahl ohne Beleg, zu nah an der Quelle,
@@ -174,6 +201,15 @@ def _aufraeumen(html_text: str) -> str:
 _LINK_RE = re.compile(r"https?:|www\.|@", re.I)
 
 
+def _zahlen_passen(feld: str, stelle: str, ersatz: str, orte: dict[str, str]) -> bool:
+    """Im Text bleiben die Zahlen gleich. Wird Titel oder Teaser ganz ersetzt, dürfen welche wegfallen oder aus dem
+    Beitrag dazukommen, aber keine, die nirgends darin steht."""
+    neu = _zahlen(ersatz).keys()
+    if feld in ("titel", "teaser") and stelle == orte[feld].strip():
+        return neu <= _zahlen(f"{orte['titel']} {orte['teaser']} {_text(orte['inhalt_html'])}").keys()
+    return neu == _zahlen(stelle).keys()
+
+
 def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[str] | None = None
                 ) -> tuple[dict, list[LektoratHinweis], list[LektoratHinweis]]:
     """(neue Felder, eingearbeitet, offen). Übernommen wird nur, was ohne Urteil geht: Die Stelle kommt genau einmal
@@ -193,7 +229,7 @@ def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[st
               and html_text.count(stelle) <= 1 and (feld != "inhalt_html" or stelle in _text(html_text)) and not any(stelle in s or s in stelle for s in gesperrt or [] if s))
         if ok and h.aktion == "ersetzen":
             ok = (bool(ersatz) and ersatz != stelle and not re.search(r"[<>]", ersatz) and not _LINK_RE.search(ersatz)
-                  and _zahlen(ersatz).keys() == _zahlen(stelle).keys() and len(ersatz) <= 1.5 * len(stelle) + 30)
+                  and _zahlen_passen(feld, stelle, ersatz, orte) and len(ersatz) <= 1.5 * len(stelle) + 30)
             wert = (neu.get(feld) or "").replace(stelle, escape(ersatz, quote=False) if feld == "inhalt_html" else ersatz) if ok else ""
         elif ok and h.aktion == "streichen":
             ohne = satz_streichen(html_text, stelle)

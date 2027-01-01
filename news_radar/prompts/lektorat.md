@@ -13,11 +13,15 @@ Stellen zuerst, soweit es ohne neuen Inhalt geht. Steht dort „Wörtlich aus de
 einen eigenen Hinweis mit `aktion = ersetzen`: `stelle` ist der ganze Satz, `ersatz` sagt dasselbe mit anderem Satzbau
 und anderen Wörtern, etwa gleich lang. Namen, Zahlen und wörtliche Zitate in „…“ bleiben.
 
+Meldet ein Befund einen zu langen Titel oder einen Teaser, der nur wiederholt, ersetzt du den ganzen Titel oder den ganzen
+Teaser. Hier darfst du Angaben weglassen (Datum, Spielstätte, Zusätze) und andere verwenden, die schon im Haupttext
+stehen; Neues kommt auch hier nicht hinzu.
+
 Je Hinweis: `art`, `stelle`, ein kurzer `vorschlag` und die `aktion`:
 
 - `ersetzen` (Regelfall): `ersatz` ist der fertige neue Wortlaut genau dieser Stelle, reiner Text ohne HTML und Links.
   Er wird ungelesen übernommen: Der Satz muss danach grammatisch stimmen. Alle Zahlen, Daten, Namen und Aussagen
-  bleiben gleich, nichts kommt hinzu.
+  bleiben gleich, nichts kommt hinzu (Ausnahme: Titel und Teaser nach einem Befund, siehe oben).
 - `streichen`: `stelle` ist ein ganzer Satz aus dem Haupttext, mit Satzzeichen. `ersatz` bleibt leer.
 - `hinweis`: nur, wenn ein Mensch entscheiden muss. Bei einer Tatsache ohne erkennbare Quelle `art = fakten`.
 
