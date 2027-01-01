@@ -780,6 +780,12 @@ terms = ["tamil", "tamilisch", "tamilen", "tamilin", "eelam", "kollywood", "raji
          "ilaiyaraaja", "pongal", "deepavali", "diwali", "thaipusam", "navaratri", "bharatanatyam", "kamadchi",
          "murugan", "hindu", "tamilinnen", "tamilschule", "thamilalayam", "tamoul", "hindutempel", "தமிழ்", "ஈழ", "இந்து", "கோவில்", "கோயில்", "அம்மன்", "முருகன்", "பொங்கல்",
          "தீபாவளி", "நவராத்திரி", "தைப்பூசம்", "பரதநாட்டியம்", "அரங்கேற்றம்"]
+# Eindeutiger Bezug: Nennt eine Nachricht einen dieser Begriffe (ohne „Tamil Nadu“), wird sie ohne Rückfrage zur Story.
+# Alles andere, was nur über „Sri Lanka“, „Diaspora“, „Tempel“, „Diwali“ oder einen Vornamen (Vijay, Murugan) durch die
+# Stichwortwertung kommt, prüft erst Haiku (01.01.2027: „Kurdische Diaspora in Berlin“ oder „Condor fliegt nach
+# Sri Lanka“ belegten sonst einen der wenigen Plätze am Tag). Wortanfang, Tamil-Schrift als Teilstring.
+stark = ["tamil", "thamil", "tamoul", "tamul", "eelam", "ilankai", "thaipusam", "pongal", "bharatanatyam", "bharatanatya", "kollywood",
+         "kamadchi", "தமிழ", "தமிழ்", "ஈழ", "புலம்பெயர்"]
 # Anderes indisches Kino: Nennt eine Nachricht ohne DACH-Bezug mehr dieser Begriffe als Begriffe aus terms, fällt sie
 # heraus (Fund 12.11.: Tollywood-Kassenbilanz, die Kollywood nur zum Vergleich nennt).
 fremdkino = ["telugu", "tollywood", "bollywood", "malayalam", "mollywood", "kannada", "sandalwood"]
@@ -807,6 +813,18 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "diaspora" = 3
 "sri lanka" = 2
 "jaffna" = 3
+# 01.01.2027: kamen vorher gar nicht an; ohne Begriff aus [bezug] stark entscheidet Haiku
+"sri-lanker" = 3
+"sri lanker" = 3
+"srilanker" = 3
+"sri-lankerin" = 3
+"sri lankerin" = 3
+"srilankisch" = 2
+"sri lankisch" = 2
+"wagenfest" = 3
+"uentrop" = 2
+"kottu" = 3
+"hinduistisch" = 2
 "eelam" = 3
 "tamil nadu" = 2
 "chennai" = 2

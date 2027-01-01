@@ -115,7 +115,8 @@ def deutschsprachig(text: str) -> bool:
 
 
 _COMMUNITY_RE = re.compile(
-    r"\b(?:tamile|tamilen\w*|tamilin(?:nen)?|tamilisch\w*|diaspora|asyl\w*|abschieb\w*|abgeschoben\w*|flüchtling\w*)\b", re.I)
+    r"\b(?:tamile|tamilen\w*|tamilin(?:nen)?|tamilisch\w*|diaspora|asyl\w*|abschieb\w*|abgeschoben\w*|flüchtling\w*|flucht|floh|flohen|geflohen\w*|"
+    r"geflüchtet\w*|wurzeln|sri[- ]?lanker\w*)\b", re.I)
 
 
 def dach_hinweis(text: str, regions: Regions) -> bool:
@@ -178,6 +179,26 @@ def ohne_dach_grund(item: NewsItem, settings: Settings, source: Source | None) -
         return ""
     orte = settings.regions.ausland + settings.regions.herkunft
     return "ausland" if any(_contains(text, t) for t in orte) else ""
+
+
+_TAMIL_NADU_RE = re.compile(r"\btamil\s*-?\s*nadu\w*|தமிழ்\s*நாடு|தமிழ்?நாட்ட?\w*|தமிழக\w*", re.I)
+
+
+def eindeutig(item: NewsItem, settings: Settings) -> bool:
+    """Ist die Nachricht ohne Rückfrage ein Thema für tamil.de? Ja bei Terminen und Kino, bei Quellen der Community
+    (min_score 0) und bei einem Begriff aus [bezug] stark mit DACH-Bezug (Ort, Hinweis, deutscher Text) oder aus einer
+    Kollywood-Quelle. Sonst entscheidet vor der Story die Rolle „signal“ – für Bruchteile eines Cents."""
+    source = quelle_fuer(item, settings)
+    if item.kind != "news" or (source and source.min_score == 0 and not source.bezug_noetig):
+        return True
+    roh = _ohne_verlag(item, source)
+    text = _TAMIL_NADU_RE.sub(" ", roh)
+    stark = any(t in text if _TAMIL_SCRIPT.search(t) else re.search(rf"(?<![\w]){re.escape(t)}", text, re.I)
+                for t in settings.bezug_stark)
+    if not stark:
+        return False
+    return (item.dach_score > 0 or dach_hinweis(text, settings.regions) or deutschsprachig(text)
+            or bool(source and source.kollywood))
 
 
 _APOSTROPHE = str.maketrans("", "", "'’ʼ‘`´")
