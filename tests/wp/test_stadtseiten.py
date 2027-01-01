@@ -42,6 +42,9 @@ def test_uebersicht_und_links_dorthin(wp, stadt):
     assert re.search(r'<a class="stadt-link" href="[^"]*/stadt/qxuebingen/">Qxübingen</a>', artikel)
     assert "Qxaltdorf</th>" in artikel  # dort läuft nichts mehr: kein Link
 
+    termin = re.search(r'<section class="termin-box".*?</section>', wp.get(f"/?p={stadt[1]}").text, re.S).group(0)
+    assert "/stadt/qxuebingen/" in termin and ">Mehr in Qxübingen<" in termin and "query=Festhalle%2C%2072070%20Qx" in termin
+
 
 def test_unbekannte_stadt_404_und_kein_zugang_ueber_parameter(wp, stadt):
     assert wp.get("/stadt/gibtesnicht/").status_code == 404
