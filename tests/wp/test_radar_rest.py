@@ -134,3 +134,23 @@ def test_publisher_end_to_end_via_plugin(tmp_path, monkeypatch, client):
     assert got["meta"]["quelle_name"] == "Q" and got["meta"]["radar_relevanz"] == 7 and got["featured_media"] > 0
     assert got["meta"]["radar_story_id"] == 4711  # Story-Verweis wird nicht wie die Relevanz auf 10 begrenzt
     assert got["meta"]["bild_lizenz"] == "tamil-grafik" and got["meta"]["bild_lizenz_url"] == ""  # Lizenz-Meta (L19)
+
+
+def test_korrektur_aendert_text_und_termin_nicht_adresse_bild_status(client):
+    c, created = client
+    uid = f"test-{uuid.uuid4().hex[:10]}"
+    row = {"uid": uid, "typ": "event", "titel": f"Fest {uid}", "teaser": "Alt", "inhalt_html": "<p>Alt.</p>",
+           "kategorie": "events", "schlagworte": ["Fest"], "event_datum": "2030-01-05T18:00", "event_ort": "Halle, Hamm",
+           "ort": "Hamm", "ticket_url": "https://example.test/t", "fakten": {}, "quelle_name": "Q",
+           "quelle_url": "https://example.test/a"}
+    neu = c.create({**publisher.plugin_payload(row, load_settings(), "publish"), "bild": {
+        "daten": _png(), "dateiname": "fest.png", "alt": "Halle", "credit": "Foto: Test"}})
+    created.append(neu["id"])
+    c.update(uid, publisher.korrektur_payload({**row, "titel": f"Fest verlegt {uid}", "inhalt_html": "<p>Neu.</p>",
+                                               "event_datum": "2030-01-12T18:00", "ticket_url": ""}))
+    post = requests.get(f"{URL}/wp-json/wp/v2/posts/{neu['id']}", params={"context": "edit"}, auth=(USER, PW),
+                        timeout=30).json()
+    assert post["title"]["raw"] == f"Fest verlegt {uid}" and "Neu." in post["content"]["raw"]
+    assert post["status"] == "publish" and post["link"] == neu["link"] and post["featured_media"]
+    meta = post["meta"]
+    assert meta["event_datum"].startswith("2030-01-12") and not meta.get("ticket_url")
