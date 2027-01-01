@@ -47,6 +47,14 @@ def story(store, story_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def ohne_aufgabe(store, story_id: int) -> bool:
+    """Neu angelegt, aber nie eine Aufgabe bekommen: Der Scan brach genau dazwischen ab (Neustart, Absturz)."""
+    return store.db.execute(
+        "SELECT 1 FROM stories s WHERE s.id = ? AND s.status = 'neu' AND s.typ IN ('news', 'event', 'kino') AND s.herkunft != "
+        "'nachtrag' AND NOT EXISTS (SELECT 1 FROM workflow_jobs j WHERE j.story_id = s.id) AND NOT EXISTS "
+        "(SELECT 1 FROM drafts d WHERE d.story_id = s.id)", (story_id,)).fetchone() is not None
+
+
 ENDZUSTAND = ("fertig", "verworfen")
 
 

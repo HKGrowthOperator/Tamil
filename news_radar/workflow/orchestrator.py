@@ -158,6 +158,20 @@ def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
     return -(-limit * drittel // 3)
 
 
+def _prio(item: sources.NewsItem, now: datetime) -> int:
+    if item.kind == "event" and _event_bald(item, now):
+        return jobs.PRIO_EVENT_BALD
+    return jobs.PRIO_NORMAL if item.kind in ("event", "kino") else jobs.PRIO_NEWS
+
+
+def _erste_aufgabe(store, sid: int, item: sources.NewsItem, now: datetime) -> None:
+    payload = {"uid": item.uid, "quelle": item.source, "url": item.url, "fakten": item.facts or {}}
+    if item.kind == "kino":
+        jobs.einreihen(store, sid, "kino", prio=_prio(item, now), payload={**payload, "fingerprint": item.fingerprint})
+    else:
+        jobs.einreihen(store, sid, "recherche", prio=_prio(item, now), payload={**payload, "quelle_bild": item.image_url})
+
+
 def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     s, store = ctx.settings, ctx.store
     now = ctx.uhr()
@@ -246,6 +260,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                 stats["veraltet"] += 1
                 continue
         if z.story_id:
+            if repo.ohne_aufgabe(store, z.story_id):  # Abbruch zwischen Story und Aufgabe: jetzt nachholen
+                _erste_aufgabe(store, z.story_id, item, now)
+                stats["nachgeholt"] += 1
             neu = research.dokumente_aus_meldung(ctx, z.story_id, item, publisher)
             store.mark(item.uid, item.title, item.url, item.source, "angereichert")
             if neu:
@@ -270,8 +287,7 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
             continue
         signal = getattr(item, "signal", None) or {}
         relevanz = signal.get("relevanz") or relevance.heuristik(item, s)
-        prio = (jobs.PRIO_EVENT_BALD if typ == "event" and _event_bald(item, now)
-                else jobs.PRIO_NEWS if typ == "news" else jobs.PRIO_NORMAL)
+        prio = _prio(item, now)
         sid = repo.story_anlegen(
             store, typ=typ, titel=_titel(item), kategorie=item.category_hint or ("kino" if typ == "kino" else "news"),
             ort=item.ort, region=signal.get("land", ""), schluessel=cluster.schluessel(item), prioritaet=prio,
@@ -280,15 +296,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         )
         neue_storys[idx] = sid
         research.dokumente_aus_meldung(ctx, sid, item, publisher)
-        if typ == "kino":
-            jobs.einreihen(store, sid, "kino", prio=prio, payload={
-                "fakten": item.facts or {}, "fingerprint": item.fingerprint, "uid": item.uid, "quelle": item.source,
-                "url": item.url})
-        else:
-            jobs.einreihen(store, sid, "recherche", prio=prio, payload={
-                "uid": item.uid, "quelle": item.source, "quelle_bild": item.image_url, "url": item.url,
-                "fakten": item.facts or {}})
-            bezahlt += 1
+        _erste_aufgabe(store, sid, item, now)
+        bezahlt += typ != "kino"
         store.mark(item.uid, item.title, item.url, item.source, "story")
         stats["storys"] += 1
     # Erst jetzt gilt der Stand der Feeds als gelesen: Nach einem Abbruch (Fehler, Schalter, Redeploy) oder wenn
@@ -1010,7 +1019,10 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
         store.event("budget", story=job["story_id"], schritt=job["schritt"], grund=str(exc))
         return "wartet_budget"
     except stoerung.ApiStoerung as exc:  # Konto oder Anbieter: der Job wartet mit, ohne einen Versuch zu verlieren
-        jobs.api_pause(store, job["id"], str(exc), exc.bis, worker=job.get("worker"))
+        bis = exc.bis
+        if bis and exc.art == "ueberlast":
+            bis = (datetime.fromisoformat(bis) + timedelta(seconds=stoerung.VORTRITT)).isoformat(timespec="seconds")
+        jobs.api_pause(store, job["id"], str(exc), bis, worker=job.get("worker"))
         return "api_pause"
     except OhneErgebnis as exc:
         if exc.status != "abgelehnt" or not story_jetzt:

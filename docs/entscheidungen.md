@@ -32,6 +32,12 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   Bildnachweis und Termin, beim nächsten Lauf doppelt). Alter Weg nur mit `RADAR_WP_OHNE_PLUGIN=an`.
 - **Sicherung außerhalb des Servers (aus, bis ein Speicher eingetragen ist).** · Befund: Datenbank und Sicherung liegen auf
   demselben Volume. · Täglich eine geprüfte Kopie in einen S3-Speicher (`SICHERUNG_S3_*`), feste Plätze statt Löschen.
+- **Zeitraffer mit Abstürzen.** · 19 Läufe über zusammen rund 50 Radar-Tage, etwa 1.700 erzwungene Abbrüche mitten im
+  Schreiben, dazu Ausfälle von KI und WordPress: kein Beitrag doppelt, keiner verloren. · Behoben: Eine Story, die genau
+  vor ihrer ersten Aufgabe abbrach, blieb für immer liegen (holt der nächste Scan nach). Ein Ausfall der KI von über einer
+  Stunde kostete die oberste Story; jetzt zählt er nur, wenn andere Aufgaben gleichzeitig durchkommen.
+- **Fast gleiche Überschriften mit anderem Hauptwort** („… lädt zum Konzert in Köln“, „… lädt zum Kochkurs in Köln“)
+  galten ab 82 % Ähnlichkeit als eine Meldung. Bei Nachrichten entscheidet jetzt das günstige Modell.
 
 ## 1.1.2027 (Nachmittag)
 

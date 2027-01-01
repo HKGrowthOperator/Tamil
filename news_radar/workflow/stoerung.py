@@ -22,7 +22,9 @@ from . import zustand
 SCHLUESSEL = "api_stoerung"
 PAUSE_ZUGANG = 600  # nach dem Aufladen geht es spätestens nach zehn Minuten von selbst weiter
 PAUSE_UEBERLAST = (60, 120, 300, 600)
-MAX_UEBERLAST_JE_JOB = 8  # danach zählt der Fehler dem Job an: eine Anfrage, an der die API immer scheitert, endet
+MAX_UEBERLAST_JE_JOB = 8  # danach zählt der Fehler dem Job an, wenn andere Aufgaben inzwischen durchkamen: eine
+MAX_UEBERLAST_AUSFALL = 60  # Anfrage, an der die API immer scheitert, endet. Kam niemand durch (Ausfall), erst nach 10 h
+VORTRITT = 45  # Sekunden, die der gescheiterte Job nach der Pause wartet: erst probiert es ein anderer
 REIHE = 3
 _KONTO = ("credit balance", "usage limit", "billing", "spend limit", "purchase credits")
 
@@ -49,6 +51,22 @@ def einordnen(exc: Exception) -> str:
     if "APIConnectionError" in namen and "APITimeoutError" not in namen:
         return "ueberlast"
     return ""
+
+
+def liegt_am_job(store, job_id: int | None) -> bool:
+    """Scheitert nur diese Aufgabe an „überlastet“, während andere durchkommen? Bei einem echten Ausfall probiert nach
+    jeder Pause ein Job für alle; dessen Fehlversuche sagen nichts über ihn (Zeitraffer 01.01.2027: nach gut einer
+    Stunde Ausfall endete so die oberste Story)."""
+    if job_id is None:
+        return False
+    fehler = [r[0] for r in store.db.execute(
+        "SELECT id FROM agent_usage WHERE job_id = ? AND status = 'fehler' ORDER BY id", (job_id,))]
+    if len(fehler) <= MAX_UEBERLAST_JE_JOB:
+        return False
+    if len(fehler) > MAX_UEBERLAST_AUSFALL:
+        return True
+    return store.db.execute("SELECT 1 FROM agent_usage WHERE provider = 'anthropic' AND status = 'ok' AND id > ? "
+                            "AND job_id IS NOT ? LIMIT 1", (fehler[-MAX_UEBERLAST_JE_JOB - 1], job_id)).fetchone() is not None
 
 
 def reihenweise(store, exc: Exception) -> bool:
