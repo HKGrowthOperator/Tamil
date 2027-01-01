@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Artikel ohne `<p>`:** Steht der Text in `<div>`, `<br>`, Listen oder nur in den strukturierten Angaben
+  (`articleBody`), liest der Radar ihn jetzt auch; bisher blieb so eine Meldung ein bloßer Hinweis ohne Beitrag. Weist
+  die Seite den Text als nicht frei zugänglich aus, wird er nicht gelesen.
 - **Verstummte Quellen:** Gelingt der Abruf, aber es kommt wochenlang nichts an (Nachrichten 14 Tage, Termine und
   Kino 45), meldet der Wächter „Quelle liefert nichts mehr“. Eine Sperr- oder Zustimmungsseite statt eines Feeds ist ein
   Fehler, kein leerer Erfolg.

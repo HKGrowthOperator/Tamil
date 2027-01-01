@@ -517,10 +517,100 @@ def nur_eckdaten(text: str) -> bool:
     return (text or "").startswith((KURZ_KOPF, LD_KOPF))
 
 
+_ARTIKEL_TYP_RE = re.compile(r"(?:Article|BlogPosting|Report)$")
+_BLOCK_TAGS = {"p", "div", "section", "article", "main", "li", "ul", "ol", "dl", "dt", "dd", "td", "th", "tr", "table", "blockquote",
+               "h1", "h2", "h3", "h4", "h5", "h6", "br", "hr", "figure", "figcaption", "pre", "address", "details", "summary"}
+# Hinweise der Seite an den Leser, kein Inhalt: Cookies, Anmeldung, JavaScript
+_SEITENHINWEIS_RE = re.compile(r"\bcookies?\b|javascript|datenschutz|privacy policy|newsletter|einwilligung|\bconsent\b|"
+                               r"werbung|abonn|anmelden|registrier|alle rechte vorbehalten|all rights reserved|©", re.I)
+
+
+def _ld_artikel(roh: str) -> str:
+    """Text aus `articleBody` der strukturierten Angaben; leer, wenn die Seite ihn als nicht frei zugänglich ausweist
+    (Bezahlschranke: Auch wenn der Text im Quelltext steht, wird er nicht gelesen)."""
+    texte = []
+    for obj in _ld_objekte(roh):
+        if str(obj.get("isAccessibleForFree", "")).strip().lower() in ("false", "no") or "false" in str(
+                obj.get("isAccessibleForFree", "")).lower():
+            return ""
+        if any(_ARTIKEL_TYP_RE.search(t) for t in _typen(obj)) and isinstance(obj.get("articleBody"), str):
+            texte.append(unescape(obj["articleBody"]))
+    roh_text = max(texte, key=len, default="")
+    return "\n".join(z for z in (sources.clean_text(t) for t in re.split(r"\n+|</p>|<br\s*/?>", roh_text)) if z)
+
+
+def _blocktext(roh: str) -> str:
+    """Fließtext einer Seite, die ihre Absätze nicht in <p> schreibt (<div>, <br>, <span>, <li>): Textstücke ab 60
+    Zeichen zwischen Blockgrenzen aus dem größten <article>, sonst <main>, sonst der Seite – ohne Navigation, Linklisten
+    und Hinweise zu Cookies oder Anmeldung."""
+    from bs4 import BeautifulSoup, NavigableString, Tag
+    from bs4.element import PreformattedString
+
+    if _tiefe(roh[:KURZ_ROH_MAX]) > TIEFE_MAX:
+        return ""
+    soup = BeautifulSoup(roh[:KURZ_ROH_MAX], "html.parser")
+    for tag in soup.find_all([t for t in _RAUSCHEN if t not in ("form", "header")]):
+        tag.decompose()
+
+    def stuecke(behaelter: Tag) -> list[str]:
+        out: list[str] = []
+        teile: list[str] = []
+        im_link = 0
+
+        def schluss() -> None:
+            nonlocal im_link
+            text = sources.clean_text(" ".join(teile).replace("<", "&lt;"))
+            if 60 <= len(text) <= 5000 and im_link < len(text) / 2 and re.search(r"[.!?…:“\"»]", text) and not (
+                    len(text) < 400 and _SEITENHINWEIS_RE.search(text)):
+                out.append(text)
+            teile.clear()
+            im_link = 0
+
+        stapel = [(iter(list(behaelter.contents)), False, False)]  # (Kinder, Block, im Link) – ohne Rekursion
+        while stapel:
+            kinder, block, link = stapel[-1]
+            knoten = next(kinder, None)
+            if knoten is None:
+                stapel.pop()
+                if block:
+                    schluss()
+            elif isinstance(knoten, Tag):
+                neu = knoten.name in _BLOCK_TAGS
+                if neu:
+                    schluss()
+                stapel.append((iter(list(knoten.contents)), neu, link or knoten.name == "a"))
+            elif isinstance(knoten, NavigableString) and not isinstance(knoten, PreformattedString) and knoten.strip():
+                teile.append(str(knoten))
+                im_link += len(knoten.strip()) if link else 0
+        schluss()
+        return list(dict.fromkeys(out))
+
+    artikel = [stuecke(a) for a in soup.find_all("article")[:30]]
+    for auswahl in (max(artikel, key=lambda x: sum(map(len, x)), default=[]),
+                    *(stuecke(m) for m in soup.select("main, [role=main], [itemprop=articleBody]")[:3])):
+        if sum(map(len, auswahl)) >= VOLLTEXT_MIN:
+            return "\n".join(auswahl)
+    for tag in soup.find_all("header"):
+        tag.decompose()
+    ganze = stuecke(soup)
+    return "\n".join(ganze) if len(ganze) >= 2 else ""
+
+
+def artikeltext(roh: str, grenze: int) -> str:
+    """Artikeltext, wenn die Seite keine lesbaren <p>-Absätze hat; leer, wenn es wirklich keinen gibt."""
+    for quelle in (_ld_artikel, _blocktext):
+        text = quelle(roh)
+        if len(text) >= VOLLTEXT_MIN:
+            return text[:grenze]
+    return ""
+
+
 def seitentext(roh: str, titel: str, grenze: int) -> tuple[str, str]:
     """(Text, Art) einer HTML-Seite: Absätze und dahinter die Kurzangaben (Beginn, Ort, Eintritt), die in keinem Absatz
     stehen. Gemeinsam für Nachtrag und Radar (sources.fetch_article_text)."""
     text = sources.extract_paragraphs(roh, grenze)
+    if len(text or "") < VOLLTEXT_MIN:  # Absätze stehen in <div>, <br> oder nur in den strukturierten Angaben
+        text = artikeltext(roh, grenze) or text
     kurz = [z for z in kurzangaben(roh) if z not in (text or "")]
     kurz_block = f"{KURZ_KOPF}\n\n" + "\n".join(kurz) if kurz else ""
     if len(text or "") < VOLLTEXT_MIN:  # ohne JavaScript kein Text: Kurzangaben und strukturierte Angaben als Notanker

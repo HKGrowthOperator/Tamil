@@ -1029,7 +1029,8 @@ def fetch_article_text(url: str, limit: int = 6000) -> str:
     return absaetze + "\n".join(ohne_kontakte(z) for z in kurz.split("\n"))
 
 
-_NOISE_START_RE = re.compile(r"<(script|style|noscript|template|svg|nav|header|footer|aside|form)\b", re.I)
+_NOISE_START_RE = re.compile(r"<(script|style|noscript|template|svg|nav|footer|aside|form)\b", re.I)
+_HEADER_START_RE = re.compile(r"<(header)\b", re.I)
 _ARTICLE_START_RE = re.compile(r"<(article)\b", re.I)
 _P_START_RE = re.compile(r"<(p)", re.I)  # wie bisher „<p[^>]*>“: auch <pre>, <param> – geschlossen mit </p>
 _SCHLUSS_CACHE: dict[tuple[str, bool], re.Pattern] = {}
@@ -1075,10 +1076,10 @@ def bloecke(text: str, start_re: re.Pattern, mit_leerraum: bool = True):
         pos = e.end()
 
 
-def ohne_rauschen(html_text: str) -> str:
-    """Skripte, Styles, Navigation, Kopf, Fuß, Formulare usw. durch ein Leerzeichen ersetzen (linear)."""
+def ohne_rauschen(html_text: str, muster: re.Pattern = _NOISE_START_RE) -> str:
+    """Skripte, Styles, Navigation, Fuß, Formulare usw. durch ein Leerzeichen ersetzen (linear)."""
     teile, pos = [], 0
-    for anfang, _, _, ende in bloecke(html_text, _NOISE_START_RE):
+    for anfang, _, _, ende in bloecke(html_text, muster):
         teile += [html_text[pos:anfang], " "]
         pos = ende
     teile.append(html_text[pos:])
@@ -1093,9 +1094,16 @@ def extract_paragraphs(html_text: str, limit: int = 6000) -> str:
     damit die Faktenbasis für Writer und Agent nicht mit Theme-Code vollläuft.
     """
     body = ohne_rauschen(html_text)
-    artikel = next(bloecke(body, _ARTICLE_START_RE), None)
-    if artikel and artikel[2] - artikel[1] > 400:
-        body = body[artikel[1]:artikel[2]]
+    # Mehrere <article> (Teaser vor dem Bericht): der mit dem meisten lesbaren Text. Ein <header> im Artikel bleibt,
+    # dort steht oft der Vorspann mit den Kernangaben; der Kopf der Seite fällt weg.
+    artikel = [_absaetze(body[a:b]) for _, a, b, _ in bloecke(body, _ARTICLE_START_RE) if b - a > 400]
+    out = max(artikel, key=lambda absaetze: sum(map(len, absaetze)), default=[])
+    if not artikel:
+        out = _absaetze(ohne_rauschen(body, _HEADER_START_RE))
+    return "\n".join(out)[:limit]
+
+
+def _absaetze(body: str) -> list[str]:
     out: list[str] = []
     for _, a, b, _ in bloecke(body, _P_START_RE, mit_leerraum=False):
         raw = body[a:b]
@@ -1105,7 +1113,7 @@ def extract_paragraphs(html_text: str, limit: int = 6000) -> str:
         if len(_CODE_HINT_RE.findall(p)) >= 2 or p.count("{") + p.count("}") >= 4:
             continue
         out.append(p)
-    return "\n".join(out)[:limit]
+    return out
 
 
 _OG_RES = (
