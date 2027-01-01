@@ -13,6 +13,7 @@ oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion sp
 | Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu) |
 | Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
 | Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |
+| Lesezahlen | Startseite der Verwaltung „Meistgelesen“, ausführlich unter Beiträge → Lesezahlen | Welche Artikel gelesen werden und ob die Leser von Google, WhatsApp oder Instagram kommen. Einschalten: Einstellungen → Tamil.de Website → Funktionen |
 | Konzert-Tickets | Design → Customizer → Production | Der Ticket-Knopf verschwindet nach dem eingetragenen letzten Tag |
 | Tote Links, alte Adressen | Werkzeuge → Umzug und alte Adressen | Siehe [umzug-wordpress.md](umzug-wordpress.md) |
 

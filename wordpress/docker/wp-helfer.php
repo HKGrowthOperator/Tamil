@@ -446,6 +446,11 @@ function tamil_c_testsystem(): void {
 		update_option( 'tamil_site_funktionen', array_merge( (array) get_option( 'tamil_site_funktionen', array() ), array( 'instagram' => true ) ) );
 		$merker['instagram_2026_12'] = gmdate( 'c' );
 	}
+	if ( empty( $merker['lesezahlen'] ) ) {
+		update_option( 'tamil_site_funktionen', array_merge( (array) get_option( 'tamil_site_funktionen', array() ), array( 'lesezahlen' => tamil_site_funktion_bereit( 'lesezahlen' ) ) ) );
+		$merker['lesezahlen'] = gmdate( 'c' );
+		WP_CLI::log( 'Lesezahlen eingeschaltet (nur Testsystem).' );
+	}
 	update_option( 'tamil_c_testsystem', $merker, false );
 }
 

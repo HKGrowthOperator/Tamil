@@ -62,9 +62,11 @@ function tamil_site_weitersagen( WP_Post $post ): array {
 			implode( ' ', $tags ),
 		)
 	);
+	// Aus der WhatsApp-App kommt keine Herkunft mit; nur die Kennung zeigt in den Lesezahlen, was der Kanal bringt
+	$url_wa = tamil_site_funktion_an( 'lesezahlen' ) ? add_query_arg( 'utm_source', 'whatsapp', $url ) : $url;
 	return array(
 		// Sternchen macht WhatsApp fett; eines im Titel selbst bräche das
-		'whatsapp'  => $absaetze( array( '*' . str_replace( '*', '', $titel ) . '*', $termin, $text, $url ) ),
+		'whatsapp'  => $absaetze( array( '*' . str_replace( '*', '', $titel ) . '*', $termin, $text, $url_wa ) ),
 		'instagram' => $instagram,
 		'facebook'  => $absaetze( array( $titel, $termin, $text, $url ) ),
 		'titel'     => $titel,

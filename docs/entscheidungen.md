@@ -21,6 +21,13 @@ Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/ue
 - **Kinoliste auch von Hand.** · Befund: Kinotermine konnte nur der Radar eintragen, und der schreibt zurzeit nicht. · Eine
   Zeile je Spielort im Beitrag; Unlesbares bleibt stehen und wird gemeldet. Leser sehen Tag und Uhrzeit statt „3
   Vorstellungen ab“. Hat der Radar die Liste angelegt, kann er sie weiter überschreiben.
+- **Lesezahlen ohne Cookies (Schalter „lesezahlen“, aus; auf dem Testsystem an).** · Befund: Niemand sieht, welche Artikel
+  gelesen werden; ohne Zahlen ist auch Werbung schwer zu verkaufen. · Gezählt werden Aufrufe ab acht sichtbaren Sekunden,
+  je Artikel, Tag und Herkunft. Keine IP-Adresse, nichts im Browser, kein fremder Dienst, Löschung nach 400 Tagen. Vor dem
+  Einschalten auf tamil.de gehört ein Satz dazu in den Datenschutztext.
+- **Website ist immer deutsch.** · Befund: Ohne Sprachpaket meldete sie sich bei Google als englisch, und Adressen verloren
+  ihre Umlaute. · `includes/sprache.php` setzt Deutsch und ersetzt Monate, Tage und Zahlen.
+- **Mit SQLite geprüft**, der Datenbank des Containers: alle Tests und 320 Aufrufe bei gleichzeitigem Schreiben ohne Sperre.
 - **Redaktion:** Prüfliste, Kopieren, Schlagwort-Vorschläge, Weitersagen, Übersicht, tote Links. Nur Hinweise und
   Vorschläge; nichts ändert sich ohne Speichern.
 - **Umzug der Domain:** Liste vergeblich aufgerufener alter Adressen, mit einem Klick umgeleitet; feste Seiten, tote Links.

@@ -388,6 +388,9 @@ add_action( 'admin_post_tamil_site_kopieren', 'tamil_site_kopieren_ausfuehren' )
 /* ---- Übersicht auf der Startseite der Verwaltung ----------------------------------------- */
 
 function tamil_site_uebersicht_anmelden(): void {
+	// Werbung für WordPress selbst; die Kästen der Website stehen so ohne Scrollen oben
+	remove_action( 'welcome_panel', 'wp_welcome_panel' );
+	remove_meta_box( 'dashboard_primary', 'dashboard', 'side' );
 	if ( current_user_can( 'edit_others_posts' ) ) {
 		wp_add_dashboard_widget( 'tamil_site_uebersicht', __( 'Tamil.de: Was ansteht', 'tamil-site' ), 'tamil_site_uebersicht', null, null, 'normal', 'high' );
 	}
