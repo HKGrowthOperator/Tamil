@@ -7,6 +7,9 @@ einzelne, überprüfbare Aussagen (Claims):
 
 - Eine Aussage je Claim, auf Deutsch, sachlich, ohne Wertung und ohne Werbesprache. Zahlen, Daten, Namen, Orte genau so,
   wie sie im Dokument stehen.
+- Vollständig: alles, was ein Bericht brauchen kann, auch Vorgeschichte, Zahlen, Ablauf, Stimmen, Ansprechpartner. Die Länge
+  des Beitrags richtet sich nach der Zahl der belegten Aussagen; ein Volltext trägt meist acht bis fünfzehn, höchstens 25.
+  Kleine Aussagen statt langer, aber keine doppelt und keine aufgeteilt, nur um mehr zu haben.
 - `quellen`: alle Kennungen der Dokumente, in denen die Aussage tatsächlich steht. Nichts erfinden, nichts ergänzen,
   was nicht im Text steht – auch kein Allgemeinwissen.
 - Beruft sich ein Dokument für eine Aussage auf das Haus eines anderen Dokuments („laut «Tsüri.ch»“, „wie der WDR

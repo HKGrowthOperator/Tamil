@@ -19,6 +19,10 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   Landes (DE, AT, CH), die passendsten Treffer zuerst. Dafür prüft der Abgleich strenger: Der Ortsname zählt nicht mehr
   doppelt, und ein Artikel zu einer tamilischen Story muss selbst etwas Tamilisches nennen. Gegen echtes Google ist das
   ungetestet (kein Netz in der Cloud-Sitzung).
+- **Recherche zieht vollständig.** Die Länge hängt an der Zahl belegter Aussagen (Luis, November: „mehrere Minuten“),
+  der Auftrag an die Recherche nannte aber kein Maß. Jetzt: alles Brauchbare, meist acht bis fünfzehn, höchstens 25. Und
+  wer sich auf das andere Haus beruft („laut «Tsüri.ch»“), ist keine zweite Quelle. Ob die Modelle das gut treffen, zeigt
+  die Messwoche.
 - **Kein Beitrag geht von selbst online, ohne dass die zweite KI das Thema für unbedenklich erklärt.** · Befund der
   Gesamtprobe: 26 von 50 erfundenen heiklen Titeln („Tamilische Familie muss Deutschland verlassen“) gingen an der
   Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende
