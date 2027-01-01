@@ -203,6 +203,66 @@ function tamil_site_lesen_skript(): void {
 }
 add_action( 'wp_footer', 'tamil_site_lesen_skript', 100 );
 
+/* ---- Suche ohne Ergebnis ------------------------------------------------------------------ */
+
+/**
+ * Wonach Leser vergeblich suchen: Hinweise auf fehlende Themen. Gemerkt werden nur das Suchwort, wie oft es kam und der
+ * letzte Tag. Was nach persönlichen Angaben aussieht (E-Mail-Adresse, lange Zahlen, ganze Sätze), zählt nicht.
+ */
+const TAMIL_SITE_SUCHE_LEER_OPTION = 'tamil_site_suche_leer';
+const TAMIL_SITE_SUCHE_LEER_MAX    = 200;
+const TAMIL_SITE_SUCHE_LEER_TAGE   = 90;
+
+function tamil_site_suche_leer_merken(): void {
+	if ( ! is_search() || is_paged() || is_user_logged_in() || ! tamil_site_funktion_an( 'lesezahlen' ) || tamil_site_werbung_bot() ) {
+		return;
+	}
+	// Treffer für alle Wörter oder ein Tippfehler mit Vorschlag: kein fehlendes Thema
+	$stand = tamil_site_suche_stand();
+	if ( '' !== $stand['vorschlag'] || ( ! $stand['teilweise'] && (int) $GLOBALS['wp_query']->found_posts > 0 ) ) {
+		return;
+	}
+	// Nur Suchen von der eigenen Website; Werbe-Bots rufen Suchadressen direkt auf.
+	$von  = strtolower( (string) wp_parse_url( (string) wp_get_raw_referer(), PHP_URL_HOST ) );
+	$wort = (string) preg_replace( '/\s+/u', ' ', trim( mb_strtolower( wp_strip_all_tags( get_search_query( false ) ), 'UTF-8' ) ) );
+	if ( strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) !== $von || mb_strlen( $wort ) < 3 || mb_strlen( $wort ) > 40 || substr_count( $wort, ' ' ) > 3 || preg_match( '#@|://|www\.|\d[\d\s/-]{4,}#', $wort ) ) {
+		return;
+	}
+	$liste          = tamil_site_suche_leer();
+	$liste[ $wort ] = array( (int) ( $liste[ $wort ][0] ?? 0 ) + 1, current_time( 'Y-m-d' ) );
+	// Voll: Seltenes und Altes fällt zuerst heraus, nie das eben Gesuchte
+	uasort( $liste, static fn( array $a, array $b ): int => array( $b[0], $b[1] ) <=> array( $a[0], $a[1] ) );
+	$liste = array( $wort => $liste[ $wort ] ) + $liste;
+	update_option( TAMIL_SITE_SUCHE_LEER_OPTION, array_slice( $liste, 0, TAMIL_SITE_SUCHE_LEER_MAX, true ), false );
+}
+add_action( 'template_redirect', 'tamil_site_suche_leer_merken' );
+
+/**
+ * Gemerkte Suchwörter, häufigste zuerst, ohne abgelaufene.
+ *
+ * @return array<string,array{0:int,1:string}>
+ */
+function tamil_site_suche_leer(): array {
+	$liste = get_option( TAMIL_SITE_SUCHE_LEER_OPTION, array() );
+	$ab    = tamil_site_lesen_ab( TAMIL_SITE_SUCHE_LEER_TAGE );
+	$liste = array_filter( is_array( $liste ) ? $liste : array(), static fn( $w ): bool => is_array( $w ) && ( $w[1] ?? '' ) >= $ab );
+	uasort( $liste, static fn( array $a, array $b ): int => array( $b[0], $b[1] ) <=> array( $a[0], $a[1] ) );
+	return $liste;
+}
+
+function tamil_site_suche_leer_zeigen(): void {
+	$liste = array_slice( tamil_site_suche_leer(), 0, 20, true );
+	if ( ! $liste ) {
+		return;
+	}
+	echo '<h2>' . esc_html__( 'Gesucht und nicht gefunden', 'tamil-site' ) . '</h2><table class="widefat striped" style="max-width:36em"><thead><tr><th scope="col">' . esc_html__( 'Suchwort', 'tamil-site' ) . '</th><th scope="col" style="text-align:right">' . esc_html__( 'Suchen', 'tamil-site' ) . '</th><th scope="col">' . esc_html__( 'zuletzt', 'tamil-site' ) . '</th></tr></thead><tbody>';
+	foreach ( $liste as $wort => $w ) {
+		// Inzwischen gibt es etwas dazu? Der Link zeigt es.
+		printf( '<tr><td><a href="%s">%s</a></td><td style="text-align:right">%s</td><td>%s</td></tr>', esc_url( get_search_link( (string) $wort ) ), esc_html( (string) $wort ), esc_html( number_format_i18n( $w[0] ) ), esc_html( (string) mysql2date( 'd.m.Y', $w[1] ) ) );
+	}
+	echo '</tbody></table><p class="description">' . esc_html__( 'Dazu gibt es auf der Website noch nichts, vielleicht ein Thema. Ein fehlendes Schlagwort hilft ebenfalls. Letzte 90 Tage, ohne Angaben zur Person.', 'tamil-site' ) . '</p>';
+}
+
 /* ---- Ansehen ------------------------------------------------------------------------------ */
 
 /**
@@ -277,5 +337,6 @@ function tamil_site_lesen_seite(): void {
 		tamil_site_lesen_tabelle_zeigen( tamil_site_lesen_beste( $tage, 50 ) );
 		echo '</div>';
 	}
+	tamil_site_suche_leer_zeigen();
 	echo '<p class="description">' . esc_html__( 'Gezählt wird ein Artikel, der acht Sekunden zu sehen war, ohne Cookies und ohne IP-Adresse. Es sind Aufrufe, keine Besucher. Angemeldete zählen nicht.', 'tamil-site' ) . '</p></div>';
 }

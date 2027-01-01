@@ -60,3 +60,24 @@ def test_skript_nur_im_artikel_und_ohne_speicher(wp_cli, beitrag):
     assert "Set-Cookie" not in artikel.headers
     skript = artikel.text[artikel.text.index("gelesen\\/") - 200:][:900]
     assert "localStorage" not in skript and "cookie" not in skript
+
+
+def test_gesucht_und_nicht_gefunden(wp_cli):
+    alt = wp_cli("echo base64_encode( serialize( get_option( 'tamil_site_suche_leer', array() ) ) ); delete_option( 'tamil_site_suche_leer' );")
+    def suche(q, **kopf):
+        assert requests.get(f"{URL}/", params={"s": q}, headers=AN | {"Referer": URL + "/"} | kopf, timeout=30).status_code == 200
+    try:
+        suche("Xqzypqä  Wörter")
+        suche("xqzypqä wörter")
+        suche("xqzy anders", Referer="https://fremd.example/")
+        suche("xqzy bot", **{"User-Agent": "Googlebot/2.1"})
+        suche("xqzy@example.test")
+        suche("xqzy 0151 2345678")
+        suche("film")  # hat Treffer
+        r = json.loads(wp_cli("echo wp_json_encode( tamil_site_suche_leer() );"))
+        assert {k: v[0] for k, v in r.items()} == {"xqzypqä wörter": 2}
+        html = wp_cli("tamil_site_suche_leer_zeigen();")
+        assert "Gesucht und nicht gefunden" in html and "xqzypqä wörter" in html
+        assert wp_cli("""update_option( 'tamil_site_suche_leer', array( 'alt' => array( 9, '2020-01-01' ) ), false ); echo count( tamil_site_suche_leer() );""") == "0"
+    finally:
+        wp_cli(f"update_option( 'tamil_site_suche_leer', unserialize( base64_decode( '{alt}' ) ), false );")

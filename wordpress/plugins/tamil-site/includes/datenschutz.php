@@ -229,7 +229,7 @@ function tamil_site_daten_angaben(): array {
 	}
 	if ( $an( 'lesezahlen' ) ) {
 		/* translators: %d: Tage */
-		$aus[ __( 'Lesezahlen', 'tamil-site' ) ] = array( sprintf( __( 'Gezählt wird, wie oft ein Artikel an einem Tag gelesen wurde und aus welcher Richtung (zum Beispiel Google oder WhatsApp). Ohne Cookie, ohne IP-Adresse, ohne Wiedererkennung. Die Zahlen werden nach %d Tagen gelöscht.', 'tamil-site' ), TAMIL_SITE_LESEN_TAGE ) );
+		$aus[ __( 'Lesezahlen', 'tamil-site' ) ] = array( sprintf( __( 'Gezählt wird, wie oft ein Artikel an einem Tag gelesen wurde und aus welcher Richtung (zum Beispiel Google oder WhatsApp). Ohne Cookie, ohne IP-Adresse, ohne Wiedererkennung. Die Zahlen werden nach %d Tagen gelöscht.', 'tamil-site' ), TAMIL_SITE_LESEN_TAGE ), /* translators: %d: Tage */ sprintf( __( 'Bleibt eine Suche auf der Website ohne Ergebnis, wird das Suchwort %d Tage lang gezählt, ohne Angabe, wer gesucht hat.', 'tamil-site' ), TAMIL_SITE_SUCHE_LEER_TAGE ) );
 	}
 	if ( $an( 'einreichungen' ) ) {
 		$aus[ __( 'Formulare (Event, Beitrag, Kooperation, Werbung, Kontakt)', 'tamil-site' ) ] = array(
