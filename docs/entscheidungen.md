@@ -7,6 +7,10 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue fertig.“
 
+- **Feste im Kalender:** `/feste.ics` zum Abonnieren (ganze Tage, zeigen niemanden als beschäftigt), im Kalender der Redaktion
+  stehen sie im Kopf des Tages, die Suche führt direkt zu den Seiten Feste und Wochenende. · Website-Thread
+- **Handy-Leiste wiederholt die Anzeige im Text nicht:** Wirbt der Platz im Text für den WhatsApp-Kanal, zeigt die Leiste den
+  Terminhinweis. Gebuchte Anzeigen sind davon nicht berührt. · Website-Thread
 - **Die Redaktion bestimmt die Startseite (Beiträge → Startseite).** · Befund: Wer nicht Administrator ist, konnte nur mit
   „oben halten“ einen Aufmacher setzen; der Customizer verlangt eine Beitrags-ID, und die Top-Meldungen ließen sich gar nicht
   wählen. · Fünf Plätze im Aufmacher, drei Top-Meldungen, jeder „automatisch“ oder gesetzt, immer mit Ablauf (ohne Datum

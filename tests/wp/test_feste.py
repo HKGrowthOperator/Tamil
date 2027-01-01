@@ -32,3 +32,18 @@ def test_seite(wp, wp_cli):
 def test_suche_fuehrt_zu_den_festen(wp_cli):
     r = json.loads(wp_cli("""$z = static fn( $w ) => array_column( apply_filters( 'tamil_site_suche_ziele', array(), tamil_site_suche_norm( $w ) ), 'url' ); echo wp_json_encode( array( $z( 'Pongal' ), $z( 'diwa' ), $z( 'Po' ), $z( 'Visum' ) ) );"""))
     assert [any(u.endswith("/feste/") for u in x) for x in r] == [True, True, False, False]
+
+
+def test_feste_im_eigenen_kalender(wp, wp_cli):
+    da = json.loads(wp_cli("echo wp_json_encode( tamil_feste() );"))
+    r = requests.get(wp.url + "/feste.ics", timeout=60)
+    assert r.status_code == 200 and r.headers["Content-Type"].startswith("text/calendar")
+    assert r.text.count("BEGIN:VEVENT") == len(da) == r.text.count("TRANSP:TRANSPARENT")
+    assert all("DTSTART;VALUE=DATE:" + t.replace("-", "") in r.text and "SUMMARY:" + f["name"] in r.text for t, f in da.items())
+    assert all(len(z.encode()) <= 75 for z in r.text.split("\r\n"))
+    assert 'href="webcal:' in requests.get(wp.url + "/feste/", timeout=60).text
+
+
+def test_fest_steht_im_kalender_der_redaktion(wp_cli):
+    html = wp_cli("""wp_set_current_user( 1 ); $_GET['monat'] = '2027-10'; ob_start(); tamil_site_kalender_seite(); echo ob_get_clean();""")
+    assert '<p class="tk-fest">Deepavali</p>' in html and html.count('class="tk-fest"') == 3

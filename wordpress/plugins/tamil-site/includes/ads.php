@@ -486,6 +486,10 @@ function tamil_site_anzeige_inhalt( string $platz ): array {
 		return array( tamil_site_anzeige_fremd( $html, $platz ), false, '' );
 	}
 	$vorlage = (string) ( $settings['eigen'][ $platz ] ?? '' );
+	// Die Handy-Leiste wirbt nicht für den Kanal, wenn die Anzeige im Text es schon tut: dann der Terminhinweis
+	if ( 'mobile' === $platz && str_starts_with( $vorlage, 'whatsapp' ) && str_starts_with( (string) ( $settings['eigen']['inarticle'] ?? '' ), 'whatsapp' ) && ! empty( tamil_site_eigenanzeige_gezeigt()['inarticle'] ) ) {
+		$vorlage = 'event';
+	}
 	// Nie Werbung für die Seite, auf der man gerade ist („Werben auf Tamil.de“ auf /werben/)
 	$ziel = (string) ( tamil_site_eigenanzeige_vorlagen()[ $vorlage ]['url'] ?? '' );
 	if ( '' !== $ziel && tamil_site_ist_aktuelle_seite( $ziel ) ) {

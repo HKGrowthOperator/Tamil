@@ -19,6 +19,7 @@ $tamil_jahr      = '';
 		<p class="seitenkopf__zeile"><?php echo esc_html( $tamil_feste ? __( 'Die Tage folgen dem Kalender in Tamil Nadu. Tempel und Vereine hier feiern manchmal an einem anderen Tag.', 'tamil' ) : __( 'Die nächsten Tage tragen wir bald ein.', 'tamil' ) ); ?></p>
 		<p class="aktionen">
 			<?php if ( $tamil_feste ) : ?>
+				<a class="textlink" href="<?php echo esc_url( (string) preg_replace( '#^https?:#', 'webcal:', home_url( '/feste.ics' ) ), array( 'webcal' ) ); ?>"><?php esc_html_e( 'In den eigenen Kalender', 'tamil' ); ?></a>
 				<a class="textlink" href="<?php echo esc_url( tamil_wa_teilen( __( 'Tamilische Feste auf Tamil.de', 'tamil' ), tamil_eigene_url( 'feste' ) ) ); ?>"><?php esc_html_e( 'Per WhatsApp schicken', 'tamil' ); ?></a>
 			<?php endif; ?>
 			<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'events' )['url'] ); ?>"><?php esc_html_e( 'Alle Events', 'tamil' ); ?></a>
