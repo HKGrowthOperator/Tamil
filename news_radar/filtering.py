@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 from difflib import SequenceMatcher
 
@@ -226,8 +227,11 @@ def eindeutig(item: NewsItem, settings: Settings) -> bool:
     source = quelle_fuer(item, settings)
     if item.kind != "news" or (source and source.min_score == 0 and not source.bezug_noetig):
         return True
-    # GDELT sucht im Volltext: dort zählt nur der Titel, eine Nebenbemerkung im Artikel macht ihn nicht zum Thema
-    roh = item.title if source and source.type == "gdelt" else _ohne_verlag(item, source)
+    # Google News und GDELT suchen im Volltext: dort zählt nur der Titel, eine Nebenbemerkung im Artikel (Anriss aus
+    # agents/fundstelle.py) macht ihn nicht zum Thema
+    roh = _ohne_verlag(item, source)
+    if source and source.type in ("gdelt", "gnews_region"):
+        roh = _ohne_verlag(replace(item, summary=""), source)
     text = _TAMIL_NADU_RE.sub(" ", roh)
     stark = any(t in text if _TAMIL_SCRIPT.search(t) else re.search(rf"(?<![\w]){re.escape(t)}", text, re.I)
                 for t in settings.bezug_stark)

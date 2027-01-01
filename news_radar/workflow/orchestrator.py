@@ -24,8 +24,8 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
 from .. import filtering, images, notify, schalter, sources, termine
-from ..agents import (Kontext, cluster, copydesk, dubletten, factcheck, media, nachrecherche, pruefer, relevance, research,
-                      schreiben, seo)
+from ..agents import (Kontext, cluster, copydesk, dubletten, factcheck, fundstelle, media, nachrecherche, pruefer,
+                      relevance, research, schreiben, seo)
 from ..config import Settings
 from ..pipeline import Result, category_label, quelle_name, refresh_kino, stale_event_date
 from ..store import OPEN_STATES, Store, now_iso
@@ -166,6 +166,7 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     # gespeicherte Funde belegen keine Plätze je Quelle und werden nicht bei jedem Scan neu zugeordnet
     seen = store.seen_uids() | gespeichert.keys()
     stats: Counter = Counter(gesammelt=len(items))
+    items, stats["artikel_gelesen"] = fundstelle.ergaenzen(ctx, items, seen, now)  # Stichwort steht nur im Artikel
     stats["veraltet_wartend"] = aussortiert_alt
     stats["kino_aktualisiert"] = len(refresh_kino(items, store, seen))
     # Ähnliche Titel nicht verwerfen (wie v1), sondern dem Clustering geben: sie reichern bestehende Storys an

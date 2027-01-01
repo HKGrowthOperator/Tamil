@@ -404,7 +404,6 @@ max_items = 5
 interval_minutes = 15
 [source.params]
 timespan = "2d"
-artikel_je_lauf = 6  # so viele Artikel ohne Stichwort im Titel werden je Lauf gelesen, um die Fundstelle zu zeigen
 
 # ---- Token-APIs (optional) ----
 [[source]]

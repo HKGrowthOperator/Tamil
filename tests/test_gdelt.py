@@ -22,35 +22,21 @@ def artikel(titel, url="https://www.lokal.de/a", domain="lokal.de"):
 
 @pytest.fixture
 def quelle(monkeypatch):
-    sources._GDELT_GELESEN.clear()
     s = load_settings()
     return s, next(q for q in s.sources if q.type == "gdelt")
 
 
-def test_treffer_im_titel_und_im_text(quelle, monkeypatch):
+def test_treffer_mit_direkter_adresse_und_verlag(quelle, monkeypatch):
     s, q = quelle
     monkeypatch.setattr(sources, "_get", lambda url, **kw: antwort([
         artikel("Tamilischer Verein feiert , sagt der Chef", "https://a.de/1"),
         artikel("Fest der Kulturen in Konz", "https://b.de/2", "b.de"), artikel("", "https://c.de/3"),
         artikel("Böse", "javascript:alert(1)")]))
-    gelesen = []
-    monkeypatch.setattr(sources, "fetch_article_text", lambda u: gelesen.append(u) or (
-        "Hunderte kamen auf den Marktplatz. " * 12 + "Die tamilische Tanzgruppe aus Trier eröffnete das Programm."))
     items = sources.fetch_gdelt(q, s)
     assert [i.title for i in items] == ["Tamilischer Verein feiert, sagt der Chef", "Fest der Kulturen in Konz"]
-    assert quelle_name(items[1]) == "b.de"
+    assert quelle_name(items[1]) == "b.de" and items[1].source == "GDELT · b.de"
     assert items[0].published == datetime(2027, 1, 1, 10, 15, tzinfo=timezone.utc) and items[0].url == "https://a.de/1"
-    assert "tamilische Tanzgruppe aus Trier" in items[1].summary and items[1].source == "GDELT · b.de"
-    sources.fetch_gdelt(q, s)
-    assert gelesen == ["https://b.de/2"]  # nur ohne Stichwort im Titel, nur einmal
-    assert filtering.eindeutig(items[0], s) and not filtering.eindeutig(items[1], s)  # Nebenbemerkung: erst Haiku
-
-
-def test_hoechstens_so_viele_artikel_wie_eingestellt(quelle, monkeypatch):
-    s, q = quelle
-    monkeypatch.setattr(sources, "_get", lambda url, **kw: antwort([artikel("Stadtfest", f"https://b.de/{n}") for n in range(9)]))
-    monkeypatch.setattr(sources, "fetch_article_text", lambda u: "")
-    assert len(sources.fetch_gdelt(q, s)) == 6 and len(sources.fetch_gdelt(q, s)) == 9
+    assert filtering.eindeutig(items[0], s) and not filtering.eindeutig(items[1], s)
 
 
 def test_klartext_statt_json(quelle, monkeypatch):

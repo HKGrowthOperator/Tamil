@@ -77,7 +77,7 @@ def pruefen(ctx: Kontext, kandidaten: list[NewsItem]) -> tuple[list[NewsItem], s
     system = prompts.load_prompt("signal")
     for start in range(0, len(kandidaten), BUENDEL):
         buendel = kandidaten[start:start + BUENDEL]
-        meldungen = [{"nr": n, "titel": i.title, "zusammenfassung": i.summary[:400], "quelle": i.source,
+        meldungen = [{"nr": n, "titel": i.title, "zusammenfassung": i.summary[:900], "quelle": i.source,
                       "ort": i.ort} for n, i in enumerate(buendel, 1)]
         try:
             antwort = ctx.claude.call("signal", system, json_block("meldungen", meldungen), SignalErgebnis)

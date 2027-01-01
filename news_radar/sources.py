@@ -280,23 +280,10 @@ def fetch_gnews(source: Source, settings: Settings) -> list[NewsItem]:
 
 # ---- GDELT (freie Nachrichtensuche) --------------------------------------------------
 
-_GDELT_TREFFER_RE = re.compile(r"tamil|tamoul|sri[- ]?lank|eelam|jaffna|hindu|[\u0b80-\u0bff]", re.I)
-_GDELT_GELESEN: dict[str, str] = {}  # Adresse → Anriss, damit ein Artikel nicht alle 15 Minuten neu gelesen wird
-
-
-def _gdelt_anriss(url: str) -> str:
-    """Der Satz des Artikels, der den Treffer erklärt, samt Umgebung; leer, wenn der Text nicht lesbar ist."""
-    text = fetch_article_text(url)
-    m = _GDELT_TREFFER_RE.search(text)
-    if not m:
-        return ""
-    return clean_text(text[:200] + " … " + text[max(200, m.start() - 250):m.end() + 350])[:900]
-
-
 @fetcher("gdelt")
 def fetch_gdelt(source: Source, settings: Settings) -> list[NewsItem]:
-    """Eine Abfrage je Lauf. GDELT nennt nur Titel und Adresse; steht das Stichwort nicht im Titel, wird der Artikel
-    gelesen (höchstens `artikel_je_lauf`). Was nicht an die Reihe kommt, folgt beim nächsten Lauf."""
+    """Eine Abfrage je Lauf. GDELT nennt nur Titel und Adresse; steht das Stichwort nicht im Titel, liest
+    agents/fundstelle.py vor der Auswahl den Artikel."""
     resp = _get("https://api.gdeltproject.org/api/v2/doc/doc", timeout=30, params={
         "query": source.query, "mode": "artlist", "format": "json", "sort": "datedesc", "maxrecords": 75,
         "timespan": source.params.get("timespan", "2d")})
@@ -307,23 +294,14 @@ def fetch_gdelt(source: Source, settings: Settings) -> list[NewsItem]:
         if "limit requests" in hinweis.lower():
             raise RateLimited(hinweis) from exc
         raise ValueError(f"GDELT: {hinweis}") from exc
-    lesen, ende = int(source.params.get("artikel_je_lauf", 6)), time.monotonic() + 20
     items: list[NewsItem] = []
     for a in artikel:
         url, titel = a.get("url") or "", re.sub(r"\s+([,.:;!?])", r"\1", clean_text(a.get("title") or ""))
         if not titel or not url.startswith(("https://", "http://")):
             continue
-        anriss = _GDELT_GELESEN.get(url, "")
-        if url not in _GDELT_GELESEN and not _GDELT_TREFFER_RE.search(titel):
-            if lesen <= 0 or time.monotonic() > ende:
-                continue
-            lesen -= 1
-            if len(_GDELT_GELESEN) > 2000:
-                _GDELT_GELESEN.clear()
-            anriss = _GDELT_GELESEN[url] = _gdelt_anriss(url)
         gesehen = _gdelt_zeit(a.get("seendate"))
         items.append(NewsItem(
-            title=titel, url=url, summary=anriss, source=f"{source.name} · {a.get('domain') or ''}".strip(" ·"),
+            title=titel, url=url, summary="", source=f"{source.name} · {a.get('domain') or ''}".strip(" ·"),
             published=gesehen or datetime.now(timezone.utc), language=source.language, source_published=gesehen))
     return items
 

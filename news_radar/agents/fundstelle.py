@@ -1,0 +1,113 @@
+"""Steht es im Artikel? Treffer einer Volltextsuche, deren Überschrift nichts Tamilisches nennt, vor der Auswahl lesen.
+
+Google News und GDELT suchen im ganzen Artikel, liefern aber nur die Überschrift: „Autorin liest in Berlin“, „Brand in
+Hamm“, „Familie darf bleiben“. Ohne Stichwort fielen solche Meldungen bis 01.01.2027 still heraus. Hier wird der Artikel
+gelesen und der Satz mit dem Stichwort als Anriss an die Meldung gehängt; ob das Thema passt, entscheidet danach wie
+immer der Vorfilter und im Zweifel Haiku. Gelesen wird höchstens JE_SCAN je Scan und jede Adresse nur einmal: Der Scan
+läuft als eigener Prozess, deshalb steht das Ergebnis in der Datenbank (Tabelle fundstellen).
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta
+
+from .. import filtering, schalter
+from ..sources import NewsItem, clean_text
+from ..store import now_iso
+from . import Kontext, verlag
+
+log = logging.getLogger(__name__)
+
+JE_SCAN, JE_SEITE, MAX_SEKUNDEN, TAGE = 12, 2, 45, 14
+SUCHDIENSTE = ("gnews_region", "gdelt")
+TREFFER_RE = re.compile(r"tamil|tamoul|tamul|sri[- ]?lank|srilank|eelam|jaffna|hindu|[\u0b80-\u0bff]", re.I)
+
+
+def anriss(text: str) -> str:
+    """Der Satz des Artikels, der den Treffer erklärt, samt Umgebung und dem Anfang; leer ohne Treffer."""
+    m = TREFFER_RE.search(text or "")
+    if not m:
+        return ""
+    if m.start() < 450:
+        return clean_text(text[:m.end() + 350])[:900]
+    return clean_text(text[:200] + " … " + text[m.start() - 250:m.end() + 350])[:900]
+
+
+def _lesen(ctx: Kontext, item: NewsItem, dienst: str) -> str:
+    from ..writer import split_source_suffix
+
+    url = item.url
+    if dienst == "gnews_region":  # der Google-Link hat keinen Text: Artikel beim Verlag suchen
+        if not item.verlag_url:
+            return ""
+        url = verlag.artikel_finden(ctx, item.verlag_url, split_source_suffix(clean_text(item.title))[0])
+    return anriss(ctx.text_von(url)) if url else ""
+
+
+def _stumm(item: NewsItem, settings) -> bool:
+    titel = filtering._ohne_verlag(item, filtering.quelle_fuer(item, settings))
+    return item.kind == "news" and not TREFFER_RE.search(titel) and not filtering.hat_bezug(item, settings) and not any(
+        filtering._contains(titel, t) for t in settings.kollywood)
+
+
+def ergaenzen(ctx: Kontext, items: list[NewsItem], gesehen: set[str], now: datetime) -> tuple[list[NewsItem], int]:
+    """(Meldungen mit Anriss, Zahl der gelesenen Artikel). Stumme Treffer, die in diesem Scan nicht mehr gelesen werden,
+    fehlen in der Liste: Sie kommen mit dem nächsten Abruf der Quelle wieder."""
+    s, store = ctx.settings, ctx.store
+    grenze = now - timedelta(hours=s.max_age_hours)
+    out, stumm = [], {}
+    for item in items:
+        quelle = filtering.quelle_fuer(item, s)
+        if (quelle and quelle.type in SUCHDIENSTE and item.uid not in gesehen and item.published >= grenze
+                and _stumm(item, s)):
+            stumm.setdefault(item.uid, (item, quelle.type))
+        else:
+            out.append(item)
+    if not stumm:
+        return out, 0
+    store._write("DELETE FROM fundstellen WHERE ts < ?", ((now - timedelta(days=TAGE)).isoformat(timespec="seconds"),))
+    bekannt = dict(store.db.execute("SELECT uid, anriss FROM fundstellen").fetchall())
+    offen, je_seite = [], {}
+    for uid, (item, dienst) in sorted(stumm.items(), key=lambda x: x[1][0].published, reverse=True):
+        if uid in bekannt:
+            item.summary = bekannt[uid] or item.summary
+            out.append(item)
+            continue
+        seite = verlag._host(item.verlag_url or item.url)
+        if len(offen) < JE_SCAN and je_seite.get(seite, 0) < JE_SEITE:
+            je_seite[seite] = je_seite.get(seite, 0) + 1
+            offen.append((item, dienst))
+    out += _alle_lesen(ctx, offen)
+    return out, len(offen)
+
+
+def _alle_lesen(ctx: Kontext, offen: list[tuple[NewsItem, str]]) -> list[NewsItem]:
+    """Parallel lesen, Ergebnis je Artikel merken. Was nach MAX_SEKUNDEN nicht da ist, zählt als nicht gelesen."""
+    if not offen:
+        return []
+    fertig, ende = [], time.monotonic() + MAX_SEKUNDEN
+    pool = ThreadPoolExecutor(max_workers=6)
+    auftraege = {pool.submit(_lesen, ctx, item, dienst): item for item, dienst in offen}
+    try:
+        for f in as_completed(auftraege, timeout=max(1, ende - time.monotonic())):
+            item = auftraege[f]
+            try:
+                text = f.result()
+            except schalter.Gestoppt:
+                raise
+            except Exception as exc:  # noqa: BLE001 – nicht lesbar: einmal versucht, die Überschrift entscheidet
+                log.info("Fundstelle: %s nicht gelesen (%s)", item.url[:100], exc)
+                text = ""
+            ctx.store._write("INSERT OR REPLACE INTO fundstellen (uid, url, anriss, ts) VALUES (?,?,?,?)",
+                             (item.uid, item.url, text, now_iso()))
+            item.summary = text or item.summary
+            fertig.append(item)
+    except TimeoutError:
+        log.info("Fundstelle: Zeit um, %d von %d Artikeln gelesen", len(fertig), len(offen))
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    return fertig
