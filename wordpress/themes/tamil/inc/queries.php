@@ -459,21 +459,40 @@ function tamil_flush_auswahl_meta( $meta_id, $post_id, $meta_key ): void {
 }
 
 /**
- * „Mehr aus …“: drei Beiträge der Hauptkategorie, aufgefüllt mit den neuesten.
+ * „Weiterlesen“: erst Beiträge mit denselben Schlagwörtern (je seltener das gemeinsame Schlagwort, desto weiter vorn,
+ * bei Gleichstand der neuere), dann die neuesten der Hauptkategorie, dann die neuesten überhaupt. Ankündigungen von
+ * Terminen, die schon vorbei sind, fallen weg.
  *
  * @return int[]
  */
 function tamil_related( int $post_id, int $anzahl = 3 ): array {
+	$gueltig = static fn( int $id ): bool => ! tamil_termin_vorbei( (string) get_post_meta( $id, 'event_datum', true ), (string) get_post_meta( $id, 'event_ende', true ) );
+	$punkte  = array();
+	$tags    = get_the_tags( $post_id );
+	foreach ( is_array( $tags ) ? $tags : array() as $tag ) {
+		if ( $tag->count < 2 ) {
+			continue;
+		}
+		foreach ( tamil_ids(
+			array(
+				'posts_per_page' => 20,
+				'tag_id'         => $tag->term_id,
+			),
+			array( $post_id )
+		) as $id ) {
+			$punkte[ $id ] = ( $punkte[ $id ] ?? 0 ) + 1 / $tag->count;
+		}
+	}
+	$punkte = array_filter( $punkte, $gueltig, ARRAY_FILTER_USE_KEY );
+	uksort( $punkte, static fn( $a, $b ) => array( $punkte[ $b ], get_post_time( 'U', true, $b ) ) <=> array( $punkte[ $a ], get_post_time( 'U', true, $a ) ) );
+	$ids = array_slice( array_keys( $punkte ), 0, $anzahl );
+
 	$kat = tamil_hauptkategorie( $post_id );
-	$ids = $kat ? tamil_ids(
-		array(
-			'posts_per_page' => $anzahl,
-			'cat'            => $kat->term_id,
-		),
-		array( $post_id )
-	) : array();
-	if ( count( $ids ) < $anzahl ) {
-		$ids = array_merge( $ids, tamil_ids( array( 'posts_per_page' => $anzahl - count( $ids ) ), array_merge( $ids, array( $post_id ) ) ) );
+	foreach ( array_filter( array( $kat ? array( 'cat' => $kat->term_id ) : null, array() ), 'is_array' ) as $args ) {
+		if ( count( $ids ) < $anzahl ) {
+			$neu = tamil_ids( array_merge( $args, array( 'posts_per_page' => $anzahl + 12 ) ), array_merge( $ids, array( $post_id ) ) );
+			$ids = array_slice( array_merge( $ids, array_values( array_filter( $neu, $gueltig ) ) ), 0, $anzahl );
+		}
 	}
 	return $ids;
 }
