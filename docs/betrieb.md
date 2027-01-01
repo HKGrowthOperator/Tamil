@@ -99,7 +99,9 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
 ## Sicherung und Wiederherstellung
 
 - Radar: täglich 03:00 `python -m news_radar sicherung erstellen --ziel /app/data/backup`; wiederherstellen per
-  „Execute command“ mit `python -m news_radar sicherung wiederherstellen <stand>` (prüft Integrität vorher).
+  „Execute command“: im Cockpit den Stopp-Schalter „alles“ setzen, `python -m news_radar sicherung wiederherstellen
+  <YYYY-MM-DD>` (prüft Integrität vorher; ohne Datum nennt der Befehl die vorhandenen Stände), danach die App neu
+  starten. Der bisherige Stand bleibt als `radar.sqlite.vor-restore-<Zeit>` liegen.
 - Aufbewahrt werden 14 Stände der Datenbank und 3 Bildarchive; fehlt zum Stand ein Bildarchiv, nimmt die
   Wiederherstellung das nächste spätere. Alles liegt auf demselben Volume wie das Original: für einen Ausfall des Servers
   das Volume in Coolify zusätzlich nach außen sichern.

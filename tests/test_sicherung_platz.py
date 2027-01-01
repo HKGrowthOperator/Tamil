@@ -39,3 +39,24 @@ def test_abbruch_laesst_den_stand_des_tages_heil(tmp_path, monkeypatch):
         sicherung.erstellen(daten, ziel, "2027-01-01")
     assert (ziel / "bilder-2027-01-01.tgz").read_bytes() == vorher and not list(ziel.glob("*.teil"))
     assert sicherung.pruefen(ziel / "radar-2027-01-01.sqlite")["integritaet"] == "ok"
+
+
+def test_wiederherstellen_im_container_wie_in_der_anleitung(tmp_path, monkeypatch, capsys):
+    """Der Befehl aus docs/betrieb.md suchte neben data/ statt in data/backup und nahm den Stand nicht an: im Notfall
+    wäre nichts zurückgekommen."""
+    from news_radar.__main__ import main
+
+    daten, _ = _daten(tmp_path)
+    monkeypatch.setenv("RADAR_DATA_DIR", str(daten))
+    sicherung.erstellen(daten, daten / "backup", "2027-01-01")
+    with Store(daten / "radar.sqlite") as s:
+        s.event("danach")
+    with pytest.raises(SystemExit, match="2027-01-01"):
+        main(["sicherung", "wiederherstellen"])
+    with pytest.raises(SystemExit, match="fehlt.*Vorhandene Stände.*2027-01-01"):
+        main(["sicherung", "wiederherstellen", "2026-12-24"])
+    assert main(["sicherung", "wiederherstellen", "2027-01-01"]) == 0
+    assert "neu starten" in capsys.readouterr().out
+    with Store(daten / "radar.sqlite") as s:
+        assert not s.db.execute("SELECT 1 FROM log WHERE event = 'danach'").fetchone()
+    assert list(daten.glob("radar.sqlite.vor-restore-*"))

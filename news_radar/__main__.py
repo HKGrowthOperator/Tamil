@@ -181,7 +181,8 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--wer", default="konsole", help="Person für das Protokoll (Standard: konsole)")
     sich = sub.add_parser("sicherung", help="Sicherung und Wiederherstellung")
     sich.add_argument("aktion", choices=("erstellen", "pruefen", "wiederherstellen"))
-    sich.add_argument("--ziel", default="", help="Ordner der Sicherungen (Standard: <App>/backup)")
+    sich.add_argument("stand", nargs="?", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD (wie --datum)")
+    sich.add_argument("--ziel", default="", help="Ordner der Sicherungen (Standard: wo der Betrieb sie ablegt)")
     sich.add_argument("--datum", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD")
     ber = sub.add_parser("bericht", help="Wochenbericht der Redaktion")
     ber.add_argument("--woche", action="store_true", help="letzte 7 Tage (Standard)")
@@ -289,17 +290,23 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "sicherung":
         from . import sicherung
 
-        ziel = Path(args.ziel) if args.ziel else settings.data_dir.parent / "backup"
+        ziel = Path(args.ziel) if args.ziel else sicherung.ordner(settings.data_dir)
         if args.aktion == "erstellen":
             out = sicherung.erstellen(settings.data_dir, ziel)
             print(f"Sicherung: {out['datenbank']} · {out['bilder']}")
             return 0
-        if not args.datum:
-            raise SystemExit("--datum YYYY-MM-DD fehlt")
-        if args.aktion == "pruefen":
-            print(sicherung.pruefen(ziel / f"radar-{sicherung.stand(args.datum)}.sqlite"))
-            return 0
-        print(f"Wiederhergestellt: {sicherung.wiederherstellen(settings.data_dir, ziel, args.datum)}")
+        datum = args.datum or args.stand
+        vorhanden = f"Vorhandene Stände in {ziel}: {', '.join(sicherung.staende(ziel)) or 'keine'}"
+        if not datum:
+            raise SystemExit(f"Stand fehlt (YYYY-MM-DD). {vorhanden}")
+        try:
+            if args.aktion == "pruefen":
+                print(sicherung.pruefen(ziel / f"radar-{sicherung.stand(datum)}.sqlite"))
+                return 0
+            print(f"Wiederhergestellt: {sicherung.wiederherstellen(settings.data_dir, ziel, datum)}")
+            print("Jetzt die App neu starten, damit alle Dienste mit diesem Stand arbeiten.")
+        except ValueError as exc:
+            raise SystemExit(f"{exc}. {vorhanden}") from None
         return 0
 
     if args.cmd == "bericht":

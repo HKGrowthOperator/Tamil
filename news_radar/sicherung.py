@@ -31,6 +31,17 @@ def stand(stamp: str) -> str:
     return stamp
 
 
+def staende(quelle: Path) -> list[str]:
+    """Gesicherte Stände der Datenbank, der jüngste zuerst."""
+    return sorted((p.name[6:16] for p in quelle.glob("radar-*.sqlite") if _EIGENE_RE.fullmatch(p.name)), reverse=True)
+
+
+def ordner(data_dir: Path) -> Path:
+    """Wo die Sicherungen liegen: im Container data/backup (so legt `dienst` sie ab), mit systemd backup/ neben data/."""
+    im_container = data_dir / "backup"
+    return im_container if staende(im_container) else data_dir.parent / "backup"
+
+
 def _sqlite_kopie(von: Path, nach: Path) -> None:
     """Konsistente Kopie über die SQLite-Backup-API: berücksichtigt Daten, die noch im WAL stehen, und Sperren."""
     quelle = sqlite3.connect(von)

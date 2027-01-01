@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Wiederherstellen klappt jetzt so, wie es in der Anleitung steht.** · Befund 01.01. · Der Befehl suchte im Container
+  neben `data/` statt in `data/backup` und nahm den Stand nur als `--datum`. Im Notfall wäre nichts zurückgekommen.
+  Fehlt der Stand, nennt er jetzt die vorhandenen.
 - **Landespolitik um Vijay ist kein Kino.** · Befund 01.01. · Joseph Vijay ist seit Mai 2026 Chief Minister von Tamil
   Nadu. Jede Meldung „CM Vijay …“ lief über seinen Namen als Kollywood durch (am 12.11. als Restfall notiert, inzwischen
   täglich). Ohne Filmwort, anderen Star oder DACH-Bezug fällt sie jetzt als „ausland“ heraus. Die Anweisungen für
