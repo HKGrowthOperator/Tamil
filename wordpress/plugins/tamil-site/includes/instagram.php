@@ -611,3 +611,34 @@ function tamil_site_ig_hinweis(): void {
 	printf( '<div class="notice notice-%s"><p>%s</p></div>', esc_attr( $art ), esc_html( $text ) );
 }
 add_action( 'admin_notices', 'tamil_site_ig_hinweis' );
+
+/**
+ * „Was ansteht“: meldet, wenn der Abruf nicht mehr geht (Token abgelaufen) oder seit Stunden keiner lief. Sonst merkt es
+ * erst, wer zufällig die Instagram-Liste öffnet.
+ *
+ * @param array<int,array{text:string,url:string}> $punkte Punkte.
+ * @return array<int,array{text:string,url:string}>
+ */
+function tamil_site_ig_uebersicht( $punkte ): array {
+	$punkte = (array) $punkte;
+	$stand  = (array) get_option( 'tamil_site_ig_stand', array() );
+	if ( ! $stand || ! tamil_site_funktion_an( 'instagram' ) || ! tamil_site_ig_bereit() ) {
+		return $punkte;
+	}
+	$text = '';
+	if ( '' !== (string) ( $stand['fehler'] ?? '' ) ) {
+		/* translators: %s: Fehler */
+		$text = sprintf( __( 'Instagram wird nicht mehr abgerufen: %s', 'tamil-site' ), $stand['fehler'] );
+	} elseif ( (int) $stand['zeit'] < time() - 6 * HOUR_IN_SECONDS ) {
+		/* translators: %s: Datum und Uhrzeit */
+		$text = sprintf( __( 'Instagram: seit %s kein Abruf', 'tamil-site' ), wp_date( 'd.m.Y, H:i', (int) $stand['zeit'] ) );
+	}
+	if ( '' !== $text ) {
+		$punkte[] = array(
+			'text' => $text,
+			'url'  => admin_url( 'edit.php?post_type=' . TAMIL_SITE_IG_TYP ),
+		);
+	}
+	return $punkte;
+}
+add_filter( 'tamil_site_uebersicht', 'tamil_site_ig_uebersicht' );
