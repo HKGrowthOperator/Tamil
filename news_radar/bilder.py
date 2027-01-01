@@ -166,6 +166,24 @@ def heikel_mehrsprachig(texte) -> str:
     return ""
 
 
+def heikle_story(store, settings: Settings, story_id: int, texte=()) -> str:
+    """Grund, warum die Story als heikel gilt (Markierung, Titel, Rubrik oder ein Wort in `texte`); leer = nicht."""
+    from .agents.factcheck import sensibel_treffer
+    from .social import regelwerk
+    from .workflow import repo
+
+    story = repo.story(store, story_id) or {}
+    if story.get("sensibel"):
+        return "heikles Thema: Story ist als sensibel markiert"
+    # Rubrik der Story als Slug und Name (die Rubrik des Entwurfs gibt der Aufrufer in `texte` mit)
+    kategorie = story.get("kategorie") or ""
+    namen = [c.label for c in settings.categories if c.slug == kategorie]
+    texte = [t for t in (story.get("titel") or "", kategorie, *namen, *texte) if isinstance(t, str) and t.strip()]
+    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
+        texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
+    return f"heikles Thema („{treffer}“)" if treffer else ""
+
+
 def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, grenze: bool = True,
                       jetzt: datetime | None = None) -> str:
     """Leer, wenn für diese Story ein neues KI-Symbolbild entstehen darf – sonst der Grund (Spezifikation Bilder 4.2).
@@ -176,23 +194,10 @@ def symbolbild_sperre(store, settings: Settings, story_id: int, texte=(), *, gre
     RADAR_KI_BILDER_JE_ARTIKEL je Story und höchstens RADAR_KI_BILDER_TAG am Tag (Europe/Berlin, alle Storys; beides
     mit `grenze`). Auch „Neu generieren“ im Cockpit prüft hiermit.
     Offen (nicht gebaut): 4.2 Punkt 3 „nicht bei Berichten über eine bestimmte Person“ (nicht sicher erkennbar)."""
-    from .agents.factcheck import sensibel_treffer
-    from .social import regelwerk
-    from .workflow import repo
-
     if not settings.bild_ki_freigabe:
         return "KI-Symbolbilder nicht freigegeben (BILD_KI_FREIGABE)"
-    story = repo.story(store, story_id) or {}
-    if story.get("sensibel"):
-        return "heikles Thema: Story ist als sensibel markiert – kein KI-Bild, die Bildkarte bleibt"
-    # Rubrik der Story als Slug und Name (die Rubrik des Entwurfs gibt der Aufrufer in `texte` mit)
-    kategorie = story.get("kategorie") or ""
-    namen = [c.label for c in settings.categories if c.slug == kategorie]
-    texte = [t for t in (story.get("titel") or "", kategorie, *namen, *texte) if isinstance(t, str) and t.strip()]
-    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
-        texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
-    if treffer:
-        return f"heikles Thema („{treffer}“) – kein KI-Bild, die Bildkarte bleibt"
+    if grund := heikle_story(store, settings, story_id, texte):
+        return f"{grund} – kein KI-Bild, die Bildkarte bleibt"
     if grenze and ki_bilder(store, story_id) >= settings.ki_bilder_je_artikel:
         return (f"höchstens {settings.ki_bilder_je_artikel} KI-Bild(er) je Story (RADAR_KI_BILDER_JE_ARTIKEL) – "
                 "schon erreicht")

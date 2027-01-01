@@ -177,6 +177,12 @@ def alt_fuer_karte(titel: str) -> str:
     return f"{KARTEN_ALT}{titel}"[:ALT_MAX]
 
 
+def alt_fuer_symbolfoto(titel: str) -> str:
+    """Archiv-, Stock- und Poolbilder werden erst nach dem Text ausgesucht: Der Alt-Text sagt nur, wofür das Bild
+    steht, und behauptet keinen Inhalt, den niemand gesehen hat."""
+    return f"Symbolbild zum Thema: {titel}"[:ALT_MAX]
+
+
 def ist_karten_alt(alt: str | None) -> bool:
     return (alt or "").startswith(KARTEN_ALT)
 

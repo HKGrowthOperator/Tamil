@@ -130,3 +130,38 @@ def test_stockfoto_nicht_zweimal_dasselbe(monkeypatch):
     assert images.from_pexels("tempel", "k", "s").quelle_url.endswith("/1")
     assert images.from_pexels("tempel", "k", "s", {"https://pexels.com/1"}).quelle_url.endswith("/2")
     assert images.from_pexels("tempel", "k", "s", {"https://pexels.com/1", "https://pexels.com/2"}).quelle_url.endswith("/1")
+
+
+def _pexels(monkeypatch, ctx, daten):
+    from news_radar import images
+
+    class Antwort:
+        raise_for_status = staticmethod(lambda: None)
+        json = staticmethod(lambda: {"photos": [{"url": "https://pexels.com/1", "photographer": "P", "width": 1600,
+                                                 "height": 900, "src": {"large2x": "https://i/1.jpg"}}]})
+
+    ctx.settings.pexels_key = "k"
+    monkeypatch.setattr(images.requests, "get", lambda *a, **kw: Antwort())
+    monkeypatch.setattr(images, "_download", lambda url: daten)
+
+
+def test_stockfoto_ist_als_symbolfoto_erkennbar_und_behauptet_nichts(ctx, monkeypatch):
+    _pexels(monkeypatch, ctx, _png())
+    bild, _ = media.besorgen(ctx, STORY, {**FELDER, "bild_alt": "Priester vor dem Tempel in Hamm"}, "s1",
+                             kategorie_label="Community")
+    assert bild.image.credit == bild.attribution == "Symbolfoto: P / Pexels"
+    assert bild.felder["alt"] == "Symbolbild zum Thema: Tempelfest in Hamm"
+
+
+def test_heikles_thema_bekommt_kein_fremdes_foto(ctx, monkeypatch):
+    _pexels(monkeypatch, ctx, _png())
+    bild, versucht = media.besorgen(ctx, STORY, {**FELDER, "titel": "Messerangriff am Tempel in Hamm"}, "s1",
+                                    kategorie_label="Community")
+    assert bild.image.origin == "karte" and {"archiv", "stock", "pool"} <= set(versucht)
+
+
+@pytest.mark.parametrize("daten", [b"<html>Fehler</html>", b""])
+def test_kaputtes_stockfoto_haelt_die_story_nicht_an(ctx, monkeypatch, daten):
+    _pexels(monkeypatch, ctx, daten)
+    bild, versucht = media.besorgen(ctx, STORY, FELDER, "s1", kategorie_label="Community")
+    assert bild.image.origin == "karte" and "stock" in versucht

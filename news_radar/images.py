@@ -214,7 +214,7 @@ def from_unsplash(query: str, key: str, slug: str, benutzt: frozenset[str] | set
     # Unsplash-Richtlinie: Download-Endpoint aufrufen
     requests.get(photo["links"]["download_location"], headers={"Authorization": f"Client-ID {key}"}, timeout=10)
     data = _download(photo["urls"]["regular"])
-    credit = f"Foto: {photo['user']['name']} / Unsplash"
+    credit = f"Symbolfoto: {photo['user']['name']} / Unsplash"  # zeigt nie das Ereignis selbst
     return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", credit, "unsplash", urheber=photo["user"]["name"],
                          quelle_url=(photo.get("links") or {}).get("html", ""), bild_url=photo["urls"]["regular"],
                          breite=_zahl(photo.get("width")), hoehe=_zahl(photo.get("height")))
@@ -233,7 +233,7 @@ def from_pexels(query: str, key: str, slug: str, benutzt: frozenset[str] | set[s
         return None
     photo = _unbenutzt(photos, lambda f: f.get("url") or "", benutzt)
     data = _download(photo["src"]["large2x"])
-    return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", f"Foto: {photo['photographer']} / Pexels", "pexels",
+    return FeaturedImage(data, f"{slug}.jpg", "image/jpeg", f"Symbolfoto: {photo['photographer']} / Pexels", "pexels",
                          urheber=photo["photographer"], quelle_url=photo.get("url") or "",
                          bild_url=photo["src"]["large2x"], breite=_zahl(photo.get("width")),
                          hoehe=_zahl(photo.get("height")))

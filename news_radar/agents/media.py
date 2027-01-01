@@ -139,7 +139,10 @@ def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
             continue
         try:
             img = fn(suchbegriff, key, slug, benutzt)
-        except requests.RequestException as exc:
+            if img:
+                with Image.open(io.BytesIO(img.data)) as probe:
+                    probe.load()  # abgebrochener Download oder Fehlerseite statt Bild: nächste Stufe
+        except (requests.RequestException, OSError, ValueError, LookupError, TypeError) as exc:
             log.info("Stockfoto (%s) fehlgeschlagen: %s", plattform, exc)
             continue
         if img:
@@ -196,9 +199,15 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
     thema = bilder.gueltiges_thema(felder.get("bild_thema") or "", felder.get("kategorie") or "", felder.get("titel") or "")
     pool = bilder.BildPool(s.bildpool_dir)
     versucht = []
+    # Neben einem Bericht über Gewalt oder ein Verfahren steht nie ein fremdes Gesicht oder ein fremder Tempel
+    heikel = bilder.heikle_story(ctx.store, s, story["id"], (felder.get("titel") or "", felder.get("teaser") or ""))
     for stufe in s.bild_reihenfolge:
         bild = None
         if stufe in ("pool", "ki") and not s.bild_ki_freigabe:  # KI-Bilder nur mit eigenem Ja (L11)
+            versucht.append(stufe)
+            continue
+        if heikel and stufe in ("archiv", "stock", "pool"):
+            log.info("Kein Symbolbild (%s): %s", stufe, heikel)
             versucht.append(stufe)
             continue
         if stufe in ("quelle", "stock", "ki"):  # Aufruf nach außen: Gestoppt geht nach oben, kein Ausweichen
@@ -219,6 +228,8 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
         elif stufe == "karte":
             bild = karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or "")
         if bild is not None:
+            if stufe in ("archiv", "stock", "pool") and not bild.felder.get("alt"):
+                bild.felder["alt"] = lizenz.alt_fuer_symbolfoto(felder.get("titel") or kategorie_label)
             return bild, versucht
         versucht.append(stufe)
     return karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or ""), versucht
