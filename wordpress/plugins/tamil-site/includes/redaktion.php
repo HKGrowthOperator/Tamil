@@ -190,11 +190,15 @@ function tamil_site_pruefung_editor(): void {
 		'tamil-site-redaktion',
 		'tamilSiteRedaktion',
 		array(
-			'titel'  => __( 'Prüfliste', 'tamil-site' ),
-			'gut'    => __( 'Alles da. Der Beitrag kann erscheinen.', 'tamil-site' ),
-			'fehlt'  => __( 'Fehlt noch', 'tamil-site' ),
-			'tipp'   => __( 'Noch besser mit', 'tamil-site' ),
-			'laeuft' => __( 'Wird geprüft …', 'tamil-site' ),
+			'titel'      => __( 'Prüfliste', 'tamil-site' ),
+			'gut'        => __( 'Alles da. Der Beitrag kann erscheinen.', 'tamil-site' ),
+			'fehlt'      => __( 'Fehlt noch', 'tamil-site' ),
+			'tipp'       => __( 'Noch besser mit', 'tamil-site' ),
+			'laeuft'     => __( 'Wird geprüft …', 'tamil-site' ),
+			'weiter'     => __( 'Weitersagen', 'tamil-site' ),
+			'weiterText' => __( 'Fertige Texte und Bilder für WhatsApp, Instagram und Facebook:', 'tamil-site' ),
+			'weiterLink' => __( 'Weitersagen öffnen', 'tamil-site' ),
+			'weiterUrl'  => admin_url( 'edit.php?page=tamil-weitersagen&beitrag=' ),
 		)
 	);
 }

@@ -6,7 +6,7 @@
 	'use strict';
 	const { createElement: el, useEffect, useState, Fragment } = wp.element;
 	const { useSelect } = wp.data;
-	const { PluginDocumentSettingPanel, PluginPrePublishPanel } = wp.editor;
+	const { PluginDocumentSettingPanel, PluginPrePublishPanel, PluginPostPublishPanel } = wp.editor;
 	const t = window.tamilSiteRedaktion;
 	const FELDER = [ 'standfirst', 'event_datum', 'event_ende', 'event_ort' ];
 
@@ -103,8 +103,15 @@
 		icon: null,
 		render: function Pruefliste() {
 			const liste = useListe();
+			const { id, status } = useSelect( ( select ) => ( {
+				id: select( 'core/editor' ).getCurrentPostId(),
+				status: select( 'core/editor' ).getCurrentPostAttribute( 'status' ),
+			} ), [] );
+			const weiter = el( 'p', null, t.weiterText, ' ', el( 'a', { href: t.weiterUrl + id, target: '_blank', rel: 'noopener' }, t.weiterLink ) );
 			return el( Fragment, null,
 				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ) ),
+				status === 'publish' || status === 'future' ? el( PluginDocumentSettingPanel, { name: 'tamil-weitersagen', title: t.weiter }, weiter ) : null,
+				el( PluginPostPublishPanel, { title: t.weiter, initialOpen: true }, weiter ),
 				el( PluginPrePublishPanel, { title: t.titel, initialOpen: true }, el( Liste, { liste } ) ) );
 		},
 	} );
