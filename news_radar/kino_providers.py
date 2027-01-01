@@ -1,4 +1,4 @@
-"""Kino-Programme (CineStar, kinoheld, Cineplexx AT, Eventfrog CH) → tamilische Vorstellungen → ein Item je Film und Kinowoche.
+"""Kino-Programme (CineStar, kinoheld, Cineplexx und Megaplex AT, Eventfrog CH) → tamilische Vorstellungen → ein Item je Film und Kinowoche.
 
 Die APIs sind inoffiziell; jede Anbindung ist hinter `Show` gekapselt, damit Formatänderungen lokal bleiben.
 Echte Antworten liegen als Fixtures in tests/fixtures/.
@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
@@ -377,7 +378,97 @@ def fetch_eventfrog(source: Source, settings: Settings, http=None, now: datetime
     return shows
 
 
-PROVIDERS = {"eventfrog": fetch_eventfrog, "cinestar": fetch_cinestar, "kinoheld": fetch_kinoheld, "cineplexx": fetch_cineplexx,
+# ---- Hollywood Megaplex (Österreich): Sprache im Titel („Irandu Vaanam (Tamil)“), keine Uhrzeiten auf der Seite --
+
+_AB_DATUM_RE = re.compile(r"\bab\b[^\d]{0,12}(\d{1,2}\.\d{1,2}\.\d{4})")
+_DATUM_RE = re.compile(r"\b\d{1,2}\.\d{1,2}\.\d{4}\b")
+
+
+def _tamil_links(knoten, haus: str) -> dict[str, tuple[str, object]]:
+    """Filmlinks eines Hauses mit „(Tamil)“ im Text: Adresse → (Titel, Element)."""
+    out = {}
+    for a in knoten:
+        href = str(a.get("href") or "").split("?")[0]
+        titel = a.get_text(" ", strip=True)
+        m = re.search(r"^.*?\(\s*tamil[^)]*\)", titel, re.I)
+        if f"/film/{haus}/" in href and m:
+            out.setdefault(href, (m.group(0), a))
+    return out
+
+
+def _megaplex_vorschau(soup, haus: str) -> list[tuple[str, str, date]]:
+    """Vorschauseite: (Titel, Adresse, Starttag) aus „ab Fr, 08.01.2027“ im kleinsten Kasten um den Film."""
+    out = []
+    for href, (titel, a) in _tamil_links(soup.select("a[href]"), haus).items():
+        kasten = a
+        while kasten is not None and not _AB_DATUM_RE.search(kasten.get_text(" ", strip=True)):
+            kasten = kasten.parent
+            if kasten is not None and len({str(x.get("href")).split("?")[0] for x in kasten.select(f"a[href*='/film/{haus}/']")}) > 1:
+                kasten = None  # der nächste Kasten umfasst schon andere Filme: Datum nicht zuzuordnen
+        if kasten is not None:
+            tag = _AB_DATUM_RE.search(kasten.get_text(" ", strip=True)).group(1)
+            out.append((titel, href, datetime.strptime(tag, "%d.%m.%Y").date()))
+    return out
+
+
+def _megaplex_tag(soup, haus: str, tag: date) -> dict[str, str]:
+    """Programmseite eines Tages: Adresse → Titel. Nur Filme unter der Überschrift „Kinoprogramm … TT.MM.JJJJ“; die
+    „Highlights“ darüber stehen auf jeder Tagesseite, auch wenn der Film an dem Tag nicht läuft."""
+    kopf = None
+    for el in soup.body.find_all(True) if soup.body else []:
+        text = el.get_text(" ", strip=True)
+        if len(text) < 120 and "kinoprogramm" in text.lower() and _DATUM_RE.search(text):
+            kopf = el
+            break
+    if kopf is None:
+        raise ValueError("Überschrift mit Datum fehlt auf der Programmseite")
+    if datetime.strptime(_DATUM_RE.search(kopf.get_text(" ", strip=True)).group(0), "%d.%m.%Y").date() != tag:
+        return {}  # anderer Tag ausgeliefert (kein Programm für diesen Tag)
+    return {href: titel for href, (titel, _) in _tamil_links(kopf.find_all_next("a", href=True), haus).items()}
+
+
+def fetch_megaplex(source: Source, settings: Settings, http=None, now: datetime | None = None) -> list[Show]:
+    """Je Haus (`params.haeuser`: Kürzel → [Name, Stadt]) die Vorschau („ab …“) und für `params.programm` die nächsten
+    sieben Tagesseiten. Uhrzeiten lädt die Seite nach, deshalb nur Tage."""
+    from urllib.parse import urljoin
+
+    from bs4 import BeautifulSoup
+
+    from . import sources as quellen
+
+    heute = (now or datetime.now(TZ)).astimezone(TZ).date()
+    pause, shows, fehler = float(source.params.get("pause", 0.5)), [], []
+    # fetch_all verwirft eine Quelle, die zu lange läuft: vorher aufhören und das Gefundene melden
+    frist = time.monotonic() + max(5.0, settings.fetch_seconds - 15)
+
+    def seite(pfad: str):
+        if time.monotonic() > frist:
+            raise TimeoutError("Zeit für diesen Lauf aufgebraucht")
+        time.sleep(pause)
+        return BeautifulSoup(quellen._get(urljoin(source.url, pfad)).text, "html.parser")
+
+    for haus, (name, stadt) in source.params["haeuser"].items():
+        def show(titel: str, href: str, von: date, bis: date | None) -> Show:
+            return Show(clean_film_title(titel), name, stadt, "AT", von=von, bis=bis, url=urljoin(source.url, href),
+                        provider="megaplex", offen=bis is None)
+        try:
+            shows += [show(titel, href, ab, None) for titel, href, ab in _megaplex_vorschau(seite(f"/filmvorschau/{haus}"), haus)
+                      if ab >= heute]
+            if haus in source.params.get("programm", []):
+                for n in range(7):
+                    tag = heute + timedelta(days=n)
+                    shows += [show(titel, href, tag, tag) for href, titel in
+                              _megaplex_tag(seite(f"/kinoprogramm/{haus}/{tag.isoformat()}"), haus, tag).items()]
+        except Exception as exc:  # noqa: BLE001 – ein Haus ohne Antwort stoppt die anderen nicht
+            fehler.append(f"{name}: {exc}")
+    if fehler:
+        if len(fehler) == len(source.params["haeuser"]):
+            raise ValueError("; ".join(fehler)[:300])
+        raise Teilausfall(shows, "; ".join(fehler)[:300])
+    return shows
+
+
+PROVIDERS = {"megaplex": fetch_megaplex, "eventfrog": fetch_eventfrog, "cinestar": fetch_cinestar, "kinoheld": fetch_kinoheld, "cineplexx": fetch_cineplexx,
              "html": fetch_html_kino}
 
 

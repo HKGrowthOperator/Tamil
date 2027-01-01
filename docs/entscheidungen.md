@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Hollywood Megaplex als Kinoquelle für Österreich.** · Befund 01.01. · Die meisten tamilischen Filme Österreichs laufen
+  im Gasometer Wien, der Radar kannte nur Cineplexx. Am 01.01. stand dort „Irandu Vaanam (Tamil), ab Fr, 08.01.2027“.
+  robots.txt erlaubt die Programmseiten. Uhrzeiten zeigt die Seite nicht im Quelltext, deshalb nennt die Kinoliste nur
+  die Tage und verlinkt das Kino. Die „Highlights“ zählen nicht als Vorstellung, sie stehen auf jeder Tagesseite.
 - **Tamilische Filme in Schweizer Kinos kommen in die Kinoliste.** · Befund 01.01. · In der Schweiz mieten Veranstalter
   einen Saal (Kloten, Burgdorf, Uzwil) und verkaufen über Eventfrog. Der Radar machte daraus höchstens einzelne Termine
   ohne Kinoliste. Neue Quelle „Eventfrog CH · Kino“ liest dieselbe Trefferliste, die Terminquelle lässt die Filme aus.

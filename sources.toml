@@ -290,12 +290,28 @@ name = "Cineplexx AT"
 prioritaet = "B"
 betreiber = "Cineplexx"
 robots = "unbekannt"
-notiz = "an seit 01.01.2027 (einzige Kinoquelle für Österreich); robots.txt prüft der Radar vor jedem Abruf selbst"
+notiz = "an seit 01.01.2027; robots.txt prüft der Radar vor jedem Abruf selbst"
 rechtlich_geprueft = ""
 type = "kino"
 provider = "cineplexx"
 interval_minutes = 60
 max_items = 3
+
+[[source]]
+name = "Hollywood Megaplex AT"
+prioritaet = "A"
+betreiber = "Hollywood Megaplex"
+robots = "erlaubt"
+bild_nutzen = false
+notiz = "an seit 01.01.2027: Im Gasometer Wien laufen die meisten tamilischen Filme Österreichs, die Sprache steht im Titel („Irandu Vaanam (Tamil)“); robots.txt erlaubt /filmvorschau/ und /kinoprogramm/; Uhrzeiten lädt die Seite nach, der Radar nennt deshalb nur die Tage"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "megaplex"
+url = "https://www.megaplex.at/"
+country = "AT"
+interval_minutes = 720
+max_items = 3
+params = { programm = ["gasometer", "linz"], haeuser = { gasometer = ["Hollywood Megaplex Gasometer", "Wien"], scn = ["Hollywood Megaplex SCN", "Wien"], linz = ["Hollywood Megaplex PlusCity", "Pasching bei Linz"], stpoelten = ["Hollywood Megaplex St. Pölten", "St. Pölten"], metropol = ["Metropol Innsbruck", "Innsbruck"] } }
 
 [[source]]
 name = "Eventfrog CH · Kino"

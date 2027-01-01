@@ -30,7 +30,7 @@ class Source:
     url: str = ""
     query: str = ""
     language: str = "de"
-    provider: str = ""  # kino: cinestar | kinoheld | cineplexx | eventfrog | html
+    provider: str = ""  # kino: cinestar | kinoheld | cineplexx | megaplex | eventfrog | html
     endpoint: str = "posts"  # wp_json: posts | mec-events | …
     params: dict = field(default_factory=dict)
     selectors: dict = field(default_factory=dict)  # html: item, title, link, date, summary
