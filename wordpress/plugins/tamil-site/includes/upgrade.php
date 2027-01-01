@@ -27,8 +27,9 @@ defined( 'ABSPATH' ) || exit;
  *   4: Verzeichnis F2 (includes/verzeichnis.php)
  *   5: Suchindex (includes/suche.php)
  *   6: Lesezahlen (includes/lesezahlen.php)
+ *   7: entstellte Überschriften (includes/titel.php)
  */
-define( 'TAMIL_SITE_DATENVERSION', 6 );
+define( 'TAMIL_SITE_DATENVERSION', 7 );
 
 /**
  * Sperre gegen gleichzeitige Läufe: so viele Sekunden gilt eine liegengebliebene Sperre noch.

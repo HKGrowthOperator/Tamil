@@ -89,6 +89,9 @@ Beiträge → Anleitung.
   Videos und verdeckte den Knopf; in Kritiken trennte sie die Plus- und Minuspunkte. · Es bleibt beim Platz nach dem zweiten
   Absatz (Festlegung F3). Kündigt der nur an, was folgt, steht sie hinter der Liste oder dem nächsten Absatz. Ein Beitrag, der
   nur aus einem Video besteht, hat keine Anzeige im Text.
+- **Fünf Überschriften berichtigt.** · Befund: Die Übernahme aus der alten Seite machte aus Großbuchstaben „ZUM Ersten MAL IN
+  Tamil Cinema!“ und „Dhanush’S Internationaler Film“. · Einmaliger Schritt (Datenversion 7, `includes/titel.php`), nur wenn die
+  Überschrift noch genau so dasteht. Adresse und Datum bleiben. Die Importdaten (`posts.json`) sind ebenso berichtigt.
 - **`*.md` im Theme und Plugin** liefert der Webserver nicht aus (Dockerfile).
 - **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
   CSV-Ausgabe für die Buchhaltung.

@@ -45,10 +45,10 @@ def test_schrittnummern_eindeutig_und_hoechstens_datenversion(wp_cli):
         foreach ( tamil_site_upgrade_register()['schritte'] as $x ) { $s[] = array( $x['version'], $x['name'] ); }
         echo wp_json_encode( array( 'version' => TAMIL_SITE_DATENVERSION, 'schritte' => $s ) );""")
     nummern = [n for n, _ in r["schritte"]]
-    assert r["version"] == 6
+    assert r["version"] == 7
     assert len(nummern) == len(set(nummern)), f"Schrittnummer doppelt: {r['schritte']}"
     assert all(1 <= n <= r["version"] for n in nummern), r["schritte"]
-    assert dict((name, n) for n, name in r["schritte"]) == {"einsendungen": 2, "werbung": 3, "verzeichnis": 4, "suchindex": 5, "lesezahlen": 6}
+    assert dict((name, n) for n, name in r["schritte"]) == {"einsendungen": 2, "werbung": 3, "verzeichnis": 4, "suchindex": 5, "lesezahlen": 6, "titel": 7}
 
 
 def test_upgrade_von_1_legt_alle_tabellen_an(wp_cli):
@@ -63,7 +63,7 @@ def test_upgrade_von_1_legt_alle_tabellen_an(wp_cli):
     assert r["ok"] is True
     assert not any(r["vorher"].values())
     assert all(r["nachher"].values()), r["nachher"]
-    assert r["version"] == 6
+    assert r["version"] == 7
 
 
 def test_upgrade_von_2_ergaenzt_werbung_und_verzeichnis(wp_cli):
@@ -94,5 +94,33 @@ def test_upgrade_von_2_ergaenzt_werbung_und_verzeichnis(wp_cli):
     assert r["merker"] == [1, 1], "Einsendung aus F1 darf beim Nachholen nicht verloren gehen"
     assert not any(r["vorher"].values())
     assert all(r["nachher"].values()), r["nachher"]
-    assert r["version"] == 6
+    assert r["version"] == 7
     assert r["rechte"] == [True, True, True]
+
+
+def test_entstellte_ueberschriften_werden_berichtigt(wp_cli):
+    """1.1.2027: Die Übernahme machte aus Großbuchstaben „ZUM Ersten MAL IN“. Nur unveränderte Titel werden ersetzt."""
+    r = _json(wp_cli, """
+        global $wpdb;
+        $alle   = tamil_site_titel_berichtigungen();
+        $dabei  = array_filter( array_map( fn( $a ) => get_page_by_path( $a, OBJECT, 'post' ), array_keys( $alle ) ) );
+        $vorher = array();
+        foreach ( $dabei as $i => $p ) {
+            $vorher[ $p->ID ] = $p->post_title;
+            $wpdb->update( $wpdb->posts, array( 'post_title' => $i ? $alle[ $p->post_name ][0] : 'Von der Redaktion' ), array( 'ID' => $p->ID ) );
+            clean_post_cache( $p->ID );
+        }
+        tamil_site_titel_berichtigen();
+        tamil_site_titel_berichtigen();
+        $r = array();
+        foreach ( $dabei as $i => $p ) {
+            $n   = get_post( $p->ID );
+            $r[] = array( $n->post_title, $i ? $alle[ $p->post_name ][1] : 'Von der Redaktion', $n->post_modified === $p->post_modified );
+            $wpdb->update( $wpdb->posts, array( 'post_title' => $vorher[ $p->ID ] ), array( 'ID' => $p->ID ) );
+            clean_post_cache( $p->ID );
+        }
+        echo wp_json_encode( $r );
+    """)
+    assert len(r) == 5
+    for ist, soll, datum_gleich in r:
+        assert ist == soll and datum_gleich
