@@ -33,6 +33,8 @@ function tamil_text_bereinigen( string $text ): string {
 	// Blockgrenzen (Absatz, Überschrift, Listenpunkt, Zeilenumbruch) werden zu Leerzeichen, sonst kleben Überschrift und
 	// Text im Auszug zusammen („…?Arabisch“)
 	$text = (string) preg_replace( '#(</(?:p|h[1-6]|li|div|figcaption|blockquote|td|th|dt|dd)>|<br\s*/?>)#i', '$1 ', $text );
+	// Gespeicherte Auszüge kleben oft schon („… dem Ende zu.Meine Sicht …“)
+	$text = (string) preg_replace( '/(?<=\p{Ll}{2})([.!?])(?=\p{Lu}\p{Ll}+[\s,.])/u', '$1 ', $text );
 	if ( function_exists( 'tamil_site_seo_text_bereinigen' ) ) {
 		return tamil_site_seo_text_bereinigen( $text );
 	}

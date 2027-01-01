@@ -1400,6 +1400,9 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 .vz-angaben dt { padding-top: 8px; font-size: 13px; color: var(--leise); }
 .vz-angaben dd { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--linie); overflow-wrap: anywhere; }
 .vz-angaben dd a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+.vz-angaben .vz-karte { display: flex; color: var(--rot); width: fit-content; margin-block: 0 -6px; }
+.vz-weitere { margin-top: 32px; }
+.vz-weitere__titel { font-size: 20px; line-height: 1.25; font-weight: 700; }
 
 /* Werbebuchung */
 .wb-werbung h2 { margin: 40px 0 8px; padding-top: 12px; border-top: 1px solid var(--linie-stark); font-size: 22px; }

@@ -323,27 +323,10 @@ function tamil_site_vz_shortcode(): string {
 		</p>
 		<ul class="vz-liste">
 			<?php
-			foreach ( $query->posts as $post ) :
-				$id      = (int) $post->ID;
-				$premium = tamil_site_vz_premium( $id );
-				$bild    = tamil_site_vz_bild( $id );
-				?>
-			<li class="vz-eintrag<?php echo $premium ? ' vz-premium' : ''; ?><?php echo '' !== $bild['html'] ? ' vz-mit-bild' : ''; ?>">
-				<?php if ( '' !== $bild['html'] ) : ?>
-				<a class="vz-bild" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>" tabindex="-1" aria-hidden="true">
-					<?php echo $bild['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_bild() escapt ?>
-					<?php if ( $bild['symbol'] ) : ?>
-					<span class="vz-symbolbild"><?php esc_html_e( 'Symbolbild', 'tamil-site' ); ?></span>
-					<?php endif; ?>
-				</a>
-				<?php endif; ?>
-				<a class="vz-name" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>"><?php echo esc_html( get_the_title( $id ) ); ?></a>
-				<?php if ( $premium ) : ?>
-				<span class="vz-premium-marke"><?php esc_html_e( 'Premium', 'tamil-site' ); ?></span>
-				<?php endif; ?>
-				<span class="vz-meta"><?php echo esc_html( tamil_site_vz_kurzinfo( $id ) ); ?></span>
-			</li>
-			<?php endforeach; ?>
+			foreach ( $query->posts as $post ) {
+				echo tamil_site_vz_karte( (int) $post->ID ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_karte() escapt
+			}
+			?>
 		</ul>
 			<?php if ( $query->max_num_pages > 1 ) : ?>
 		<nav class="vz-seiten" aria-label="<?php esc_attr_e( 'Seiten', 'tamil-site' ); ?>">
@@ -359,6 +342,71 @@ function tamil_site_vz_shortcode(): string {
 	</div>
 	<?php
 	return (string) ob_get_clean();
+}
+
+/**
+ * Ein Eintrag als Listenpunkt (Liste und „Weitere Einträge“).
+ */
+function tamil_site_vz_karte( int $id ): string {
+	$premium = tamil_site_vz_premium( $id );
+	$bild    = tamil_site_vz_bild( $id );
+	ob_start();
+	?>
+	<li class="vz-eintrag<?php echo $premium ? ' vz-premium' : ''; ?><?php echo '' !== $bild['html'] ? ' vz-mit-bild' : ''; ?>">
+		<?php if ( '' !== $bild['html'] ) : ?>
+		<a class="vz-bild" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>" tabindex="-1" aria-hidden="true">
+			<?php echo $bild['html']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_bild() escapt ?>
+			<?php if ( $bild['symbol'] ) : ?>
+			<span class="vz-symbolbild"><?php esc_html_e( 'Symbolbild', 'tamil-site' ); ?></span>
+			<?php endif; ?>
+		</a>
+		<?php endif; ?>
+		<a class="vz-name" href="<?php echo esc_url( (string) get_permalink( $id ) ); ?>"><?php echo esc_html( get_the_title( $id ) ); ?></a>
+		<?php if ( $premium ) : ?>
+		<span class="vz-premium-marke"><?php esc_html_e( 'Premium', 'tamil-site' ); ?></span>
+		<?php endif; ?>
+		<span class="vz-meta"><?php echo esc_html( tamil_site_vz_kurzinfo( $id ) ); ?></span>
+	</li>
+	<?php
+	return (string) ob_get_clean();
+}
+
+/**
+ * Weitere Einträge zu einem Eintrag: erst dieselbe Stadt, dann dieselbe Kategorie, dann dieselbe Art im selben Land.
+ *
+ * @return array<int,int>
+ */
+function tamil_site_vz_weitere( int $id, int $anzahl = 3 ): array {
+	$w      = (array) tamil_site_vz_eintrag_werte( $id );
+	$leer   = array_fill_keys( array( 'art', 'land', 'region', 'stadt', 'kategorie', 'suche' ), '' ) + array( 'seite' => 1 );
+	$stufen = array();
+	if ( '' !== ( $w['stadt'] ?? '' ) ) {
+		$stufen[] = array(
+			'stadt' => $w['stadt'],
+			'land'  => $w['land'] ?? '',
+		);
+	}
+	if ( '' !== ( $w['kategorie'] ?? '' ) ) {
+		$stufen[] = array( 'kategorie' => $w['kategorie'] );
+	}
+	if ( '' !== ( $w['art'] ?? '' ) ) {
+		$stufen[] = array(
+			'art'  => $w['art'],
+			'land' => $w['land'] ?? '',
+		);
+	}
+	$aus = array();
+	foreach ( $stufen as $stufe ) {
+		foreach ( tamil_site_vz_abfrage( array_merge( $leer, $stufe ) )->posts as $post ) {
+			if ( (int) $post->ID !== $id ) {
+				$aus[ (int) $post->ID ] = (int) $post->ID;
+			}
+		}
+		if ( count( $aus ) >= $anzahl ) {
+			break;
+		}
+	}
+	return array_slice( array_values( $aus ), 0, $anzahl );
 }
 
 /**
@@ -481,9 +529,12 @@ function tamil_site_vz_profil( int $id ): string {
 				<?php elseif ( 'email' === $key ) : ?>
 				<a href="<?php echo esc_url( 'mailto:' . antispambot( $wert ) ); ?>"><?php echo esc_html( antispambot( $wert ) ); ?></a>
 				<?php elseif ( 'website' === $key ) : ?>
-				<a href="<?php echo esc_url( $wert ); ?>" rel="nofollow noopener"><?php echo esc_html( preg_replace( '~^https?://~', '', $wert ) ); ?></a>
+				<a href="<?php echo esc_url( $wert ); ?>" rel="nofollow noopener"><?php echo esc_html( rtrim( (string) preg_replace( '~^https?://~', '', $wert ), '/' ) ); ?></a>
 				<?php else : ?>
 					<?php echo nl2br( esc_html( $wert ) ); ?>
+					<?php if ( 'adresse' === $key ) : // Link zu OpenStreetMap, kein eingebetteter Dienst ?>
+				<a class="vz-karte" href="<?php echo esc_url( 'https://www.openstreetmap.org/search?query=' . rawurlencode( $wert ) ); ?>" target="_blank" rel="noopener nofollow"><?php esc_html_e( 'Auf der Karte ansehen', 'tamil-site' ); ?></a>
+					<?php endif; ?>
 				<?php endif; ?>
 			</dd>
 			<?php endforeach; ?>

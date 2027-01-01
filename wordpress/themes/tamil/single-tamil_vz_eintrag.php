@@ -1,8 +1,8 @@
 <?php
 /**
  * Profil eines Verzeichniseintrags (Plugin tamil-site, Baustein Verzeichnis) in klar2: Dachzeile „Art, Kategorie,
- * Stadt“, Name, Bild mit Nachweis, darunter das Profil des Plugins (Beschreibung, Angaben, „Änderung melden“) und die
- * Adresse mit Link zur Karte (OpenStreetMap, kein eingebetteter Dienst). Ohne Lesezeit, Teilen-Leiste und Vorspann:
+ * Stadt“, Name, Bild mit Nachweis, darunter das Profil des Plugins (Beschreibung, Angaben mit Link zur Karte,
+ * „Änderung melden“) und weitere Einträge aus derselben Stadt oder Kategorie. Ohne Lesezeit, Teilen-Leiste und Vorspann:
  * ein Profil ist kein Artikel. Hat der Eintrag kein eigenes Bild, zeigt das Profil des Plugins sein Ersatzbild.
  */
 
@@ -21,14 +21,12 @@ add_filter(
 
 while ( have_posts() ) :
 	the_post();
-	$tamil_id    = (int) get_the_ID();
-	$tamil_werte = function_exists( 'tamil_site_vz_eintrag_werte' ) ? (array) tamil_site_vz_eintrag_werte( $tamil_id ) : array();
-	$tamil_info  = function_exists( 'tamil_site_vz_kurzinfo' ) ? tamil_site_vz_kurzinfo( $tamil_id ) : '';
-	$tamil_eigen = 'eigen' === tamil_bildwahl( $tamil_id )['art'];
-	$tamil_ort   = trim( ( $tamil_werte['plz'] ?? '' ) . ' ' . ( $tamil_werte['stadt'] ?? '' ) );
-	$tamil_karte = implode( ', ', array_filter( array( (string) ( $tamil_werte['adresse'] ?? '' ), $tamil_ort, (string) ( function_exists( 'tamil_site_vz_laender' ) ? ( tamil_site_vz_laender()[ $tamil_werte['land'] ?? '' ] ?? '' ) : '' ) ) ) );
-	$tamil_liste = function_exists( 'tamil_site_vz_seite_url' ) ? tamil_site_vz_seite_url() : home_url( '/verzeichnis/' );
-	$tamil_beisp = '' !== (string) get_post_meta( $tamil_id, '_tamil_vz_beispiel', true );
+	$tamil_id      = (int) get_the_ID();
+	$tamil_info    = function_exists( 'tamil_site_vz_kurzinfo' ) ? tamil_site_vz_kurzinfo( $tamil_id ) : '';
+	$tamil_eigen   = 'eigen' === tamil_bildwahl( $tamil_id )['art'];
+	$tamil_liste   = function_exists( 'tamil_site_vz_seite_url' ) ? tamil_site_vz_seite_url() : home_url( '/verzeichnis/' );
+	$tamil_weitere = function_exists( 'tamil_site_vz_weitere' ) ? tamil_site_vz_weitere( $tamil_id ) : array();
+	$tamil_beisp   = '' !== (string) get_post_meta( $tamil_id, '_tamil_vz_beispiel', true );
 	?>
 	<article <?php post_class( 'artikel vz-artikel' ); ?>>
 		<header class="artikel__kopf">
@@ -66,10 +64,11 @@ while ( have_posts() ) :
 		<div class="artikel__haupt">
 			<div class="artikel__text">
 				<div class="inhalt vz-inhalt"><?php the_content(); ?></div>
-				<?php if ( '' !== $tamil_karte ) : ?>
-					<p class="aktionen vz-karte">
-						<a class="textlink" href="<?php echo esc_url( 'https://www.openstreetmap.org/search?query=' . rawurlencode( $tamil_karte ) ); ?>" target="_blank" rel="noopener nofollow"><?php esc_html_e( 'Adresse auf der Karte ansehen', 'tamil' ); ?></a>
-					</p>
+				<?php if ( $tamil_weitere ) : ?>
+					<aside class="vz vz-weitere" aria-labelledby="vz-weitere-titel">
+						<h2 class="vz-weitere__titel" id="vz-weitere-titel"><?php esc_html_e( 'Weitere Einträge', 'tamil' ); ?></h2>
+						<ul class="vz-liste"><?php echo implode( '', array_map( 'tamil_site_vz_karte', $tamil_weitere ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- in tamil_site_vz_karte() escapt ?></ul>
+					</aside>
 				<?php endif; ?>
 				<p class="aktionen">
 					<a class="textlink" href="<?php echo esc_url( $tamil_liste ); ?>"><?php esc_html_e( 'Zurück zum Verzeichnis', 'tamil' ); ?></a>
