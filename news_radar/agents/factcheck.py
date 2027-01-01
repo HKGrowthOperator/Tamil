@@ -276,7 +276,19 @@ def staffel_text(typ: str, docs: list[SourceDocument]) -> str:
     return "Länge nach der Zahl bestätigter Aussagen (so stuft der Import ein):\n- " + "\n- ".join(zeilen)
 
 
-def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widersprueche: list[dict]) -> GateErgebnis:
+def _mit_zeitungen(docs: list[SourceDocument], zeitungen) -> list[SourceDocument]:
+    """Ganz gelesene Artikel dieser Zeitungen zählen allein als Beleg (RADAR_VERLAGE_ALLEIN=zeitungen)."""
+    def dabei(d: SourceDocument) -> bool:
+        host = (urlsplit(d.url).hostname or "").lower()
+        return d.art == "volltext" and any(host == z or host.endswith("." + z) for z in zeitungen)
+    return [d.model_copy(update={"primaer": True}) if not d.primaer and dabei(d) else d for d in docs]
+
+
+def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widersprueche: list[dict], zeitungen=()) -> GateErgebnis:
+    """`zeitungen` (Schalter, Standard leer): deren Volltext reicht allein, außer bei heiklen Themen."""
+    sensibel = bool(sensibel_treffer(f"{story.get('titel', '')} " + " ".join(c.aussage for c in claims), story.get("kategorie") or ""))
+    if zeitungen and not sensibel and not story.get("sensibel"):
+        docs = _mit_zeitungen(docs, zeitungen)
     by_key = {d.doc_key: d for d in docs}
     wid = {cid for w in widersprueche for cid in w.get("claim_ids", [])}
     bewertet = [c.model_copy(update={"support": support(c, by_key, wid)}) for c in claims]
@@ -307,8 +319,6 @@ def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widerspru
 
         lo, hi = LAENGEN[laenge]
         hinweise.append(f"Kein Volltext der Quelle verfügbar – höchstens {lo}–{hi} Wörter, nichts auffüllen")
-    text = f"{story.get('titel', '')} " + " ".join(c.aussage for c in bewertet)
-    sensibel = bool(sensibel_treffer(text, story.get("kategorie") or ""))
     if sensibel:
         hinweise.append("Sensibles Thema (Politik, Gericht, Gesundheit, Tod oder Kinder): vor der Freigabe eine "
                         "zweite Person lesen lassen")

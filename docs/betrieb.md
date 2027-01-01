@@ -93,7 +93,8 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
   `fundstellen`, Einträge älter als 14 Tage löscht der Scan.
 - Mehr Beiträge zugleich: `RADAR_PARALLEL_JOBS` (Standard 3). Die Tagesgrenze bleibt `RADAR_ENTWUERFE_TAG`.
 - `RADAR_VERLAGE_ALLEIN` (Standard aus): `an` lässt einen Bericht der öffentlich-rechtlichen Sender allein als Beleg
-  gelten. Nur nach Ja von Luis.
+  gelten, `zeitungen` zusätzlich den ganz gelesenen Artikel einer Regionalzeitung aus `[verlage]` in `sources.toml`,
+  nie bei heiklen Themen (Politik, Gericht, Gesundheit, Tod, Kinder). Nur nach Ja von Luis.
 - Zeit vom Fund zum fertigen Entwurf: Cockpit → **Kosten**.
 
 ## Sicherung und Wiederherstellung

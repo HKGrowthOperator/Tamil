@@ -151,6 +151,23 @@ def test_oeffentlich_rechtlicher_sender_reicht_allein_nur_mit_schalter(settings,
     assert docs[0].primaer and story["status"] == "fertig" and len(entwuerfe) == 1
 
 
+@pytest.mark.parametrize("schalter, zusatz, fertig", [("", "", False), ("an", "", False), ("zeitungen", "", True),
+                                                     ("zeitungen", " Die Polizei ermittelt wegen Betrug.", False)])
+def test_zeitung_reicht_allein_nur_mit_schalter_und_nie_bei_heiklem(settings, monkeypatch, schalter, zusatz, fertig):
+    from news_radar.agents import factcheck
+    from news_radar.workflow.models import Claim, SourceDocument
+
+    monkeypatch.setenv("RADAR_VERLAGE_ALLEIN", schalter)
+    s = load_settings()
+    doc = SourceDocument(doc_key="Q1", publisher="Teckbote", url="https://www.teckbote.de/a", art="volltext", titel=TITEL, text=TEXT + zusatz)
+    claim = Claim(id="C1", aussage="Der Verein hat den Integrationspreis erhalten." + zusatz, art="was", kern=True, quellen=["Q1"],
+                  fundstelle="hat am 3. Dezember den Integrationspreis der Stadt erhalten", sicherheit=0.9)
+    story = {"titel": TITEL, "typ": "news", "kategorie": "community"}
+    assert factcheck.gate(story, [doc], [claim], [], zeitungen=s.zeitungen_allein).ok is fertig
+    assert not factcheck.gate(story, [doc.model_copy(update={"art": "zusammenfassung"})], [claim], [], zeitungen=s.zeitungen_allein).ok
+    assert not factcheck.gate(story, [doc.model_copy(update={"url": "https://teckbote.de.boese.example/a"})], [claim], [], zeitungen=s.zeitungen_allein).ok
+
+
 def test_paywall_des_verlags_wird_nicht_gelesen(settings):
     settings.alle_quellen.append(sources.Source(name="Zeitung", type="rss", url="https://www.wdr.de/rss", paywall=True))
     _, _, docs, _, _ = _durchlauf(settings, [google()], zweite=False)

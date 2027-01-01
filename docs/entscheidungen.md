@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=zeitungen` ließe auch den ganz gelesenen Artikel einer
+  Regionalzeitung allein als Beleg gelten, nie bei heiklen Themen. Vom Tempelfest oder von der Tamilschule berichtet
+  meist nur die Zeitung am Ort; ohne zweite Quelle wird daraus heute kein Beitrag. Wartet auf Luis.
 - **Originalartikel auch über die Startseite des Verlags.** Nach der News-Sitemap sucht der Radar den Titel jetzt auf der
   ohnehin geladenen Startseite. Viele Lokalzeitungen haben weder News-Sitemap noch Feed, zeigen die Meldung aber dort.
 - **Die Uhrzeit eines Termins geht nicht mehr verloren.** Nannte der geschriebene Beitrag nur den Tag, stand auf der

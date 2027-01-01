@@ -448,7 +448,8 @@ def _import_eins(ctx: Kontext, store: Store, settings: Settings, item, von: str,
     _jobs_schliessen(store, e.story_id)
     docs = repo.dokumente(store, e.story_id)
     claims, verworfen = validate_refs(e.claims, {d.doc_key for d in docs})
-    g = factcheck.gate(story, docs, claims, [w.model_dump() for w in e.widersprueche])
+    g = factcheck.gate(story, docs, claims, [w.model_dump() for w in e.widersprueche],
+                       zeitungen=ctx.settings.zeitungen_allein)
     repo.claims_setzen(store, e.story_id, g.claims)
     repo.story_setzen(store, e.story_id, laenge=g.laenge, sensibel=g.sensibel)
     bestaetigt = {c.id for c in g.claims if c.support == "bestaetigt"}

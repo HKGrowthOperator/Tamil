@@ -826,11 +826,25 @@ max_items = 1
 interval_minutes = 120
 
 # ---- Verlage, deren Artikel allein als Beleg reicht ----
-# Nur wirksam mit RADAR_VERLAGE_ALLEIN=an (Entscheidung Luis offen, Standard aus: dann braucht jede Kernaussage aus einem
+# Nur wirksam mit RADAR_VERLAGE_ALLEIN=an (Sender) oder =zeitungen (Sender und `zeitungen`, diese nie bei heiklen Themen) (Entscheidung Luis offen, Standard aus: dann braucht jede Kernaussage aus einem
 # Google-News-Fund einen zweiten Verlag). Bewusst nur öffentlich-rechtliche Sender in DACH. Muss vor [regions] stehen.
 [verlage]
 allein = ["tagesschau.de", "zdfheute.de", "deutschlandfunk.de", "dw.com", "wdr.de", "ndr.de", "swr.de", "br.de", "mdr.de",
           "hessenschau.de", "rbb24.de", "sr.de", "butenunbinnen.de", "orf.at", "srf.ch", "swissinfo.ch", "rts.ch", "rsi.ch"]
+# 01.01.2027: Vom Tempelfest oder von der Tamilschule berichtet meist nur die Zeitung am Ort; die zweite Quelle gibt es nicht.
+zeitungen = ["teckbote.de", "stuttgarter-zeitung.de", "stuttgarter-nachrichten.de", "swp.de", "schwaebische.de", "suedkurier.de",
+             "badische-zeitung.de", "bnn.de", "stimme.de", "rnz.de", "mannheimer-morgen.de", "pz-news.de", "bkz.de", "zvw.de",
+             "rheinpfalz.de", "saarbruecker-zeitung.de", "volksfreund.de", "rhein-zeitung.de", "allgemeine-zeitung.de",
+             "fr.de", "fnp.de", "hna.de", "op-online.de", "wa.de", "waz.de", "wp.de", "nrz.de", "ikz-online.de", "wr.de", "wz.de",
+             "rp-online.de", "ksta.de", "rundschau-online.de", "ga.de", "aachener-zeitung.de", "ruhrnachrichten.de",
+             "hellwegeranzeiger.de", "come-on.de", "soester-anzeiger.de", "nw.de", "westfalen-blatt.de", "wn.de", "noz.de",
+             "haz.de", "neuepresse.de", "weser-kurier.de", "kreiszeitung.de", "nwzonline.de", "braunschweiger-zeitung.de",
+             "abendblatt.de", "mopo.de", "shz.de", "kn-online.de", "ln-online.de", "tagesspiegel.de", "morgenpost.de",
+             "berliner-zeitung.de", "lvz.de", "saechsische.de", "merkur.de", "tz.de", "abendzeitung-muenchen.de", "nordbayern.de",
+             "mainpost.de", "augsburger-allgemeine.de", "pnp.de", "derstandard.at", "kurier.at", "kleinezeitung.at", "nachrichten.at",
+             "sn.at", "vol.at", "tt.com", "meinbezirk.at", "nzz.ch", "tagesanzeiger.ch", "bernerzeitung.ch", "derbund.ch",
+             "bazonline.ch", "luzernerzeitung.ch", "aargauerzeitung.ch", "tagblatt.ch", "landbote.ch", "zsz.ch", "20min.ch",
+             "watson.ch", "suedostschweiz.ch", "solothurnerzeitung.ch", "24heures.ch", "tdg.ch", "laregione.ch", "tio.ch"]
 
 # ---- Regionen: DACH-Bezug und Orte (Reihenfolge = Priorität für Google-News-Abfragen) ----
 [regions.staedte]

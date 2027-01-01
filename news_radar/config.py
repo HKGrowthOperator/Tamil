@@ -157,6 +157,7 @@ class Settings:
     blocklist_termine: list[str] = field(default_factory=list)  # Termine, die nie automatisch zur Story werden
     blocklist_termine_wort: list[str] = field(default_factory=list)  # wie blocklist_termine, nur als ganzes Wort
     blocklist_veranstalter: list[str] = field(default_factory=list)  # Veranstalter, deren Termine nie automatisch kommen
+    zeitungen_allein: list[str] = field(default_factory=list)  # Zeitungen, dasselbe bei nicht heiklen Themen (Schalter)
     verlage_allein: list[str] = field(default_factory=list)  # Hosts, deren Artikel allein ein Beleg ist (Schalter)
     alle_quellen: list[Source] = field(default_factory=list)  # inkl. abgeschalteter (enabled = false)
     bildquellen: list[Bildquelle] = field(default_factory=list)  # Register für den Weg „Bild mit Nachweis“
@@ -318,7 +319,9 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         fremdkino=[t.lower() for t in raw.get("bezug", {}).get("fremdkino", [])],
         kollywood=[t.lower() for t in raw.get("bezug", {}).get("kollywood", [])],
         verlage_allein=(list(raw.get("verlage", {}).get("allein", []))
-                        if (env("RADAR_VERLAGE_ALLEIN", "") or "").strip().lower() in ("1", "ja", "true", "an") else []),
+                        if (env("RADAR_VERLAGE_ALLEIN", "") or "").strip().lower() in ("1", "ja", "true", "an", "zeitungen") else []),
+        zeitungen_allein=(list(raw.get("verlage", {}).get("zeitungen", []))
+                          if (env("RADAR_VERLAGE_ALLEIN", "") or "").strip().lower() == "zeitungen" else []),
         alle_quellen=alle_quellen,
         bildquellen=[Bildquelle(**b) for b in raw.get("bildquellen", [])],
         anthropic_model=env("RADAR_MODEL", "claude-opus-5-5"),

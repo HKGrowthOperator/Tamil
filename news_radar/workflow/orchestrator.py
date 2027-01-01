@@ -422,7 +422,8 @@ def _quellen_am_entwurf(store: Store, entwurf: dict, docs: list) -> None:
 def schritt_gate(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     story = _story(ctx, job)
     docs = repo.dokumente(ctx.store, story["id"])
-    g = factcheck.gate(story, docs, repo.claims(ctx.store, story["id"]), job["payload"].get("widersprueche", []))
+    g = factcheck.gate(story, docs, repo.claims(ctx.store, story["id"]), job["payload"].get("widersprueche", []),
+                       zeitungen=ctx.settings.zeitungen_allein)
     repo.claims_setzen(ctx.store, story["id"], g.claims)
     repo.story_setzen(ctx.store, story["id"], laenge=g.laenge, sensibel=g.sensibel or story["sensibel"])
     hinweise = job["payload"].get("hinweise", []) + g.hinweise + [f"Fehlt: {f}" for f in job["payload"].get("fehlend", [])]
