@@ -478,3 +478,73 @@ function tamil_site_suche_seiten( string $anfrage, int $hoechstens = 3 ): array 
 	}
 	return array_slice( $treffer, 0, $hoechstens );
 }
+
+/**
+ * Vorschläge beim Tippen: GET tamil-site/v1/suche?s=… → passende Seiten und die ersten Beiträge, bei Tippfehlern das
+ * ähnlichste Wort. Die Eingabe wird nirgends gespeichert.
+ */
+function tamil_site_suche_route(): void {
+	register_rest_route(
+		'tamil-site/v1',
+		'/suche',
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => '__return_true',
+			'callback'            => 'tamil_site_suche_antwort',
+			'args'                => array(
+				's' => array(
+					'type'      => 'string',
+					'required'  => true,
+					'minLength' => 2,
+					'maxLength' => 80,
+				),
+			),
+		)
+	);
+}
+add_action( 'rest_api_init', 'tamil_site_suche_route' );
+
+function tamil_site_suche_antwort( WP_REST_Request $request ): WP_REST_Response {
+	$anfrage = trim( (string) $request['s'] );
+	$woerter = tamil_site_suche_bereit() ? tamil_site_suche_woerter( $anfrage ) : array();
+	$ids     = $woerter ? array_slice( tamil_site_suche_ids( $woerter ), 0, 6 ) : array();
+	$antwort = array(
+		'vorschlag' => '',
+		'treffer'   => array(),
+	);
+	if ( $ids ) {
+		_prime_post_caches( $ids, true, false );
+	} elseif ( $woerter ) {
+		$antwort['vorschlag'] = tamil_site_suche_vorschlag( $anfrage );
+	}
+	// Rubrik mit diesem Namen („Kino“, „Küche“) zuerst
+	$norm = tamil_site_suche_norm( $anfrage );
+	foreach ( '' === $norm ? array() : get_categories( array( 'parent' => 0 ) ) as $rubrik ) {
+		if ( str_starts_with( tamil_site_suche_norm( $rubrik->name ), $norm ) ) {
+			$antwort['treffer'][] = array(
+				'titel' => html_entity_decode( $rubrik->name, ENT_QUOTES, 'UTF-8' ),
+				'url'   => (string) get_category_link( $rubrik ),
+				'art'   => __( 'Rubrik', 'tamil-site' ),
+			);
+		}
+	}
+	foreach ( $woerter ? tamil_site_suche_seiten( $anfrage, 2 ) : array() as $seite ) {
+		$antwort['treffer'][] = array(
+			'titel' => wp_strip_all_tags( html_entity_decode( get_the_title( $seite ), ENT_QUOTES, 'UTF-8' ) ),
+			'url'   => (string) get_permalink( $seite ),
+			'art'   => __( 'Seite', 'tamil-site' ),
+		);
+	}
+	foreach ( $ids as $id ) {
+		$rubriken             = get_the_category( $id );
+		$antwort['treffer'][] = array(
+			'titel' => wp_strip_all_tags( html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) ),
+			'url'   => (string) get_permalink( $id ),
+			'art'   => ( $rubriken ? html_entity_decode( $rubriken[0]->name, ENT_QUOTES, 'UTF-8' ) . ', ' : '' ) . get_the_date( 'j.n.Y', $id ),
+		);
+	}
+	$antwort['treffer'] = array_slice( $antwort['treffer'], 0, 7 );
+	$rest               = new WP_REST_Response( $antwort );
+	$rest->header( 'Cache-Control', 'private, max-age=60' );
+	return $rest;
+}

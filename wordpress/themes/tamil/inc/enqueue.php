@@ -31,6 +31,20 @@ function tamil_enqueue(): void {
 			'in_footer' => true,
 		)
 	);
+	// Vorschläge in den Suchfeldern; die Treffer liefert das Plugin (includes/suche.php)
+	if ( function_exists( 'tamil_site_suche_route' ) ) {
+		wp_enqueue_script(
+			'tamil-suche',
+			TAMIL_THEME_URI . '/assets/js/suche.js',
+			array(),
+			tamil_asset_version( 'assets/js/suche.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+		wp_add_inline_script( 'tamil-suche', 'var tamilSuche=' . wp_json_encode( rest_url( 'tamil-site/v1/suche' ) ) . ';', 'before' );
+	}
 	// Hero der Startseite (template-parts/home/hero.php): Wechsel, Anhalten, Striche
 	if ( is_front_page() && ! is_paged() ) {
 		wp_enqueue_script(

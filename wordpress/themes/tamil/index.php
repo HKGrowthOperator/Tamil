@@ -8,7 +8,7 @@ defined( 'ABSPATH' ) || exit;
 
 get_header();
 
-$tamil_titel = is_home() ? __( 'Neueste Beiträge', 'tamil' ) : wp_strip_all_tags( get_the_archive_title() );
+$tamil_titel = is_home() ? __( 'Neueste Beiträge', 'tamil' ) : wp_strip_all_tags( is_tag() ? (string) single_tag_title( '', false ) : get_the_archive_title() );
 $tamil_ids   = array_map( 'intval', wp_list_pluck( $GLOBALS['wp_query']->posts, 'ID' ) );
 tamil_cache_fuellen( $tamil_ids );
 ?>
@@ -19,7 +19,12 @@ tamil_cache_fuellen( $tamil_ids );
 		<?php
 		if ( get_the_archive_description() ) :
 			?>
-			<div class="seitenkopf__zeile"><?php echo wp_kses_post( get_the_archive_description() ); ?></div><?php endif; ?>
+			<div class="seitenkopf__zeile"><?php echo wp_kses_post( get_the_archive_description() ); ?></div>
+		<?php elseif ( is_tag() ) : ?>
+			<?php $tamil_n = (int) $GLOBALS['wp_query']->found_posts; ?>
+			<?php /* translators: 1: Anzahl, 2: Schlagwort */ ?>
+			<p class="seitenkopf__zeile"><?php echo esc_html( sprintf( _n( '%1$d Beitrag zum Thema %2$s', '%1$d Beiträge zum Thema %2$s', $tamil_n, 'tamil' ), $tamil_n, $tamil_titel ) ); ?></p>
+		<?php endif; ?>
 	</header>
 	<?php if ( $tamil_ids ) : ?>
 		<section class="block" aria-label="<?php esc_attr_e( 'Beiträge', 'tamil' ); ?>">

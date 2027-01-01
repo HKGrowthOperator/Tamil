@@ -21,3 +21,13 @@ def test_gleiches_schlagwort_vor_rubrik_ohne_vergangene_termine(wp_cli):
     assert r["r"][:2] == [r["d"], r["b"]]  # seltenere gemeinsame Marke zuerst
     assert len(r["r"]) == 4 == len(set(r["r"]))
     assert r["a"] not in r["r"] and r["c"] not in r["r"]
+
+
+def test_themenseite_ohne_vorsatz_und_mit_zahl(wp, wp_cli):
+    pid = wp_cli("$id = wp_insert_post( array( 'post_title' => 'Testfall Thema', 'post_content' => 'x', 'post_status' => 'publish' ) );"
+                 " wp_set_post_tags( $id, 'Qxthema' ); echo $id;")
+    try:
+        html = wp.get("/tag/qxthema/").text
+        assert '<h1 class="seitenkopf__titel">Qxthema</h1>' in html and "1 Beitrag zum Thema Qxthema" in html
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true ); wp_delete_term( get_term_by( 'slug', 'qxthema', 'post_tag' )->term_id, 'post_tag' );")

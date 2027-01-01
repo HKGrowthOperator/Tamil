@@ -286,6 +286,14 @@
     });
   });
 
+  // Teilen über die Auswahl des Handys; am Rechner bleibt der Knopf weg
+  $$("[data-teilen]").forEach(function (btn) {
+    if (!navigator.share || !window.matchMedia("(pointer: coarse)").matches) return;
+    btn.hidden = false;
+    btn.addEventListener("click", function () {
+      navigator.share({ title: btn.getAttribute("data-titel"), url: btn.getAttribute("data-teilen") }).catch(function () {});
+    });
+  });
 
   // Tamil TV: Stream erst nach Klick laden (Safari/iOS spielen HLS direkt, sonst Link zum Stream) – oder sofort bei Zustimmung
   function ladeStream(box, perKlick) {

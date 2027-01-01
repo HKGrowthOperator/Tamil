@@ -86,3 +86,18 @@ def test_passende_seite_und_sonderzeichen(wp):
         text = _seite(wp, anfrage)
         assert "<script>alert(1)" not in text.replace("&lt;", "<") or anfrage.startswith("<script")
     assert "<script>alert(1)" not in wp.get("/", params={"s": "<script>alert(1)</script>"}).text
+
+
+def test_vorschlaege_beim_tippen(wp, wp_cli):
+    pid = wp_cli("echo wp_insert_post( array( 'post_title' => 'Testfall Qxtippen & „Fest“', 'post_content' => 'x', 'post_status' => 'publish' ) );")
+    geheim = wp_cli("echo wp_insert_post( array( 'post_title' => 'Testfall Qxtippen geheim', 'post_content' => 'x', 'post_status' => 'draft' ) );")
+    try:
+        r = wp.get("/wp-json/tamil-site/v1/suche", params={"s": "qxtip"})
+        assert r.status_code == 200 and "max-age=60" in r.headers["Cache-Control"]
+        assert [t["titel"] for t in r.json()["treffer"]] == ["Testfall Qxtippen & „Fest“"]
+        assert wp.get("/wp-json/tamil-site/v1/suche", params={"s": "qxtipepn"}).json()["vorschlag"] == "Qxtippen"
+        erster = wp.get("/wp-json/tamil-site/v1/suche", params={"s": "kino"}).json()["treffer"][0]
+        assert erster["art"] == "Rubrik" and erster["url"].endswith("/category/kino/")
+        assert wp.get("/wp-json/tamil-site/v1/suche", params={"s": "k"}).status_code == 400
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true ); wp_delete_post( {geheim}, true );")
