@@ -1024,7 +1024,8 @@ def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = Fa
     gesamt: Counter = Counter()
     lock = threading.Lock()
 
-    def lauf(nr: int) -> None:
+    def runde(nr: int) -> bool:
+        """Arbeiten mit einer Datenbankverbindung, bis gestoppt (True) oder die Schlange leer ist (`einmal`, True)."""
         with Store(settings.db_path) as store:
             ctx = kontext(settings, store, client=client_factory() if client_factory else None, **(kontext_kw or {}))
             while not stop.is_set():
@@ -1033,8 +1034,24 @@ def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = Fa
                     gesamt.update(stats)
                 if not stats or set(stats) <= {"wartet_budget", "verloren", "api_pause"}:  # nichts geschafft: kurz ruhen
                     if einmal:
-                        return
+                        return True
                     stop.wait(pause)
+        return True
+
+    def lauf(nr: int) -> None:
+        # Fehler in einem Schritt fängt job_ausfuehren. Bricht die Schlange selbst (Datenbank gesperrt, Platte voll),
+        # endete der Thread früher still, und der Dienst lief mit weniger oder ohne Worker weiter.
+        warten = pause
+        while not stop.is_set():
+            try:
+                if runde(nr):
+                    return
+            except Exception:  # noqa: BLE001 – neu verbinden und weitermachen, mit wachsender Pause
+                log.exception("Worker %s unterbrochen, neuer Anlauf in %.0f s", nr, warten)
+                if einmal:
+                    raise
+                stop.wait(warten)
+                warten = min(max(warten, 1.0) * 2, 300.0)
 
     with Store(settings.db_path) as store:
         zustand.puls_loeschen(store)  # Lebenszeichen eines früheren Workers zählen nicht

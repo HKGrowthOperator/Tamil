@@ -150,3 +150,26 @@ def test_abgeschnittene_antwort_bekommt_beim_zweiten_versuch_mehr_platz(settings
         _eine_story(settings, store, client)
     grenzen = [r["kwargs"]["max_tokens"] for r in client.requests if r["rolle"] == "text"]
     assert grenzen == [16000, 32000, 32000]
+
+
+def test_worker_ueberlebt_eine_gesperrte_datenbank(settings, monkeypatch):
+    import sqlite3
+    import threading
+
+    with Store(settings.db_path) as store:
+        orchestrator.scan(_ctx(settings, store, FakeAnthropic()),
+                          [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")])
+    echt, aufrufe, stop = orchestrator.abarbeiten, [], threading.Event()
+
+    def abarbeiten(ctx, **kw):
+        aufrufe.append(1)
+        if len(aufrufe) == 1:
+            raise sqlite3.OperationalError("database is locked")
+        stats = echt(ctx, **kw)
+        stop.set()
+        return stats
+
+    monkeypatch.setattr(orchestrator, "abarbeiten", abarbeiten)
+    stats = orchestrator.worker(settings, parallel=1, pause=0.01, stop=stop, client_factory=FakeAnthropic,
+                                kontext_kw={"fetch_text": lambda u: ARTIKEL, "suche": lambda q: []})
+    assert len(aufrufe) == 2 and stats["fertig"] >= 5
