@@ -418,3 +418,20 @@ def test_gedenktermine_aus_dem_feed_von_swisstamilmedia_gesperrt():
         assert gedenktermin(termin(titel), s), titel
     for titel in ("சுவிட்சர்லாந்தின் பெர்ன் நகரில் இரு தமிழ் நூல்களின் அறிமுக நிகழ்வு!", "Konzert mit S. Balasingham in Bern"):
         assert not gedenktermin(termin(titel), s), titel
+
+
+@pytest.mark.parametrize("titel", ["Kavadi-Tänzer in Trimbach", "Karnatische Musik in der Elbphilharmonie",
+                                   "Mullivaikkal-Marsch in Düsseldorf", "யேர்மனியில் பொங்கல் விழா", "Arangetram in Basel"])
+def test_weitere_begriffe_der_gemeinschaft_zaehlen(titel, settings):
+    assert filtering.score_item(item(titel), settings.keywords) >= 2
+
+
+def test_orte_der_tempel(settings):
+    for titel, ort in (("Tamilisches Fest in Trimbach", "Trimbach"), ("Tamilen in Herne", "Herne"),
+                       ("Tempel in Adliswil", "Adliswil")):
+        assert filtering.dach_score(item(titel), settings.regions)[1] == ort
+
+
+def test_wegweisung_nach_sri_lanka_ist_kein_ausland(settings):
+    it = item("SEM: Wegweisungen nach Sri Lanka", "Das Staatssekretariat prüft Gesuche neu.")
+    assert filtering.ohne_dach_grund(it, settings, None) == ""

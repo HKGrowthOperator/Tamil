@@ -36,7 +36,7 @@ per_run = 6
 # Wortformen, nicht das bloße „Tamil“ (träfe vor allem Tamil Nadu).
 ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',
             '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
-            '(Hindutempel OR "Hindu-Tempel" OR Bharatanatyam OR Arangetram OR Thaipusam)',
+            '(Hindutempel OR "Hindu-Tempel" OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
             '("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft)']
 # Französische und italienische Schweiz: nur Schweizer Verlage, damit keine Meldungen aus Frankreich dazukommen
 themen_fr = ['(tamoul OR tamoule OR tamouls OR tamoules) (site:24heures.ch OR site:tdg.ch OR site:letemps.ch OR site:rts.ch OR site:laliberte.ch)',
@@ -723,12 +723,12 @@ allein = ["tagesschau.de", "zdfheute.de", "deutschlandfunk.de", "dw.com", "wdr.d
 [regions.staedte]
 de = ["Berlin", "Hamburg", "Köln", "Düsseldorf", "Dortmund", "Essen", "Frankfurt", "Stuttgart", "München", "Nürnberg", "Hannover", "Bielefeld", "Paderborn", "Hamm", "Bremen", "Leipzig", "Dresden", "Gummersbach",
       # 28.12.2026: weitere Großstädte und Orte im Ruhrgebiet, Rheinland, Südwesten und Norden
-      "Duisburg", "Bochum", "Wuppertal", "Krefeld", "Mönchengladbach", "Oberhausen", "Gelsenkirchen", "Mülheim",
+      "Duisburg", "Bochum", "Wuppertal", "Krefeld", "Mönchengladbach", "Oberhausen", "Gelsenkirchen", "Mülheim", "Herne",
       "Solingen", "Leverkusen", "Bonn", "Aachen", "Münster", "Osnabrück", "Karlsruhe", "Mannheim", "Heidelberg",
       "Ludwigshafen", "Freiburg", "Heilbronn", "Pforzheim", "Reutlingen", "Backnang", "Augsburg", "Würzburg", "Ulm",
       "Mainz", "Wiesbaden", "Darmstadt", "Offenbach", "Kassel", "Saarbrücken", "Koblenz", "Kiel", "Lübeck",
       "Braunschweig", "Wolfsburg", "Oldenburg", "Göttingen", "Kevelaer", "Lüdenscheid", "Iserlohn"]
-ch = ["Zürich", "Bern", "Basel", "Luzern", "St. Gallen", "Winterthur", "Aargau", "Solothurn", "Olten", "Schaffhausen", "Thun", "Burgdorf", "Langenthal"]
+ch = ["Zürich", "Bern", "Basel", "Luzern", "St. Gallen", "Winterthur", "Aargau", "Solothurn", "Olten", "Schaffhausen", "Thun", "Burgdorf", "Langenthal", "Trimbach", "Adliswil"]
 at = ["Wien", "Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "St. Pölten"]
 
 # Nur Suchorte für Google News, nicht im Ranking (siehe dach_hinweise: Genf bringt viele UN-Meldungen)
@@ -859,6 +859,13 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "diwali" = 2
 "thaipusam" = 4
 "bharatanatyam" = 3
+"arangetram" = 4
+"kavadi" = 3
+"mullivaikkal" = 4
+"karnatisch" = 2
+"carnatic" = 2
+"südindisch" = 2
+"tempelwagen" = 2
 "kamadchi" = 4
 "murugan" = 3
 "hindu" = 1
@@ -879,6 +886,9 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "யாழ்ப்பாணம்" = 3
 "சுவிஸ்" = 3
 "ஜெர்மனி" = 3
+"ஜேர்மன்" = 3
+"யேர்மன்" = 3
+"பொங்கல்" = 3
 
 # Ausschluss: Meldungen mit diesen Begriffen werden verworfen
 [blocklist]
