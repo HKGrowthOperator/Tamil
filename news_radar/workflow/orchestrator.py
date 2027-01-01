@@ -335,8 +335,7 @@ def termin_vorbei(ctx: Kontext, story: dict, docs) -> str:
     for d in docs:
         if d.art == "daten":
             try:
-                raw = str(json.loads(d.text or "{}").get("event_datum") or "")[:10]
-                when = date.fromisoformat(raw) if raw else None
+                when = dates.termin_letzter_tag(json.loads(d.text or "{}"))  # ein laufendes Fest ist nicht vorbei
             except (ValueError, AttributeError):
                 when = None
             if when:

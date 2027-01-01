@@ -97,13 +97,7 @@ def stale_event_date(item: sources.NewsItem, article_text: str, settings: Settin
     Veranstaltungsdatum (aus den Fakten, sonst aus Titel/Zusammenfassung/Text) entscheidet, nicht die Abrufzeit.
     """
     now = now or datetime.now(timezone.utc)
-    raw = str((item.facts or {}).get("event_datum") or "")[:10]
-    when = None
-    if raw:
-        try:
-            when = datetime.fromisoformat(raw).date()
-        except ValueError:
-            when = None
+    when = dates.termin_letzter_tag(item.facts)
     if when is None:
         when = dates.parse_de_date(f"{item.title}\n{item.summary}\n{article_text[:1500]}", now=now)
     if when is None:

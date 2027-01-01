@@ -24,7 +24,7 @@ MONTHS = {
     "ஆகஸ்ட்": 8, "ஓகஸ்ட்": 8, "ஆகஸ்டு": 8, "செப்டம்பர்": 9, "ஒக்டோபர்": 10, "அக்டோபர்": 10, "நவம்பர்": 11,
     "டிசம்பர்": 12,
 }
-_MONTH_RE = "(?:" + "|".join(sorted(MONTHS, key=len, reverse=True)) + ")(?![a-zäöüß])"  # „2 Augen“ ist kein August
+MONTH_RE = "(?:" + "|".join(sorted(MONTHS, key=len, reverse=True)) + ")(?![a-zäöüß])"  # „2 Augen“ ist kein August
 # „18:30“, „18.30 Uhr“, „18 Uhr“, „18h“, „18h30“; kein Teil eines Datums („02.01.2027“)
 _TIME_RE = re.compile(r"(?<![\d.])(\d{1,2})(?:[:.](\d{2})(?![\d.]*\d)(?:\s*uhr)?|\s*h\s?(\d{2})(?!\d)|\s*(?:uhr|h)\b)", re.I)
 _BEGINN_RE = re.compile(r"\b(?:beginn|start|anfang|begin|show)\w*\W{0,3}(?:(?:um|ab|at)\s+)?$", re.I)
@@ -82,9 +82,9 @@ def _ampm_zeit(ap: re.Match, davor: str) -> tuple[int, int] | None:
 _ISO_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?")
 _NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})(?:\.(\d{1,2})\.|/(\d{1,2})/)(\d{2,4})(?!\d)")
 _NUMERIC_NOYEAR_RE = re.compile(r"(?<!\d)(\d{1,2})\.(\d{1,2})\.(?!\d)")
-_DAY_MONTH_RE = re.compile(rf"(?<!\d)(\d{{1,2}})\.?\s*({_MONTH_RE})\.?\s*(\d{{4}})?", re.I)
+_DAY_MONTH_RE = re.compile(rf"(?<!\d)(\d{{1,2}})\.?\s*({MONTH_RE})\.?\s*(\d{{4}})?", re.I)
 # „Nov 7“, aber weder „Mai 2027“ noch eine Uhrzeit hinter dem Monat („16. Januar 18 Uhr“, „18h30“, „18:30“)
-_MONTH_DAY_RE = re.compile(rf"\b({_MONTH_RE})\.?\s+(\d{{1,2}})(?!\d|[:.]\d|\s*(?:uhr|h\d{{0,2}}|[ap]\.?m)\b)"
+_MONTH_DAY_RE = re.compile(rf"\b({MONTH_RE})\.?\s+(\d{{1,2}})(?!\d|[:.]\d|\s*(?:uhr|h\d{{0,2}}|[ap]\.?m)\b)"
                            rf"(?:\s*,?\s*(\d{{4}}))?", re.I)
 # Erster Tag einer Spanne direkt vor dem gefundenen Datum: „16./17. Januar“, „16.–18. April“, „16. bis 18.04.2027“
 _SPANNE_TAG_RE = re.compile(r"(?<![\d.:])(\d{1,2})\.?\s*(?:/|–|—|-|\+|&|bis|und|au)\s*$", re.I)
@@ -213,6 +213,29 @@ def parse_de_termin(text: str, now: datetime | None = None) -> tuple[datetime | 
 def parse_de_date(text: str, now: datetime | None = None) -> date | None:
     dt = parse_de_datetime(text, now)
     return dt.date() if dt else None
+
+
+_SPANNE_RE = re.compile(r"\d\.?\s*(?:/|–|—|-|\+|&)\s*(?:[^\W\d]{2,12}\.?,?\s*)?\d|\b(?:bis|und|to|au)\b", re.I)
+
+
+def letzter_tag(text: str, now: datetime | None = None) -> date | None:
+    """Letzter Tag eines mehrtägigen Termins aus einer kurzen Datumszeile („16.–18. April 2027“, „30. April bis
+    2. Mai“); None bei einem einzelnen Tag oder wenn die Zeile keine eindeutige Spanne ist (höchstens 31 Tage)."""
+    tage = alle_daten(text, now)
+    if len(tage) != 2 or (tage[1] - tage[0]).days > 31 or not _SPANNE_RE.search(text):
+        return None
+    return tage[1]
+
+
+def termin_letzter_tag(fakten: dict | None) -> date | None:
+    """Der Tag, bis zu dem ein Termin aus den strukturierten Daten läuft: das Ende, sonst der Beginn."""
+    tage = []
+    for key in ("event_datum", "event_ende"):
+        try:
+            tage.append(date.fromisoformat(str((fakten or {}).get(key) or "")[:10]))
+        except ValueError:
+            pass
+    return max(tage) if tage else None
 
 
 def alle_daten(text: str, now: datetime | None = None) -> list[date]:

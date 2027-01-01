@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 
 from news_radar import termine
-from news_radar.dates import TZ, alle_daten, parse_de_termin
+from news_radar.dates import TZ, alle_daten, letzter_tag, parse_de_termin
 
 JETZT = datetime(2027, 1, 1, 15, tzinfo=TZ)
 
@@ -65,3 +65,26 @@ def test_beleg_fuer_ein_datum_in_anderer_schreibweise(text):
     docs = [SimpleNamespace(text=text, titel="")]
     assert termine.datum_belegt("2027-01-16", docs)
     assert not termine.datum_belegt("2027-01-19", docs)
+
+
+@pytest.mark.parametrize("text,ende", [
+    ("16.–18. April 2027, 19 Uhr", date(2027, 4, 18)), ("16./17. Januar", date(2027, 1, 17)),
+    ("30. April bis 2. Mai 2027", date(2027, 5, 2)), ("31.12.2026 – 02.01.2027", date(2027, 1, 2)),
+    ("Fr 16.04.2027 - So 18.04.2027", date(2027, 4, 18)),
+    ("16.04.2027, 19:00 - 22:00 Uhr", None), ("16. April 2027", None), ("", None),
+    ("1. Januar bis 31. Dezember 2027", None),
+])
+def test_letzter_tag_einer_spanne(text, ende):
+    assert letzter_tag(text, JETZT) == ende
+
+
+def test_laufendes_tempelfest_ist_nicht_vorbei(tmp_path):
+    from news_radar.config import load_settings
+    from news_radar.pipeline import stale_event_date
+    from news_radar.sources import NewsItem
+
+    item = NewsItem(title="Tempelfest", url="https://t.example/1", summary="", source="T", published=JETZT, language="de",
+                    kind="event", facts={"event_datum": "2026-12-22", "event_ende": "2027-01-03"})
+    assert stale_event_date(item, "", load_settings(), now=JETZT) == ""
+    item.facts["event_ende"] = ""
+    assert stale_event_date(item, "", load_settings(), now=JETZT) == "2026-12-22"

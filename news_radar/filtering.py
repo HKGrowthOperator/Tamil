@@ -12,7 +12,7 @@ import re
 import unicodedata
 from collections import Counter
 from dataclasses import replace
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
 
 from . import dates
@@ -303,12 +303,9 @@ def termin_veraltet(item: NewsItem, settings: Settings, now: datetime) -> bool:
     if item.kind != "event" or echt is None or echt >= now - timedelta(days=settings.event_max_alter_tage):
         return False
     heute = now.astimezone(dates.TZ).date()
-    raw = str((item.facts or {}).get("event_datum") or "")[:10]
-    try:
-        if raw and date.fromisoformat(raw) >= heute:
-            return False
-    except ValueError:
-        pass
+    letzter = dates.termin_letzter_tag(item.facts)
+    if letzter and letzter >= heute:
+        return False
     termine = dates.alle_daten(f"{item.title}\n{item.summary}", now=echt.astimezone(dates.TZ))
     return not any(d >= heute for d in termine)
 

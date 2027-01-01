@@ -699,6 +699,16 @@ def _select_text(node, selector: str) -> str:
     return clean_text(target.get_text(" "))
 
 
+def _termin_fakten(when: datetime | None, date_txt: str, ort: str, now: datetime) -> dict:
+    from .dates import letzter_tag
+
+    fakten = {"event_datum": when.date().isoformat() if when else "", "event_ort": ort}
+    ende = letzter_tag(date_txt, now.astimezone()) if when else None
+    if ende and ende > when.date():
+        fakten["event_ende"] = ende.isoformat()
+    return fakten
+
+
 def _html_json_items(soup, source: Source, now: datetime) -> list[NewsItem]:
     """Seiten, die ihre Daten als JSON in ein Attribut schreiben (z. B. onclick="openEventDetailsModal({...})")."""
     from .dates import parse_de_datetime
@@ -725,7 +735,7 @@ def _html_json_items(soup, source: Source, now: datetime) -> list[NewsItem]:
             items.append(NewsItem(
                 title=title, url=url, summary=summary[:1200] or date_txt, source=source.name, published=now,
                 language=source.language, kind=source.kind, ort=ort,
-                facts={"event_datum": when.date().isoformat() if when else "", "event_ort": ort},
+                facts=_termin_fakten(when, date_txt, ort, now),
             ))
     return items
 
@@ -760,7 +770,7 @@ def fetch_html(source: Source, settings: Settings) -> list[NewsItem]:
             title=title, url=urljoin(source.url, link), summary=" · ".join(summary_parts)[:1200], source=source.name,
             published=now if source.kind != "news" else (when.astimezone(timezone.utc) if when else now),
             language=source.language, kind=source.kind, ort=ort,
-            facts={"event_datum": when.date().isoformat() if when else "", "event_ort": ort},
+            facts=_termin_fakten(when, date_txt, ort, now),
             # bei Termin-Seiten ist das Datum der Termin (steht in facts), kein Veröffentlichungsdatum
             source_published=when.astimezone(timezone.utc) if when and source.kind == "news" else None,
         ))
