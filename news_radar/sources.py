@@ -345,6 +345,13 @@ def gnews_url(query: str, country: str, lang: str = "de") -> str:
     return f"https://news.google.com/rss/search?q={quote_plus(query)}&hl={lang}&gl={country}&ceid={country}:{lang}"
 
 
+def personen_anfragen(namen: list[str], je: int = 12) -> list[str]:
+    """Suche nach bekannten Personen nur in der Überschrift, sonst kämen alle Spielberichte eines Fußballers. Ein langer
+    Nachname steht allein, denn Schlagzeilen lassen den Vornamen weg."""
+    worte = [n.split()[-1] if len(n.split()[-1]) >= 8 else f'"{n}"' for n in namen]
+    return ["(" + " OR ".join(f"intitle:{w}" for w in worte[i:i + je]) + ")" for i in range(0, len(worte), je)]
+
+
 def region_queries(source: Source, settings: Settings) -> list[str]:
     """Google-News-RSS-URLs: deutsche Wortformen ohne Ortsangabe, Presse der Romandie und des Tessins, je Land (de + en),
     je Thema und Land, tamilische Schreibweisen, je Ort. Reihenfolge = Priorität; ein Lauf fragt nur `per_run` davon ab
@@ -357,6 +364,7 @@ def region_queries(source: Source, settings: Settings) -> list[str]:
     urls = [gnews_url(f"{q} when:{when}", land) for q in source.params.get("ohne_ort", []) for land in ("DE", "CH", "AT")]
     urls += [gnews_url(f"{q} when:{when}", "CH", sprache)
              for sprache in ("fr", "it") for q in source.params.get(f"themen_{sprache}", [])]
+    urls += [gnews_url(f"{q} when:{when}", land) for q in personen_anfragen(settings.personen) for land in ("DE", "CH")]
     urls += [gnews_url(f"{base} {COUNTRY_NAMES[land]} when:{when}", land) for land in ("DE", "CH", "AT")]
     urls += [gnews_url(f"Tamil {COUNTRY_NAMES_EN[land]} when:{when}", land, "en") for land in ("DE", "CH", "AT")]
     urls += [gnews_url(f"{thema} {COUNTRY_NAMES[land]} when:{when}", land)

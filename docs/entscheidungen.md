@@ -5,6 +5,16 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 02.01.2027, Radar (Nacht)
 
+- **Trefferquote an echten Meldungen gemessen.** Rund 50 Titel aus den letzten Monaten (Nachrichten und Termine, per Websuche
+  geholt) liefen durch die Auswahl. Tempel, Schulen, Vereine und Konzerte kamen durch. Lücken: Meldungen, die nur den Namen
+  nennen („Das Stadtparlament wählt Jeyakumar Thurairajah“), Porträts mit „aus Sri Lanka geflüchtet“ und deutsche Titel, die
+  nur Sri Lanka nennen („Zu Besuch in «Little Sri Lanka»“).
+  Neu: `[personen] namen` in `sources.toml` (nur Personen, die öffentlich auftreten und deren Herkunft öffentlich ist),
+  tamilische Nachnamen als Hinweis in der Auswahl, eine weitere Suche ohne Ort, und deutsche Sri-Lanka-Titel werden im
+  Artikel nachgelesen statt verworfen. Ein Name allein macht nie eine Story, das entscheidet die Rolle „signal“.
+- **Fremde Feste in gemischten Kalendern** (Garba, Bollywood, Holi) gehen ohne tamilisches Wort im Titel erst an „signal“
+  (`[bezug] fremdfest`). Vorher galten sie als eindeutig.
+
 Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … Mache alles richtig.“
 
 - **Zwei Quellen mit eigenen Worten (wichtigster Fund der Nacht).** Eine Aussage trug nur eine wörtliche Fundstelle, und

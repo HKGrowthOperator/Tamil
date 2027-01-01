@@ -151,6 +151,8 @@ class Settings:
     categories: list[Category]
     regions: Regions = field(default_factory=Regions)
     bezug: list[str] = field(default_factory=list)  # Begriffe mit Bezug zur tamilischen Community ([bezug] terms)
+    personen: list[str] = field(default_factory=list)  # bekannte Tamilen aus DACH, in Überschriften gesucht ([personen] namen)
+    fremdfest: list[str] = field(default_factory=list)  # andere indische Feste in gemischten Kalendern ([bezug] fremdfest)
     bezug_stark: list[str] = field(default_factory=list)  # eindeutiger Bezug: ohne Rückfrage bei „signal“ ([bezug] stark)
     fremdkino: list[str] = field(default_factory=list)  # anderes indisches Kino (Telugu, Bollywood) ([bezug] fremdkino)
     kollywood: list[str] = field(default_factory=list)  # Kollywood und Stars ([bezug] kollywood): Kino für die Ausland-Regel
@@ -319,6 +321,8 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         categories=categories,
         regions=regions,
         bezug=[t.lower() for t in raw.get("bezug", {}).get("terms", [])],
+        personen=list(raw.get("personen", {}).get("namen", [])),
+        fremdfest=[t.lower() for t in raw.get("bezug", {}).get("fremdfest", [])],
         bezug_stark=[t.lower() for t in raw.get("bezug", {}).get("stark", [])],
         fremdkino=[t.lower() for t in raw.get("bezug", {}).get("fremdkino", [])],
         kollywood=[t.lower() for t in raw.get("bezug", {}).get("kollywood", [])],
