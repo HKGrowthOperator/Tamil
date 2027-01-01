@@ -131,6 +131,8 @@ function tamil_cleanup_head(): void {
 	remove_action( 'wp_head', 'wp_generator' );
 	remove_action( 'wp_head', 'rsd_link' );
 	remove_action( 'wp_head', 'wlwmanifest_link' );
+	remove_action( 'embed_content_meta', 'print_embed_comments_button' ); // Kommentare gibt es nicht
+	add_filter( 'the_generator', '__return_empty_string' ); // auch im Feed keine WordPress-Version
 }
 add_action( 'init', 'tamil_cleanup_head' );
 
@@ -179,3 +181,13 @@ function tamil_icon_adressen(): void {
 	}
 }
 add_action( 'parse_request', 'tamil_icon_adressen', 1 );
+
+/**
+ * Vorschau auf fremden Websites (/artikel/embed/): Zeichen von Tamil.de statt WordPress-Logo.
+ *
+ * @param string $html Kopfzeile mit Zeichen und Name.
+ */
+function tamil_embed_zeichen( $html ): string {
+	return has_site_icon() ? (string) $html : (string) preg_replace( '#(<img\b[^>]*?)\ssrc="[^"]*"(?:\ssrcset="[^"]*")?#', '$1 src="' . esc_url( TAMIL_THEME_URI . '/assets/img/icon-192.png' ) . '"', (string) $html, 1 );
+}
+add_filter( 'embed_site_title_html', 'tamil_embed_zeichen' );

@@ -50,3 +50,10 @@ def test_lazy_bilder_ohne_auto_sizes(wp):
 def test_zeichen_der_website_statt_wordpress_logo(wp, pfad, ziel):
     r = requests.get(wp.url + pfad, allow_redirects=False, timeout=30)
     assert r.status_code == 301 and r.headers["Location"].endswith("/themes/tamil" + ziel)
+
+
+def test_vorschau_auf_fremden_websites_und_feed(wp, wp_cli):
+    nr = wp_cli("echo get_posts( array( 'numberposts' => 1, 'fields' => 'ids' ) )[0];")
+    html = requests.get(wp_cli(f"echo get_post_embed_url( {nr} );"), timeout=30).text
+    assert "/assets/img/icon-192.png" in html and "w-logo" not in html and "wp-embed-comments" not in html.split("</style>")[-1]
+    assert "<generator>" not in requests.get(wp.url + "/feed/", timeout=30).text
