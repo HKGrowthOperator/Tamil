@@ -221,7 +221,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
                      bleibt beim Scrollen ganz stehen; ihre Höhe ändert sich nie (kein Layout-Sprung).
    Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
    Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
-:root { --kopf-oben: 56px; --band-logo-breite: 88px; --band-logo-platz: 0px; }
+:root { --kopf-oben: 56px; --band-logo-breite: 100px; --band-logo-platz: 0px; }
 /* Der Kopf ist fest Tamil-Rot (4.3.1; Luis, 25.12.2026: „Der soll rot sein und sich in weiß färben“). Die Farbe steht
    am Kopf selbst, an der Kopfzeile und an der Rubrikzeile, nicht mehr in einer Zusatzebene mit Milchglas (4.2.0): Fiel die in einem
    Browser aus, stand weiße Schrift auf hellem Grund. Kein Filter, keine Transparenz, auch nicht beim Scrollen. */
@@ -288,7 +288,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
    transform zur Seite (kein Layout-Sprung, CLS 0) und bekommen rechts gleich viel Innenabstand. */
 .band__logo {
   position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
-  display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
+  display: flex; align-items: center; width: var(--band-logo-breite); padding-left: var(--rand); /* auf der Kante des Logos oben */
   background: var(--rot); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
 .band__logo img { height: 20px; width: auto; }
@@ -395,7 +395,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .mehr li a[aria-current] { font-weight: 600; }
 
 @media (min-width: 600px) {
-  :root { --rand: 24px; --kopf-oben: 64px; --band-logo-breite: 104px; }
+  :root { --rand: 24px; --kopf-oben: 64px; --band-logo-breite: 126px; }
   .kopf__logo img { height: 40px; }
   .band__logo img { height: 24px; }
   .kopf__datum { display: block; }
@@ -406,8 +406,10 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 }
 /* Tablet: etwas engere Abstände, damit alle Rubriken samt „Kontakt“ ab etwa 800 px neben „Mehr“ passen */
 @media (min-width: 600px) and (max-width: 1023px) {
-  .band__liste a, .mehr summary { padding: 0 10px; }
-  .band__liste a[aria-current]::after { left: 10px; right: 10px; }
+  .band__innen { padding: 0 calc(var(--rand) - 9px); } /* erste Rubrik und „Mehr“ auf der Kante von Logo und Text */
+  .band__liste a, .mehr summary { padding: 0 9px; }
+  .band__liste a[aria-current]::after { left: 9px; right: 9px; }
+  .band--steht { --band-logo-platz: calc(var(--band-logo-breite) - 10px); }
 }
 @media (min-width: 1024px) {
   :root { --rand: 40px; --kopf-oben: 0px; --band-hoehe: 64px; --band-steht: 64px; --band-innen: 9px; }
