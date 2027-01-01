@@ -6,7 +6,8 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 ## 1.1.2027 (Nachmittag)
 
 Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in
-Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/uebergabe/redaktion-wordpress.md`.
+Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `wordpress/plugins/tamil-site/anleitung.md`; dieselbe Datei steht in der Verwaltung unter
+Beiträge → Anleitung.
 
 - **Eigener Suchindex.** · Befund: Die Suche von WordPress fand keine Umlaut- und Schreibvarianten und sortierte nach
   Datum. · Eigene Tabelle `tamil_suche`, Treffer nach Gewicht, Vorschläge beim Tippen.
@@ -65,10 +66,25 @@ Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/ue
 - **Ältere Beiträge verlinken, „Fehler gefunden?“, Suche ohne Treffer.** · Der Editor schlägt passende Artikel vor; Leser
   melden Fehler über das Kontaktformular; unter Lesezahlen steht, wonach vergeblich gesucht wurde (nur mit dem Schalter
   „lesezahlen“, ohne Angabe zur Person).
+- **Kommentare sind überall zu.** · Befund: Die Website zeigt keine Kommentare, WordPress nahm aber über
+  `wp-comments-post.php` welche an. · `comments_open` ist jetzt immer falsch, Kommentar-Feeds leiten zum Artikel. Notizen
+  der Redaktion im Editor gehen weiter.
+- **Vorlagen für Artikel** (Ankündigung, Rückblick, Interview) tragen Platzhalter in [eckigen Klammern], keine erfundenen
+  Beispiele. · Die Prüfliste meldet, was davon stehen bleibt. Vorlagen merkt sich WordPress je Theme-Version: Eine neue
+  Vorlage erscheint erst mit neuer Versionsnummer.
+- **Kalender je Stadt** (`/termine.ics?stadt=berlin`) bleibt gültig, auch wenn dort gerade nichts ansteht.
+- **Tamilische Überschriften** bekommen eine lesbare lateinische Adresse statt Prozentzeichen; vorhandene Adressen bleiben.
+- **Fotos in Galerien** öffnen groß und lassen sich durchwischen, ohne fremde Bibliothek; ohne Skript öffnet sich das Bild.
+- **Kurze Listen** (404, Suche mit weniger als drei Treffern, Rubriken mit weniger als vier) zeigen darunter die neuesten
+  Beiträge. · „Nichts ist leer“.
+- **Seitentitel von Suche, 404 und Folgeseiten** setzt das Theme selbst auf Deutsch. · Im Container fehlt das Sprachpaket,
+  wenn der Download beim Bau scheitert.
+- **`*.md` im Theme und Plugin** liefert der Webserver nicht aus (Dockerfile).
 - **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
   CSV-Ausgabe für die Buchhaltung.
 - **Formulare** verkleinern große Handyfotos im Browser und fragen bei einem Datum in der Vergangenheit nach.
-- **Probeläufe:** Plugin 1.3.2 → 1.4.0 und zurück ohne Verlust; 3.020 Beiträge; Bau und Start des echten Containers.
+- **Probeläufe:** Plugin 1.3.2 → 1.4.0 und zurück ohne Verlust; 4.000 Beiträge (jede Seite unter 0,2 s); 516 kaputte
+  und bösartige Anfragen ohne Fehler; Bau und Start des echten Containers.
 
 ## 1.1.2027
 
