@@ -33,6 +33,7 @@ require_once TAMIL_SITE_DIR . 'includes/autoren.php';
 require_once TAMIL_SITE_DIR . 'includes/indexierung.php';
 require_once TAMIL_SITE_DIR . 'includes/dateien.php';
 require_once TAMIL_SITE_DIR . 'includes/aktualisiert.php';
+require_once TAMIL_SITE_DIR . 'includes/termin-erkennen.php';
 require_once TAMIL_SITE_DIR . 'includes/redaktion.php';
 require_once TAMIL_SITE_DIR . 'includes/kinoliste.php';
 require_once TAMIL_SITE_DIR . 'includes/schlagwoerter.php';

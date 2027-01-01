@@ -133,6 +133,19 @@ function tamil_site_pruefung( array $a ): array {
 	$ende   = $feld( 'event_ende' );
 	if ( '' === $datum && $events && in_array( (int) $events->term_id, $kats, true ) ) {
 		$melden( 'tipp', __( 'Termin', 'tamil-site' ), __( 'Rubrik Events, aber kein Beginn eingetragen. Ohne Datum steht der Beitrag nicht im Veranstaltungskalender.', 'tamil-site' ) );
+		$stand = ! empty( $a['id'] ) && 'publish' === get_post_status( (int) $a['id'] ) ? (string) get_post_time( 'Y-m-d', false, (int) $a['id'] ) : current_time( 'Y-m-d' );
+		$fund  = tamil_site_termin_aus_texten( array( $a['titel'], $feld( 'standfirst' ), strip_shortcodes( (string) $a['inhalt'] ) ), $stand );
+		if ( $fund ) {
+			$tag    = static fn( string $iso ): string => wp_date( strlen( $iso ) > 10 ? 'j. F Y, H:i' : 'j. F Y', (int) date_create_immutable( $iso, wp_timezone() )->getTimestamp() ) . ( strlen( $iso ) > 10 ? ' Uhr' : '' );
+			$letzte = array_key_last( $liste );
+
+			$liste[ $letzte ]['termin'] = array(
+				'event_datum' => tamil_site_datetime_input( $fund['beginn'] ),
+				'event_ende'  => tamil_site_datetime_input( $fund['ende'] ),
+				/* translators: %s: Datum */
+				'text'        => sprintf( __( '%s übernehmen', 'tamil-site' ), $tag( $fund['beginn'] ) . ( '' !== $fund['ende'] ? ' bis ' . $tag( $fund['ende'] ) : '' ) ),
+			);
+		}
 	}
 	if ( '' !== $datum && '' === $feld( 'event_ort' ) ) {
 		$melden( 'fehlt', __( 'Veranstaltungsort', 'tamil-site' ), __( 'Der Termin hat keinen Ort.', 'tamil-site' ) );

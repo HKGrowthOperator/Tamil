@@ -466,7 +466,8 @@ function tamil_flush_auswahl_meta( $meta_id, $post_id, $meta_key ): void {
  * @return int[]
  */
 function tamil_related( int $post_id, int $anzahl = 3 ): array {
-	$gueltig = static fn( int $id ): bool => ! tamil_termin_vorbei( (string) get_post_meta( $id, 'event_datum', true ), (string) get_post_meta( $id, 'event_ende', true ) );
+	$gueltig = static fn( int $id ): bool => ! tamil_termin_vorbei( (string) get_post_meta( $id, 'event_datum', true ), (string) get_post_meta( $id, 'event_ende', true ) )
+		&& ! ( function_exists( 'tamil_site_termin_im_text_vorbei' ) && tamil_site_termin_im_text_vorbei( $id ) );
 	$punkte  = array();
 	$tags    = get_the_tags( $post_id );
 	foreach ( is_array( $tags ) ? $tags : array() as $tag ) {

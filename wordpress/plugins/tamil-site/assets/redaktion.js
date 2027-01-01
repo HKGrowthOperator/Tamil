@@ -22,6 +22,22 @@
 		return felder;
 	}
 
+	// Strg+S: Der Editor speichert nur, wenn sich im Text etwas geändert hat; Änderungen allein im Kasten gingen verloren.
+	let kasten = false;
+	document.addEventListener( 'input', ( e ) => {
+		kasten = kasten || !! ( e.target.closest && e.target.closest( '.postbox [id^="tamil-"]' ) );
+	} );
+	document.addEventListener( 'keydown', ( e ) => {
+		if ( kasten && ( e.ctrlKey || e.metaKey ) && ! e.shiftKey && ! e.altKey && e.key.toLowerCase() === 's' ) {
+			kasten = false;
+			e.preventDefault();
+			const editor = wp.data.select( 'core/editor' );
+			if ( ! editor.isEditedPostDirty() && editor.isEditedPostSaveable() ) {
+				wp.data.dispatch( 'core/editor' ).savePost();
+			}
+		}
+	}, true );
+
 	function useFelder() {
 		const [ felder, setzen ] = useState( felderLesen );
 		useEffect( () => {
@@ -79,11 +95,26 @@
 		return liste;
 	}
 
+	// Im Text erkannter Termin: füllt Beginn und Ende im Kasten „Vorspann und Termin“, gespeichert wird mit dem Beitrag
+	function Termin( { termin } ) {
+		return el( 'div', { style: { margin: '6px 0' } }, el( wp.components.Button, {
+			variant: 'secondary',
+			size: 'small',
+			onClick: () => [ 'event_datum', 'event_ende' ].forEach( ( name ) => {
+				const feld = document.getElementById( 'tamil-site-' + name );
+				if ( feld && termin[ name ] ) {
+					feld.value = termin[ name ];
+					[ 'input', 'change' ].forEach( ( art ) => feld.dispatchEvent( new Event( art, { bubbles: true } ) ) );
+				}
+			} ),
+		}, termin.text ) );
+	}
+
 	function Gruppe( { titel, punkte, rot } ) {
 		return punkte.length
 			? el( Fragment, null,
 				el( 'p', { style: { fontWeight: 600, margin: '8px 0 4px', color: rot ? '#b32d2e' : undefined } }, titel ),
-				el( 'ul', { style: { margin: '0 0 8px 18px', listStyle: 'disc' } }, punkte.map( ( p ) => el( 'li', { key: p.kurz + p.text }, p.text ) ) ) )
+				el( 'ul', { style: { margin: '0 0 8px 18px', listStyle: 'disc' } }, punkte.map( ( p ) => el( 'li', { key: p.kurz + p.text }, p.text, p.termin ? el( Termin, { termin: p.termin } ) : null ) ) ) )
 			: null;
 	}
 
