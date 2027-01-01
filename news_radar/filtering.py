@@ -82,6 +82,27 @@ def similar(a: str, b: str, threshold: float = 0.82) -> bool:
     return SequenceMatcher(None, a.lower(), b.lower()).ratio() >= threshold
 
 
+_TITEL_TAG_RE = re.compile(r"\b(\d{1,2})\.\s?(?:(\d{1,2})\.|(jan|feb|mär|apr|mai|jun|jul|aug|sep|okt|nov|dez)\w*)", re.I)
+_MONATE = ("jan", "feb", "mär", "apr", "mai", "jun", "jul", "aug", "sep", "okt", "nov", "dez")
+_NEIN_RE = re.compile(r"\b(?:nicht|kein\w*|ohne|not|no)\b", re.I)
+
+
+def _titel_angaben(titel: str, regions: Regions) -> tuple[set, set, set]:
+    """Orte, Tage und Jahre, die ein Titel nennt."""
+    orte = {stadt for stadt in {**regions.staedte, **regions.suchorte}
+            if any(_contains(titel, n, stadt in regions.exakt) for n in [stadt, *regions.aliases.get(stadt, [])])}
+    tage = {(int(t), int(m) if m else _MONATE.index(name.lower()) + 1) for t, m, name in _TITEL_TAG_RE.findall(titel)}
+    return orte, tage, set(re.findall(r"\b20\d\d\b", titel))
+
+
+def titel_widerspruch(a: str, b: str, regions: Regions) -> bool:
+    """Fast gleiche Titel, aber verschiedene Dinge: „Pongal-Fest in Köln“ und „Pongal-Fest in Bonn“, ein anderer Tag,
+    ein anderes Jahr oder eine Verneinung. Nennt nur einer der Titel Ort oder Tag, ist das kein Widerspruch."""
+    if any(x and y and not x & y for x, y in zip(_titel_angaben(a, regions), _titel_angaben(b, regions))):
+        return True
+    return bool(_NEIN_RE.search(a)) != bool(_NEIN_RE.search(b))
+
+
 def quelle_nach_name(name: str, quellen: list[Source]) -> Source | None:
     """Quelle zu einem Meldungsnamen: exakt oder „<Quelle> · <Verlag>“, der längste bekannte Name gewinnt.
 
@@ -334,11 +355,12 @@ def select(
             needed = settings.min_score_dach if item.dach_score > 0 else settings.min_score
         if needed and item.score < needed:
             continue
-        twin = next((p for p in picked if similar(item.title, p.title)), None)
+        twin = next((p for p in picked if similar(item.title, p.title)
+                     and not titel_widerspruch(item.title, p.title, settings.regions)), None)
         if twin is not None:
             twin.related.append(item)
             continue
-        if any(similar(item.title, t) for t in titles):
+        if any(similar(item.title, t) and not titel_widerspruch(item.title, t, settings.regions) for t in titles):
             continue
         key = source.name if source else item.source
         limit = source.max_items if source else settings.max_articles

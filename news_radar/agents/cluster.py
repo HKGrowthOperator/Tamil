@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 
+from .. import filtering
 from ..sources import NewsItem
 from ..workflow import repo
 from . import Kontext, dubletten, nachrecherche
@@ -206,6 +207,7 @@ def schluessel(item: NewsItem) -> str:
 def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnung]:
     store = ctx.store
     bestehend = repo.stories_seit(store, tage)
+    regionen = ctx.settings.regions
     ergebnis: list[Zuordnung] = []
     grenzfaelle: list[tuple[int, NewsItem, dict]] = []
     for item in items:
@@ -231,24 +233,33 @@ def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnu
                  if z.story_id is None and z.bezug is None and z.item.kind == item.kind]
         frueher = next((i for i in offen if not termin_widerspruch(item, ergebnis[i].item)
                         and ((key and schluessel(ergebnis[i].item) == key)
-                             or aehnlichkeit(item.title, ergebnis[i].item.title) >= SICHER)), None)
+                             or (aehnlichkeit(item.title, ergebnis[i].item.title) >= SICHER
+                                 and not filtering.titel_widerspruch(item.title, ergebnis[i].item.title, regionen)))),
+                       None)
         if frueher is None:  # gleicher Termin aus einer anderen Quelle, nur wenn eindeutig
             termine = [i for i in offen if gleicher_termin(item, ergebnis[i].item)]
             frueher = termine[0] if len(termine) == 1 else None
         if frueher is not None:
             ergebnis.append(Zuordnung(item, None, "gleiche Story wie eine Meldung desselben Scans", bezug=frueher))
             continue
-        best, wert = None, 0.0
+        best, wert, anders = None, 0.0, False
         for s in bestehend:
             if s["typ"] in ("kino", "dossier") or s.get("herkunft") == "nachtrag" or (
                     s["status"] == "verworfen" and not nachrecherche.mangels_beleg(s)):
                 continue
             if item.kind == "event" and _kuerzel_widerspruch(item.title, s.get("titel") or ""):
                 continue  # MTS-Termin ≠ BTS-Termin, auch bei fast gleichem Titel
+            if item.kind == "event" and s["typ"] == "event" and not ort_vertraeglich(
+                    item.ort, (item.facts or {}).get("event_ort", ""), s.get("ort") or "", ""):
+                continue  # Pongal in Köln ≠ Pongal in Bonn
             w = aehnlichkeit(item.title, s.get("titel") or "")
-            if w > wert:
-                best, wert = s, w
-        if best is not None and wert >= SICHER:
+            widerspruch = w >= GRENZE and filtering.titel_widerspruch(item.title, s.get("titel") or "", regionen)
+            if widerspruch and item.kind == "event":
+                continue
+            # Eine Story ohne Widerspruch geht vor; sonst entscheidet das Modell
+            if (w >= GRENZE and not widerspruch, w) > (wert >= GRENZE and not anders, wert):
+                best, wert, anders = s, w, widerspruch
+        if best is not None and wert >= SICHER and not anders:
             ergebnis.append(Zuordnung(item, best["id"], f"Titel ähnlich ({wert:.2f})"))
         elif best is not None and wert >= GRENZE:
             grenzfaelle.append((len(ergebnis), item, best))
