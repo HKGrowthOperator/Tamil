@@ -39,7 +39,8 @@ vorrang_je_lauf = 3  # davon für die Abfragen ohne Ortsangabe: alle 15 Minuten 
 ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',
             '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
             '(Hindutempel OR "Hindu-Tempel" OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
-            '("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft)',
+            # Viele Artikel über Tamilen nennen nur das Land: „Bevölkerung sri-lankischer Herkunft“ (SEM-Studie, 28.11.2026)
+            '("Sri-Lanker" OR "Sri-Lankerin" OR "Sri Lanker" OR "sri-lankischer Herkunft" OR "Wurzeln in Sri Lanka" OR "aus Sri Lanka stammende" OR ("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft OR Koch OR Bevölkerung))',
             '(Tamil (Film OR Kino OR Schule OR Unterricht OR Verein OR Fest OR Konzert) OR Kollywood OR "Tamil Eelam" OR "Ganesha-Tempel" OR Deepavali OR Thaipongal)']
 # Französische und italienische Schweiz: nur Schweizer Verlage, damit keine Meldungen aus Frankreich dazukommen
 themen_fr = ['(tamoul OR tamoule OR tamouls OR tamoules) (site:24heures.ch OR site:tdg.ch OR site:letemps.ch OR site:rts.ch OR site:laliberte.ch)',
