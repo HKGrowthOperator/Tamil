@@ -18,6 +18,7 @@ Quellen ja, sonst braucht es einen zweiten Verlag).
 from __future__ import annotations
 
 import html
+import io
 import json
 import logging
 import re
@@ -40,8 +41,9 @@ MAX_ABRUFE, MAX_SEKUNDEN = 8, 25
 GLEICH = 0.8  # Ähnlichkeit der Titel
 TEXT_MAX = 20000
 
-_LOC_RE = re.compile(r"<loc>\s*(?:<!\[CDATA\[)?\s*(.*?)\s*(?:\]\]>)?\s*</loc>", re.S | re.I)
-_TITEL_RE = re.compile(r"<news:title>\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</news:title>", re.S | re.I)
+_LOC_RE = re.compile(r"<loc>(?:\s{0,20}<!\[CDATA\[)?([^<\]]{1,2000})(?:\]\]>\s{0,20})?</loc>", re.I)
+_TITEL_RE = re.compile(r"<news:title>(.{1,1000}?)</news:title>", re.S | re.I)
+_CDATA_RE = re.compile(r"<!\[CDATA\[|\]\]>")
 _LINK_RE = re.compile(r"<link\b[^>]{0,600}>", re.I)
 _ATTR_RE = re.compile(r"""\b(rel|type|href)\s*=\s*["']([^"']*)["']""", re.I)
 _UMLAUT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
@@ -137,15 +139,15 @@ class _Suche:
             gelesen.add(karte)
             xml = self.holen(karte)
             if "<sitemapindex" in xml[:2000]:
-                kinder = [html.unescape(u) for u in _LOC_RE.findall(xml)]
+                kinder = [html.unescape(u.strip()) for u in _LOC_RE.findall(xml)]
                 offen = [u for u in kinder if "news" in urlsplit(u).path.lower() and _gleiches_haus(u, self.host)][:2] + offen
                 continue
             for eintrag in xml.split("<url>")[1:]:
                 loc = _LOC_RE.search(eintrag)
                 if not loc:
                     continue
-                url, name = html.unescape(loc.group(1)), _TITEL_RE.search(eintrag)
-                if titel_gleich(titel, clean_text(name.group(1))) if name else adresse_passt(url, titel):
+                url, name = html.unescape(loc.group(1).strip()), _TITEL_RE.search(eintrag)
+                if titel_gleich(titel, clean_text(_CDATA_RE.sub("", name.group(1)))) if name else adresse_passt(url, titel):
                     if self.treffer(url):
                         return url
         return ""
@@ -161,7 +163,7 @@ class _Suche:
                 if _gleiches_haus(url, self.host) and "comment" not in url.lower():
                     feeds.append(url)
         for url in list(dict.fromkeys(feeds))[:3]:
-            for e in feedparser.parse(self.holen(url).encode("utf-8")).entries:
+            for e in feedparser.parse(io.BytesIO(self.holen(url).encode("utf-8"))).entries:
                 if titel_gleich(titel, clean_text(e.get("title", ""))) and self.treffer(e.get("link", "")):
                     return e["link"]
         return ""

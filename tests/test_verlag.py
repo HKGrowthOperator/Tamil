@@ -177,3 +177,13 @@ def test_derselbe_verlag_zaehlt_nur_einmal(namen, urls, anzahl):
 
     docs = [SourceDocument(doc_key=f"Q{n}", publisher=p, url=u) for n, (p, u) in enumerate(zip(namen, urls), 1)]
     assert factcheck.verlage(docs) == anzahl
+
+
+def test_kaputte_sitemap_kostet_keine_zeit():
+    import time
+
+    start = time.monotonic()
+    for muell in ("<loc>" * 20000, "<loc>" + " " * 60000, "<news:title>" * 20000, "<loc><![CDATA[" * 8000):
+        verlag._LOC_RE.findall(muell), verlag._TITEL_RE.findall(muell)
+    assert time.monotonic() - start < 2
+    assert verlag._LOC_RE.findall("<loc> <![CDATA[https://a.de/x]]> </loc><loc>\n https://a.de/y </loc>")[0] == "https://a.de/x"
