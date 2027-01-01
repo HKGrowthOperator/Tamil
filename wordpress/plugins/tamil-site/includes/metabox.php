@@ -73,6 +73,7 @@ function tamil_site_render_metabox( WP_Post $post ): void {
 		echo esc_html( sprintf( __( '„%1$s“ – %2$d Spielorte, Kinowoche %3$s. Wird vom News-Radar aktualisiert.', 'tamil-site' ), (string) ( $kino['film'] ?? '' ), $anzahl, (string) ( $kino['woche'] ?? '' ) ) );
 		echo '</p>';
 	}
+	tamil_site_aktualisiert_feld( $post );
 }
 
 function tamil_site_save_metabox( int $post_id ): void {
@@ -94,5 +95,6 @@ function tamil_site_save_metabox( int $post_id ): void {
 			update_post_meta( $post_id, $key, $value );
 		}
 	}
+	tamil_site_aktualisiert_speichern( $post_id, sanitize_key( wp_unslash( $_POST['tamil_site_aktualisiert'] ?? '' ) ) );
 }
 add_action( 'save_post_post', 'tamil_site_save_metabox' );

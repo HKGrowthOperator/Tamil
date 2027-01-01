@@ -335,21 +335,23 @@ function tamil_site_seo_autor_name(): string {
 function tamil_site_seo_artikel( WP_Post $post ): array {
 	// Autor wie in der sichtbaren Autorenzeile (die Redaktion), nie der Benutzer, unter dem der Beitrag angelegt ist:
 	// der Altbestand läuft auf einem Benutzer, Radar-Beiträge auf dem Benutzer des Radars.
-	$daten      = array(
-		'@context'         => 'https://schema.org',
-		'@type'            => 'NewsArticle',
-		'headline'         => wp_strip_all_tags( get_the_title( $post ) ),
-		'description'      => tamil_site_seo_beschreibung_beitrag( (int) $post->ID ),
-		'datePublished'    => (string) get_post_time( 'c', true, $post ),
-		'dateModified'     => (string) get_post_modified_time( 'c', true, $post ),
-		'mainEntityOfPage' => (string) get_permalink( $post ),
-		'inLanguage'       => str_replace( '_', '-', get_locale() ),
-		'author'           => array(
+	$daten = array(
+		'@context'            => 'https://schema.org',
+		'@type'               => 'NewsArticle',
+		'headline'            => wp_strip_all_tags( get_the_title( $post ) ),
+		'description'         => tamil_site_seo_beschreibung_beitrag( (int) $post->ID ),
+		'datePublished'       => (string) get_post_time( 'c', true, $post ),
+		'dateModified'        => tamil_site_aktualisiert_iso( $post ),
+		'mainEntityOfPage'    => (string) get_permalink( $post ),
+		'inLanguage'          => str_replace( '_', '-', get_locale() ),
+		'author'              => array(
 			'@type' => 'Organization',
 			'name'  => tamil_site_seo_autor_name(),
 			'url'   => home_url( '/' ),
 		),
-		'publisher'        => tamil_site_seo_herausgeber(),
+		'publisher'           => tamil_site_seo_herausgeber(),
+
+		'isAccessibleForFree' => true,
 	);
 	$kategorien = get_the_category( $post->ID );
 	if ( $kategorien ) {
@@ -498,7 +500,7 @@ function tamil_site_seo_meta(): array {
 	if ( $artikel ) {
 		$post   = get_queried_object();
 		$meta[] = array( 'property', 'article:published_time', (string) get_post_time( 'c', true, $post ) );
-		$meta[] = array( 'property', 'article:modified_time', (string) get_post_modified_time( 'c', true, $post ) );
+		$meta[] = array( 'property', 'article:modified_time', tamil_site_aktualisiert_iso( $post ) );
 	}
 	$bild = tamil_site_seo_bild();
 	if ( $bild ) {

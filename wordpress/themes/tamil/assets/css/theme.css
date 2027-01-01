@@ -496,6 +496,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   background: currentColor; opacity: 0.7; vertical-align: -0.12em;
 }
 .meta__rubrik a { color: inherit; }
+.meta__neu { display: inline-block; }
+.meta__neu::before {
+  content: ""; display: inline-block; width: 1px; height: 0.95em; margin: 0 8px;
+  background: currentColor; opacity: 0.7; vertical-align: -0.12em;
+}
+@media (max-width: 479px) { .meta__neu { display: block; } .meta__neu::before { content: none; } } /* eigene Zeile statt Strich am Zeilenanfang */
 .meta__rubrik a:hover { text-decoration: underline; }
 /* Lange Wörter (Bundesverwaltungsgericht) mit Trennstrich statt hartem Umbruch; nur Wörter ab zehn Zeichen, je
    Teil mindestens vier */

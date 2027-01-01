@@ -20,6 +20,8 @@ while ( have_posts() ) :
 	$tamil_event   = function_exists( 'tamil_site_event' ) ? tamil_site_event( $tamil_id ) : array();
 	$tamil_inhalt  = (string) get_post_field( 'post_content', $tamil_id );
 	$tamil_ort     = trim( (string) get_post_meta( $tamil_id, 'ort', true ) );
+	$tamil_neu     = function_exists( 'tamil_site_aktualisiert' ) ? tamil_site_aktualisiert( $tamil_id ) : 0;
+	$tamil_neu     = $tamil_neu && wp_date( 'Y-m-d', $tamil_neu ) > get_the_date( 'Y-m-d' ) ? $tamil_neu : 0; // am selben Tag nicht wiederholen
 	$tamil_film    = tamil_kino_film( $tamil_id );
 	$tamil_minuten = tamil_lesezeit( $tamil_id );
 	$tamil_rand    = function_exists( 'tamil_site_anzeige' ) ? tamil_site_anzeige( 'sidebar', false ) : '';
@@ -56,6 +58,10 @@ while ( have_posts() ) :
 					<span class="meta__rubrik"><a href="<?php echo esc_url( get_category_link( $tamil_kat ) ); ?>"><?php echo esc_html( $tamil_kat->name ); ?></a></span>
 				<?php endif; ?>
 				<time datetime="<?php echo esc_attr( get_the_date( 'Y-m-d' ) ); ?>"><?php echo esc_html( get_the_date( 'j. F Y' ) ); ?></time>
+				<?php if ( $tamil_neu ) : ?>
+					<?php /* translators: %s: Datum */ ?>
+					<time class="meta__neu" datetime="<?php echo esc_attr( wp_date( 'c', $tamil_neu ) ); ?>"><?php echo esc_html( sprintf( __( 'Aktualisiert am %s', 'tamil' ), wp_date( 'j. F Y', $tamil_neu ) ) ); ?></time>
+				<?php endif; ?>
 			</p>
 			<h1 class="artikel__titel"><?php echo tamil_text( $tamil_titel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
 			<?php $tamil_vorspann = tamil_vorspann_artikel( $tamil_id ); ?>

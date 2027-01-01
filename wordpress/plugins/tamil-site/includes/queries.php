@@ -6,7 +6,8 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Kommende Veranstaltungen (event_datum ab heute), früheste zuerst.
+ * Kommende und laufende Veranstaltungen, früheste zuerst: Beginn ab heute oder ein Ende, das noch nicht vorbei ist
+ * (ein Festival über drei Tage bleibt bis zum letzten Tag im Kalender).
  *
  * @param int   $limit Anzahl (-1 = alle).
  * @param array $extra Weitere WP_Query-Argumente.
@@ -22,8 +23,15 @@ function tamil_site_upcoming_events( int $limit = 6, array $extra = array() ): W
 		'orderby'             => 'meta_value',
 		'order'               => 'ASC',
 		'meta_query'          => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+			'relation' => 'OR',
 			array(
 				'key'     => 'event_datum',
+				'value'   => current_time( 'Y-m-d' ),
+				'compare' => '>=',
+				'type'    => 'CHAR',
+			),
+			array(
+				'key'     => 'event_ende',
 				'value'   => current_time( 'Y-m-d' ),
 				'compare' => '>=',
 				'type'    => 'CHAR',

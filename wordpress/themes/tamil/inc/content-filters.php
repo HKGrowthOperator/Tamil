@@ -204,6 +204,10 @@ function tamil_event_box_wie_termin( string $content ): string {
 			if ( '' === $angaben ) {
 				return $m[0];
 			}
+			$ics = is_singular( 'post' ) && function_exists( 'tamil_site_kalender_url' ) ? tamil_site_kalender_url( (int) get_the_ID() ) : '';
+			if ( '' !== $ics ) {
+				$links .= '<a class="textlink" href="' . esc_url( $ics ) . '" rel="nofollow">' . esc_html__( 'In den Kalender', 'tamil' ) . '</a>';
+			}
 			return '<section class="termin-box termin-box--im-text" aria-labelledby="termin-titel"><h2 class="termin-box__titel" id="termin-titel">'
 				. esc_html__( 'Termin', 'tamil' ) . '</h2><dl class="angaben">' . $angaben . '</dl>'
 				. ( '' !== $links ? '<p class="aktionen">' . trim( $links ) . '</p>' : '' )
