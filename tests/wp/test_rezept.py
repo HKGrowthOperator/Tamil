@@ -1,0 +1,33 @@
+"""Recipe im Schema (includes/rezept.php): nur was sichtbar im Text steht."""
+
+import json
+
+
+def _lesen(wp_cli, inhalt: str):
+    return json.loads(wp_cli(f"echo wp_json_encode( tamil_site_rezept_lesen( {json.dumps(inhalt, ensure_ascii=False)} ) );") or "null")
+
+
+def test_vorlage_des_themes_wird_gelesen(wp_cli):
+    r = json.loads(wp_cli("ob_start(); include get_theme_file_path( 'patterns/rezept.php' ); echo wp_json_encode( tamil_site_rezept_lesen( ob_get_clean() ) );"))
+    assert r["zutaten"] == ["500 g Basmatireis", "2 Zwiebeln", "1 EL Currypulver aus Jaffna"]
+    assert r["schritte"] == ["Den Reis waschen und 20 Minuten einweichen.", "Zwiebeln fein würfeln und goldbraun anbraten."]  # ohne Tipp
+    assert r["menge"] == ""
+
+
+def test_von_hand_geschrieben_mehrere_oder_unvollstaendig(wp_cli):
+    hand = "<p>Reicht für 4 Personen.</p><p><strong>Zutaten:</strong></p><ul><li>Milch</li><li>Reis &amp; Zucker</li></ul><h3>Zubereitung:</h3><p>Kochen.</p><p>Rühren.</p><h3>Dazu passt</h3><p>Tee.</p>"
+    assert _lesen(wp_cli, hand) == {"zutaten": ["Milch", "Reis & Zucker"], "schritte": ["Kochen.", "Rühren."], "menge": "4 Personen"}
+    assert _lesen(wp_cli, hand + hand) is None  # zwei Rezepte: keins davon ist „das“ Rezept
+    assert _lesen(wp_cli, "<p>Die Zutaten sind Reis und Milch, die Zubereitung dauert.</p>") is None
+
+
+def test_rezept_steht_neben_dem_artikel(wp, wp_cli):
+    pid = wp_cli("""$mit = get_posts( array( 'meta_key' => '_thumbnail_id', 'numberposts' => 20 ) ); $bild = 0;
+        foreach ( $mit as $p ) { if ( wp_get_attachment_image_src( (int) get_post_thumbnail_id( $p ) ) ) { $bild = (int) get_post_thumbnail_id( $p ); } }
+        $id = wp_insert_post( array( 'post_title' => 'Testfall Rezept', 'post_status' => 'publish', 'post_content' => '<h3>Zutaten</h3><ul><li>A</li><li>B</li></ul><h3>Zubereitung</h3><ol><li>Kochen.</li></ol>' ) );
+        set_post_thumbnail( $id, $bild ); echo $id;""")
+    try:
+        html = wp.get(f"/?p={pid}").text
+        assert '"@type":"Recipe"' in html and '"@type":"NewsArticle"' in html and '"recipeIngredient":["A","B"]' in html
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true );")

@@ -467,6 +467,10 @@ function tamil_site_seo_schema(): array {
 	}
 	if ( is_singular( 'post' ) && tamil_site_seo_oeffentlich( get_queried_object() ) ) {
 		$bloecke[] = tamil_site_seo_artikel( get_queried_object() );
+		$rezept    = tamil_site_rezept_schema( get_queried_object() );
+		if ( $rezept ) {
+			$bloecke[] = $rezept;
+		}
 	}
 	$krumen = tamil_site_seo_krumen();
 	if ( $krumen ) {

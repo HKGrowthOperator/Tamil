@@ -26,6 +26,7 @@ require_once TAMIL_SITE_DIR . 'includes/suche.php';
 require_once TAMIL_SITE_DIR . 'includes/ads.php';
 require_once TAMIL_SITE_DIR . 'includes/redirects.php';
 require_once TAMIL_SITE_DIR . 'includes/seo.php';
+require_once TAMIL_SITE_DIR . 'includes/rezept.php';
 require_once TAMIL_SITE_DIR . 'includes/autoren.php';
 require_once TAMIL_SITE_DIR . 'includes/indexierung.php';
 require_once TAMIL_SITE_DIR . 'includes/dateien.php';
