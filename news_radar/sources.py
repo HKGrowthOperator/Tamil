@@ -9,6 +9,7 @@ from __future__ import annotations
 import calendar
 import hashlib
 import html
+import io
 import json
 import logging
 import math
@@ -187,7 +188,7 @@ def fetcher(type_name: str):
 # ---- RSS / Atom -----------------------------------------------------------------
 
 def _feed_items(content: bytes, source: Source, now: datetime | None = None) -> list[NewsItem]:
-    feed = feedparser.parse(content)
+    feed = feedparser.parse(io.BytesIO(content))  # nie als Dateiname deuten
     now = now or datetime.now(timezone.utc)
     items = []
     for entry in feed.entries:
@@ -449,7 +450,8 @@ def fetch_tribe_events(source: Source, settings: Settings, now: datetime | None 
         item = NewsItem(
             title=title, url=url, summary=summary[:1200], source=source.name, published=now,
             language=source.language, kind="event", ort=venue.get("city") or "",
-            facts={"event_datum": start.date().isoformat(), "event_ort": ort, "event_ende": letzter_tag.isoformat()},
+            facts={"event_datum": start.date().isoformat(), "event_ort": ort, "event_ende": letzter_tag.isoformat(),
+                   **({} if ev.get("all_day") else {"event_zeit": start.strftime("%H:%M")})},
         )
         if gedenktermin(item, settings):  # Gedenken mit LTTE-Bezug ([blocklist] termine): nie automatisch
             log.info("%s: Gedenktermin ausgelassen: %s", source.name, title)
@@ -591,7 +593,8 @@ def jsonld_termin(text: str, url: str, source: Source, settings: Settings, now: 
     item = NewsItem(
         title=title, url=url, summary=" · ".join(p for p in teile_summary if p)[:1200], source=source.name,
         published=now, language=source.language, kind="event", ort=stadt,
-        facts={"event_datum": start.date().isoformat(), "event_ort": ort, "event_ende": letzter_tag.isoformat()},
+        facts={"event_datum": start.date().isoformat(), "event_ort": ort, "event_ende": letzter_tag.isoformat(),
+               **({} if ohne_zeit else {"event_zeit": start.strftime("%H:%M")})},
     )
     # Gedenken mit LTTE-Bezug ([blocklist] termine): nie automatisch. Geprüft wird der volle Text vor dem Kürzen,
     # samt Stichwörtern und Namen von Veranstalter und Mitwirkenden.

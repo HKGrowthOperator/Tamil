@@ -2,7 +2,7 @@
 
 Kalenderseiten ändern Termine unter derselben Adresse. Der Scan kennt die Adresse schon und überspringt sie – ohne
 diesen Abgleich bliebe ein abgesagtes oder verlegtes Fest unverändert auf der Website stehen. Verglichen wird Quelle
-gegen Quelle (Tag aus den strukturierten Angaben damals und jetzt), nicht gegen den Beitrag.
+gegen Quelle (Tag und Uhrzeit aus den strukturierten Angaben damals und jetzt), nicht gegen den Beitrag.
 
 Die Änderung kommt als Dokument zur Story: Der Wächter meldet sie bei Veröffentlichtem, der Autopilot lässt den Entwurf
 liegen (A5, und A2 über den Hinweis). Geändert wird der Beitrag nicht von selbst.
@@ -33,6 +33,18 @@ def _deutsch(t: date) -> str:
     return t.strftime("%d.%m.%Y")
 
 
+def _laeuft_am(facts: dict, tag: date) -> bool:
+    """Liegt der Tag in einem mehrtägigen Termin („16.–18. April“)? Dann hat sich nur die Lesart geändert."""
+    von, bis = _tag(facts.get("event_datum")), _tag(facts.get("event_ende"))
+    return bool(von and bis and von <= tag <= bis)
+
+
+def _zeiten(items: list, tag: date) -> list[str]:
+    """Anfangszeiten an diesem Tag; leer, sobald ein Eintrag keine nennt (dann ist nichts sicher)."""
+    am_tag = [i.facts for i in items if not i.facts.get("abgesagt") and _tag(i.facts.get("event_datum")) == tag]
+    return sorted(f["event_zeit"] for f in am_tag) if all(f.get("event_zeit") for f in am_tag) else []
+
+
 def ohne_absagen(items: list) -> list:
     """Abgesagte Termine dienen nur dem Abgleich und werden nie zur Story."""
     return [i for i in items if not (i.facts or {}).get("abgesagt")]
@@ -58,7 +70,8 @@ def abgleichen(store, items: list, now: datetime) -> int:
         if not neue:
             continue
         try:
-            vorher = _tag(json.loads(r["text"] or "{}").get("event_datum"))
+            damals = json.loads(r["text"] or "{}")
+            vorher, zeit_vorher = _tag(damals.get("event_datum")), damals.get("event_zeit")
         except (ValueError, AttributeError):
             continue
         if vorher is None or vorher <= heute:  # wiederkehrender Termin zeigt danach den nächsten Tag: keine Änderung
@@ -68,10 +81,13 @@ def abgleichen(store, items: list, now: datetime) -> int:
         if absage is not None and not tage:
             art = "abgesagt" if absage.facts["abgesagt"] == "abgesagt" else "verschoben"
             marke, text = f"stand-{art}", f"Termin laut Quelle {art}: {absage.title}"
-        elif tage and vorher not in tage:
+        elif tage and vorher not in tage and not any(_laeuft_am(i.facts or {}, vorher) for i in neue):
             neu = min(tage)
             marke = f"stand-{neu.isoformat()}"
             text = f"Termin laut Quelle verschoben: jetzt {_deutsch(neu)}, vorher {_deutsch(vorher)}"
+        elif zeit_vorher and (zeiten := _zeiten(neue, vorher)) and zeit_vorher not in zeiten:
+            marke = f"stand-{vorher.isoformat()}-{zeiten[0].replace(':', '')}"
+            text = f"Beginn laut Quelle verschoben: jetzt {zeiten[0]} Uhr, vorher {zeit_vorher} Uhr (am {_deutsch(vorher)})"
         else:
             continue
         if not repo.dokument_hinzufuegen(store, r["story_id"], url=f"{r['url']}#{marke}", publisher=r["publisher"] or "",

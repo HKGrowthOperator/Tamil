@@ -94,7 +94,9 @@ _MORGEN_RE = re.compile(r"(?<!guten )(?<!am )(?<!jeden )(?<!frühen )\bmorgen\b"
 def _erster_tag(davor: str, tag: int) -> int | None:
     """Der erste Tag, wenn das Datum mit `tag` das Ende einer Spanne im selben Monat ist."""
     m = _SPANNE_TAG_RE.search(davor)
-    return int(m.group(1)) if m and 1 <= int(m.group(1)) < tag else None
+    if not m or _NUMMERN_WORT_RE.search(davor[:m.start()]):  # „Halle 4 – 17. Januar“: die Nummer gehört zur Halle
+        return None
+    return int(m.group(1)) if 1 <= int(m.group(1)) < tag else None
 
 
 def _ohne_daten(text: str) -> str:

@@ -43,7 +43,7 @@ def geschrieben(s, store, datum, status):
     store.mark(item.uid, item.title, item.url, item.source, "story")
     did = store.insert_draft(dict(uid=item.uid, typ="event", story_id=sid, titel=item.title, teaser="", inhalt_html="",
                                   kategorie="events", event_datum=datum))
-    store._write("UPDATE drafts SET status = ?, updated_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (status, did))
+    store._write("UPDATE drafts SET status = ?, created_at = '2020-01-01T00:00:00+00:00' WHERE id = ?", (status, did))
     return did
 
 
@@ -96,3 +96,31 @@ def test_jsonld_absage_wird_gelesen_aber_nie_zur_story(env):
     assert filtering.select([item], s, set(), []) == []
     scan(s, store, item)
     assert store.db.execute("SELECT COUNT(*) FROM stories").fetchone()[0] == 0
+
+
+def test_andere_uhrzeit_am_selben_tag(env):
+    s, store = env
+    item = termin(tag(10), event_zeit="19:30")
+    sid = repo.story_anlegen(store, typ="event", titel=item.title, ort="Hamm", status="fertig")
+    from news_radar.agents import research
+
+    research.dokumente_aus_meldung(orchestrator.kontext(s, store), sid, item, "Kalender")
+    store.mark(item.uid, item.title, item.url, item.source, "story")
+    did = store.insert_draft(dict(uid=item.uid, typ="event", story_id=sid, titel=item.title, teaser="", inhalt_html="",
+                                  kategorie="events", event_datum=tag(10)))
+    scan(s, store, termin(tag(10), event_zeit="19:30"))
+    scan(s, store, termin(tag(10), event_zeit="19:30"), termin(tag(10), event_zeit="21:00"))  # zweite Vorstellung
+    scan(s, store, termin(tag(10)))  # Quelle nennt gerade keine Uhrzeit
+    assert store.get_draft(did)["hinweise"] == []
+    for _ in range(2):
+        scan(s, store, termin(tag(10), event_zeit="18:00"))
+    hinweise = store.get_draft(did)["hinweise"]
+    assert len(hinweise) == 1 and "jetzt 18:00 Uhr, vorher 19:30 Uhr" in hinweise[0] and waechter.ist_absage(hinweise[0])
+
+
+def test_alter_letzter_tag_einer_spanne_ist_keine_verschiebung(env):
+    """Früher gespeichert: 18. (letzter Tag), heute gelesen: 16. bis 18."""
+    s, store = env
+    geschrieben(s, store, tag(12), "veroeffentlicht")
+    scan(s, store, termin(tag(10), event_ende=tag(12)))
+    assert not store.db.execute("SELECT 1 FROM source_documents WHERE quelle = 'Termin-Abgleich'").fetchone()

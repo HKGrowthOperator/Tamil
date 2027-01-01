@@ -98,3 +98,9 @@ def test_zahl_der_deutschen_aussage_gilt_als_belegt(quelle, zahl):
     from news_radar.agents.factcheck import monate_und_pm
 
     assert zahl in monate_und_pm(quelle)
+
+
+@pytest.mark.parametrize("text, tag", [
+    ("Halle 4 – 17. Januar 2027", 17), ("Saal 2 - 16.01.2027", 16), ("Fest vom 15. – 17. Januar 2027", 15)])
+def test_hallennummer_ist_kein_erster_tag(text, tag):
+    assert min(alle_daten(text, JETZT)) == date(2027, 1, tag)
