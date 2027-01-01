@@ -31,6 +31,16 @@ query = "(Tamil OR tamilisch OR tamilische OR Tamilen OR Tamilin)"
 when = "2d"
 max_queries = 150
 per_run = 6
+# 01.01.2027: ohne Ortsangabe (Lokalpresse nennt oft nur den eigenen Ort: „tamilische Schule in Konz“). Nur deutsche
+# Wortformen, nicht das bloße „Tamil“ (träfe vor allem Tamil Nadu).
+ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',
+            '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
+            '(Hindutempel OR "Hindu-Tempel" OR Bharatanatyam OR Arangetram OR Thaipusam)',
+            '("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft)']
+# Französische und italienische Schweiz: nur Schweizer Verlage, damit keine Meldungen aus Frankreich dazukommen
+themen_fr = ['(tamoul OR tamoule OR tamouls OR tamoules) (site:24heures.ch OR site:tdg.ch OR site:letemps.ch OR site:rts.ch OR site:laliberte.ch)',
+             '(tamoul OR tamoule OR tamouls OR tamoules) (site:arcinfo.ch OR site:lenouvelliste.ch OR site:swissinfo.ch OR site:20min.ch OR site:lematin.ch)']
+themen_it = ['(tamil OR tamile OR tamili) (site:laregione.ch OR site:tio.ch OR site:cdt.ch OR site:rsi.ch)']
 themen = ['(Tamilschule OR "tamilische Schule" OR "tamilischer Verein" OR "Tamil Sangam")',
           '("tamilischer Tempel" OR "Tamil-Tempel" OR Kamadchi OR Murugan OR Thaipusam)',
           '(Bharatanatyam OR Arangetram OR Pongal OR Deepavali)',
@@ -737,7 +747,7 @@ ausland = ["Kanada", "Canada", "Canadian", "கனடா", "கனடிய", "T
 # Lankasri): ohne DACH-Bezug fallen sie heraus (Fund 12.11.: Wirtschaft in Tamil Nadu, Marine in Sri Lanka als Story).
 # Termine und DACH-Quellen bleiben unberührt (Entscheidung 09.11.), Kino und Entertainment ebenso (Rubrik Kollywood).
 herkunft = ["Sri Lanka", "Sri Lankan", "இலங்கை", "Tamil Nadu", "தமிழ்நாடு", "தமிழகம்", "Indien", "India", "Indian",
-            "இந்தியா"]
+            "இந்தியா", "sri-lankische Regierung", "sri-lankische Armee", "sri-lankische Marine"]
 # Hinweise auf DACH nur gegen diese Regel (nicht im Ranking, dafür [regions.laender]): Nennt eine Nachricht einen davon,
 # fällt sie nicht als „ausland“ oder „fremdes_kino“ heraus (Prüfung 12.11.: „German court halts deportation of Tamil to
 # Sri Lanka“, „ஜேர்மனியில் இலங்கை தமிழர் கைது“). Lateinisch am Wortanfang („deutsch“ trifft deutsche, Deutschland;
@@ -761,7 +771,7 @@ dach_hinweise_wort = ["sion"]
 [bezug]
 terms = ["tamil", "tamilisch", "tamilen", "tamilin", "eelam", "kollywood", "rajinikanth", "anirudh", "a.r. rahman",
          "ilaiyaraaja", "pongal", "deepavali", "diwali", "thaipusam", "navaratri", "bharatanatyam", "kamadchi",
-         "murugan", "hindu", "தமிழ்", "ஈழ", "இந்து", "கோவில்", "கோயில்", "அம்மன்", "முருகன்", "பொங்கல்",
+         "murugan", "hindu", "tamilinnen", "tamilschule", "thamilalayam", "tamoul", "hindutempel", "தமிழ்", "ஈழ", "இந்து", "கோவில்", "கோயில்", "அம்மன்", "முருகன்", "பொங்கல்",
          "தீபாவளி", "நவராத்திரி", "தைப்பூசம்", "பரதநாட்டியம்", "அரங்கேற்றம்"]
 # Anderes indisches Kino: Nennt eine Nachricht ohne DACH-Bezug mehr dieser Begriffe als Begriffe aus terms, fällt sie
 # heraus (Fund 12.11.: Tollywood-Kassenbilanz, die Kollywood nur zum Vergleich nennt).
@@ -781,6 +791,12 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "tamilen" = 4
 "tamilin" = 4
 "tamilischen" = 4
+"tamilinnen" = 4
+"tamilschule" = 4
+"tamoul" = 4
+"thamilalayam" = 4
+"sri-lankisch" = 2
+"hindutempel" = 3
 "diaspora" = 3
 "sri lanka" = 2
 "jaffna" = 3

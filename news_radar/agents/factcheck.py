@@ -79,7 +79,11 @@ _PM_RE = re.compile(r"\b(\d{1,2})(?:[:.]\d{2})?\s*(?:pm|p\.\s?m\.)", re.I)
 def _ziffern_gelesen(text: str) -> set[str]:
     """Ziffern eines Dokuments plus die Formen, in die eine deutsche Aussage sie übersetzt: Monatsname → Monatszahl
     („November 21“ trägt „21.11.“), Uhrzeit mit pm → 24-Stunden-Form („7 pm“ trägt „19 Uhr“)."""
-    out = _ziffern(text)
+    return _ziffern(text) | monate_und_pm(text)
+
+
+def monate_und_pm(text: str) -> set[str]:
+    out: set[str] = set()
     for m in _MONAT_RE.finditer(text or ""):
         name = m.group(1).lower()
         out |= {str(nr) for nr, namen in enumerate(_MONATSNAME, 1) if name in namen}

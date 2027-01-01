@@ -558,6 +558,8 @@ def main(argv: list[str] | None = None) -> int:
                 b = autopilot.bericht(store)
                 print(f"Funktion {'an' if konf.an else 'aus'} (RADAR_AUTOPILOT) · Wartezeit {konf.warten_min} Min. · "
                       f"höchstens {konf.tag} am Tag · Startmarke {autopilot.startmarke(store) or '(noch keine)'}")
+                print(f"  Umfang       {'weit' if autopilot.umfang_weit(store, settings, konf) else 'eng'} "
+                      "(RADAR_AUTOPILOT_UMFANG; auf tamil.de immer eng)")
                 gesperrt = autopilot.zielsperre(store, settings, konf)
                 if gesperrt:
                     print(f"  gesperrt     {gesperrt}")

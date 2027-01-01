@@ -198,7 +198,7 @@ def stichworte(story: dict) -> list[str]:
     return list(dict.fromkeys(w[:6] for w in worte if w not in _STOP and not w.startswith("tamil")))
 
 
-def passt(text: str, worte: list[str], ort: str, jahr: int | None = None, datum=None) -> bool:
+def passt(text: str, worte: list[str], ort: str, jahr: int | tuple[int, ...] | None = None, datum=None) -> bool:
     """Passt die Seite zur Story? Ort und ein Titelwort oder zwei Titelwörter – und, wo bekannt, das Jahr (nennt die
     Seite Jahre, muss das der Story dabei sein) und bei Terminen das Datum (nennt sie Daten, muss es dabei sein)."""
     low = (text or "").lower()
@@ -207,7 +207,7 @@ def passt(text: str, worte: list[str], ort: str, jahr: int | None = None, datum=
         return False
     if jahr:
         jahre = set(re.findall(r"\b(20\d\d)\b", text or ""))
-        if jahre and str(jahr) not in jahre:
+        if jahre and not jahre & {str(j) for j in (jahr if isinstance(jahr, tuple) else (jahr,))}:
             return False
     if datum is not None:
         from .. import dates
@@ -218,9 +218,10 @@ def passt(text: str, worte: list[str], ort: str, jahr: int | None = None, datum=
     return True
 
 
-def story_zeit(story: dict, docs: list[SourceDocument]) -> tuple[int | None, object]:
-    """(Jahr, Termindatum) der Story: Ereignisdatum (Nachtrag), Termin aus den strukturierten Angaben, sonst das Jahr
-    der Anlage."""
+def story_zeit(story: dict, docs: list[SourceDocument]) -> tuple[tuple[int, ...] | None, object]:
+    """(Jahre, Termindatum) der Story: Ereignisdatum (Nachtrag), Termin aus den strukturierten Angaben, sonst das Jahr
+    der Anlage. Rund um den Jahreswechsel gilt ohne Termindatum auch das Nachbarjahr: Ein Bericht von Silvester nennt das
+    alte Jahr, eine Ankündigung im Dezember das neue (Fund 01.01.2027)."""
     import json as _json
     from datetime import date
 
@@ -233,8 +234,12 @@ def story_zeit(story: dict, docs: list[SourceDocument]) -> tuple[int | None, obj
             break
         except ValueError:
             continue
-    jahr = datum.year if datum else int((story.get("erstellt") or "0")[:4] or 0) or None
-    return jahr, (datum if story.get("typ") == "event" else None)
+    erstellt = str(story.get("erstellt") or "")
+    jahr = datum.year if datum else int(erstellt[:4] or 0)
+    jahre = (jahr,) if jahr else None
+    if jahr and not datum:
+        jahre += {"01": (jahr - 1,), "12": (jahr + 1,)}.get(erstellt[5:7], ())
+    return jahre, (datum if story.get("typ") == "event" else None)
 
 
 def _primaer_hosts(ctx: Kontext) -> set[str]:

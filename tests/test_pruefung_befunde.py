@@ -11,6 +11,7 @@ Live  Story 117 (MTS-Diwali, Kurzmeldung) wurde verworfen, weil Entwurf 68 (Stor
 
 import hashlib
 import json
+from datetime import date
 
 import pytest
 
@@ -191,13 +192,26 @@ def test_recherche_laeuft_nicht_weiter_wenn_story_inzwischen_verworfen(settings)
 def test_nachrecherche_primaer_nur_fuer_veranstalter_oder_vertrauenswuerdige_quellen(settings):
     url = "https://www.lokal.example/preis-2026"
     with Store(settings.db_path) as store:
-        ctx = Kontext(settings=settings, store=store, fetch_text=lambda u: KOELN + " 2026",
+        ctx = Kontext(settings=settings, store=store, fetch_text=lambda u: f"{KOELN} {date.today().year}",
                       suche=lambda q: [{"titel": "Integrationspreis Köln", "url": url, "publisher": "Lokal"}])
         orchestrator.scan(ctx, [google()])
         story = repo.stories(store)[0]
         erg = nachrecherche.nachrecherchieren(ctx, story, ["Bericht mit Volltext"], [], 1)
         doc = next(d for d in repo.dokumente(store, story["id"]) if d.url == url)
     assert erg.neu and doc.art == "volltext" and not doc.primaer
+
+
+def test_jahreswechsel_laesst_das_nachbarjahr_zu():
+    def jahre(erstellt, **kw):
+        return nachrecherche.story_zeit({"erstellt": erstellt, **kw}, [])[0]
+
+    assert jahre("2027-01-01T09:00:00+00:00") == (2027, 2026)
+    assert jahre("2026-12-30T09:00:00+00:00") == (2026, 2027)
+    assert jahre("2026-06-01T09:00:00+00:00") == (2026,)
+    assert jahre("2027-01-01T09:00:00+00:00", ereignis_datum="2027-01-16") == (2027,)  # Termin: genau sein Jahr
+    worte = ["verein", "köln", "integr"]
+    assert nachrecherche.passt("Der Verein in Köln bekam den Preis 2026.", worte, "Köln", jahr=(2027, 2026))
+    assert not nachrecherche.passt("Der Verein in Köln bekam den Preis 2019.", worte, "Köln", jahr=(2027, 2026))
 
 
 def test_passt_prueft_das_jahr():

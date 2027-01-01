@@ -155,8 +155,13 @@ def test_region_queries_and_rotation(settings):
     src = next(s for s in settings.sources if s.type == "gnews_region")
     urls = sources.region_queries(src, settings)
     orte = {**settings.regions.staedte, **settings.regions.suchorte}
-    assert all("when%3A2d" in u for u in urls) and len(urls) == len(set(urls)) == 6 + 5 * 3 + 4 + len(orte)
-    assert "gl=DE&ceid=DE:de" in urls[0] and "hl=en&gl=CH" in urls[4]
+    assert all("when%3A2d" in u for u in urls) and len(urls) == len(set(urls)) \
+        == 4 * 3 + 2 + 1 + 6 + 5 * 3 + 4 + len(orte)
+    assert "gl=DE&ceid=DE:de" in urls[0] and any("hl=en&gl=CH" in u for u in urls)
+    # ohne Ortsangabe zuerst, damit Lokalpresse aus kleinen Orten dabei ist; Romandie und Tessin nur Schweizer Verlage
+    assert not any(land in u for u in urls[:12] for land in ("Deutschland", "Schweiz", "%C3%96sterreich"))
+    assert all("gl=CH" in u and "site%3A" in u for u in urls[12:15]) and "hl=fr" in urls[12] and "hl=it" in urls[14]
+    assert len(urls) <= int(src.params["max_queries"])
     for ort in ("Berlin", "Graz", "Linz", "Salzburg", "Duisburg", "Genf"):  # früher schnitt max_queries Graz bis Salzburg ab
         assert any(sources.quote_plus(f" {ort} when") in u for u in urls), ort
     assert "Genf" not in settings.regions.staedte  # nur Suche, nicht Ranking

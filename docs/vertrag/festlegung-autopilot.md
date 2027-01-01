@@ -2,6 +2,9 @@
 
 Stand: **Ja von Luis am 18.12.2026 mit allen Vorschlägen** (`docs/abnahme/2026-12-18-autopilot.md`); Zustimmung von KBS steht aus.
 **28.12.2026:** Auf dem Testsystem darf er vorher laufen (`docs/abnahme/2026-12-28-autopilot-testsystem.md`); tamil.de ist im Code gesperrt.
+**01.01.2027:** Nur auf dem Testsystem gilt A1/A2 weiter gefasst (Kinolisten, kleine Lücken), abschaltbar mit
+`RADAR_AUTOPILOT_UMFANG=eng`. Das ist eine Wahl der Projektkoordination, kein Ja von Luis oder KBS
+(`docs/entscheidungen.md`). Auf tamil.de gelten die Regeln unten unverändert.
 Anlass: Luis am 18.12.2026 im Backend-Chat: Die Beiträge schreibt dauerhaft der Radar selbst über die API, und zwischen
 KI-Text und Veröffentlichung steht kein Mensch mehr („alles automatisch“); Instagram und Facebook automatisch, WhatsApp
 per Tipp. **Ändert:** A3 Nr. 4 der Übergabe („Freigabe bleibt Handarbeit“) und den Ablauf „Freigabe im Cockpit“.
