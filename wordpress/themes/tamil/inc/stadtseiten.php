@@ -78,6 +78,19 @@ function tamil_staedte_aktuell(): array {
 }
 
 /**
+ * Gibt es gerade eine Stadt mit Programm? Steht im Menü jeder Seite, darum zehn Minuten gemerkt (verworfen mit der
+ * Startseite, tamil_flush_auswahl()).
+ */
+function tamil_staedte_da(): bool {
+	$da = get_transient( 'tamil_staedte_da' );
+	if ( false === $da ) {
+		$da = tamil_staedte_aktuell() ? 'ja' : 'nein';
+		set_transient( 'tamil_staedte_da', $da, 10 * MINUTE_IN_SECONDS );
+	}
+	return 'ja' === $da;
+}
+
+/**
  * Adresse der Stadtseite; ohne Namen die der Übersicht.
  */
 function tamil_stadt_url( string $slug = '' ): string {

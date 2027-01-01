@@ -474,6 +474,7 @@ function tamil_kacheln_ohne( string $slug = '' ): array {
  */
 function tamil_flush_auswahl(): void {
 	delete_transient( tamil_start_schluessel() );
+	delete_transient( 'tamil_staedte_da' ); // Menüpunkt „nach Stadt“ (inc/stadtseiten.php)
 	delete_transient( 'tamil_filmbilder' ); // Verzeichnis der Filmbilder (inc/filmbilder.php)
 	delete_transient( 'tamil_kopf_neu' ); // Top-News in der Kopfzeile (inc/navigation.php)
 }

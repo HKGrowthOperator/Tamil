@@ -38,6 +38,8 @@ def test_seite_zeigt_programm_termine_und_berichte(wp, stadt):
 def test_uebersicht_und_links_dorthin(wp, stadt):
     html = wp.get("/stadt/").text
     assert "/stadt/qxuebingen/" in html and "Qxaltdorf" not in html
+    start = wp.get("/").text  # Menü „Mehr“ und Fuß
+    assert len(re.findall(r'<a [^>]*href="[^"]*/stadt/"[^>]*>\s*Programm je Stadt', start)) == 2
     artikel = wp.get(f"/?p={stadt[0]}").text
     assert re.search(r'<a class="stadt-link" href="[^"]*/stadt/qxuebingen/">Qxübingen</a>', artikel)
     assert "Qxaltdorf</th>" in artikel  # dort läuft nichts mehr: kein Link
