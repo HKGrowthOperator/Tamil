@@ -259,11 +259,24 @@ function tamil_site_vz_shortcode(): string {
 	if ( in_array( $formular, array( 'neu', 'aenderung' ), true ) ) {
 		return '<div class="vz"><p class="vz-zurueck"><a href="' . esc_url( $hier ) . '">' . esc_html__( 'Zum Verzeichnis', 'tamil-site' ) . '</a></p>' . tamil_site_vz_formular( $formular, $eintrag ) . '</div>';
 	}
-	$f     = tamil_site_vz_filter();
-	$query = tamil_site_vz_abfrage( $f );
+	$f         = tamil_site_vz_filter();
+	$query     = tamil_site_vz_abfrage( $f );
+	$gefiltert = '' !== implode( '', array_diff_key( $f, array( 'seite' => 0 ) ) );
+	$neu       = add_query_arg( 'vz_formular', 'neu', $hier ) . '#vz-formular';
+	// Nur anbieten, was es gibt: eine Auswahl, die immer „Keine Einträge“ ergibt, hilft niemandem. Gewähltes bleibt stehen.
+	$belegt = static function ( array $alle, array $da, string $gewaehlt ): array {
+		return array_intersect_key( $alle, array_flip( array_merge( $da, array( $gewaehlt ) ) ) );
+	};
+	$themen = get_terms(
+		array(
+			'taxonomy' => TAMIL_SITE_VZ_KATEGORIE,
+			'fields'   => 'slugs',
+		)
+	);
 	ob_start();
 	?>
 	<div class="vz">
+		<p class="vz-einleitung"><?php esc_html_e( 'Tamilische Geschäfte, Dienstleister, Vereine und Tempel in Deutschland, Österreich und der Schweiz.', 'tamil-site' ); ?> <a href="<?php echo esc_url( $neu ); ?>"><?php esc_html_e( 'Eintrag vorschlagen', 'tamil-site' ); ?></a></p>
 		<form class="vz-suche" method="get" action="<?php echo esc_url( $hier ); ?>" role="search">
 			<p class="vz-feld">
 				<label for="vz-suche"><?php esc_html_e( 'Suche', 'tamil-site' ); ?></label>
@@ -271,9 +284,9 @@ function tamil_site_vz_shortcode(): string {
 			</p>
 			<?php
 			$auswahl = array(
-				'art'       => array( __( 'Art', 'tamil-site' ), tamil_site_vz_arten() ),
-				'kategorie' => array( __( 'Kategorie', 'tamil-site' ), tamil_site_vz_kategorie_optionen() ),
-				'land'      => array( __( 'Land', 'tamil-site' ), tamil_site_vz_laender() ),
+				'art'       => array( __( 'Art', 'tamil-site' ), $belegt( tamil_site_vz_arten(), tamil_site_vz_vorhandene_werte( 'art' ), $f['art'] ) ),
+				'kategorie' => array( __( 'Kategorie', 'tamil-site' ), $belegt( tamil_site_vz_kategorie_optionen(), is_array( $themen ) ? $themen : array(), $f['kategorie'] ) ),
+				'land'      => array( __( 'Land', 'tamil-site' ), $belegt( tamil_site_vz_laender(), tamil_site_vz_vorhandene_werte( 'land' ), $f['land'] ) ),
 				'region'    => array( __( 'Bundesland oder Kanton', 'tamil-site' ), array_combine( tamil_site_vz_vorhandene_werte( 'bundesland_kanton' ), tamil_site_vz_vorhandene_werte( 'bundesland_kanton' ) ) ),
 				'stadt'     => array( __( 'Stadt', 'tamil-site' ), array_combine( tamil_site_vz_vorhandene_werte( 'stadt' ), tamil_site_vz_vorhandene_werte( 'stadt' ) ) ),
 			);
@@ -294,10 +307,20 @@ function tamil_site_vz_shortcode(): string {
 			<?php endforeach; ?>
 			<p class="vz-aktion"><button type="submit"><?php esc_html_e( 'Suchen', 'tamil-site' ); ?></button></p>
 		</form>
-		<p class="vz-vorschlagen"><a href="<?php echo esc_url( add_query_arg( 'vz_formular', 'neu', $hier ) . '#vz-formular' ); ?>"><?php esc_html_e( 'Eintrag vorschlagen', 'tamil-site' ); ?></a></p>
 		<?php if ( ! $query->have_posts() ) : ?>
-		<p class="vz-leer"><?php esc_html_e( 'Keine Einträge gefunden.', 'tamil-site' ); ?></p>
+		<p class="vz-leer"><?php esc_html_e( 'Keine Einträge gefunden.', 'tamil-site' ); ?>
+			<?php if ( $gefiltert ) : ?>
+			<a href="<?php echo esc_url( $hier ); ?>"><?php esc_html_e( 'Alle Einträge zeigen', 'tamil-site' ); ?></a>
+			<?php endif; ?>
+		</p>
 		<?php else : ?>
+		<p class="vz-zahl">
+			<?php /* translators: %d: Anzahl der Einträge */ ?>
+			<?php echo esc_html( sprintf( _n( '%d Eintrag', '%d Einträge', (int) $query->found_posts, 'tamil-site' ), (int) $query->found_posts ) ); ?>
+			<?php if ( $gefiltert ) : ?>
+			<a href="<?php echo esc_url( $hier ); ?>"><?php esc_html_e( 'Alle Einträge zeigen', 'tamil-site' ); ?></a>
+			<?php endif; ?>
+		</p>
 		<ul class="vz-liste">
 			<?php
 			foreach ( $query->posts as $post ) :

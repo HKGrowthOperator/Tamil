@@ -149,3 +149,14 @@ def test_nachweise_zugeschnitten_mit_quelle_und_lizenz(wp_cli):
                                  " 'https://creativecommons.org/licenses/by-sa/4.0/' ); echo wp_json_encode( $m );"))
     assert gemeldet == [["Foto: X / Wikimedia Commons, CC BY-SA 4.0, zugeschnitten", "https://commons.wikimedia.org/wiki/File:X.jpg",
                          "https://creativecommons.org/licenses/by-sa/4.0/"]]
+
+
+def test_filter_zeigen_nur_belegtes_und_weg_zurueck(wp, wp_cli):
+    """Nur Kategorien mit Einträgen stehen zur Wahl; mit Filter gibt es Anzahl und „Alle Einträge zeigen“."""
+    html = wp.get("/verzeichnis/").text
+    wahl = re.search(r'<select id="vz-filter-kategorie".*?</select>', html, re.S).group(0)
+    da = json.loads(wp_cli("echo wp_json_encode( get_terms( array( 'taxonomy' => 'tamil_vz_kategorie', 'fields' => 'slugs' ) ) );"))
+    assert set(re.findall(r'value="([^"]+)"', wahl)) == set(da)
+    assert "Alle Einträge zeigen" not in html and re.search(r"\d+ Eintr", html)
+    leer = wp.get("/verzeichnis/?vz_suche=qxqxqx").text
+    assert "Keine Einträge gefunden." in leer and "Alle Einträge zeigen" in leer
