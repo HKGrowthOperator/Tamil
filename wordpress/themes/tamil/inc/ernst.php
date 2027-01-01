@@ -4,7 +4,7 @@
  * Kaffeebecher über „Familie muss Deutschland verlassen“ wäre schlimmer als eine ruhige Grafik.
  *
  * Dieselben Worte wie im Radar (news_radar/agents/factcheck.py: _SENSIBEL_RE, _HEIKEL_RE, _TAT_RE, Stand 2.1.2027),
- * ohne die Worte für Parlament und Regierung (dafür gibt es das Foto vom Bundestag), dazu TAMIL_ERNST_BILD. Kommt dort etwas hinzu, hier nachtragen.
+ * „Eelam“ nur als „Tamil Eelam“, ohne die Worte für Parlament und Regierung (dafür gibt es das Foto vom Bundestag), dazu TAMIL_ERNST_BILD. Kommt dort etwas hinzu, hier nachtragen.
  *
  * @package Tamil
  */
@@ -46,7 +46,7 @@ const TAMIL_ERNST = '/\b(?:'
 	. 'fristlos\w*|in der kritik|unter verdacht|steht in verdacht|klagen an|rechtsstreit\w*|'
 	. 'nachbarschaftsstreit\w*|streiten (?:um|sich|vor)|lärmbeschwerde\w*|'
 	. '(?:deutschland|österreich|die schweiz|das land) verlassen|duldung|aufenthaltserlaubnis entzogen|'
-	. '(?:tamil )?eelam|'
+	. 'tamil eelam|'
 	. 'kandidat(?:in|en|innen)? (?:für|zu)[mr]? (?:den |die |das )?\w*(?:rat|rats|tag|wahl|amt|parlament)|'
 	. 'premierminister\w*|(?:sri lankas|indiens|sri-lankischer|sri lankischer) präsident\w*|'
 	. 'präsident(?:in)? (?:von |aus )?(?:sri lanka|indien)\w*|dissanayake|kantonsr[aä]t\w*|gro(?:ss|ß)r[aä]t\w*|'
@@ -62,7 +62,7 @@ const TAMIL_ERNST = '/\b(?:'
 	. 'dumpingl[oö]hn\w*|afd|cdu|csu|spd|fdp|svp|fpö|övp|spö|bjp|dmk|aiadmk|tvk'
 	. ')\b/iu';
 
-/** Ernst, in der Rubrik Kino aber übliche Filmhandlung. */
+/** Ernst, in Kino und Entertainment aber übliche Handlung. */
 const TAMIL_ERNST_TAT = '/\b(?:'
 	. 'mord(?:e|es|fall|anklage|versuch|verdacht)?|ermordet\w*|mörder\w*|erschossen\w*|leiche[n]?|erpress\w*|'
 	. 'menschenhandel\w*|drogen\w*|schutzgeld\w*|terror\w*|überfall(?:en)?|überfällt|raubüberf\w*|einbruch|'
@@ -82,7 +82,7 @@ const TAMIL_ERNST_BILD = '/\btöt|todes|unglück|feuer\b|\bbrand\b|anschlag|angr
  * Handelt der Text von etwas Ernstem?
  *
  * @param string $text Überschrift und Vorspann.
- * @param bool   $kino Beitrag über einen Film: Mord und Entführung sind dort Handlung, keine Nachricht.
+ * @param bool   $kino Beitrag über Film oder Serie: Mord und Entführung sind dort Handlung, keine Nachricht.
  */
 function tamil_ernst( string $text, bool $kino = false ): bool {
 	return preg_match( TAMIL_ERNST, $text ) || preg_match( TAMIL_ERNST_TA, $text )

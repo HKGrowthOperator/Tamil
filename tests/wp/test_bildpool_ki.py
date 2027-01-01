@@ -156,6 +156,11 @@ def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
     ("events", "Familientag im Park", ("events-4", "events-9", "events-10", "events-11", "events-12")),
     ("sport", "Cricket-Turnier der Vereine", ("sport-2",)),
     ("sport", "Volleyball in Zürich", ("sport-4",)),
+    ("kueche", "Dosa: Knuspriges Fladenbrot", ("kueche-4",)),
+    ("entertainment", "Tamilische Spezialität: Kothu Rotti", ("kueche-2",)),
+    ("kueche", "Kothu Rotti: das fertige Gericht mit Curry", ("kueche-2",)),
+    ("community", "Mango-Auktion im Tempel in Gummersbach", ("community-3",)),
+    ("kino", "Vada Chennai: Gangsterdrama aus Nord-Madras", tuple(f"kino-{i}" for i in range(1, 16))),
     ("community", "Trauer um Gründer der Tamilschule", ("grafik-1", "grafik-2", "grafik-3")),
     ("kino", "Im neuen Film jagt er einen Drogenboss", ("kino-3", "kino-5", "kino-7", "kino-8")),
 ])

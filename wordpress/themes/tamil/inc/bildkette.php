@@ -152,7 +152,7 @@ function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false, int $pos
 	$liste          = $ohne_ki ? tamil_pool_ohne_ki( $slug ) : tamil_pool_liste( $slug );
 	$liste          = $post_id ? tamil_pool_passend( $liste, $post_id, $ohne_ki ) : $liste;
 	$anzahl         = count( $liste );
-	$start          = abs( $n ) % $anzahl;
+	$start          = empty( $liste[0]['zuerst'] ) ? abs( $n ) % $anzahl : 0;
 	$wahl           = $liste[ $start ];
 	for ( $i = 0; $i < $anzahl; $i++ ) {
 		$p = $liste[ ( $start + $i ) % $anzahl ];
@@ -177,8 +177,8 @@ function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false, int $pos
 			}
 		}
 	}
-	// Nachrichten haben nur zwei neutrale Fotos: eine ruhige Grafik statt desselben Fotos noch einmal
-	if ( $ohne_ki && ! empty( $gezeigt[ $wahl['datei'] ] ) ) {
+	// Alle passenden Fotos sind auf der Seite vergeben: eine ruhige Grafik statt desselben Fotos noch einmal
+	if ( $post_id && ! empty( $gezeigt[ $wahl['datei'] ] ) ) {
 		$grafiken = tamil_pool_grafiken();
 		usort( $grafiken, static fn( array $a, array $b ): int => ( $gezeigt[ $a['datei'] ] ?? 0 ) <=> ( $gezeigt[ $b['datei'] ] ?? 0 ) );
 		$wahl = $grafiken[0];

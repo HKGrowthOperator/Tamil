@@ -83,7 +83,11 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 		<p class="woche__weiter">
 			<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'events' )['url'] ); ?>"><?php esc_html_e( 'Alle Termine', 'tamil' ); ?></a>
 			<a class="textlink" href="<?php echo esc_url( $tamil_kino['url'] ); ?>"><?php esc_html_e( 'Kino nach Stadt', 'tamil' ); ?></a>
-			<?php echo tamil_fest_verweis(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_fest_verweis() ?>
+			<?php
+			if ( $tamil_termine ) { // ohne Termin steht das Fest schon in der Kachel
+				echo tamil_fest_verweis(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_fest_verweis()
+			}
+			?>
 		</p>
 	</div>
 	<?php tamil_signatur( 'flaeche' ); // am Ende: Es hängt an der Unterkante und spränge sonst beim Laden mit ihr ?>

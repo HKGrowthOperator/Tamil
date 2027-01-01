@@ -39,6 +39,8 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Deutschland verlassen“ stand unter Handy und Kaffeebecher. · Dieselben Wortlisten wie `factcheck.py`, ohne Parlament und Regierung. Die Grafik
   gilt jetzt in allen Rubriken („Trauer um Gründer der Tamilschule“); im Kino zählen Mord und Entführung als Handlung. · Ändert der Radar seine
   Liste, hier nachtragen.
+- **Gerichte bekommen ihr Essen als Bild** (`tamil_pool_gerichte()`): Dosa unter „Dosa“, Kottu unter „Kottu Roti“. Sind alle passenden Fotos auf einer
+  Seite vergeben, kommt in jeder Rubrik die Grafik statt desselben Fotos noch einmal (vorher nur bei Nachrichten).
 - **Seite „Tamilische Feste“ (`/feste/`).** · „Wann ist Pongal?“ ist eine Frage, die jedes Jahr wiederkommt. · Tage ab Werk für 2027, weitere
   Jahre im Customizer (Allgemein). Ohne künftiges Fest verschwinden die Verweise, und die Redaktion wird vorher erinnert.
 - **Hausanzeige in kurzen Texten bleibt** (Vorschlag aus dem Magazin-Vergleich: unter 150 Wörtern weglassen). · F3 ist bestätigt und gilt,
