@@ -7,7 +7,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Meta-Schlüssel → Typ (text | textarea | url | datetime | land | stand | json).
+ * Meta-Schlüssel → Typ (text | textarea | url | datetime | land | stand | note | json).
  *
  * @return array<string,string>
  */
@@ -25,6 +25,8 @@ function tamil_site_meta_keys(): array {
 		'ticket_url'         => 'url',
 		'ticket_label'       => 'text',
 		'kino_fakten'        => 'json',
+		'kritik_note'        => 'note',
+		'kritik_wort'        => 'text',
 	);
 }
 
@@ -81,6 +83,8 @@ function tamil_site_sanitize_meta( $value, string $type ): string {
 		case 'stand':
 			$stand = sanitize_key( (string) $value );
 			return array_key_exists( $stand, tamil_site_termin_staende() ) ? $stand : '';
+		case 'note':
+			return tamil_site_kritik_note( (string) $value );
 		case 'json':
 			if ( is_array( $value ) ) {
 				return (string) wp_json_encode( $value, JSON_UNESCAPED_UNICODE );

@@ -70,6 +70,12 @@ function tamil_site_render_metabox( WP_Post $post ): void {
 	$field( 'ticket_label', __( 'Beschriftung des Knopfs', 'tamil-site' ), $input( 'ticket_label', 'text', $get( 'ticket_label' ), 'placeholder="Tickets"' ) );
 	echo '</div>';
 
+	echo '<hr><h4 style="margin:12px 0 4px">' . esc_html__( 'Filmkritik (nur ausfüllen, wenn der Beitrag eine Kritik ist)', 'tamil-site' ) . '</h4>';
+	echo '<div class="tamil-site-raster" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px">';
+	$field( 'kritik_note', __( 'Wertung von 0 bis 10', 'tamil-site' ), $input( 'kritik_note', 'text', str_replace( '.', ',', $get( 'kritik_note' ) ), 'inputmode="decimal" placeholder="7,5"' ), __( 'Steht dann auf der Karte, oben im Artikel und auf der Kinoseite. Leer = keine Wertung.', 'tamil-site' ) );
+	$field( 'kritik_wort', __( 'In einem Wort', 'tamil-site' ), $input( 'kritik_wort', 'text', $get( 'kritik_wort' ), 'placeholder="Sehenswert"' ) );
+	echo '</div>';
+
 	tamil_site_kino_feld( $post );
 	tamil_site_aktualisiert_feld( $post );
 }

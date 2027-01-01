@@ -1,0 +1,56 @@
+"""Altbestand (includes/altbestand.php): Vorspänne, Überschriften, Gliederung. Und das Alter im Artikel (Theme)."""
+
+import json
+
+import pytest
+
+
+def _json(wp_cli, code: str):
+    return json.loads(wp_cli(code))
+
+
+def test_vorspann_nur_wo_er_den_textanfang_wiederholt(wp_cli):
+    r = _json(wp_cli, """
+        $a = array_keys( array_filter( tamil_site_altbestand_texte(), static fn( $t ) => isset( $t['vorspann'] ) ) );
+        $p = array_slice( array_values( array_filter( array_map( static fn( $s ) => get_page_by_path( $s, OBJECT, 'post' ), $a ) ) ), 0, 3 );
+        $vor = array_map( static fn( $x ) => get_post_meta( $x->ID, 'standfirst', true ), $p );
+        update_post_meta( $p[0]->ID, 'standfirst', 'Von der Redaktion geschrieben.' );
+        update_post_meta( $p[1]->ID, 'standfirst', mb_substr( wp_strip_all_tags( $p[1]->post_content ), 0, 90 ) . ' …' );
+        delete_post_meta( $p[2]->ID, 'standfirst' );
+        tamil_site_altbestand_einspielen();
+        $t = tamil_site_altbestand_texte(); $r = array();
+        foreach ( $p as $i => $x ) { $r[] = array( get_post_meta( $x->ID, 'standfirst', true ), $t[ $x->post_name ]['vorspann'], get_post( $x->ID )->post_modified === $x->post_modified ); update_post_meta( $x->ID, 'standfirst', $vor[ $i ] ); }
+        echo wp_json_encode( $r );""")
+    assert r[0][0] == "Von der Redaktion geschrieben."
+    assert r[1][0] == r[1][1] and r[2][0] == r[2][1]
+    assert all(x[2] for x in r)
+
+
+def test_gliedern_und_doppelten_absatz_streichen(wp_cli):
+    r = _json(wp_cli, """$t = '<p>Eins ist da.</p><p class="x">Zwei&nbsp;ist <b>da</b>.</p><p>Drei.</p>';
+        $lang = 'Arabisch ist eine der am häufigsten gesprochenen Sprachen der Welt und wird weit verstanden.';
+        echo wp_json_encode( array(
+            tamil_site_altbestand_gliedern( $t, array( array( 'Zwei ist da', 'A & B' ) ) ),
+            tamil_site_altbestand_gliedern( $t, array( array( 'Zwei ist da', 'X' ), array( 'Vier', 'Y' ) ) ) === $t,
+            tamil_site_altbestand_gliedern( '<h2>Da</h2>' . $t, array( array( 'Zwei ist da', 'X' ) ) ) === '<h2>Da</h2>' . $t,
+            tamil_site_altbestand_doppelt_weg( "<p>Was ist Arwi?<br>$lang</p>\\n<p>$lang</p>", 'Was ist Arwi?' ),
+            tamil_site_altbestand_doppelt_weg( "<p>Was ist Arwi?<br>$lang</p><p>Etwas ganz anderes steht hier.</p>", 'Was ist Arwi?' ) ) );""")
+    assert r[0] == '<p>Eins ist da.</p><h2>A &amp; B</h2>\n\n<p class="x">Zwei&nbsp;ist <b>da</b>.</p><p>Drei.</p>'
+    assert r[1] is True and r[2] is True
+    assert r[3].startswith("<p>Arabisch") and r[4].startswith("<p>Was ist Arwi")
+
+
+def test_kein_vorspann_wiederholt_den_text(wp_cli):
+    """Die Theme-Prüfung blendet einen Vorspann aus, der den Textanfang wiederholt; die neuen dürfen das nie tun."""
+    assert _json(wp_cli, """$r = array(); foreach ( tamil_site_altbestand_texte() as $a => $t ) { $p = get_page_by_path( $a, OBJECT, 'post' );
+        if ( $p && isset( $t['vorspann'] ) && ( tamil_vorspann_wiederholt_text( $t['vorspann'], $p->post_content ) || mb_strlen( $t['vorspann'] ) > 200 ) ) { $r[] = $a; } } echo wp_json_encode( $r );""") == []
+
+
+@pytest.mark.parametrize("tage,rubrik,alt", [(400, "nachrichten", True), (300, "nachrichten", False), (400, "kueche", False)])
+def test_alter_im_artikel(wp, wp_cli, wp_sitzung, tage, rubrik, alt):
+    pid, url = wp_cli(f"""$p = wp_insert_post( array( 'post_title' => 'Qa Alt', 'post_content' => '<p>Text dazu.</p>', 'post_status' => 'publish', 'post_date' => wp_date( 'Y-m-d H:i:s', time() - {tage} * DAY_IN_SECONDS ) ) );
+        wp_set_object_terms( $p, '{rubrik}', 'category' ); echo $p, ' ', get_permalink( $p );""").split()
+    try:
+        assert ("Dieser Beitrag ist von" in wp_sitzung.get(url, timeout=60).text) is alt
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true );")

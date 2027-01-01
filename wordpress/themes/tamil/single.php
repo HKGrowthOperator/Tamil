@@ -68,6 +68,10 @@ while ( have_posts() ) :
 			<?php if ( '' !== $tamil_vorspann && ! tamil_vorspann_wiederholt_text( $tamil_vorspann, $tamil_inhalt ) ) : ?>
 				<p class="artikel__vorspann"><?php echo tamil_text( $tamil_vorspann ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></p>
 			<?php endif; ?>
+			<?php $tamil_kritik = function_exists( 'tamil_site_kritik' ) ? tamil_site_kritik( $tamil_id ) : null; ?>
+			<?php if ( $tamil_kritik ) : ?>
+				<p class="artikel__note"><span class="artikel__note-titel"><?php esc_html_e( 'Unsere Wertung', 'tamil' ); ?></span> <strong><?php echo esc_html( $tamil_kritik['note'] ); ?></strong> <span><?php esc_html_e( 'von 10', 'tamil' ); ?></span><?php echo '' !== $tamil_kritik['wort'] ? ' <span class="artikel__note-wort">' . esc_html( $tamil_kritik['wort'] ) . '</span>' : ''; ?></p>
+			<?php endif; ?>
 			<div class="artikel__leiste">
 				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
 				<span class="artikel__wege">
@@ -93,6 +97,9 @@ while ( have_posts() ) :
 					<strong><?php echo esc_html( $tamil_satz ); ?></strong>
 					<a href="<?php echo esc_url( tamil_rubrik( $tamil_zum_kino ? 'kino' : 'events' )['url'] ); ?>"><?php echo esc_html( $tamil_zum_kino ? __( 'Was jetzt im Kino läuft', 'tamil' ) : __( 'Was als Nächstes ansteht', 'tamil' ) ); ?></a>
 				</p>
+			<?php elseif ( tamil_beitrag_alt( $tamil_id ) ) : ?>
+				<?php /* translators: %s: Monat und Jahr */ ?>
+				<p class="artikel__vorbei"><strong><?php echo esc_html( sprintf( __( 'Dieser Beitrag ist von %s.', 'tamil' ), get_the_date( 'F Y', $tamil_id ) ) ); ?></strong> <?php esc_html_e( 'Manches kann sich seitdem geändert haben.', 'tamil' ); ?></p>
 			<?php endif; ?>
 		</header>
 

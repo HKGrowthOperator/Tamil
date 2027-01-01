@@ -96,6 +96,19 @@ $tamil_gross = $tamil_lead ? tamil_anr_imbild(
 	<?php endif; ?>
 	<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>
 
+	<?php
+	// Kritiken, beste zuerst; nur volle Reihen zu dreien und nichts, was unten noch einmal steht
+	$tamil_kritiken = function_exists( 'tamil_site_kritiken' ) ? array_values( array_diff( tamil_site_kritiken( 12 ), $tamil_ids, $tamil_posts ) ) : array();
+	$tamil_kritiken = array_slice( $tamil_kritiken, 0, min( 6, 3 * intdiv( count( $tamil_kritiken ), 3 ) ) );
+	if ( $tamil_kritiken ) :
+		tamil_cache_fuellen( $tamil_kritiken );
+		?>
+		<section class="block" aria-labelledby="t-kritiken">
+			<h2 class="block-titel" id="t-kritiken"><?php esc_html_e( 'Kritiken', 'tamil' ); ?></h2>
+			<?php echo tamil_zeilen( $tamil_kritiken, array( 'rubrik' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
+		</section>
+	<?php endif; ?>
+
 	<?php if ( $tamil_ids ) : ?>
 		<section class="block" aria-labelledby="t-kinojahr">
 			<h2 class="block-titel" id="t-kinojahr"><?php esc_html_e( 'Aus dem Kinojahr', 'tamil' ); ?></h2>

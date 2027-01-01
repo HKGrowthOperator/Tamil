@@ -28,8 +28,10 @@ defined( 'ABSPATH' ) || exit;
  *   5: Suchindex (includes/suche.php)
  *   6: Lesezahlen (includes/lesezahlen.php)
  *   7: entstellte Überschriften (includes/titel.php)
+ *   8: Vorspänne, Überschriften und Gliederung im Altbestand (includes/altbestand.php)
+ *   9: Wertungen der alten Filmkritiken (includes/kritik.php)
  */
-define( 'TAMIL_SITE_DATENVERSION', 7 );
+define( 'TAMIL_SITE_DATENVERSION', 9 );
 
 /**
  * Sperre gegen gleichzeitige Läufe: so viele Sekunden gilt eine liegengebliebene Sperre noch.

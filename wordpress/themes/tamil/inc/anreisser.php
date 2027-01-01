@@ -32,9 +32,13 @@ function tamil_bild_alt( int $post_id ): string {
 function tamil_meta( int $post_id, array $opt = array() ): string {
 	$kat = ( $opt['rubrik'] ?? true ) ? tamil_hauptkategorie( $post_id ) : null;
 	$ts  = (int) ( $opt['ts'] ?? get_post_timestamp( $post_id ) );
+	// Kritiken zeigen statt der Rubrik ihre Wertung: das ist es, was Leser an ihnen zuerst wissen wollen
+	$kritik = function_exists( 'tamil_site_kritik' ) ? tamil_site_kritik( $post_id ) : null;
+	/* translators: %s: „7,5 von 10“ */
+	$vorn = $kritik ? sprintf( __( 'Kritik: %s', 'tamil' ), $kritik['satz'] ) : ( $kat ? $kat->name : '' );
 	return sprintf(
 		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',
-		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
+		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',
 		esc_attr( wp_date( 'Y-m-d', $ts ) ),
 		esc_html( wp_date( 'j. F Y', $ts ) )
 	);

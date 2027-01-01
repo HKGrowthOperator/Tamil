@@ -169,6 +169,18 @@ function tamil_ohne_adressen( string $text ): string {
 }
 
 /**
+ * Ist der Beitrag älter als ein Jahr, sodass der Artikel sein Alter nennt? Über die Suche kommen Leser auf alte
+ * Meldungen („Sri Lanka schafft Visum ab“) und lesen sie als neu. Nicht bei Rezepten, Kritiken, beim Schlagwort „zeitlos“ und
+ * wenn die Redaktion den Beitrag im letzten Jahr aktualisiert hat.
+ */
+function tamil_beitrag_alt( int $post_id ): bool {
+	$grenze = time() - YEAR_IN_SECONDS;
+	$neu    = function_exists( 'tamil_site_aktualisiert' ) ? (int) tamil_site_aktualisiert( $post_id ) : 0;
+	$kritik = function_exists( 'tamil_site_kritik' ) && tamil_site_kritik( $post_id );
+	return ! $kritik && (int) get_post_time( 'U', true, $post_id ) < $grenze && $neu < $grenze && ! has_category( 'kueche', $post_id ) && ! has_tag( 'zeitlos', $post_id );
+}
+
+/**
  * Vorspann im Artikel: Meta „standfirst“, sonst der eigene Textauszug, sonst die ersten ganzen Sätze des Texts
  * (höchstens zwei und etwa 260 Zeichen), damit kein Satz mitten im Wort endet.
  */

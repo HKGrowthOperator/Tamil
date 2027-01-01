@@ -15,6 +15,17 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **„Merken“ ohne Konto.** · Befund: Wer einen Artikel später lesen will, hat auf der Seite keinen Weg dafür. · Knopf neben
   „Per WhatsApp teilen“, Liste unter `/gemerkt/` (Menü „Mehr“, „Gemerkte Artikel“). Alles liegt im localStorage des Browsers wie schon
   die Stadtwahl, nichts geht an den Server; darum kein Schalter. Die Seite sagt, dass Browser die Liste löschen können.
+- **Vergleich mit zehn starken Magazinen** (Auftrag Luis, auch außerhalb von News; Liste des Nachbar-Threads, geprüft an Text und
+  Aufbau, nicht am Aussehen). Daraus bisher:
+  - **Alter offen nennen.** · Befund: Leser kommen über die Suche auf „Sri Lanka schafft Visum ab“ von 2024 und lesen es als neu.
+    · Artikel über einem Jahr sagen „Dieser Beitrag ist von August 2024.“ Nicht bei Küche, Kritiken, Schlagwort „zeitlos“ und
+    frisch Aktualisiertem (`tamil_beitrag_alt()`).
+  - **Vorspänne für den Altbestand.** · Befund: 59 Beiträge zeigten auf Karten den abgeschnittenen Textanfang. · Neue Vorspänne nur
+    aus dem Artikel selbst, acht sprechende Überschriften, sechs lange Texte gegliedert (`daten/altbestand.json`, Datenschritt 8).
+    Was die Redaktion geändert hat, bleibt. **Die Redaktion sollte die Texte einmal lesen.**
+  - **Kritiken mit sichtbarer Wertung.** · Befund: Die Wertung stand als „FINAL RATING“ am Ende. · Felder „Wertung“ und „In einem
+    Wort“; auf Karte, oben im Artikel, auf der Kinoseite und als `Review` für Google. Alte Wertungen sind übernommen, nicht
+    umgedeutet. Ohne Wertung im Text oder Eintrag der Redaktion gibt es keine.
 
 ## 1.1.2027 (Nachmittag)
 

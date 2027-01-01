@@ -548,6 +548,10 @@ function tamil_site_seo_schema(): array {
 		if ( $rezept ) {
 			$bloecke[] = $rezept;
 		}
+		$kritik = tamil_site_kritik_schema( get_queried_object() );
+		if ( $kritik ) {
+			$bloecke[] = $kritik;
+		}
 	}
 	$krumen = tamil_site_seo_krumen();
 	if ( $krumen ) {

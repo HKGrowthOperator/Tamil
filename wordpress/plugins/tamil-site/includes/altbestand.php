@@ -1,0 +1,106 @@
+<?php
+/**
+ * Texte zum Altbestand (daten/altbestand.json): Die alte Seite hatte keine Vorspänne; Karten und Artikel zeigten den
+ * abgeschnittenen Anfang des Texts. Der Schritt setzt Vorspänne, die nur sagen, was im Artikel steht, ersetzt
+ * nichtssagende Überschriften („Wichtige Informationen“) und gliedert lange Texte mit Zwischenüberschriften.
+ *
+ * Was die Redaktion geändert hat, bleibt: Ein Vorspann wird nur gesetzt, wenn keiner da ist oder er bloß den Textanfang
+ * wiederholt, eine Überschrift nur ersetzt, wenn sie noch genau so dasteht, und ein Text nur gegliedert, wenn er keine
+ * eigenen Zwischenüberschriften hat. Adresse und Datum bleiben, der Beitrag gilt nicht als aktualisiert.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string}> Adresse => Texte.
+ */
+function tamil_site_altbestand_texte(): array {
+	return (array) json_decode( (string) file_get_contents( TAMIL_SITE_DIR . 'daten/altbestand.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- eigene Datei
+}
+
+/**
+ * Nur Wörter, zum Vergleichen: ohne HTML, Satzzeichen und Großschreibung.
+ */
+function tamil_site_altbestand_norm( string $text ): string {
+	$text = html_entity_decode( (string) preg_replace( '/<[^>]+>/', ' ', strip_shortcodes( $text ) ), ENT_QUOTES, 'UTF-8' );
+	return trim( (string) preg_replace( '/[^\p{L}\p{N}]+/u', ' ', mb_strtolower( $text ) ) );
+}
+
+/**
+ * Wiederholt der Vorspann nur den Anfang des Texts (die Übernahme schnitt ihn dort mit „…“ ab)?
+ */
+function tamil_site_altbestand_wiederholt( string $vorspann, string $inhalt ): bool {
+	$kopf = str_replace( ' ', '', tamil_site_altbestand_norm( (string) preg_replace( '/\s*\S*\s*(?:…|\.\.\.)\s*$/u', '', $vorspann ) ) );
+	return '' === $kopf || str_starts_with( str_replace( ' ', '', tamil_site_altbestand_norm( $inhalt ) ), $kopf );
+}
+
+/**
+ * Zwischenüberschriften vor die Absätze setzen, die mit den angegebenen Worten beginnen. Passt ein Anfang nicht genau
+ * einmal oder hat der Text schon Überschriften, bleibt er, wie er ist.
+ *
+ * @param array<int,string[]> $zwischen Je [Anfang des Absatzes, Überschrift].
+ */
+function tamil_site_altbestand_gliedern( string $inhalt, array $zwischen ): string {
+	if ( preg_match( '/<h[2-4]\b/i', $inhalt ) ) {
+		return $inhalt;
+	}
+	$teile = (array) preg_split( '/(?=<p\b)/i', $inhalt );
+	$vor   = array();
+	foreach ( $zwischen as list( $anfang, $titel ) ) {
+		$treffer = array_keys( array_filter( $teile, static fn( $t ): bool => str_starts_with( trim( (string) preg_replace( '/[\s\x{00A0}]+/u', ' ', html_entity_decode( wp_strip_all_tags( (string) $t ), ENT_QUOTES, 'UTF-8' ) ) ), $anfang ) ) );
+		if ( 1 !== count( $treffer ) ) {
+			return $inhalt;
+		}
+		$vor[ $treffer[0] ] = $titel;
+	}
+	foreach ( $vor as $i => $titel ) {
+		$teile[ $i ] = '<h2>' . esc_html( $titel ) . "</h2>\n\n" . $teile[ $i ];
+	}
+	return implode( '', $teile );
+}
+
+/**
+ * Den ersten Absatz streichen, wenn er mit $anfang beginnt und der nächste Absatz dasselbe noch einmal sagt.
+ */
+function tamil_site_altbestand_doppelt_weg( string $inhalt, string $anfang ): string {
+	if ( ! preg_match_all( '#<p\b[^>]*>.*?</p>\s*#is', $inhalt, $p ) || count( $p[0] ) < 2 || strpos( $inhalt, $p[0][0] ) > 0 ) {
+		return $inhalt;
+	}
+	$eins = tamil_site_altbestand_norm( $p[0][0] );
+	$kopf = tamil_site_altbestand_norm( $anfang );
+	$rest = trim( substr( $eins, strlen( $kopf ) ) );
+	similar_text( $rest, tamil_site_altbestand_norm( $p[0][1] ), $gleich );
+	return str_starts_with( $eins, $kopf ) && $gleich > 90 ? substr( $inhalt, strlen( $p[0][0] ) ) : $inhalt;
+}
+
+/**
+ * Einmaliger Schritt der Upgrade-Routine, beliebig wiederholbar.
+ */
+function tamil_site_altbestand_einspielen(): void {
+	global $wpdb;
+	foreach ( tamil_site_altbestand_texte() as $adresse => $t ) {
+		$post = get_page_by_path( $adresse, OBJECT, 'post' );
+		if ( ! $post instanceof WP_Post ) {
+			continue;
+		}
+		if ( isset( $t['vorspann'] ) && tamil_site_altbestand_wiederholt( (string) get_post_meta( $post->ID, 'standfirst', true ), $post->post_content ) ) {
+			update_post_meta( $post->ID, 'standfirst', wp_slash( $t['vorspann'] ) );
+		}
+		$neu = array();
+		if ( isset( $t['titel'] ) && preg_replace( '/\s+/u', ' ', $post->post_title ) === $t['titel'][0] ) {
+			$neu['post_title'] = $t['titel'][1];
+		}
+		$inhalt = isset( $t['zwischen'] ) ? tamil_site_altbestand_gliedern( $post->post_content, $t['zwischen'] ) : $post->post_content;
+		$inhalt = isset( $t['weg'] ) ? tamil_site_altbestand_doppelt_weg( $inhalt, $t['weg'] ) : $inhalt;
+		if ( $inhalt !== $post->post_content ) {
+			$neu['post_content'] = $inhalt;
+		}
+		if ( $neu ) {
+			$wpdb->update( $wpdb->posts, $neu, array( 'ID' => $post->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- wp_update_post() setzte das Änderungsdatum
+			clean_post_cache( $post->ID );
+			tamil_site_suche_vormerken( $post->ID );
+		}
+		tamil_site_seiten_leeren();
+	}
+}
+tamil_site_upgrade_schritt( 8, 'altbestand', 'tamil_site_altbestand_einspielen' );
