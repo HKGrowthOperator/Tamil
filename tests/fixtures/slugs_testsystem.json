@@ -1,0 +1,21 @@
+{
+ "hinweis": "Echte Fälle vom Testsystem (Befund 6a, design/richtungen/klar2/wow/daten/meldungen-2026.json): Titel und der dort mitten im Wort gekürzte Slug.",
+ "faelle": [
+  {
+   "titel": "Zürich: Kündigung trifft Restaurant Maneez und tamilische Läden im Kreis 5",
+   "alt": "zuerich-kuendigung-trifft-restaurant-maneez-und-tamilische-laeden-im-k"
+  },
+  {
+   "titel": "Erstmals in Deutschland angekündigt: Yuvan Shankar Raja in der Grugahalle Essen",
+   "alt": "erstmals-in-deutschland-angekuendigt-yuvan-shankar-raja-in-der-grugaha"
+  },
+  {
+   "titel": "Deepavali 2026: Tamilische Vereine luden in fünf Städten zum Lichterfest",
+   "alt": "deepavali-2026-tamilische-vereine-luden-in-fuenf-staedten-zum-lichterf"
+  },
+  {
+   "titel": "THADAM 2026: Tamilische Networking- und Gala-Nacht am 13. Dezember in Bern",
+   "alt": "thadam-2026-tamilische-networking-und-gala-nacht-am-13-dezember-in-ber"
+  }
+ ]
+}

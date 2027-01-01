@@ -12,6 +12,8 @@ Umzug sammelt die Seite Adressen, die Besucher vergeblich aufrufen, und macht da
 Die neue Seite läuft schon als WordPress in Coolify (App „tamil-web“), mit allen Beiträgen, Bildern und Weiterleitungen.
 Es muss nichts kopiert werden, nur die Domain zeigt danach dorthin.
 
+0. **Autopilot aus:** im Radar `RADAR_AUTOPILOT` leeren und neu starten. Er bleibt aus, bis KBS zugestimmt hat
+   (`docs/uebergabe/radar-einschalten.md`, Schritt 5).
 1. **Alte Seite sichern:** vollständige Sicherung beim bisherigen Anbieter (Dateien und Datenbank), Download aufbewahren.
 2. **Nachzügler übernehmen:** Beiträge, die seit der Übernahme vom 11.11.2026 auf der alten Seite erschienen sind, mit
    `tools/export_site.py` und `tools/migration.py` nachziehen (Skill `tamil-migration`).

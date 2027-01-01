@@ -101,7 +101,7 @@ Beiträge → Anleitung.
 - **Probeläufe:** Plugin 1.3.2 → 1.4.0 und zurück ohne Verlust; 4.000 Beiträge (jede Seite unter 0,2 s); 516 kaputte
   und bösartige Anfragen ohne Fehler; Bau und Start des echten Containers.
 
-## 1.1.2027
+## 01.01.2027, Website
 
 Auftrag Luis, 1.1.: Frontend nach Plan fertig machen. Durchgang über alle Seiten bei 390, 820 und 1280 px, behoben in
 Theme 4.5.0 und Plugin tamil-site 1.3.2:
@@ -123,6 +123,247 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
   Aufmacher der Rubrik ist quadratisch. Unter 1100 px steht im Kopf nur die Lupe, alle Rubriken passen hinein.
 - **Reihenfolge der Plugins egal.** · Befund: War tamil-site vor tamil-radar aktiv, bekam die Rolle „radar“ das Recht
   zum Abholen der Einsendungen nie. · Das Plugin gleicht die Rechte jetzt bei jedem Aufruf ab, nicht nur beim Upgrade.
+
+## 01.01.2027, Radar
+
+- **Fotos von Veranstaltern nur nach Freigabe durch einen Menschen, auch auf dem Testsystem.** · Projektkoordination,
+  01.01. (Urheberrecht; das Testsystem ist öffentlich) · Die Kette nimmt ohne schriftliche Erlaubnis kein Foto von
+  Tempeln, Vereinen oder Veranstaltern, sondern ein eigenes, ein freies oder die Bildkarte. Setzt ein Mensch oder die
+  Agent-Sitzung ein solches Foto, hält der Autopilot den Entwurf an. Schalter `RADAR_FOTOS_VERANSTALTER`, Standard aus.
+- **Kandidaturen und Wahlen vor Ort sind heikel:** „Tamilin kandidiert für den Kantonsrat“ wäre auf dem Testsystem ohne
+  Mensch online gegangen, obwohl Politik immer von Hand läuft. Vereinswahlen bleiben frei.
+- **Autopilot (nur Testsystem, Umfang „weit“):** Der Hinweis „Neue Quelle: …“ hält nicht mehr an. Meldete ein zweites
+  Haus dasselbe, während der Entwurf wartete, blieb der Beitrag liegen; gerade bei den großen Themen. Eine Absage in der
+  neuen Quelle hält weiter an. Ebenso gehen Kurzmeldungen durch, in denen nur Belegtes steht.
+- **Zwei Zeitungen, zwei Überschriften, eine Geschichte:** Bisher hatte jede Story nur ihre eine Quelle und scheiterte
+  allein. Jetzt findet die Nachrecherche auch Artikel, die schon an einer anderen Story der letzten sieben Tage hängen.
+  Gegen doppelte Beiträge weicht nun auch die ältere Story, wenn die jüngere schon einen Entwurf hat.
+- **Eine Quelle allein kostet nichts mehr:** Liegt nur ein Haus vor, das allein nicht reicht, sucht der Radar erst
+  kostenlos die zweite Quelle und lässt die Artikel danach vom Modell lesen. Findet er keine, endet die Story ohne
+  bezahlten Aufruf; eine spätere Quelle startet sie neu. Das Gate konnte daraus auch bisher nie etwas bestätigen.
+- **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=zeitungen` ließe auch den ganz gelesenen Artikel einer
+  Regionalzeitung allein als Beleg gelten, nie bei heiklen Themen. Vom Tempelfest oder von der Tamilschule berichtet
+  meist nur die Zeitung am Ort; ohne zweite Quelle wird daraus heute kein Beitrag. Wartet auf Luis.
+- **Originalartikel auch über die Startseite des Verlags.** Nach der News-Sitemap sucht der Radar den Titel jetzt auf der
+  ohnehin geladenen Startseite. Viele Lokalzeitungen haben weder News-Sitemap noch Feed, zeigen die Meldung aber dort.
+- **Die Uhrzeit eines Termins geht nicht mehr verloren.** Nannte der geschriebene Beitrag nur den Tag, stand auf der
+  Website keine Uhrzeit, obwohl der Kalender der Quelle sie kennt (`event_zeit`). Jetzt gilt für denselben Tag die Uhrzeit
+  der Quelle; nennt der Beitrag selbst eine, bleibt sie.
+- **Kinotext nennt die Woche mit Datum, die Liste der nächsten Woche kommt erst kurz vorher.** Der Radar legt Listen für
+  diese und die nächste Kinowoche an; der Text der zweiten sagte trotzdem „diese Woche“, und beide wären am selben Tag
+  fast gleich erschienen. Jetzt steht „vom 7. bis 13. Januar“ darin, und solange der Film noch läuft, folgt die nächste
+  Liste erst ab Dienstag davor. Startet ein Film erst nächste Woche, erscheint sie sofort. Der unbelegte Satz „oft
+  schnell ausverkauft“ ist gestrichen.
+- **Filterprobe mit echten Überschriften vom 01.01.2027.** Gefundene Lücken: „Little Sri Lanka im Zürcher Kreis 5“ und
+  „Ein Hauch Sri Lanka in Kirchheim“ fielen als Ausland heraus, „Tempelfest“ ohne „Hindu“ zählte nichts. Jetzt gelten
+  Städte auch als Beiwort („Zürcher“, „Krefelder“, nicht in Zeitungsnamen) und rund 50 weitere Orte mit tamilischem
+  Tempel oder Verein. Die Google-Suche fragt auch nach „Sri-Lanker“, „sri-lankischer Herkunft“ und „Tempelfest“.
+- **Gedenkanlässe mit LTTE-Bezug gibt der Autopilot nie frei, auch nicht als Bericht.** Die Namensliste galt nur für
+  Termine; ein Bericht über eine Gedenkfeier, der „LTTE“ nicht nennt, wäre durchgegangen. Ein Mensch entscheidet.
+- **Kinoquelle OV Kinos (ganz Deutschland).** CinemaxX, UFA und Traumpalast fehlten: „Irandu Vaanam“ lief am 01.01. in
+  zwölf deutschen Kinos, der Radar sah davon nur einen Teil. ovkinos.de nennt alle tamilischen Vorstellungen mit
+  Uhrzeit auf einer Seite; robots.txt sperrt nur `/api/` und `/admin/`, beides ruft der Radar nie ab. Ungewisse
+  Sprachangaben („Audio unconfirmed“) zählen nicht. Sammelseiten (OV Kinos, dein-dein) nennen Häuser oft etwas anders
+  („Babylon Mitte“): Meldet das Kino selbst den Film, zählt das Haus einmal und dessen Angabe gilt.
+- **Veröffentlichte Kinolisten wachsen weiter.** Bisher blieb ein Beitrag nach der Veröffentlichung stehen, obwohl die
+  Kinos ihre Vorstellungen nach und nach melden und der Text Aktualisierungen verspricht. Jetzt speichert der Radar neue
+  Spielorte auch dort, zieht Titel und Text der Vorlage mit (Zahl, Städte; nur solange kein Mensch sie geändert hat) und
+  überträgt sie. Von selbst geschieht das nur, wo der Autopilot Kinolisten auch freigeben darf (Testsystem, Umfang
+  „weit“, Schalter nicht gestoppt). Auf tamil.de und ohne Autopilot wartet die Änderung im Cockpit auf „Korrektur
+  übertragen“, ebenso, wenn dort noch eine eigene Änderung eines Menschen liegt. Code: `news_radar/kinoliste.py`.
+- **Hollywood Megaplex als Kinoquelle für Österreich.** · Befund 01.01. · Die meisten tamilischen Filme Österreichs laufen
+  im Gasometer Wien, der Radar kannte nur Cineplexx. Am 01.01. stand dort „Irandu Vaanam (Tamil), ab Fr, 08.01.2027“.
+  robots.txt erlaubt die Programmseiten. Uhrzeiten zeigt die Seite nicht im Quelltext, deshalb nennt die Kinoliste nur
+  die Tage und verlinkt das Kino. Die „Highlights“ zählen nicht als Vorstellung, sie stehen auf jeder Tagesseite.
+- **Tamilische Filme in Schweizer Kinos kommen in die Kinoliste.** · Befund 01.01. · In der Schweiz mieten Veranstalter
+  einen Saal (Kloten, Burgdorf, Uzwil) und verkaufen über Eventfrog. Der Radar machte daraus höchstens einzelne Termine
+  ohne Kinoliste. Neue Quelle „Eventfrog CH · Kino“ liest dieselbe Trefferliste, die Terminquelle lässt die Filme aus.
+  Die Titel tippen Veranstalter selbst: „Jeiler 2“ und „Irrandu Vaanam“ werden an die bekannte Schreibweise angeglichen,
+  sonst gäbe es zwei Beiträge zum selben Film. Ein Konzert im Kinosaal bleibt ein Termin.
+- **Wiederherstellen klappt jetzt so, wie es in der Anleitung steht.** · Befund 01.01. · Der Befehl suchte im Container
+  neben `data/` statt in `data/backup` und nahm den Stand nur als `--datum`. Im Notfall wäre nichts zurückgekommen.
+  Fehlt der Stand, nennt er jetzt die vorhandenen.
+- **Landespolitik um Vijay ist kein Kino.** · Befund 01.01. · Joseph Vijay ist seit Mai 2026 Chief Minister von Tamil
+  Nadu. Jede Meldung „CM Vijay …“ lief über seinen Namen als Kollywood durch (am 12.11. als Restfall notiert, inzwischen
+  täglich). Ohne Filmwort, anderen Star oder DACH-Bezug fällt sie jetzt als „ausland“ heraus. Die Anweisungen für
+  Vorprüfung und Redaktion kennen sein Amt.
+- **Tamil-Schrift: „Tempel“ nur am Wortanfang, mehr Orte und Länder.** · Befund mit echten Schlagzeilen, 01.01. ·
+  „மெட்சோவிக்கோவில்“ (in Mezzovico) enthält zufällig „கோவில்“ (Tempel): Ein Tötungsfall galt als Tempelmeldung. Deutschland
+  und Österreich in der Schreibweise aus Sri Lanka (ஜேர்மனி, யேர்மனி, ஒஸ்திரியா) und weitere Städte zählen jetzt im
+  Ranking als DACH (am 12.11. nur in der Ausland-Regel); Frankreich, Norwegen und andere zählen als Ausland.
+- **Zwei Terminquellen für die Schweiz: tamilswiss.com und Tamils.co Schweiz.** · Eigene Suche, 01.01. · Nur Fakten,
+  keine Texte und Bilder. Die Sperre für den Veranstalter STCC (Entscheidung 13.11.) kennt jetzt auch den
+  ausgeschriebenen Namen auf Englisch und Tamil; dort stand er nur so. Für Österreich fand sich keine lesbare
+  Terminseite: Vienna Tamil Sangam ist nur auf Facebook und YouTube, Tamils.co und Vizha haben keine Seite für AT.
+- **Autopilot-Umfang `weit` (nur Testsystem) hält bei zwei Hinweisen nicht mehr an.** · Wahl der Umsetzung, nicht von
+  Luis · „Nebenangabe steht in keinem Dokument, nicht übernommen“ und „kein Volltext, höchstens …“. In beiden Fällen ist
+  die Angabe schon weggelassen. tamil.de bleibt immer `eng`.
+- **Datenbank: jede Anweisung unter einem Lock.** · Fund 01.01. · Ein Test scheiterte nur manchmal. Ursache: Mehrere
+  Threads teilten sich eine SQLite-Verbindung, gelesen wurde ohne Lock. Dabei fiel ein Artikel still aus oder eine
+  Abfrage lieferte nichts. `store.Verbindung` führt jetzt jede Anweisung samt Lesen der Zeilen unter dem Lock aus.
+- **Neue Terminquelle myThirai (mythirai.com).** · Eigene Suche, 01.01. · Kalender aus Stuttgart mit Terminen
+  tamilischer Vereine, Konzerten und Turnieren in DE, AT und CH; robots.txt erlaubt das Lesen, Nutzungsbedingungen gibt
+  es nicht. Übernommen werden nur Fakten, keine Texte und Bilder. Die Seiten haben vermutlich keine strukturierten
+  Daten, deshalb liest `text_termin` Datum und Anschrift aus dem Text; fehlt eins davon, entsteht kein Termin. Gegen die
+  echte Seite noch nicht erprobt. Das Kinoprogramm dort lesen wir nicht (fremde Sammlung, eigene Kinoquellen vorhanden).
+- **Zu nah an der Quelle: Das Lektorat formuliert um.** · Befund beim Durchlauf, 01.01. · Der Hinweis „Text zu nah am
+  Quelltext“ nannte keine Sätze und blieb stehen; der Beitrag wartete auf einen Menschen. Jetzt bekommt das Lektorat die
+  wörtlichen Sätze genannt und ersetzt sie (gleiche Zahlen, danach Prüfung der zweiten KI). Gekennzeichnete Zitate
+  zählen nicht mehr als Nähe. Die Grenze von 12 % bleibt.
+- **Aufgegebene Jobs starten nach drei Stunden einmal von selbst neu.** · Die drei Versuche liegen in 36 Minuten; eine
+  längere Störung kostete bisher einen fast fertigen Beitrag, bis jemand im Cockpit auf „Erneut“ klickte.
+- **Nur der Teaser nicht gedeckt:** Der Radar ersetzt ihn durch Sätze, die die zweite KI als gedeckt beurteilt hat. ·
+  Vorher: neu schreiben, beim zweiten Mal verwerfen, obwohl der Text geprüft war.
+- **Suchmaschinen-Titel und -Beschreibung** prüfte niemand gegen den Text; gestrichene Angaben konnten dort stehen
+  bleiben. · Nennen sie etwas, das nicht im geprüften Beitrag steht, gelten Titel und Teaser.
+- **Artikel ohne `<p>`:** Steht der Text in `<div>`, `<br>`, Listen oder nur in den strukturierten Angaben
+  (`articleBody`), liest der Radar ihn jetzt auch; bisher blieb so eine Meldung ein bloßer Hinweis ohne Beitrag. Weist
+  die Seite den Text als nicht frei zugänglich aus, wird er nicht gelesen.
+- **Verstummte Quellen:** Gelingt der Abruf, aber es kommt wochenlang nichts an (Nachrichten 14 Tage, Termine und
+  Kino 45), meldet der Wächter „Quelle liefert nichts mehr“. Eine Sperr- oder Zustimmungsseite statt eines Feeds ist ein
+  Fehler, kein leerer Erfolg.
+- **Suche ohne stille Lücken:** Die Runde durch die Google-Abfragen zählt Läufe statt Uhrzeit (bei einem Takt von
+  sechs Minuten wären manche Orte nie drangekommen). Fällt eine Abfrage aus, gelten die Treffer der übrigen. Wer nach
+  dem Zeitbudget fertig wird, zählt als Ausfall, und sein „unverändert“-Stand wird nicht gemerkt.
+- **Zahlen im Faktencheck:** „4.500“, „4500“, „4'500“ und „4 500“ sind dieselbe Zahl, ebenso „35 Tausend“, „ten
+  thousand“ und „1 lakh“. Bisher zerfiel „4.500“ in 4 und 500: Richtige Zahlen galten als erfunden, und „4 Redner,
+  500 Gäste“ hätte „4.500 Gäste“ gedeckt.
+- **Ankündigung in der Zeitung und Eintrag im Kalender sind ein Beitrag.** · Radar, 01.01. · Nennt eine Nachricht einen
+  Ort mit kommendem Termin und ein weiteres gemeinsames Merkmal, entscheidet das Cluster-Modell, ob sie diesen Termin
+  ankündigt; dann wird sie zur weiteren Quelle. Umgekehrt (Termin nach Nachricht) bleibt der Termin eigen, weil der
+  Kalender der Website ihn braucht. Berichte nach dem Fest bleiben eigene Beiträge.
+- **Fotos von Tempeln, Vereinen und Veranstaltern von selbst.** · Radar, 01.01. · **Am selben Tag abgeschaltet**
+  (Eintrag oben, `RADAR_FOTOS_VERANSTALTER`). · Die automatische Bildkette nimmt das
+  Teilbild einer Belegseite, wenn deren Host im Bildquellen-Register steht (Stufe `register`, Soll laut Spezifikation
+  Bilder 2, Lücke L7). Alle Prüfungen des Agent-Wegs gelten (Agentur, Logo, Host, Größe), dazu robots.txt, nie heikle
+  Themen, nie Plakate, kein Bild zweimal. Lizenz bleibt `presse-redaktionell`, nur Website. Der Autopilot gibt solche
+  Beiträge nur auf dem Testsystem frei; auf tamil.de entscheidet ein Mensch (Entscheidung 11.11. bleibt). Eine freie
+  Suche auf Wikimedia Commons gibt es bewusst nicht: Kein Programm sieht, ob das Foto zum Beitrag passt.
+- **Lektorat arbeitet seine Vorschläge selbst ein.** · Befund beim Durchlauf, 01.01. · Bisher hielt fast jeder Vorschlag
+  den Autopilot an (Regel A2), obwohl ihn niemand einarbeitete. Jetzt ersetzt oder streicht das Lektorat die Stelle
+  selbst; Zahlen, Links und beanstandete Sätze bleiben geschützt. Was offen bleibt, steht weiter als Hinweis am Entwurf.
+- **Autopilot auf dem Testsystem: auch Kinolisten und kleine Lücken.** · Projektkoordination, 01.01. (nicht Luis, nicht
+  KBS; gilt, bis Luis etwas anderes sagt) · Es fehlen dürfen Ende, Veranstalter und Eintritt, nie Beginn, Stadt oder
+  Land. Heikle Themen, Wartezeit und Tagesgrenze unverändert. Rückweg: `RADAR_AUTOPILOT_UMFANG=eng`. Auf tamil.de gelten
+  immer die Regeln vom 18.12., auch mit dem Ja von KBS.
+- **Suche ohne Ortsangabe, dazu Romandie und Tessin.** · Auftrag Luis („möglichst jede Information über Tamilen im
+  DACH-Raum“), 01.01. · Google News wurde nur mit Land oder gelistetem Ort gefragt; ein Bericht aus Konz fehlte. Jetzt
+  zuerst deutsche Wortformen ohne Ort, dazu Schweizer Verlage auf Französisch und Italienisch. Weiter 6 Abrufe je Lauf.
+- **Deutsche Meldungen nur über Tamil Nadu oder Sri Lanka fallen heraus,** wenn sie keine Tamilen nennen · 01.01. ·
+  präzisiert den Eintrag vom 12.11. (deutscher Text zählt als DACH-Bezug).
+
+Zweiter Auftrag Luis, 1.1. nachmittags („Das Backend ist die meiste Arbeit. Setze um, fange an und erweitere.“). Die
+Einzelheiten hat die Sitzung gewählt, nicht Luis:
+
+- **Wächter gegen stillen Stillstand.** · Befund: Von 13.11. an fehlte der Schlüssel, und niemand merkte es. · Alle
+  zehn Minuten prüft `news_radar waechter`, ob Beiträge entstehen und ankommen. Meldung im Cockpit und an
+  `NOTIFY_WEBHOOK_URL`, mit Handgriff und Entwarnung. Er liest nur.
+- **Störung beim Anbieter kostet keine Story.** · Guthaben leer, Schlüssel ungültig, Überlast: Der Radar hält die
+  bezahlten Schritte an und macht von selbst weiter. Auch eine kurz nicht erreichbare Website kostet keine Freigabe.
+- **Mehrdeutige Treffer prüft erst das kleine Modell** (`[bezug] stark` in `sources.toml`). · Befund: Meldungen wie
+  „Kurdische Diaspora in Berlin“ belegten einen der fünf Tagesplätze. · Nur mit Modell; ohne Modell wie bisher.
+- **Gleiche Geschichte, andere Überschrift oder Sprache:** wird vor dem Schreiben erkannt und angehängt statt doppelt
+  geschrieben.
+- **Google-News-Funde werden gelesen.** · Google liefert nur Titel. Der Radar sucht den Artikel beim Verlag selbst
+  (Sitemap, Feed, WordPress-Suche), nie über den Google-Link. Gegen echte Verlagsseiten noch nicht geprobt.
+- **Ohne lesbaren Beleg kein bezahlter Aufruf.** · Solche Storys enden mit „Ohne Beleg verworfen“ und leben wieder auf,
+  sobald eine neue Quelle dazukommt.
+- **GDELT als Quelle.** · Freie Nachrichtensuche, Nutzung laut Anbieter auch kommerziell mit Nennung. · Eine Abfrage je
+  15 Minuten. Eine unbekannte Seite, die nur dort auftaucht, ist allein kein Beleg. Gegen den echten Dienst noch nicht
+  geprobt.
+- **Derselbe Verlag ist nie seine eigene zweite Quelle,** auch wenn der Artikel auf zwei Wegen gefunden wurde.
+- **Tagesplätze verteilen sich:** gespeicherte Funde bekommen bis 12 Uhr ein Drittel, bis 18 Uhr zwei Drittel. So
+  bleibt Platz für frische Meldungen.
+- **Drei Storys zugleich** (`RADAR_PARALLEL_JOBS`) und Messung der Zeit vom Fund zum Entwurf unter `/kosten`. · Ziel
+  von Luis: fünf Minuten.
+- **Absage eines schon veröffentlichten Termins** meldet der Wächter. Der Radar ändert den Beitrag nicht selbst.
+- **Artikel lesen, wenn nur der Text Tamilen nennt.** · Befund: Google News und GDELT suchen im ganzen Artikel, liefern
+  aber nur die Überschrift; solche Treffer fielen still heraus. · Höchstens zwölf Artikel je Scan, zwei je Verlag,
+  Ergebnis 14 Tage gemerkt (Migration 21). Das kleine Modell entscheidet danach, ob Tamilen Thema sind.
+- **Ergiebigste Google-Abfragen alle 15 Minuten** (seit dem Nachmittag mit „Tamil Film/Schule/Verein …“) statt einmal je Stunde. · Weiter 6 Abrufe je Lauf; die Runde über alle
+  Orte dauert dafür länger.
+- **Kein Feed-Eintrag geht verloren.** · Befund: Brachte ein Feed mehr Neues als `max_items`, blieb der Rest liegen, bis
+  sich der Feed wieder änderte; ebenso nach einem abgebrochenen Scan. · Jetzt liest der nächste Scan den Feed noch einmal
+  ganz. Scheitert ein Scan, geht Freigegebenes trotzdem auf die Website.
+- **Redeploy mitten in der Arbeit:** laufende Schritte gehen sofort zurück in die Schlange (vorher bis zu 25 Minuten
+  Wartezeit und ein verlorener Versuch). Schritt und Folgeschritt werden zusammen gespeichert.
+- **Mehr Themen gelten als heikel:** Gewalt, Verbrechen, Gedenken (Mullivaikkal, Maaveerar), Rassismus, Flucht, Parteien
+  und Ämter im Bund. · Befund: „Messerangriff“ oder „Völkermord“ hätten die Regel „heikel nur von Hand“ (18.12.) nicht
+  ausgelöst. Umgekehrt gelten „Gerichte“ aus der Küche nicht mehr als Justiz. Ein Grußwort der Bürgermeisterin ist frei.
+- **Feste in zwei Städten sind nie eine Geschichte,** auch bei fast gleicher Überschrift.
+- **„Gestern“ und „am Samstag“** rechnet der Radar vom Erscheinungstag der Quelle aus. Nennt sie keinen, bleibt das Datum leer.
+- **Endprüfung fragt einmal nach,** wenn die zweite KI Sätze vergisst, statt den Beitrag anzuhalten. Zahlen, Namen und
+  Verneinungen müssen weiter genau stimmen.
+- **Vorschläge für eigene Quellen** stehen unter „Quellen“. Aufgenommen wird eine Quelle weiter nur von Hand.
+- **Sicherung:** drei statt vierzehn Bildarchive, 14 Stände der Datenbank wie bisher. Sie liegt auf demselben Volume wie
+  das Original; eine Kopie außerhalb des Servers fehlt noch.
+- **Datum und Uhrzeit in üblichen Schreibweisen** („18 Uhr“, „18h30“, Jänner, französische und italienische Monate,
+  Spannen). Laufende mehrtägige Feste gelten bis zum letzten Tag nicht als vorbei. Beginn, Ort und Eintritt liest der
+  Radar auch aus Listen, Tabellen und strukturierten Angaben; solche Seiten bleiben kurzer Stoff, kein Volltext.
+- **Fotos von Bilddiensten heißen „Symbolfoto“,** heikle Themen bekommen kein fremdes Foto, sondern die Titelkarte. Der
+  Alt-Text behauptet nichts über ein Bild, das niemand angesehen hat.
+- **Belegstellen gelten auch bei anderen Strichen, Leerzeichen und unsichtbaren Zeichen** als gefunden. Der Wortlaut
+  muss weiter stimmen.
+- **Abgesagter Termin geht nie von selbst raus:** Spricht eine Quelle der Story von Absage oder Verschiebung und der
+  Beitrag nicht, wartet er auf einen Menschen.
+- **Quelle ändert einen Termin unter derselben Adresse** (neuer Tag, abgesagt): Der Radar vergleicht bei jedem Scan,
+  meldet es und hält den Entwurf an. Den Beitrag ändert er nicht selbst. Eine andere Uhrzeit am selben Tag erkennt er
+  bei neu gefundenen Terminen (ältere haben keine Uhrzeit gespeichert).
+- **Absage nach der Freigabe:** Auch ein schon freigegebener Termin wird zurückgehalten, wenn seitdem eine Absage
+  gefunden wurde. Die Warnung bleibt, bis ein Mensch den Beitrag bearbeitet oder neu freigibt.
+- **„In WordPress bearbeiten“ ist keine Freigabe:** Bricht die Übertragung ab, steht der Beitrag auf „Fehler“ und geht
+  nicht von selbst online.
+- **Filterprobe mit 86 Überschriften:** Orte wie Erlangen, Konz oder Davos zählen als DACH-Hinweis; Konzerte erkennt der
+  Radar auch am Künstlernamen (Sid Sriram, Yuvan Shankar Raja …, nur mit Ort in DACH); LTTE-Prozesse, „Secondos“ und die
+  Asylstatistik fallen nicht mehr heraus. Zwei neue Suchthemen (Künstler, Prozesse), Zahl der Abrufe je Lauf unverändert.
+- **Cineplexx Österreich an:** Bisher hatte Österreich keine Kinoquelle. Der Radar prüft vor jedem Abruf die robots.txt
+  und lässt es, wenn sie das Programm sperrt. Ein Film ohne Enddatum bleibt jetzt auch ab der zweiten Woche in der Liste.
+- **Nicht lesbare Seite ist kein Urteil:** Antwortet eine Seite nicht, wartet der Treffer und wird nach sechs Stunden
+  neu gelesen, statt als „nichts Tamilisches“ zu verschwinden.
+- **Erschienene Beiträge korrigieren:** Im Cockpit speichern und „Korrektur übertragen“ wählen. Übertragen werden Text,
+  Rubrik, SEO und Termindaten; Adresse, Datum und Bild bleiben. Handänderungen in WordPress werden dabei überschrieben.
+- **Eventfrog gründlicher:** je Abruf ein Zusatzwort (Pongal, Kollywood, Sri Lanka …). Treffer ohne tamilisches Wort im
+  Titel liest der Radar auf der Terminseite nach; steht dort auch nichts, fällt der Termin weg. Bisher kam jedes „Konzert“
+  aus der unscharfen Suche ungeprüft durch.
+- **Düsseldorfer Kinoreihe:** Die Adresse trägt die Jahreszahl; der Radar nimmt von selbst die Seite des neuen Jahres.
+- **Bericht nach dem Fest ist eine eigene Story,** auch bei gleicher Überschrift wie die Ankündigung.
+- **Abgelaufener Website-Zugang:** Freigegebenes wartet, statt einzeln als „Fehler“ zu enden; der Wächter meldet es.
+- **Wochenblick, aus:** `RADAR_WOCHENBLICK=an` legt donnerstags eine Terminübersicht aus den veröffentlichten Beiträgen
+  als Entwurf an, ohne KI. Freigabe von Hand, auch mit Autopilot.
+- **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=an` ließe einen Bericht von ARD, ZDF, SRF, ORF und Ähnlichen allein
+  als Beleg gelten. Mehr Beiträge, aber ohne zweite Quelle. Wartet auf Luis.
+
+## 28.12.2026
+
+- **Eigener Anthropic-Schlüssel von Luis bis zur Übergabe.** · Luis, 28.12. („Vorerst eigener Schlüssel“) · Ändert
+  vorläufig den Eintrag vom 18.12. (Konten bei KBS): Die Modellkosten trägt bis zur Übergabe Luis, danach stellt KBS
+  den Schlüssel.
+- **Autopilot auf dem Testsystem vor dem Ja von KBS.** · Luis, 28.12. („Ja, auf dem Testsystem“) ·
+  `docs/abnahme/2026-12-28-autopilot-testsystem.md`. Für die echte tamil.de bleibt er gesperrt: Zeigt `WP_URL` oder der
+  zuletzt veröffentlichte Beitrag auf tamil.de, gibt der Radar nichts selbst frei, bis `RADAR_AUTOPILOT_KBS=ja` steht.
+- **Restliche Schritte des Backend-Plans vorbereitet.** · Luis, 28.12. („setzt im bestehenden Repository alles so um“) ·
+  Cockpit-Seite `/funde` mit Suchprobe, Messung je Beitrag unter `/kosten` (`messwoche`), Anleitung
+  `docs/uebergabe/radar-einschalten.md`.
+- **SwissNews7 nur noch mit tamilischem Bezug.** · Befund beim Nachsehen, 28.12. · Der Feed bringt vor allem allgemeine
+  Schweizer Nachrichten (Davos, Gotthardstau); sie belegten Plätze am Tageslimit. Rückweg: `bezug_noetig` entfernen.
+- **Gedenk-Sperre ergänzt.** · Befund, 28.12. · Im Termin-Feed von SwissTamilMedia standen Ehrungen für Anton
+  Balasingham und „எழுச்சி வணக்க நிகழ்வு“ ohne Sperrbegriff. Gleiche Linie wie am 12. und 13.11.
+- **Quellen nachgesehen.** · 28.12. · Tamil Guardian, SwissTamilMedia, SwissNews7 und dein-dein antworten und haben
+  aktuelle Einträge. The Hindu war von hier nicht prüfbar. Neue örtliche Quellen: keine aufgenommen, Prüfliste in
+  `docs/uebergabe/radar-einschalten.md`. Bezahlte Nachrichtendienste: nicht gebucht (GNews ab 49 $, NewsAPI ab 449 $ im
+  Monat).
+
+- **Altersgrenze für wartende Meldungen.** · Luis, 28.12. („ja“ zu Aufräumen und Ausbau der Suche) · Nachrichten, deren
+  jüngste Quelle älter als 72 Stunden ist (`RADAR_STORY_MAX_ALTER_STUNDEN`, 0 = aus), werden vor dem ersten bezahlten
+  Schritt mit Grund verworfen; der Scan räumt auch die bestehende Warteschlange auf. Termine zählen nach dem
+  Termindatum. Entwürfe, Nachträge, Dossiers und von Hand ergänzte Storys bleiben. Sonst hätte der Radar mit dem neuen
+  Schlüssel zuerst Meldungen vom November geschrieben.
+- **Fundspeicher (`funde`, Migration 18).** · Luis, 28.12. · Was am Tageslimit keine Story wird, bleibt gespeichert und
+  kommt dran, sobald Platz ist. Nach der Altersgrenze gilt es als abgelaufen, gelöscht wird nichts. Zahlen in
+  `/api/bericht` unter `funde`.
+- **Mehr Orte und Themen in der Suche.** · Luis, 28.12. · Google News bekommt mehr Suchorte, fünf Themen und tamilische
+  Schreibweisen. Die Zahl der Abrufe je Lauf bleibt gleich (6), nur die Runde dauert länger. Die Frage zur robots.txt von
+  Google News bleibt offen (siehe `sources.toml`).
 
 ## 26.12.2026
 

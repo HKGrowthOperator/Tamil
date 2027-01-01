@@ -6,31 +6,86 @@
 #   wp_json       WordPress-REST (/wp-json/wp/v2/<endpoint>)
 #   html          HTML-Seite mit CSS-Selektoren
 #   kino          Kinoprogramm-API (provider = cinestar | kinoheld | cineplexx)
+#   gdelt         GDELT DOC 2.0 (freie Nachrichtensuche, ohne Schlüssel, direkte Adressen der Verlage)
 #   newsapi/gnews Token-APIs (NEWSAPI_KEY / GNEWS_TOKEN)
 #
 # Je Quelle: kind = news|event|kino, country = DE|CH|AT, min_score (0 = vertrauenswürdig, immer prüfen),
 # max_items je Lauf, interval_minutes (0 = jeder Lauf).
+#
+# Register (Blueprint 19.10.): enabled (false = abgeschaltet, bleibt im Register), prioritaet A/B/C, betreiber,
+# robots (Ergebnis von `quellen pruefen`), paywall, bild_nutzen (Pressebilder nur mit dokumentierter Erlaubnis),
+# vertrag, rechtlich_geprueft (Datum), notiz. Auswahl 20 von 28 am 08.11.2026 nach `quellen pruefen`; 11.11.2026
+# elf Quellen aus der Quellen-Inventur dazu (Tempel, Vereine, Kinoreihen, Lokalpresse, SEM) → 27 von 39 aktiv, seit 01.01.2027 37 von 44 (die vier Kino-Seiten zurückgestellt).
 
 # ---- Presse DACH über Google News (rotierend) ----
 [[source]]
 name = "Google News DACH"
+prioritaet = "C"
+betreiber = "Google"
+robots = "verboten"
+notiz = "Google-News-RSS widerspricht robots.txt (Disallow: /rss) – nur Hinweisquelle, Artikeltext immer von der Verlagsseite; Entscheidung Luis offen"
+rechtlich_geprueft = ""
 type = "gnews_region"
-query = "(Tamil OR tamilisch OR Tamilen)"
-params = { when = "2d", max_queries = 32, per_run = 6 }
+query = "(Tamil OR tamilisch OR tamilische OR Tamilen OR Tamilin)"
+# per_run bleibt 6: mehr Orte und Themen verlängern nur die Runde, es gehen nicht mehr Abrufe an Google
+[source.params]
+when = "2d"
+max_queries = 150
+per_run = 6
+vorrang_je_lauf = 3  # davon für die Abfragen ohne Ortsangabe: alle 15 Minuten statt einmal je Stunde
+# 01.01.2027: ohne Ortsangabe (Lokalpresse nennt oft nur den eigenen Ort: „tamilische Schule in Konz“). Nur deutsche
+# Wortformen; „Tamil“ allein träfe vor allem Tamil Nadu, darum nur zusammen mit Film, Schule, Verein … (den Bezug zu DACH
+# prüft danach der Filter).
+ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',
+            '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
+            '(Hindutempel OR "Hindu-Tempel" OR "hinduistischer Tempel" OR "hinduistischen Tempel" OR Tempelfest OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
+            # Viele Artikel über Tamilen nennen nur das Land: „Bevölkerung sri-lankischer Herkunft“ (SEM-Studie, 28.11.2026)
+            '("Sri-Lanker" OR "Sri-Lankerin" OR "Sri Lanker" OR "sri-lankischer Herkunft" OR "Wurzeln in Sri Lanka" OR "aus Sri Lanka stammende" OR ("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft OR Koch OR Bevölkerung))',
+            '(Tamil (Film OR Kino OR Schule OR Unterricht OR Verein OR Fest OR Konzert) OR Kollywood OR "Tamil Eelam" OR "Ganesha-Tempel" OR Deepavali OR Thaipongal)']
+# Französische und italienische Schweiz: nur Schweizer Verlage, damit keine Meldungen aus Frankreich dazukommen
+themen_fr = ['(tamoul OR tamoule OR tamouls OR tamoules) (site:24heures.ch OR site:tdg.ch OR site:letemps.ch OR site:rts.ch OR site:laliberte.ch)',
+             '(tamoul OR tamoule OR tamouls OR tamoules) (site:arcinfo.ch OR site:lenouvelliste.ch OR site:swissinfo.ch OR site:20min.ch OR site:lematin.ch)']
+themen_it = ['(tamil OR tamile OR tamili) (site:laregione.ch OR site:tio.ch OR site:cdt.ch OR site:rsi.ch)']
+themen = ['(Tamilschule OR "tamilische Schule" OR "tamilischer Verein" OR "Tamil Sangam")',
+          '("tamilischer Tempel" OR "Tamil-Tempel" OR Kamadchi OR Murugan OR Thaipusam)',
+          '(Bharatanatyam OR Arangetram OR Pongal OR Deepavali)',
+          '(tamilisch OR Tamile OR Tamilen) (Gericht OR Asyl OR Abschiebung OR Polizei)',
+          '(tamilisch OR Tamile OR Tamilen) (Sport OR Cricket OR Fußball OR Musik OR Restaurant)',
+          '("Sid Sriram" OR "Yuvan Shankar Raja" OR "Santhosh Narayanan" OR "Harris Jayaraj" OR Anirudh OR Ilaiyaraaja OR "A. R. Rahman") (Konzert OR Tickets OR Arena)',
+          '(LTTE OR "Tamil Tigers") (Prozess OR Gericht OR Urteil OR Anklage OR Bundesanwaltschaft)']
+themen_ta = ["தமிழர் ஜெர்மனி", "தமிழர் ஜேர்மனி", "தமிழர் சுவிஸ்", "தமிழர் ஆஸ்திரியா"]
 
 [[source]]
 name = "Google News · Tempel & Kino"
+enabled = false
+prioritaet = "C"
+betreiber = "Google"
+robots = "verboten"
+notiz = "aus: robots.txt verbietet /rss, nur 1 Treffer in 14 Tagen, deckt Google News DACH mit ab"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://news.google.com/rss/search?q=(Sri-Kamadchi-Ampal+OR+%22Hindu+Tempelfest%22+OR+%22tamilischer+Film%22+OR+Kollywood)+when:3d&hl=de&gl=DE&ceid=DE:de"
 
 [[source]]
 name = "Google News CH · Tamilen"
+enabled = false
+prioritaet = "C"
+betreiber = "Google"
+robots = "verboten"
+notiz = "aus: robots.txt verbietet /rss, doppelt zu Google News DACH (Schweiz-Abfragen)"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://news.google.com/rss/search?q=(Tamilen+OR+tamilisch)+when:3d&hl=de&gl=CH&ceid=CH:de"
 country = "CH"
 
 [[source]]
 name = "Google News AT · Sri Lanka"
+enabled = false
+prioritaet = "C"
+betreiber = "Google"
+robots = "verboten"
+notiz = "aus: robots.txt verbietet /rss, meist Sri-Lanka-Weltnachrichten ohne DACH-Bezug"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://news.google.com/rss/search?q=(Tamilen+OR+tamilisch+OR+%22Sri+Lanka%22)+when:3d&hl=de&gl=AT&ceid=AT:de"
 country = "AT"
@@ -38,6 +93,10 @@ country = "AT"
 # ---- Schweizer Tamil-Portale (tamilisch, vertrauenswürdig) ----
 [[source]]
 name = "SwissTamilMedia · Events"
+prioritaet = "A"
+betreiber = "Swiss Tamil Media"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://swisstamilmedia.com/category/swiss-tamil-events/feed/"
 language = "ta"
@@ -48,6 +107,10 @@ max_items = 3
 
 [[source]]
 name = "SwissTamilMedia · Community"
+prioritaet = "A"
+betreiber = "Swiss Tamil Media"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://swisstamilmedia.com/category/swiss-tamilar-news/feed/"
 language = "ta"
@@ -57,6 +120,10 @@ max_items = 2
 
 [[source]]
 name = "Swiss Tamil Info · Events"
+prioritaet = "A"
+betreiber = "Swiss Tamil Info"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://swisstamilinfo.ch/?cat=54&feed=rss2"
 language = "ta"
@@ -67,24 +134,40 @@ max_items = 3
 
 [[source]]
 name = "Swiss Tamil Info · Schweiz"
+prioritaet = "A"
+betreiber = "Swiss Tamil Info"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://swisstamilinfo.ch/category/swiss/feed/"
 language = "ta"
 country = "CH"
+# Allgemeine Schweizer Meldungen (Unfall, Polizei, Wahl) erscheinen nicht (Entscheidung Luis, 09.11.): ohne Stichwort-
+# Schwelle, aber jede Meldung braucht einen Begriff aus [bezug].
 min_score = 0
+bezug_noetig = true
 max_items = 2
 
 [[source]]
 name = "SwissNews7"
+prioritaet = "A"
+betreiber = "SwissNews7"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://swissnews7.com/?cat=26&feed=rss2"
 language = "ta"
 country = "CH"
 min_score = 0
+bezug_noetig = true  # 28.12.2026: Der Feed bringt vor allem allgemeine Schweizer Nachrichten (Davos, Gotthardstau)
 max_items = 2
 
 [[source]]
 name = "Tamilschule Schweiz (TESS)"
+prioritaet = "B"
+betreiber = "Tamilschule Schweiz"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://www.tamilschool.ch/feed/"
 language = "ta"
@@ -96,6 +179,10 @@ interval_minutes = 180
 # ---- Events DACH ----
 [[source]]
 name = "Haus der Religionen Bern"
+prioritaet = "B"
+betreiber = "Haus der Religionen – Dialog der Kulturen"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "wp_json"
 url = "https://www.haus-der-religionen.ch"
 endpoint = "mec-events"
@@ -108,6 +195,10 @@ interval_minutes = 120
 
 [[source]]
 name = "Eventfrog CH"
+prioritaet = "A"
+betreiber = "Eventfrog AG"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "html"
 url = "https://eventfrog.ch/de/events.html?searchTerm=tamil"
 kind = "event"
@@ -115,10 +206,16 @@ country = "CH"
 min_score = 1  # Suche ist unscharf: nur Treffer mit tamilischem Stichwort
 max_items = 3
 interval_minutes = 120
+# Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
+params = { suche = true, ohne_kino = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
 name = "Eventfrog DE"
+prioritaet = "A"
+betreiber = "Eventfrog AG"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "html"
 url = "https://eventfrog.de/de/events.html?searchTerm=tamil"
 kind = "event"
@@ -126,10 +223,18 @@ country = "DE"
 min_score = 1
 max_items = 3
 interval_minutes = 120
+# Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
+params = { suche = true, such_url = "https://eventfrog.de/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
 name = "tamilswiss.ch Events"
+enabled = false
+prioritaet = "B"
+betreiber = "tamilswiss.ch"
+robots = "unbekannt"
+notiz = "aus: TLS-Zertifikat der Seite ungültig (11/2026), wieder einschalten, sobald es repariert ist"
+rechtlich_geprueft = ""
 type = "html"
 url = "https://tamilswiss.ch/events"
 kind = "event"
@@ -142,6 +247,11 @@ params = { json_pattern = 'openEventDetailsModal\((\{.*?\})\)', json_attr = "onc
 
 [[source]]
 name = "Hindu-Tempel Hamm"
+prioritaet = "B"
+betreiber = "Hinduistische Gemeinde Deutschland"
+robots = "erlaubt"
+notiz = "wenige, aber sehr relevante Termine"
+rechtlich_geprueft = ""
 type = "html"
 url = "https://www.hinduistische-gemeinde-deutschland.de/aktuelles/"
 kind = "event"
@@ -154,6 +264,11 @@ selectors = { item = "article, .entry, .post", title = "h2, h3, .entry-title", l
 # ---- Kinoprogramme (ein Beitrag je Film und Kinowoche) ----
 [[source]]
 name = "CineStar"
+prioritaet = "A"
+betreiber = "CineStar"
+robots = "unbekannt"
+notiz = "öffentliche Programm-API der Website"
+rechtlich_geprueft = ""
 type = "kino"
 provider = "cinestar"
 interval_minutes = 60
@@ -161,6 +276,11 @@ max_items = 3
 
 [[source]]
 name = "kinoheld"
+prioritaet = "A"
+betreiber = "kinoheld"
+robots = "unbekannt"
+notiz = "öffentliche Programm-API der Website"
+rechtlich_geprueft = ""
 type = "kino"
 provider = "kinoheld"
 interval_minutes = 60
@@ -168,14 +288,70 @@ max_items = 3
 
 [[source]]
 name = "Cineplexx AT"
+prioritaet = "B"
+betreiber = "Cineplexx"
+robots = "unbekannt"
+notiz = "an seit 01.01.2027; robots.txt prüft der Radar vor jedem Abruf selbst"
+rechtlich_geprueft = ""
 type = "kino"
 provider = "cineplexx"
 interval_minutes = 60
 max_items = 3
 
+[[source]]
+name = "OV Kinos · Tamil (DE)"
+prioritaet = "A"
+betreiber = "ovkinos.de"
+robots = "erlaubt"
+bild_nutzen = false
+notiz = "an seit 01.01.2027: nennt alle tamilischen Vorstellungen in Deutschland je Kino und Uhrzeit, auch CinemaxX, UFA und Traumpalast, die der Radar sonst nicht sieht; robots.txt sperrt nur /api/ und /admin/, der Radar lädt allein diese eine Seite; Angaben des Kinos selbst gehen vor"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "ovkinos"
+url = "https://ovkinos.de/sprache/ta"
+country = "DE"
+interval_minutes = 360
+max_items = 5
+
+[[source]]
+name = "Hollywood Megaplex AT"
+prioritaet = "A"
+betreiber = "Hollywood Megaplex"
+robots = "erlaubt"
+bild_nutzen = false
+notiz = "an seit 01.01.2027: Im Gasometer Wien laufen die meisten tamilischen Filme Österreichs, die Sprache steht im Titel („Irandu Vaanam (Tamil)“); robots.txt erlaubt /filmvorschau/ und /kinoprogramm/; Uhrzeiten lädt die Seite nach, der Radar nennt deshalb nur die Tage"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "megaplex"
+url = "https://www.megaplex.at/"
+country = "AT"
+interval_minutes = 720
+max_items = 3
+params = { programm = ["gasometer", "linz"], haeuser = { gasometer = ["Hollywood Megaplex Gasometer", "Wien"], scn = ["Hollywood Megaplex SCN", "Wien"], linz = ["Hollywood Megaplex PlusCity", "Pasching bei Linz"], stpoelten = ["Hollywood Megaplex St. Pölten", "St. Pölten"], metropol = ["Metropol Innsbruck", "Innsbruck"] } }
+
+[[source]]
+name = "Eventfrog CH · Kino"
+prioritaet = "A"
+betreiber = "Eventfrog AG"
+robots = "erlaubt"
+bild_nutzen = false
+notiz = "an seit 01.01.2027: tamilische Filme laufen in der Schweiz in gemieteten Sälen (Kloten, Burgdorf, Uzwil) und stehen nur im Ticketportal; dieselbe Trefferliste wie „Eventfrog CH“, das die Filme auslässt; Plakate sind Verleihmaterial"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "eventfrog"
+url = "https://eventfrog.ch/de/events.html?searchTerm=tamil"
+country = "CH"
+interval_minutes = 120
+max_items = 3
+selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location", monat = ".event-list__events__tile__content__date__month", tag = ".event-list__events__tile__content__date__day" }
+
 # ---- Diaspora-Medien (Stichwortfilter DACH) ----
 [[source]]
 name = "Tamil Guardian"
+prioritaet = "B"
+betreiber = "Tamil Guardian"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://www.tamilguardian.com/rss.xml"
 language = "en"
@@ -183,6 +359,10 @@ max_items = 2
 
 [[source]]
 name = "Lankasri"
+prioritaet = "C"
+betreiber = "Lankasri"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://news.lankasri.com/googlesitemap.xml"
 language = "ta"
@@ -191,13 +371,23 @@ max_items = 2
 # ---- Überregional (Kollywood, Sri Lanka) – nur mit DACH-Bezug oder hoher Punktzahl ----
 [[source]]
 name = "Google News EN · Kollywood"
+prioritaet = "C"
+betreiber = "Google"
+robots = "verboten"
+notiz = "Google-News-RSS widerspricht robots.txt (Disallow: /rss) – nur Hinweisquelle, Artikeltext immer von der Verlagsseite; Entscheidung Luis offen; bisher ergiebigste Quelle für Kino/Entertainment"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://news.google.com/rss/search?q=(kollywood+OR+%22tamil+cinema%22)+when:2d&hl=en-IN&gl=IN&ceid=IN:en"
 language = "en"
 max_items = 2
+kollywood = true  # Ausland-Regel: Treffer gelten als Kino/Entertainment ([bezug] kollywood, Entscheidung 12.11.)
 
 [[source]]
 name = "The Hindu · Tamil Nadu"
+prioritaet = "C"
+betreiber = "The Hindu"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://www.thehindu.com/news/national/tamil-nadu/feeder/default.rss"
 language = "en"
@@ -206,6 +396,10 @@ max_items = 1
 # ---- Regionalpresse als Backup (nur per Stichwortfilter) ----
 [[source]]
 name = "Ruhr Nachrichten"
+prioritaet = "C"
+betreiber = "Lensing Media"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://www.ruhrnachrichten.de/feed/"
 country = "DE"
@@ -214,6 +408,12 @@ interval_minutes = 30
 
 [[source]]
 name = "WA Hamm"
+enabled = false
+prioritaet = "C"
+betreiber = "Westfälischer Anzeiger"
+robots = "verboten"
+notiz = "aus: robots.txt verbietet Abrufe durch Bots"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://www.wa.de/hamm/rssfeed.rdf"
 country = "DE"
@@ -222,6 +422,10 @@ interval_minutes = 30
 
 [[source]]
 name = "SRF Schweiz"
+prioritaet = "C"
+betreiber = "SRF"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://www.srf.ch/news/bnf/rss/1890"
 country = "CH"
@@ -230,15 +434,42 @@ interval_minutes = 30
 
 [[source]]
 name = "ORF"
+prioritaet = "C"
+betreiber = "ORF"
+robots = "erlaubt"
+rechtlich_geprueft = ""
 type = "rss"
 url = "https://rss.orf.at/news.xml"
 country = "AT"
 max_items = 1
 interval_minutes = 30
 
+# ---- Freie Nachrichtensuche: liest Lokalpresse in DE/AT/CH im Volltext und nennt die echte Adresse ----
+[[source]]
+name = "GDELT"
+prioritaet = "B"
+betreiber = "The GDELT Project"
+robots = "unbekannt"
+notiz = "01.01.2027 dazu: offene Schnittstelle, Nutzung auch gewerblich frei mit Nennung und Link (gdeltproject.org/about). Höchstens 1 Anfrage je 5 s, hier 1 je 15 Min.; oft überlastet (429 = 30 Min. Pause). Findet Artikel, die Tamilen nur im Text nennen; die prüft vor der Story Haiku. Live noch nicht erprobt (kein Netz in der Entwicklung)"
+rechtlich_geprueft = ""
+type = "gdelt"
+# Gesucht wird in der englischen Übersetzung des Artikels, deshalb „tamil“ auch für deutsche Texte
+query = '(tamil OR tamils OR "sri lankan") (sourcecountry:germany OR sourcecountry:switzerland OR sourcecountry:austria)'
+min_score = 1
+max_items = 5
+interval_minutes = 15
+[source.params]
+timespan = "2d"
+
 # ---- Token-APIs (optional) ----
 [[source]]
 name = "NewsAPI · Tamil DACH"
+enabled = false
+prioritaet = "C"
+betreiber = "NewsAPI.org"
+robots = "erlaubt"
+notiz = "aus: kein NEWSAPI_KEY; Alternative zu Google News, falls Luis einen Schlüssel bucht"
+rechtlich_geprueft = ""
 type = "newsapi"
 query = "(tamil OR tamilen OR tamilisch OR \"sri lanka\") AND (deutschland OR schweiz OR österreich OR diaspora OR kino)"
 language = "de"
@@ -246,35 +477,499 @@ max_items = 3
 
 [[source]]
 name = "GNews · Tamil"
+enabled = false
+prioritaet = "C"
+betreiber = "GNews.io"
+robots = "erlaubt"
+notiz = "aus: kein GNEWS_TOKEN; Alternative zu Google News, falls Luis einen Schlüssel bucht"
+rechtlich_geprueft = ""
 type = "gnews"
 query = "Tamilen OR tamilisch OR \"Tamil Germany\" OR \"Tamil Switzerland\""
 language = "de"
 max_items = 3
 
+# ---- Aus der Quellen-Inventur 11.11.2026 (live geprüft: erreichbar, robots erlaubt, Einträge mit Datum) ----
+# Tempel und Vereine: Ankündigungen als Termine (echtes Datum → Altersgrenze für Berichte aus dem Archiv gilt)
+[[source]]
+name = "Sri Navadurga Devi Tempel Wuppertal · Termine"
+prioritaet = "B"
+betreiber = "Hindu-Tempel Wuppertal (Sri Navathurgadevi Tempel), Hünefeldstraße 63B"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Terminkalender (The Events Calendar, /wp-json/tribe/events/v1/events), 20 Termine 2026 bis Tempelfest 31.5.–2.6.; nur kommende Termine; Gedenktermine aus [blocklist] termine werden nie automatisch zur Story"
+rechtlich_geprueft = ""
+type = "tribe_events"
+url = "https://hindutempel-wuppertal.de"
+language = "de"
+kind = "event"
+country = "DE"
+min_score = 0
+max_items = 1
+interval_minutes = 720
+
+[[source]]
+name = "Sivan Kovil Glattbrugg"
+prioritaet = "B"
+betreiber = "Saiva Tamil Sangam (Arulmigu Sivan Kovil), Glattbrugg"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Feed mit Festankündigungen (7 Beiträge 2026); Feed-XML endet ohne </rss>, feedparser liest es trotzdem. Kalender (/wp-json/tribe/events/v1) bewusst nicht: viele Fastentage und Gedenktermine (Maaveerar) – solche Termine redaktionell prüfen"
+rechtlich_geprueft = ""
+type = "rss"
+url = "https://sivankovil.ch/feed/"
+language = "ta"
+kind = "event"
+country = "CH"
+min_score = 0
+max_items = 1
+interval_minutes = 360
+
+[[source]]
+name = "Sri Kathirvelayutha Swamy Tempel St. Margrethen"
+prioritaet = "B"
+betreiber = "Arulmigu Sri Kathirvelayutha Swamy Alayam, St. Margrethen"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Feed mit 9 Beiträgen 2026, aktiv rund um das Jahresfest (Mai), sonst still"
+rechtlich_geprueft = ""
+type = "rss"
+url = "https://srikathirvel.com/feed/"
+language = "ta"
+kind = "event"
+country = "CH"
+min_score = 0
+max_items = 1
+interval_minutes = 360
+
+[[source]]
+name = "Düsseldorf Tamil Sangam"
+prioritaet = "B"
+betreiber = "Düsseldorf Tamil Sangam e.V."
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Feed führt jede Veranstaltung als Beitrag (zwei bis vier im Jahr), den Tag nennt nur der Beitrag selbst. Nicht die Seite /events/: dort stehen alte Termine ohne Jahr, die als nächstes Jahr gelesen würden"
+rechtlich_geprueft = ""
+type = "rss"
+url = "https://duesseldorftamilsangam.com/feed/"
+language = "en"
+kind = "event"
+country = "DE"
+min_score = 0
+max_items = 1
+interval_minutes = 360
+
+[[source]]
+name = "Tamils.co · Termine Deutschland"
+prioritaet = "B"
+betreiber = "Tamils.co (Beta, Betreiber nicht genannt)"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Verzeichnis, in das Veranstalter selbst eintragen; Ortsangaben teils falsch (kanadischer Park unter Deutschland) – Ort immer gegenprüfen; kein Impressum"
+rechtlich_geprueft = ""
+type = "html"
+url = "https://tamils.co/countries/11-germany"
+language = "en"
+kind = "event"
+country = "DE"
+min_score = 0
+max_items = 2
+interval_minutes = 180
+selectors = { item = "article.event-card", title = "h3", link = "h3 a::attr(href)", date = ".card-meta .pill", ort = "p.muted" }
+
+[[source]]
+name = "Tamils.co · Termine Schweiz"
+prioritaet = "B"
+betreiber = "Tamils.co (Beta, Betreiber nicht genannt)"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Ergänzt 01.01.2027: gleiche Seite wie Deutschland, am 01.01. ein Termin (Thai Pongal 16.01.); Österreich hat dort keine Seite. Ort immer gegenprüfen; kein Impressum"
+rechtlich_geprueft = ""
+type = "html"
+url = "https://tamils.co/countries/10-switzerland"
+language = "en"
+kind = "event"
+country = "CH"
+min_score = 0
+max_items = 2
+interval_minutes = 180
+selectors = { item = "article.event-card", title = "h3", link = "h3 a::attr(href)", date = ".card-meta .pill", ort = "p.muted" }
+
+# Rückblick-Recherche 12.11.2026 (live geprüft: erreichbar, robots erlaubt, keine Anmeldung, Termine mit Datum und Ort)
+[[source]]
+name = "München Tamil Sangam · Termine"
+prioritaet = "B"
+betreiber = "München Tamil Sangam e.V."
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Rückblick 12.11.2026: Terminkalender (The Events Calendar, /wp-json/tribe/events/v1/events), 2026 zwei Termine (Kodai Vizha 16.5., Diwali 21.11. Bürgerhaus Neukeferloh); nur kommende Termine"
+rechtlich_geprueft = ""
+type = "tribe_events"
+url = "https://muenchentamilsangam.org"
+language = "en"
+kind = "event"
+country = "DE"
+min_score = 0
+max_items = 1
+interval_minutes = 720
+
+[[source]]
+name = "Vizha · Termine DACH"
+prioritaet = "B"
+betreiber = "Vizha (vizha.app), Veranstaltungskalender der tamilischen Diaspora"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Prüfung 12.11.2026: kein Feed/ICS; Länderseiten /de/events und /ch/events nennen die kommenden Termine (JSON-LD ItemList, auf der DE-Liste auch Schweden), je Terminseite JSON-LD Event mit startDate (UTC) und addressCountry; /at/events gibt 404 (AT-Termine nur, wenn sie auf einer der Listen stehen). Je Lauf höchstens 40 Terminseiten, nur DE/AT/CH, Gedenktermine aus [blocklist] termine nie automatisch (Sperrliste am 12.11. um Thamilselvan, Kiddu u. a. erweitert; Probe danach: 28 Termine ohne Gedenkbezug, 3 gesperrt). Dubletten mit Vereinskalendern (München Tamil Sangam) möglich."
+rechtlich_geprueft = ""
+type = "jsonld_events"
+url = "https://vizha.app"
+language = "en"
+kind = "event"
+country = ""
+min_score = 0
+max_items = 2
+interval_minutes = 360
+params = { listen = ["/de/events", "/ch/events"], laender = ["DE", "AT", "CH"], max_abrufe = 40 }
+
+[[source]]
+name = "myThirai · Termine DACH"
+prioritaet = "B"
+betreiber = "MyThirai, Stuttgart"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Gefunden 01.01.2027: Termine tamilischer Vereine, Konzerte und Turniere in DE, AT, CH. robots.txt erlaubt alles; die Sitemap nennt nur kommende Termine. Keine Nutzungsbedingungen; das Impressum verweist auf das Urheberrecht, deshalb nur Fakten, keine Texte und Bilder. Aufbau der Terminseite nur als Text gesehen (kein Zugriff aus der Sitzung): Datum und Anschrift liest text_termin. Meldet der Wächter „liefert nichts mehr“, Seite ansehen."
+rechtlich_geprueft = ""
+type = "jsonld_events"
+url = "https://www.mythirai.com"
+language = "en"
+kind = "event"
+country = ""
+min_score = 0
+max_items = 2
+interval_minutes = 360
+params = { listen = ["/sitemap.xml"], link_muster = ["/event/", "/ch/event/", "/at/event/"], laender = ["DE", "AT", "CH"], max_abrufe = 25, ohne_jsonld = true }
+
+[[source]]
+name = "TamilSwiss · Termine"
+prioritaet = "B"
+betreiber = "TamilSwiss.com, Bern"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Gefunden 01.01.2027 (tamilswiss.com, nicht tamilswiss.ch): Terminkalender der Tamilen in der Schweiz, Adressen in der Sitemap, je Termin Datum und volle Anschrift. robots.txt erlaubt Terminseiten und Sitemap, sperrt /api und .php; die Nutzungsbedingungen verbieten das Lesen nicht (Abschnitt 8 meint eingestellte Inhalte). Texte und Bilder gehören den Einsendern, deshalb nur Fakten. Die Nachrichten dort stammen von SwissNews7 und Swiss Tamil Info, nicht noch einmal lesen. Aufbau nur als Text gesehen; meldet der Wächter „liefert nichts mehr“, Seite ansehen."
+rechtlich_geprueft = ""
+type = "jsonld_events"
+url = "https://tamilswiss.com"
+language = "de"
+kind = "event"
+country = "CH"
+min_score = 0
+max_items = 2
+interval_minutes = 360
+params = { listen = ["/sitemap.xml"], link_muster = ["/event/"], laender = ["CH"], land = "CH", max_abrufe = 25, ohne_jsonld = true }
+
+[[source]]
+name = "Sri Meenadchi Ambal Tempel Backnang · Termine"
+enabled = true
+prioritaet = "B"
+betreiber = "Sri Lanka Cultural Forum (Sri Meenadchi Ambal Tempel), Sulzbacher Str. 56, Backnang"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Rückblick 12.11.2026: Seite „Zukünftige Veranstaltungen“ (Elementor-Liste, je Termin article.mel-card, Datum englisch „November 13, 2026 6:00 p.m.“); viele Pooja- und Fastentage (Kandasashti, Thiruvempavai); Ort ist immer der Tempel. An seit 13.11.2026 (Gedenk-Sperre gilt für alle Terminquellen, Entscheidung Luis) mit Festauswahl params.nur_titel: nur große Feste werden Story."
+rechtlich_geprueft = ""
+type = "html"
+url = "https://srimeenadchiambal.com/de/zukuenftige-veranstaltungen/"
+language = "de"
+kind = "event"
+country = "DE"
+min_score = 0
+max_items = 1
+interval_minutes = 720
+params = { ort = "Sri Meenadchi Ambal Tempel, Sulzbacher Str. 56, 71522 Backnang", nur_titel = ["Deepavali", "Diwali", "தீபாவளி", "Pongal", "பொங்கல்", "Navaratri", "நவராத்திரி", "Thaipusam", "தைப்பூசம்", "Mahotsav", "மகோற்சவ", "Thiruvizha", "திருவிழா", "Kumbabishekam", "Kumbabhishekam", "கும்பாபிஷேக", "Puthandu", "சித்திரைப் புத்தாண்டு", "தமிழ்ப் புத்தாண்டு", "Tamil New Year", "Tamilisches Neujahr", "Karthigai Deepam", "கார்த்திகை தீபம்", "திருக்கார்த்திகை", "Sarvalaya Deepam", "சர்வாலய தீபம்", "Shivaratri", "சிவராத்திரி", "Aadi Pooram", "ஆடிப்பூரம்", "Vinayagar Chaturthi", "Vinayaka Chaturthi", "Ganesh Chaturthi", "விநாயகர் சதுர்த்தி"] }
+selectors = { item = "article.mel-card", title = ".mel-title", link = ".mel-title a::attr(href)", date = ".mel-date" }
+
+# Kino: Reihen und Programme mit Selektoren (provider = "html"); Tamil nur über Titel oder Selektor `sprache`,
+# Spielorte bleiben über Scans erhalten, bis die eigene Quelle sie nicht mehr meldet (Prüfung 11.11.2026, behoben)
+[[source]]
+name = "Filmkunstkinos Düsseldorf · Kino aus Indien"
+enabled = true
+prioritaet = "B"
+betreiber = "Metropol Düsseldorfer Filmkunstkino GmbH"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: eine Seite mit allen Vorstellungen der Reihe samt Sprache; Adresse trägt die Jahreszahl, der Radar nimmt von selbst die Seite des laufenden Jahres (am 01.01.2027 gab es dort noch keine für 2027); antwortete einmal mit 429, deshalb langes Intervall; Plakate sind Verleihmaterial"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "html"
+url = "https://filmkunstkinos.de/specials/filmreihe-kino-aus-indien-2026/"
+country = "DE"
+max_items = 1
+interval_minutes = 720
+params = { kino = "Filmkunstkinos Düsseldorf", stadt = "Düsseldorf", jahr_in_adresse = true }
+selectors = { item = "#event-container article", title = ".event-small--title", link = "a::attr(href)", date = ".event-small--date", sprache = ".event-small--title span::attr(title)", behaelter = "#event-container" }
+
+[[source]]
+name = "dein-dein · Tamil Films in Germany"
+enabled = true
+prioritaet = "C"
+betreiber = "dein-dein.com"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "an seit 13.11.2026 (Entscheidung Luis): robots.txt sperrt namentlich KI-Crawler (ClaudeBot, GPTBot u. a.) und erlaubt allgemeine Abrufe („*“); der Radar ruft mit eigener Kennung ab und nur die eine Programmseite. Inventur 11.11.2026: tamilische Filme mit Vorstellungen in deutschen Kinos; Spielzeiten beim Kino prüfen; Betreiber nicht geprüft"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "html"
+url = "https://dein-dein.com/germany/tamil-films"
+country = "DE"
+max_items = 1
+interval_minutes = 360
+selectors = { item = "section[aria-label='Indian film snapshot'] article", title = "h3", link = "a::attr(href)", date = "time", ort = "p span:not([aria-hidden])", sprache = ".ui-kicker" }
+
+[[source]]
+name = "Mathäser Filmpalast München"
+enabled = true
+prioritaet = "C"
+betreiber = "Kinopolis Management Multiplex GmbH"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Programmseite nennt die Sprache im Titel („Scene (Tamil)“); große Seite (~900 KB); möglicherweise doppelt zu kinoheld"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "html"
+url = "https://www.mathaeser.de/mm/programm"
+country = "DE"
+max_items = 1
+interval_minutes = 360
+params = { kino = "Mathäser Filmpalast", stadt = "München" }
+selectors = { item = "section.movie", title = "h2 a", link = "h2 a::attr(href)", date = ".prog-nav__day" }
+
+[[source]]
+name = "Babylon Berlin · IndoGerman Film"
+enabled = true
+prioritaet = "C"
+betreiber = "Neue Babylon Berlin GmbH"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Reihe indischer Filme in Originalsprache; Sprache je Film steht in der Beschreibung („[Telugu]“) – Selektor sprache liest dort nur die Sprachmarke, nur tamilische Fassungen kommen durch"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "html"
+url = "https://babylonberlin.eu/programm/filmreihen/indogerman-film"
+country = "DE"
+max_items = 1
+interval_minutes = 360
+params = { kino = "Babylon", stadt = "Berlin" }
+selectors = { item = ".blog .items-leading > div, .blog .items-row .item", title = "h2", link = "h2 a::attr(href)", date = ".first_showtime", sprache = "p:not(.readmore)", behaelter = ".blog" }
+
+# Medien und Behörden: nur mit tamilischem Bezug
+[[source]]
+name = "Kevelaerer Blatt · Tamilen"
+prioritaet = "C"
+betreiber = "Kevelaerer Blatt"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Suchfeed „tamilen“ der Lokalzeitung am Wallfahrtsort (Tamilenwallfahrt im August); Suche trifft auch Fremdes, deshalb bezug_noetig; Bezahlschranke einzelner Artikel nicht geprüft"
+rechtlich_geprueft = ""
+type = "rss"
+url = "https://www.kevelaerer-blatt.de/?s=tamilen&feed=rss2"
+country = "DE"
+min_score = 0
+bezug_noetig = true
+max_items = 1
+interval_minutes = 360
+
+[[source]]
+name = "theinder.net"
+prioritaet = "C"
+betreiber = "theinder.net (Das Indernet)"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: Magazin der indischen Diaspora in Deutschland; tamilische Themen selten – nur mit Stichwort und Bezug"
+rechtlich_geprueft = ""
+type = "rss"
+url = "https://www.theinder.net/feed/"
+country = "DE"
+min_score = 3
+bezug_noetig = true
+max_items = 1
+interval_minutes = 120
+
+[[source]]
+name = "SEM · Medienmitteilungen"
+prioritaet = "C"
+betreiber = "Staatssekretariat für Migration SEM (News Service Bund)"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Inventur 11.11.2026: amtlicher Feed (Asylstatistik, Rückkehr); Sri Lanka nur gelegentlich – volle Schwelle 4 (sonst gälte wegen country CH die DACH-Schwelle 2 und ein beiläufiges „Sri Lanka“ reichte); newsd.admin.ch ohne robots.txt"
+rechtlich_geprueft = ""
+type = "rss"
+url = "https://www.newsd.admin.ch/newsd/feeds/rss?lang=de&org-nr=405"
+country = "CH"
+min_score = 4
+max_items = 1
+interval_minutes = 120
+
+# ---- Verlage, deren Artikel allein als Beleg reicht ----
+# Nur wirksam mit RADAR_VERLAGE_ALLEIN=an (Sender) oder =zeitungen (Sender und `zeitungen`, diese nie bei heiklen Themen) (Entscheidung Luis offen, Standard aus: dann braucht jede Kernaussage aus einem
+# Google-News-Fund einen zweiten Verlag). Bewusst nur öffentlich-rechtliche Sender in DACH. Muss vor [regions] stehen.
+[verlage]
+allein = ["tagesschau.de", "zdfheute.de", "deutschlandfunk.de", "dw.com", "wdr.de", "ndr.de", "swr.de", "br.de", "mdr.de",
+          "hessenschau.de", "rbb24.de", "sr.de", "butenunbinnen.de", "orf.at", "srf.ch", "swissinfo.ch", "rts.ch", "rsi.ch"]
+# 01.01.2027: Vom Tempelfest oder von der Tamilschule berichtet meist nur die Zeitung am Ort; die zweite Quelle gibt es nicht.
+zeitungen = ["teckbote.de", "stuttgarter-zeitung.de", "stuttgarter-nachrichten.de", "swp.de", "schwaebische.de", "suedkurier.de",
+             "badische-zeitung.de", "bnn.de", "stimme.de", "rnz.de", "mannheimer-morgen.de", "pz-news.de", "bkz.de", "zvw.de",
+             "rheinpfalz.de", "saarbruecker-zeitung.de", "volksfreund.de", "rhein-zeitung.de", "allgemeine-zeitung.de",
+             "fr.de", "fnp.de", "hna.de", "op-online.de", "wa.de", "waz.de", "wp.de", "nrz.de", "ikz-online.de", "wr.de", "wz.de",
+             "rp-online.de", "ksta.de", "rundschau-online.de", "ga.de", "aachener-zeitung.de", "ruhrnachrichten.de",
+             "hellwegeranzeiger.de", "come-on.de", "soester-anzeiger.de", "nw.de", "westfalen-blatt.de", "wn.de", "noz.de",
+             "haz.de", "neuepresse.de", "weser-kurier.de", "kreiszeitung.de", "nwzonline.de", "braunschweiger-zeitung.de",
+             "abendblatt.de", "mopo.de", "shz.de", "kn-online.de", "ln-online.de", "tagesspiegel.de", "morgenpost.de",
+             "berliner-zeitung.de", "lvz.de", "saechsische.de", "merkur.de", "tz.de", "abendzeitung-muenchen.de", "nordbayern.de",
+             "mainpost.de", "augsburger-allgemeine.de", "pnp.de", "derstandard.at", "kurier.at", "kleinezeitung.at", "nachrichten.at",
+             "sn.at", "vol.at", "tt.com", "meinbezirk.at", "nzz.ch", "tagesanzeiger.ch", "bernerzeitung.ch", "derbund.ch",
+             "bazonline.ch", "luzernerzeitung.ch", "aargauerzeitung.ch", "tagblatt.ch", "landbote.ch", "zsz.ch", "20min.ch",
+             "watson.ch", "suedostschweiz.ch", "solothurnerzeitung.ch", "24heures.ch", "tdg.ch", "laregione.ch", "tio.ch"]
+
 # ---- Regionen: DACH-Bezug und Orte (Reihenfolge = Priorität für Google-News-Abfragen) ----
 [regions.staedte]
-de = ["Berlin", "Hamburg", "Köln", "Düsseldorf", "Dortmund", "Essen", "Frankfurt", "Stuttgart", "München", "Nürnberg", "Hannover", "Bielefeld", "Paderborn", "Hamm", "Bremen", "Leipzig", "Dresden", "Gummersbach"]
-ch = ["Zürich", "Bern", "Basel", "Luzern", "St. Gallen", "Winterthur", "Aargau"]
-at = ["Wien", "Graz", "Linz", "Salzburg"]
+de = ["Berlin", "Hamburg", "Köln", "Düsseldorf", "Dortmund", "Essen", "Frankfurt", "Stuttgart", "München", "Nürnberg", "Hannover", "Bielefeld", "Paderborn", "Hamm", "Bremen", "Leipzig", "Dresden", "Gummersbach",
+      # 28.12.2026: weitere Großstädte und Orte im Ruhrgebiet, Rheinland, Südwesten und Norden
+      "Duisburg", "Bochum", "Wuppertal", "Krefeld", "Mönchengladbach", "Oberhausen", "Gelsenkirchen", "Mülheim", "Herne",
+      "Solingen", "Leverkusen", "Bonn", "Aachen", "Münster", "Osnabrück", "Karlsruhe", "Mannheim", "Heidelberg",
+      "Ludwigshafen", "Freiburg", "Heilbronn", "Pforzheim", "Reutlingen", "Backnang", "Augsburg", "Würzburg", "Ulm",
+      "Mainz", "Wiesbaden", "Darmstadt", "Offenbach", "Kassel", "Saarbrücken", "Koblenz", "Kiel", "Lübeck",
+      "Braunschweig", "Wolfsburg", "Oldenburg", "Göttingen", "Kevelaer", "Lüdenscheid", "Iserlohn"]
+ch = ["Zürich", "Bern", "Basel", "Luzern", "St. Gallen", "Winterthur", "Aargau", "Solothurn", "Olten", "Schaffhausen", "Thun", "Burgdorf", "Langenthal", "Trimbach", "Adliswil"]
+at = ["Wien", "Graz", "Linz", "Salzburg", "Innsbruck", "Klagenfurt", "St. Pölten"]
+
+# Nur Suchorte für Google News, nicht im Ranking (siehe dach_hinweise: Genf bringt viele UN-Meldungen)
+[regions.suchorte]
+ch = ["Genf", "Lausanne", "Biel", "Fribourg", "Neuenburg", "Chur"]
 
 [regions.laender]
-de = ["Deutschland", "Germany", "NRW", "Nordrhein-Westfalen", "Hessen", "Bayern", "Baden-Württemberg", "ஜெர்மனி"]
-ch = ["Schweiz", "Switzerland", "Swiss", "சுவிஸ்", "சுவிட்சர்லாந்து"]
-at = ["Österreich", "Austria", "ஆஸ்திரியா"]
+de = ["Deutschland", "Germany", "NRW", "Nordrhein-Westfalen", "Hessen", "Bayern", "Baden-Württemberg", "ஜெர்மனி",
+      "ஜேர்மனி", "யேர்மனி", "ஜெர்மன்", "ஜேர்மன்", "யேர்மன்"]  # 01.01.2027: Schreibweisen aus Sri Lanka (Lankasri, Vereine)
+# „சுவிட்சர்லாந்த“ = Stamm für சுவிட்சர்லாந்தில்/-தை/-தின் (die Grundform endet auf -து und trifft die Beugungen nicht)
+ch = ["Schweiz", "Switzerland", "Swiss", "சுவிஸ்", "சுவிட்சர்லாந்து", "சுவிட்சர்லாந்த"]
+at = ["Österreich", "Austria", "ஆஸ்திரியா", "ஒஸ்திரியா", "ஆஸ்ட்ரியா"]
 
 [regions.aliases]
 "Köln" = ["Cologne", "கொலோன்"]
-"Zürich" = ["Zurich", "Zuerich", "சூரிச்"]
-"München" = ["Munich", "Muenchen"]
+"Zürich" = ["Zurich", "Zuerich", "சூரிச்", "சூரிக்"]
+"München" = ["Munich", "Muenchen", "மியூனிக்", "முனிச்"]
 "Wien" = ["Vienna", "வியன்னா"]
 "Düsseldorf" = ["Duesseldorf"]
 "Nürnberg" = ["Nuremberg", "Nuernberg"]
-"Basel" = ["பாசல்"]
-"Bern" = ["பேர்ன்"]
-"Frankfurt" = ["Frankfurt am Main"]
+"Basel" = ["பாசல்", "பேசல்"]
+"Bern" = ["பேர்ன்", "பெர்ன்"]
+"Berlin" = ["பெர்லின்", "பேர்லின்"]
+"Hamburg" = ["ஹம்பர்க்", "ஹாம்பர்க்"]
+"Stuttgart" = ["ஸ்டுட்கார்ட்", "ஸ்ருட்காட்"]
+"Dortmund" = ["டோர்ட்முண்ட்", "டோட்முண்ட்"]
+"Luzern" = ["லூசெர்ன்", "லுசேர்ன்", "லூட்சேர்ன்"]
+"Winterthur" = ["வின்டர்தூர்"]
+"Frankfurt" = ["Frankfurt am Main", "பிராங்பேர்ட்", "பிராங்க்ஃபர்ட்", "பிராங்க்பர்ட்"]
 
 [regions]
 exakt = ["Essen", "Hamm", "Bern", "Linz"]
+# Orte außerhalb von DACH: Nennt eine Meldung einen davon und keinen DACH-Ort, gilt das Land der Quelle nicht als
+# DACH-Bezug, und Termine fallen ganz heraus (z. B. Swiss Tamil Info über ein Fest in Markham, Kanada).
+ausland = ["Kanada", "Canada", "Canadian", "கனடா", "கனடிய", "Toronto", "டொரண்டோ", "ரொறன்ரோ", "Markham", "மார்க்கம்",
+           "Scarborough", "Montreal", "London", "லண்டன்", "England", "Frankreich", "France", "Paris", "பாரிஸ்",
+           "Norwegen", "Norway", "Oslo", "Dänemark", "Denmark", "Niederlande", "Netherlands", "Australien",
+           "Australia", "Sydney", "Melbourne", "Malaysia", "Singapur", "Singapore", "USA", "Jaffna", "யாழ்ப்பாணம்",
+           "Chennai", "சென்னை", "Colombo", "கொழும்பு",
+           # 01.01.2027: Länder in Tamil-Schrift, die bisher nur lateinisch dastanden
+           "பிரான்ஸ்", "பிரித்தானியா", "இங்கிலாந்த", "நோர்வே", "டென்மார்க்", "நெதர்லாந்த", "அவுஸ்திரேலியா",
+           "ஆஸ்திரேலியா", "மலேசியா", "சிங்கப்பூர்",
+           # Orte in Sri Lanka (Fund 09.11.: alte Berichte aus Kilinochchi, Jaffna, Kataragama als „Termin“).
+           # Tamil-Schrift trifft als Teilstring: „யாழ்“ ohne Punkt träfe auch யாழினி (Vorname) und யாழிசை –
+           # deshalb nur die Kurzform mit Punkt („யாழ். பல்கலை“).
+           # Keine Länder- oder Volksnamen (Sri Lanka, இலங்கை, Indien, Tamil Nadu): Sie stehen in fast jedem Bericht
+           # der Diaspora und würden echte Schweizer Termine ohne bekannte Stadt still herauswerfen.
+           "Kilinochchi", "கிளிநொச்சி", "யாழ்.", "Kataragama", "கதிர்காமம்", "Mullaitivu", "முல்லைத்தீவு",
+           "Batticaloa", "மட்டக்களப்பு", "Trincomalee", "திருகோணமலை", "Vavuniya", "வவுனியா", "Mannar", "மன்னார்"]
+# Länder und Regionen der Herkunft – nur für Nachrichten aus Quellen ohne Land (Google News, Tamil Guardian, The Hindu,
+# Lankasri): ohne DACH-Bezug fallen sie heraus (Fund 12.11.: Wirtschaft in Tamil Nadu, Marine in Sri Lanka als Story).
+# Termine und DACH-Quellen bleiben unberührt (Entscheidung 09.11.), Kino und Entertainment ebenso (Rubrik Kollywood).
+herkunft = ["Sri Lanka", "Sri Lankan", "இலங்கை", "Tamil Nadu", "தமிழ்நாடு", "தமிழகம்", "Indien", "India", "Indian",
+            "இந்தியா", "sri-lankische Regierung", "sri-lankische Armee", "sri-lankische Marine"]
+# Hinweise auf DACH nur gegen diese Regel (nicht im Ranking, dafür [regions.laender]): Nennt eine Nachricht einen davon,
+# fällt sie nicht als „ausland“ oder „fremdes_kino“ heraus (Prüfung 12.11.: „German court halts deportation of Tamil to
+# Sri Lanka“, „ஜேர்மனியில் இலங்கை தமிழர் கைது“). Lateinisch am Wortanfang („deutsch“ trifft deutsche, Deutschland;
+# „schweiz“ trifft Schweizer), Tamil-Schrift als Teilstring („ஜேர்மன்“ trifft ஜேர்மனியில்). „ஆஸ்திரிய“ trifft nicht
+# ஆஸ்திரேலியா (Australien), „austria“ nicht Australia.
+dach_hinweise = ["bundesrat", "nationalrat", "ständerat", "kantonsrat", "bundestag", "staatssekretariat für migration",
+         "bundesverwaltungsgericht", "verwaltungsgericht", "ausländerbehörde", "deutsch", "german", "österreich", "oesterreich", "austria", "schweiz", "swiss", "switzerland",
+                 "ஜேர்மன்", "ஜெர்மன்", "யேர்மன்", "சுவிஸ்", "சுவிற்சர்லாந்", "சுவிட்சர்லாந்", "ஆஸ்திரிய",
+                 "ஒஸ்ரிய", "ஒஸ்திரிய",
+                 # Genf (UNHRC, Kundgebungen der Diaspora) – nicht in [regions.staedte], damit das Ranking gleich bleibt
+                 "genf", "geneva", "genève", "geneve", "ஜெனீவா",
+                 # Romandie mit großer tamilischer Community (Freiburg im Breisgau ist ohnehin DACH)
+                 "lausanne", "fribourg", "freiburg", "neuchâtel", "neuchatel", "yverdon", "bienne", "vevey",
+                 "montreux", "renens", "romandie", "suisse",
+                 # 01.01.2027: weitere Städte und Länder („Hindu-Tempel: Ein Stück Indien in Erlangen“ fiel als Ausland heraus)
+                 "erlangen", "fürth", "ingolstadt", "regensburg", "bayreuth", "bamberg", "schweinfurt", "aschaffenburg", "kempten", "hagen", "bottrop", "recklinghausen", "remscheid", "siegen", "moers", "neuss", "kaarst", "ratingen",
+                 "velbert", "witten", "lünen", "unna", "ahlen", "beckum", "gütersloh", "bergisch gladbach", "troisdorf", "düren", "hildesheim", "salzgitter", "celle", "delmenhorst", "wilhelmshaven", "bremerhaven", "trier", "konz", "kaiserslautern", "hanau", "gießen", "marburg", "fulda",
+                 "ludwigsburg", "esslingen", "sindelfingen", "böblingen", "waiblingen", "schorndorf", "tübingen", "göppingen", "aalen", "konstanz", "offenburg", "villingen", "erfurt", "jena", "magdeburg", "chemnitz", "potsdam", "rostock", "cottbus", "flensburg", "neumünster",
+                 "niedersachsen", "thüringen", "rheinland-pfalz", "saarland", "schleswig-holstein", "brandenburg", "ruhrgebiet",
+                 "aarau", "wettingen", "emmenbrücke", "kloten", "dübendorf", "uster", "dietikon", "glattbrugg", "rapperswil", "frauenfeld", "kreuzlingen", "davos", "chur", "köniz", "ostermundigen", "bellinzona", "lugano", "locarno", "tessin", "ticino", "waadt", "wallis",
+                 "dornbirn", "bregenz", "vorarlberg", "villach", "steiermark", "kärnten", "tirol",
+                 # 01.01.2027: Orte mit tamilischem Tempel oder Verein („Ein Hauch Sri Lanka in Kirchheim“ fiel als Ausland
+                 # heraus). Nicht dabei, weil mehrdeutig: Singen, Baden, Kamen, Zug, Brig, Wil, Root, Worms
+                 "kirchheim", "bad friedrichshall", "gottmadingen", "sulzbach", "heidenrod", "nettetal", "viersen",
+                 "ravensburg", "friedrichshafen", "lörrach", "weil am rhein", "lippstadt", "soest", "bergkamen",
+                 "castrop-rauxel", "dinslaken", "euskirchen", "siegburg", "odenthal", "meschede", "arnsberg",
+                 "schwerte", "herford", "detmold", "nordhorn", "rüsselsheim", "bad homburg", "speyer",
+                 "neunkirchen", "trimbach", "opfikon", "dürnten", "balerna", "mezzovico", "interlaken", "visp",
+                 "sursee", "kriens", "gossau", "lenzburg", "zofingen", "bülach", "schlieren", "regensdorf",
+                 "wädenswil", "horgen", "pratteln", "liestal", "münchenstein", "bümpliz", "herisau", "le locle",
+                 "la chaux-de-fonds", "martigny", "payerne", "nyon", "morges", "gerlafingen", "grenchen", "spiez",
+                 "wiener neustadt"]
+# Wie dach_hinweise, aber nur als ganzes Wort: „sion“ als Wortanfang träfe „Sionist“ und „Sionkowski“.
+dach_hinweise_wort = ["sion", "wels", "steyr"]
+
+# ---- Bezug zur tamilischen Community (Quellen mit bezug_noetig = true) ----
+# Mindestens einer dieser Begriffe muss in Titel oder Text stehen. Keine Ortsnamen: „சுவிஸ்“, „Zürich“ oder
+# „Sri Lanka“ allein machen eine Schweizer Meldung nicht tamilisch. Lateinisch als ganzes Wort (+2 Buchstaben),
+# Tamil-Schrift als Teilstring (தமிழ் trifft தமிழர்கள்).
+[bezug]
+terms = ["tamil", "tamilisch", "tamilen", "tamilin", "eelam", "kollywood", "rajinikanth", "anirudh", "a.r. rahman",
+         "ilaiyaraaja", "pongal", "deepavali", "diwali", "thaipusam", "navaratri", "bharatanatyam", "kamadchi",
+         "murugan", "hindu", "tamilinnen", "tamilschule", "thamilalayam", "tamoul", "hindutempel", "தமிழ்", "ஈழ", "இந்து", "கோவில்", "கோயில்", "அம்மன்", "முருகன்", "பொங்கல்",
+         "தீபாவளி", "நவராத்திரி", "தைப்பூசம்", "பரதநாட்டியம்", "அரங்கேற்றம்"]
+# Eindeutiger Bezug: Nennt eine Nachricht einen dieser Begriffe (ohne „Tamil Nadu“), wird sie ohne Rückfrage zur Story.
+# Alles andere, was nur über „Sri Lanka“, „Diaspora“, „Tempel“, „Diwali“ oder einen Vornamen (Vijay, Murugan) durch die
+# Stichwortwertung kommt, prüft erst Haiku (01.01.2027: „Kurdische Diaspora in Berlin“ oder „Condor fliegt nach
+# Sri Lanka“ belegten sonst einen der wenigen Plätze am Tag). Wortanfang, Tamil-Schrift als Teilstring.
+stark = ["tamil", "thamil", "tamoul", "tamul", "eelam", "ilankai", "thaipusam", "pongal", "bharatanatyam", "bharatanatya", "kollywood",
+         "kamadchi", "தமிழ", "தமிழ்", "ஈழ", "புலம்பெயர்"]
+# Anderes indisches Kino: Nennt eine Nachricht ohne DACH-Bezug mehr dieser Begriffe als Begriffe aus terms, fällt sie
+# heraus (Fund 12.11.: Tollywood-Kassenbilanz, die Kollywood nur zum Vergleich nennt).
+fremdkino = ["telugu", "tollywood", "bollywood", "malayalam", "mollywood", "kannada", "sandalwood"]
+# Kollywood und Stars (aus der vorhandenen Starliste in [keywords] und [categories]): Nennt eine Nachricht ohne
+# DACH-Bezug einen davon, gilt sie für die Ausland-Regel als Kino/Entertainment und bleibt (Entscheidung 12.11.:
+# „Rajinikanth meets Tamil Nadu Chief Minister“, „Ilaiyaraaja honoured by India“). Ebenso alles aus einer Quelle mit
+# kollywood = true. Nur ganze Wörter („vijay“ trifft nicht „Vijayan“), Ajith nur als „ajith kumar“: „Ajith“ ist auch
+# ein häufiger Vorname in Sri Lanka (Ajith Rohana, Ajith Nivard Cabraal; zweite Prüfung 12.11.).
+kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar", "suriya", "anirudh", "a.r. rahman",
+             "ilaiyaraaja"]
 
 # ---- Stichwort-Gewichte (klein geschrieben; Treffer im Titel zählen doppelt) ----
 [keywords]
@@ -283,9 +978,28 @@ exakt = ["Essen", "Hamm", "Bern", "Linz"]
 "tamilen" = 4
 "tamilin" = 4
 "tamilischen" = 4
+"tamilinnen" = 4
+"tamilschule" = 4
+"tamoul" = 4
+"thamilalayam" = 4
+"sri-lankisch" = 2
+"hindutempel" = 3
 "diaspora" = 3
 "sri lanka" = 2
 "jaffna" = 3
+# 01.01.2027: kamen vorher gar nicht an; ohne Begriff aus [bezug] stark entscheidet Haiku
+"sri-lanker" = 3
+"sri lanker" = 3
+"srilanker" = 3
+"sri-lankerin" = 3
+"sri lankerin" = 3
+"srilankisch" = 2
+"sri lankisch" = 2
+"wagenfest" = 3
+"tempelfest" = 3
+"uentrop" = 2
+"kottu" = 3
+"hinduistisch" = 2
 "eelam" = 3
 "tamil nadu" = 2
 "chennai" = 2
@@ -297,11 +1011,42 @@ exakt = ["Essen", "Hamm", "Bern", "Linz"]
 "anirudh" = 4
 "a.r. rahman" = 3
 "ilaiyaraaja" = 3
+# 01.01.2027: Konzerte nennen oft nur den Namen („Sid Sriram kommt nach Düsseldorf“). Gewicht 1: reicht nur mit DACH-Bezug
+"ilayaraja" = 1
+"sid sriram" = 1
+"yuvan shankar raja" = 1
+"santhosh narayanan" = 1
+"harris jayaraj" = 1
+"g.v. prakash" = 1
+"gv prakash" = 1
+"hiphop tamizha" = 1
+"vijay antony" = 1
+"shreya ghoshal" = 1
+"chinmayi" = 1
+"karthik iyer" = 1
+"dhanush" = 1
+"kamal haasan" = 1
+"sivakarthikeyan" = 1
+"vijay sethupathi" = 1
+"nayanthara" = 1
+"lokesh kanagaraj" = 1
+"ltte" = 2
 "pongal" = 4
 "deepavali" = 3
 "diwali" = 2
 "thaipusam" = 4
+"navaratri" = 2
+"ganesha" = 2
+"ganesh chaturthi" = 2
+"ganeshfest" = 3
 "bharatanatyam" = 3
+"arangetram" = 4
+"kavadi" = 3
+"mullivaikkal" = 4
+"karnatisch" = 2
+"carnatic" = 2
+"südindisch" = 2
+"tempelwagen" = 2
 "kamadchi" = 4
 "murugan" = 3
 "hindu" = 1
@@ -322,10 +1067,33 @@ exakt = ["Essen", "Hamm", "Bern", "Linz"]
 "யாழ்ப்பாணம்" = 3
 "சுவிஸ்" = 3
 "ஜெர்மனி" = 3
+"ஜேர்மன்" = 3
+"யேர்மன்" = 3
+"பொங்கல்" = 3
 
 # Ausschluss: Meldungen mit diesen Begriffen werden verworfen
 [blocklist]
+# Veranstalter, deren Termine nie automatisch zur Story werden (ganzes Wort; Entscheidung Luis 13.11.2026: STCC,
+# Redewettbewerbe „Pechu Potti“ über Vizha)
+veranstalter = ["STCC", "Swiss Tamil Coordinating Committee", "Swiss Tamil Coordination Committee", "சுவிஸ் தமிழர் ஒருங்கிணைப்புக் குழு", "சுவிஸ் தமிழர் ஒருங்கிணைப்புக்குழு"]
 terms = ["horoskop", "casino", "betting", "wetten", "porn", "obituary", "todesanzeige", "sponsored", "anzeige:"]
+# Termine (kind = event) mit diesen Begriffen werden nie automatisch zur Story: Gedenken mit LTTE-Bezug
+termine = ["maaveerar", "maveerar", "mahaveerar", "mahaaveerar", "mavirar", "maavirar", "மாவீரர்", "heroes day",
+           "national heroes", "heroes remembrance", "heroes commemoration", "heldengedenktag", "helden-gedenktag",
+           "heldentag",
+           # Namen von LTTE-Gedenkanlässen (Entscheidung 12.11.2026: Vizha-Probe zeigte Gedenkturniere ohne die
+           # Begriffe oben, z. B. „BR.S.P. Thamilselvan Memorial Cup“)
+           "thamilselvan", "tamilselvan", "tamil selvan", "tamilchelvan", "thamil selvan", "தமிழ்ச்செல்வன்",
+           "brigadier", "பிரிகேடியர்", "thileepan", "திலீபன்", "annai poopathi", "annai poopathy", "அன்னை பூபதி",
+           "prabhakaran", "பிரபாகரன்",
+           # 28.12.2026: im Feed SwissTamilMedia · Events gesehen (Anton Balasingham, „Stimme der Nation“, Märtyrer-Ehrung);
+           # der Nachname Balasingham allein ist häufig und sperrt nicht
+           "anton balasingham", "அன்ரன் பாலசிங்க", "அன்டன் பாலசிங்க", "தேசத்தின் குரல்", "எழுச்சி வணக்க", "வீரவணக்க",
+           "நடுகல் வழிபாடு",
+           # Kasusformen von கிட்டு (கிட்டுவின், கிட்டுவுக்கு); das Verb கிட்டும் trifft nicht (கிட்டு selbst: termine_wort)
+           "கிட்டுவ"]  # Wortanfang, ohne Formatzeichen, Apostrophe und Diakritika; „national heroes“ nicht bei „Museum“ im Titel
+# wie `termine`, aber nur als ganzes Wort: „Kittu“, nicht „Kittur“; „கிட்டு“, nicht „கிட்டும்“ (Verb „wird zuteil“)
+termine_wort = ["kittu", "kiddu", "கிட்டு"]
 
 # Ziel-Kategorien (Slug in WordPress) + Stichwörter für die Zuordnung. Die KI wählt final eine davon.
 [categories.news]
@@ -359,3 +1127,179 @@ hints = ["cricket", "sport", "fußball", "football", "olympia", "turnier", "liga
 [categories.kultur]
 label = "Kultur"
 hints = ["pongal", "deepavali", "diwali", "thaipusam", "bharatanatyam", "sprache", "literatur", "kultur", "tradition", "murugan"]
+
+# Bildquellen: Seiten, deren eigenes Bildmaterial tamil.de mit Bildnachweis redaktionell verwenden darf.
+# Entscheidung vom 11.11.2026 (docs/entscheidungen.md): Material von Veranstaltern, Tempeln, Vereinen, Festivals,
+# Kinos (Plakate und Filmbilder vom Verleih) und Betrieben, über die berichtet wird. Keine Nachrichtenmedien, keine
+# Agenturen, keine sozialen Netzwerke, keine Behörden. Der Nachweis wird wörtlich übernommen.
+# Das Bild muss unter dem eingetragenen Host liegen (Subdomains zählen). Liegt das eigene Bildmaterial einer Quelle auf
+# einem eigenen CDN, wird dessen Host im Eintrag als bild_hosts = ["cdn.beispiel.ch"] ergänzt (vorerst bei keinem Eintrag).
+# Hosts sozialer Netzwerke und Bildagenturen sind fest gesperrt und dürfen hier nicht stehen.
+
+[[bildquellen]]
+host = "hindutempleberlin.de"
+betreiber = "Sri Ganesha Hindu Tempel Berlin e.V."
+art = "tempel"
+nachweis = "Foto: Sri Ganesha Hindu Tempel Berlin"
+
+[[bildquellen]]
+host = "ammankovil.ch"
+betreiber = "Tamilische Hindu Kultur-Gemeinschaft Luzern"
+art = "tempel"
+nachweis = "Foto: Amman Hindu Tempel Luzern"
+
+[[bildquellen]]
+host = "murugantemple.ch"
+betreiber = "Sri Sivasubramaniar Tempel Zürich"
+art = "tempel"
+nachweis = "Foto: Sri Sivasubramaniar Tempel Zürich"
+
+[[bildquellen]]
+host = "sivankovil.ch"
+betreiber = "Arulmigu Sivan Kovil Glattbrugg"
+art = "tempel"
+nachweis = "Foto: Arulmigu Sivan Kovil Glattbrugg"
+
+[[bildquellen]]
+host = "srikathirvel.com"
+betreiber = "Sri Kathirvelayutha Swamy Tempel St. Margrethen"
+art = "tempel"
+nachweis = "Foto: Sri Kathirvelayutha Swamy Tempel St. Margrethen"
+
+[[bildquellen]]
+host = "hindutempel-wuppertal.de"
+betreiber = "Hindu-Tempel Wuppertal"
+art = "tempel"
+nachweis = "Foto: Hindu-Tempel Wuppertal"
+
+[[bildquellen]]
+host = "haus-der-religionen.ch"
+betreiber = "Haus der Religionen – Dialog der Kulturen, Bern"
+art = "verein"
+nachweis = "Foto: Haus der Religionen Bern"
+
+[[bildquellen]]
+host = "wallfahrt-kevelaer.de"
+betreiber = "Wallfahrt Kevelaer / Pfarrei St. Marien"
+art = "veranstalter"
+nachweis = "Foto: Wallfahrt Kevelaer"
+
+[[bildquellen]]
+host = "duesseldorftamilsangam.com"
+betreiber = "Düsseldorf Tamil Sangam e.V."
+art = "verein"
+nachweis = "Foto: Düsseldorf Tamil Sangam"
+
+[[bildquellen]]
+host = "tbvgermany.com"
+betreiber = "Tamilische Bildungsvereinigung e.V. (TBV Germany)"
+art = "verein"
+nachweis = "Foto: Tamilische Bildungsvereinigung (TBV)"
+
+[[bildquellen]]
+host = "tamilschool.ch"
+betreiber = "Tamil Education Service Switzerland (TESS)"
+art = "verein"
+nachweis = "Foto: Tamil Education Service Switzerland"
+
+[[bildquellen]]
+host = "tamilmandram.ch"
+betreiber = "Tamilmandram Luzern"
+art = "verein"
+nachweis = "Foto: Tamilmandram Luzern"
+
+[[bildquellen]]
+host = "natyamandir.at"
+betreiber = "Natya Mandir, Wien"
+art = "verein"
+nachweis = "Foto: Natya Mandir Wien"
+
+[[bildquellen]]
+host = "karate.ch"
+betreiber = "Swiss Karate Federation"
+art = "sport"
+nachweis = "Foto: Swiss Karate Federation"
+
+[[bildquellen]]
+host = "tamilfest.ch"
+betreiber = "Tamil Fest"
+art = "veranstalter"
+nachweis = "Foto: Tamil Fest"
+
+[[bildquellen]]
+host = "indisches-filmfestival.de"
+betreiber = "Indisches Filmfestival Stuttgart (Filmbüro Baden-Württemberg e.V.)"
+art = "festival"
+nachweis = "Bild: via Indisches Filmfestival Stuttgart"
+
+[[bildquellen]]
+host = "frauenfilmfest.com"
+betreiber = "Internationales Frauen Film Fest Dortmund+Köln"
+art = "festival"
+nachweis = "Bild: via Internationales Frauen Film Fest Dortmund+Köln"
+
+[[bildquellen]]
+host = "arsenal-berlin.de"
+betreiber = "Arsenal – Institut für Film und Videokunst e.V."
+art = "festival"
+nachweis = "Bild: via Arsenal – Institut für Film und Videokunst"
+
+[[bildquellen]]
+host = "babylonberlin.eu"
+betreiber = "Babylon Berlin"
+art = "kino"
+nachweis = "Filmbild: via Babylon Berlin"
+
+[[bildquellen]]
+host = "filmkunstkinos.de"
+betreiber = "Düsseldorfer Filmkunstkinos"
+art = "kino"
+nachweis = "Filmbild: via Düsseldorfer Filmkunstkinos"
+
+[[bildquellen]]
+host = "cinestar.de"
+betreiber = "CineStar"
+art = "kino"
+nachweis = "Filmplakat: via CineStar"
+
+[[bildquellen]]
+host = "kinopolis.de"
+betreiber = "Kinopolis"
+art = "kino"
+nachweis = "Filmplakat: via Kinopolis"
+
+[[bildquellen]]
+host = "megaplex.at"
+betreiber = "Hollywood Megaplex"
+art = "kino"
+nachweis = "Filmplakat: via Hollywood Megaplex"
+
+[[bildquellen]]
+host = "ceylon-palace.de"
+betreiber = "Ceylon Palace, Bremen"
+art = "betrieb"
+nachweis = "Foto: Ceylon Palace"
+
+[[bildquellen]]
+host = "kamala-restaurant.de"
+betreiber = "Kamala Restaurant"
+art = "betrieb"
+nachweis = "Foto: Kamala Restaurant"
+
+[[bildquellen]]
+host = "thamarai.de"
+betreiber = "THAMARAI Restaurant Heilbronn"
+art = "betrieb"
+nachweis = "Foto: THAMARAI Restaurant"
+
+[[bildquellen]]
+host = "aiya.ch"
+betreiber = "AiYA Restaurant"
+art = "betrieb"
+nachweis = "Foto: AiYA Restaurant"
+
+[[bildquellen]]
+host = "rupan.ch"
+betreiber = "Rupan Sivaganesan"
+art = "person"
+nachweis = "Foto: rupan.ch"

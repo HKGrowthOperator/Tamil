@@ -4,6 +4,7 @@ from news_radar import publisher
 from news_radar.config import load_settings
 from news_radar.images import branded_card, save_pair
 from news_radar.store import Store
+from lizenz_hilfe import lizenz_setzen
 
 
 class FakeWP:
@@ -45,6 +46,7 @@ def seed(settings, store, uid, titel, status="neu"):
         schlagworte=["Kino"], seo_titel="SEO", meta_beschreibung="Meta", bild_datei=name, bild_alt="Alt",
         bild_credit="Grafik: Tamil.de", quelle_url="https://q.de", quelle_name="Q", original_json={},
     ))
+    lizenz_setzen(store, draft_id, settings)  # Bildkarte mit vollständigem Lizenz-Datensatz
     if status == "freigegeben":
         store.set_status(draft_id, "freigeben")
     return draft_id
@@ -122,7 +124,8 @@ def test_publish_via_plugin_sends_everything_in_one_call(env):
     assert payload["bild"]["dateiname"] == "p1.jpg" and payload["bild"]["credit"] == "Grafik: Tamil.de" and len(payload["bild"]["daten"]) > 1000
     meta = payload["meta"]
     assert meta["radar_uid"] == "p1" and meta["radar_relevanz"] == 8 and meta["event_datum"] == "2026-11-05"
-    assert meta["event_ort"] == "Kinopark Aalen" and meta["ticket_url"] == "https://t.de" and meta["quelle_name"] == "Q"
+    # „Ort, Stadt“: das Theme liest die Stadt aus dem letzten Teil (Übergabe 6e a)
+    assert meta["event_ort"] == "Kinopark, Aalen" and meta["ticket_url"] == "https://t.de" and meta["quelle_name"] == "Q"
     assert "kino_fakten" not in meta and 'class="quelle"' in payload["inhalt"]
 
 
@@ -146,3 +149,149 @@ def test_seo_meta_variants(env):
     assert publisher.seo_meta(settings, row) == {"_yoast_wpseo_title": "T", "_yoast_wpseo_metadesc": "Tz"}
     settings.wp_seo_meta = "none"
     assert publisher.seo_meta(settings, row) is None
+
+
+def test_timeout_after_successful_post_does_not_create_a_second_post(env):
+    """WordPress legt den Beitrag an, die Antwort geht unterwegs verloren (Timeout). Der nächste Versuch bekommt 409
+    (radar_uid existiert) und markiert den Entwurf als veröffentlicht – ohne zweiten Beitrag."""
+    import requests
+
+    from news_radar.wordpress import TamilRadarClient
+
+    settings, store = env
+
+    class Resp:
+        def __init__(self, code, data):
+            self.status_code, self._data, self.text = code, data, ""
+
+        def json(self):
+            return self._data
+
+    class Session:
+        def __init__(self):
+            self.posts, self.headers, self.auth = {}, {}, None
+            self.verloren = True
+
+        def request(self, method, url, timeout=None, json=None, **kw):
+            if method == "POST" and url.endswith("/beitrag"):
+                uid = json["meta"]["radar_uid"]
+                if uid in self.posts:
+                    pid = self.posts[uid]
+                    return Resp(409, {"code": "tamil_radar_duplicate", "data": {"status": 409, "id": pid,
+                                                                                "link": f"https://www.tamil.de/p{pid}/"}})
+                self.posts[uid] = 700 + len(self.posts)
+                assert json["meta"]["radar_story_id"] == 42
+                if self.verloren:
+                    self.verloren = False
+                    raise requests.Timeout("Antwort verloren")
+                return Resp(201, {"id": self.posts[uid], "link": "x", "status": "publish"})
+            raise AssertionError(url)
+
+    session = Session()
+    wp = TamilRadarClient("https://www.tamil.de", "u", "p", session=session)
+    name, _ = save_pair(branded_card("Lichterfest", "Community", "s42"), settings.bilder_dir, "s42")
+    draft_id = store.insert_draft(dict(uid="https://example.com/lichterfest", titel="Lichterfest in Hamm", teaser="T",
+                                       inhalt_html="<p>Text</p>", kategorie="community", bild_datei=name, story_id=42))
+    lizenz_setzen(store, draft_id, settings)
+    store.set_status(draft_id, "freigeben")
+    erste = publisher.publish_approved(settings, store, wp=wp)
+    # kein „Fehler“ für einen Menschen: der nächste Lauf versucht es selbst
+    assert erste[0].status == "vertagt" and store.get_draft(draft_id)["status"] == "freigegeben"
+    zweite = publisher.publish_approved(settings, store, wp=wp)
+    row = store.get_draft(draft_id)
+    assert zweite[0].status == "veroeffentlicht" and row["status"] == "veroeffentlicht" and row["wp_post_id"] == 700
+    assert len(session.posts) == 1
+
+
+class WegPlugin(FakePlugin):
+    """Website im Neustart: antwortet nicht oder mit 503."""
+
+    def __init__(self, exc):
+        super().__init__()
+        self.exc, self.versuche = exc, 0
+
+    def create(self, payload):
+        self.versuche += 1
+        raise self.exc
+
+
+def test_website_kurz_weg_vertagt_statt_fehler_und_gibt_nach_einem_tag_auf(env):
+    import requests
+
+    settings, store = env
+    a, b = seed(settings, store, "w1", "Eins", "freigegeben"), seed(settings, store, "w2", "Zwei", "freigegeben")
+    weg = WegPlugin(requests.ConnectionError("weg"))
+    assert [r.status for r in publisher.publish_approved(settings, store, weg)] == ["vertagt"]
+    assert weg.versuche == 1  # nicht für jeden Beitrag die Wartezeit absitzen
+    assert {store.get_draft(i)["status"] for i in (a, b)} == {"freigegeben"}
+    wartung = WegPlugin(RuntimeError("WordPress POST beitrag -> 503: Wartung"))
+    assert [r.status for r in publisher.publish_approved(settings, store, wartung)] == ["vertagt", "vertagt"]
+    store._write("UPDATE drafts SET freigegeben_at = '2026-01-01T00:00:00+00:00' WHERE id = ?", (a,))
+    assert {r.draft_id: r.status for r in publisher.publish_approved(settings, store, wartung)} == {a: "fehler", b: "vertagt"}
+    abgelehnt = WegPlugin(RuntimeError("WordPress POST beitrag -> 403: Recht fehlt"))
+    assert publisher.publish_approved(settings, store, abgelehnt)[0].status == "fehler"  # dauerhaft: ein Mensch
+
+
+def test_abgebrochene_uebertragung_laeuft_wieder_an(env):
+    settings, store = env
+    i = seed(settings, store, "h1", "Hängt", "freigegeben")
+    store.claim_for_publish()
+    assert publisher.publish_approved(settings, store, FakePlugin()) == []  # läuft vielleicht gerade noch
+    store._write("UPDATE drafts SET updated_at = '2026-01-01T00:00:00+00:00' WHERE id = ?", (i,))
+    assert publisher.publish_approved(settings, store, FakePlugin())[0].status == "veroeffentlicht"
+
+
+def test_website_weg_weicht_nicht_auf_den_core_weg_aus(env):
+    import requests
+
+    from news_radar.wordpress import WordPress, make_client
+
+    class Session:
+        def __init__(self, antwort):
+            self.antwort, self.headers, self.auth = antwort, {}, None
+
+        def request(self, *a, **k):
+            if isinstance(self.antwort, Exception):
+                raise self.antwort
+            return self.antwort
+
+    class Resp:
+        text = ""
+
+        def __init__(self, code):
+            self.status_code = code
+
+        def json(self):
+            return {}
+
+    for antwort in (requests.Timeout("x"), Resp(503), Resp(401), Resp(403)):
+        with pytest.raises(requests.ConnectionError):
+            make_client("https://www.tamil.de", "u", "p", Session(antwort))
+    assert isinstance(make_client("https://www.tamil.de", "u", "p", Session(Resp(404))), WordPress)
+
+
+def test_abgebrochener_wordpress_entwurf_geht_nie_von_selbst_online(env):
+    """„In WordPress bearbeiten“ ist keine Freigabe: nach einem Neustart mittendrin bleibt der Beitrag offline."""
+    settings, store = env
+    i = seed(settings, store, "h2", "Nicht freigegeben", "neu")
+    assert store.claim_draft(i, von="luis", entwurf=True)
+    store._write("UPDATE drafts SET updated_at = '2026-01-01T00:00:00+00:00' WHERE id = ?", (i,))
+    plugin = FakePlugin()
+    assert publisher.publish_approved(settings, store, plugin) == [] and not plugin.created
+    d = store.get_draft(i)
+    assert d["status"] == "fehler" and "abgebrochen" in d["fehler"]
+
+
+def test_absage_nach_der_freigabe_haelt_den_termin_zurueck(env):
+    from news_radar.workflow import repo
+
+    settings, store = env
+    i = seed(settings, store, "h3", "Pongal in Hamm", "freigegeben")
+    sid = repo.story_anlegen(store, typ="event", titel="Pongal in Hamm", status="fertig")
+    store._write("UPDATE drafts SET typ = 'event', story_id = ?, freigegeben_at = '2026-12-31T10:00:00+00:00' WHERE id = ?", (sid, i))
+    repo.dokument_hinzufuegen(store, sid, url="https://q.de/2", titel="Pongal-Fest in Hamm abgesagt")
+    plugin = FakePlugin()
+    assert publisher.publish_approved(settings, store, plugin)[0].status == "fehler" and not plugin.created
+    assert "abgesagt" in store.get_draft(i)["fehler"]
+    store._write("UPDATE drafts SET status = 'freigegeben', freigegeben_at = '2099-01-01T00:00:00+00:00' WHERE id = ?", (i,))
+    assert publisher.publish_approved(settings, store, plugin)[0].status == "veroeffentlicht"  # Mensch hat neu freigegeben
