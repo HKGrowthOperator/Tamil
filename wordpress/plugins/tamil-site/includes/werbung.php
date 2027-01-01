@@ -321,7 +321,7 @@ function tamil_site_werbung_preis( string $platz, int $laufzeit ): int {
  * Betrag für die Anzeige, z. B. „1.250,00 €“.
  */
 function tamil_site_werbung_betrag_text( int $cent ): string {
-	return number_format_i18n( $cent / 100, 2 ) . ' €';
+	return number_format_i18n( $cent / 100, 2 ) . "\u{00A0}€"; // das Zeichen rutscht nicht in die nächste Zeile
 }
 
 /**
