@@ -72,7 +72,13 @@ def test_beim_scrollen_erscheint_alles_und_die_linie_zieht_auf(wp, browser):
     seite.evaluate("""async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 100)); } }""")
     seite.wait_for_timeout(2600)
     assert seite.evaluate("document.querySelectorAll('[data-art]:not(.da)').length") == 0
-    assert not seite.evaluate(VERSTECKT)
+    # Der Aufmacher blättert von selbst; mitten im Wechsel ist sein Text kurz unsichtbar. Darum bis zu drei Versuche.
+    for _ in range(3):
+        rest = seite.evaluate(VERSTECKT)
+        if not rest:
+            break
+        seite.wait_for_timeout(1200)
+    assert not rest
     assert seite.evaluate("getComputedStyle(document.querySelector('[data-art~=linie]'), '::before').scale") in ("none", "1")
     assert seite.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0 and not fehler, fehler
     seite.close()

@@ -33,6 +33,8 @@ function tamil_text_bereinigen( string $text ): string {
 	// Blockgrenzen (Absatz, Überschrift, Listenpunkt, Zeilenumbruch) werden zu Leerzeichen, sonst kleben Überschrift und
 	// Text im Auszug zusammen („…?Arabisch“)
 	$text = (string) preg_replace( '#(</(?:p|h[1-6]|li|div|figcaption|blockquote|td|th|dt|dd)>|<br\s*/?>)#i', '$1 ', $text );
+	// Gespeicherte Auszüge kleben oft schon („… dem Ende zu.Meine Sicht …“)
+	$text = (string) preg_replace( '/(?<=\p{Ll}{2})([.!?])(?=\p{Lu}\p{Ll}+[\s,.])/u', '$1 ', $text );
 	if ( function_exists( 'tamil_site_seo_text_bereinigen' ) ) {
 		return tamil_site_seo_text_bereinigen( $text );
 	}
@@ -383,6 +385,15 @@ function tamil_termin_text( string $datum, string $ende = '' ): string {
 		$text = wp_date( 'D, j. F Y', $start->getTimestamp() ) . ', ' . $start->format( 'H:i' ) . ' bis ' . $bis->format( 'H:i' ) . ' Uhr';
 	}
 	return str_replace( '.,', ',', $text );
+}
+
+/**
+ * „Abgesagt“ oder „Verschoben“, wenn ein Termin nicht wie angekündigt stattfindet, sonst leer.
+ *
+ * @param array<string,string> $e Ergebnis von tamil_site_event().
+ */
+function tamil_termin_stand( array $e ): string {
+	return function_exists( 'tamil_site_termin_staende' ) ? ( tamil_site_termin_staende()[ $e['stand'] ?? '' ] ?? '' ) : '';
 }
 
 /**

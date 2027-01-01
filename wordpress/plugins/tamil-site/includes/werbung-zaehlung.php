@@ -135,7 +135,8 @@ function tamil_site_werbung_zaehlung_routen(): void {
 add_action( 'rest_api_init', 'tamil_site_werbung_zaehlung_routen' );
 
 function tamil_site_werbung_skript_registrieren(): void {
-	wp_register_script( 'tamil-site-werbung', TAMIL_SITE_URL . 'assets/werbung.js', array(), TAMIL_SITE_VERSION, array( 'in_footer' => true ) );
-	wp_register_style( 'tamil-site-werbung', TAMIL_SITE_URL . 'assets/werbung.css', array(), TAMIL_SITE_VERSION );
+	$stand = static fn( string $datei ): string => TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $datei ); // geänderte Datei, neue Adresse: kein altes Skript aus dem Browserspeicher
+	wp_register_script( 'tamil-site-werbung', TAMIL_SITE_URL . 'assets/werbung.js', array(), $stand( 'assets/werbung.js' ), array( 'in_footer' => true ) );
+	wp_register_style( 'tamil-site-werbung', TAMIL_SITE_URL . 'assets/werbung.css', array(), $stand( 'assets/werbung.css' ) );
 }
 add_action( 'wp_enqueue_scripts', 'tamil_site_werbung_skript_registrieren', 5 );

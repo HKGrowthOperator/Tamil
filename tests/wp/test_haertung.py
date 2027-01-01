@@ -287,3 +287,11 @@ def test_aktivieren_und_deaktivieren_erneuern_regeln_nach_registrierung(wp, wp_c
     assert _json(wp_cli, _REGEL_VZ) is True, "nach dem Aktivieren fehlen die Regeln des Verzeichnisses"
     profil = requests.get(vz_eintrag["url"], headers={"X-Tamil-Funktionen": "verzeichnis"}, timeout=30)
     assert profil.status_code == 200
+
+
+def test_gleiches_datum_feste_reihenfolge(wp_cli):
+    """Mehrere Beiträge aus derselben Sekunde: der zuletzt angelegte zuerst, beim Blättern nichts doppelt."""
+    r = json.loads(wp_cli("""$ids = array(); for ( $i = 0; $i < 5; $i++ ) { $ids[] = wp_insert_post( array( 'post_title' => "Testfall gleich $i", 'post_status' => 'publish', 'post_date' => '2026-12-01 10:00:00', 'post_content' => 'x' ) ); }
+        $s = array(); foreach ( array( 1, 2, 3 ) as $n ) { $q = new WP_Query( array( 'post__in' => $ids, 'posts_per_page' => 2, 'paged' => $n, 'fields' => 'ids', 'ignore_sticky_posts' => true ) ); $s = array_merge( $s, $q->posts ); }
+        foreach ( $ids as $id ) { wp_delete_post( $id, true ); } echo wp_json_encode( array( array_reverse( $ids ), $s ) );"""))
+    assert r[0] == r[1]

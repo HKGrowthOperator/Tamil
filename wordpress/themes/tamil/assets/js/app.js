@@ -28,7 +28,6 @@
     if (wege.length < 2 || wege.length !== liste.children.length || felder.indexOf(null) > -1) return false;
     if (!felder.every(function (f) { return f.matches(".tf, .kontakt__formular"); })) return false;
     liste.classList.add("formular-wahl");
-    liste.hidden = false;
     wege.forEach(function (w) { w.classList.add("chip"); });
     var zeige = function (nr) {
       felder.forEach(function (f, i) {
@@ -44,6 +43,7 @@
     };
     var meldung = felder.findIndex(function (f) { return $(".tf-danke, .tf-meldung, .tf-fehler", f); });
     zeige(Math.max(0, ausAdresse() > -1 ? ausAdresse() : meldung));
+    liste.classList.add("ist-bereit"); // ab hier gilt hidden; vorher zeigt das Stylesheet nur das erste Formular
     wege.forEach(function (w, i) {
       w.addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", w.getAttribute("href")); zeige(i); });
     });
@@ -172,14 +172,13 @@
     zu && zu.addEventListener("click", function () { sticky.hidden = true; var site = $(".site"); site && site.classList.remove("has-sticky-ad"); });
   }
 
-  // Filter im Kalender (Land, Stadt): Knöpfe mit aria-pressed, erst mit Skript sichtbar; ohne Skript steht die ganze
+  // Filter im Kalender (Land, Stadt): Knöpfe mit aria-pressed, ohne Skript ausgeblendet (CSS); dann steht die ganze
   // Liste da. Monate ohne passende Termine verschwinden, die Zahl oben wird mitgezählt (aria-live).
   $$("[data-filter]").forEach(function (block) {
     var leiste = $(".filter", block); if (!leiste) return;
     var wahl = { land: "", stadt: "" };
     var zeilen = $$("li[data-land]", block);
     var zahl = $("[data-filter-zahl]", block), leer = $("[data-filter-leer]", block);
-    leiste.hidden = false;
     leiste.addEventListener("click", function (e) {
       var knopf = e.target.closest(".chip"); if (!knopf) return;
       var gruppe = knopf.closest("[data-filter-art]"); if (!gruppe) return;
@@ -208,10 +207,11 @@
   // YouTube erst nach Klick laden – oder sofort, wenn die Zustimmung „externe_medien“ vorliegt (Plugin tamil-site)
   function ladeVideo(box, perKlick) {
     if (box.classList.contains("is-geladen")) return;
-    var id = box.getAttribute("data-video");
+    var id = box.getAttribute("data-video"), quelle = box.getAttribute("data-quelle");
+    if (!id && !quelle) return;
     var frame = document.createElement("iframe");
-    frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + (perKlick ? "?autoplay=1" : "");
-    frame.title = "YouTube-Video";
+    frame.src = quelle || "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + (perKlick ? "?autoplay=1" : "");
+    frame.title = quelle ? "Inhalt von " + box.getAttribute("data-name") : "YouTube-Video";
     frame.allow = "autoplay; encrypted-media; picture-in-picture";
     frame.allowFullscreen = true;
     if (!perKlick) frame.loading = "lazy";
@@ -221,7 +221,7 @@
     if (perKlick) frame.focus(); // der Knopf ist weg; der Fokus bleibt beim Video statt an den Seitenanfang zu springen
   }
   $$(".video-embed").forEach(function (box) {
-    var btn = $(".video-load", box); if (!btn) return;
+    var btn = $("button.video-load", box); if (!btn) return;
     btn.addEventListener("click", function () { ladeVideo(box, true); });
   });
 
@@ -286,6 +286,15 @@
     });
   });
 
+  // Teilen über die Auswahl des Handys; sie ersetzt die einzelnen Dienste außer WhatsApp. Am Rechner bleibt der Knopf weg
+  $$("[data-teilen]").forEach(function (btn) {
+    if (!navigator.share || !window.matchMedia("(pointer: coarse)").matches) return;
+    btn.hidden = false;
+    $$("[data-dienst]", btn.parentNode).forEach(function (d) { d.hidden = true; });
+    btn.addEventListener("click", function () {
+      navigator.share({ title: btn.getAttribute("data-titel"), url: btn.getAttribute("data-teilen") }).catch(function () {});
+    });
+  });
 
   // Tamil TV: Stream erst nach Klick laden (Safari/iOS spielen HLS direkt, sonst Link zum Stream) – oder sofort bei Zustimmung
   function ladeStream(box, perKlick) {

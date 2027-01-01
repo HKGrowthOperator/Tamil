@@ -35,7 +35,10 @@ function tamil_event_schema( int $post_id ): array {
 		'@type'               => 'Event',
 		'name'                => wp_strip_all_tags( get_the_title( $post_id ) ),
 		'startDate'           => $mit_zeit ? $start->format( 'c' ) : $start->format( 'Y-m-d' ),
-		'eventStatus'         => 'https://schema.org/EventScheduled',
+		'eventStatus'         => 'https://schema.org/' . ( array(
+			'abgesagt'   => 'EventCancelled',
+			'verschoben' => 'EventPostponed',
+		)[ $e['stand'] ?? '' ] ?? 'EventScheduled' ),
 		'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
 		'url'                 => get_permalink( $post_id ),
 		'description'         => function_exists( 'tamil_standfirst' ) ? tamil_standfirst( $post_id ) : wp_strip_all_tags( get_the_excerpt( $post_id ) ),
@@ -80,7 +83,7 @@ function tamil_event_schema( int $post_id ): array {
 			'name'  => $e['veranstalter'],
 		);
 	}
-	if ( '' !== $e['ticket_url'] ) {
+	if ( '' !== $e['ticket_url'] && '' === ( $e['stand'] ?? '' ) ) {
 		$data['offers'] = array(
 			'@type'        => 'Offer',
 			'url'          => $e['ticket_url'],

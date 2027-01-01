@@ -13,6 +13,7 @@ pack() {  # $1 = Ordner (themes/tamil), $2 = Kopf-Datei für die Version
   ( cd "$(dirname "$src")" && zip -qr "$DIST/$name.zip" "$name" -x "*/.DS_Store" "*/node_modules/*" "*/.git*" )
   echo "$name $version → dist/$name.zip ($(du -h "$DIST/$name.zip" | cut -f1))"
 }
+python3 "$HERE/css_klein.py"
 pack themes/tamil style.css
 pack plugins/tamil-site tamil-site.php
 pack plugins/tamil-radar tamil-radar.php

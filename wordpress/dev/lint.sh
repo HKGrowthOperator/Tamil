@@ -12,6 +12,7 @@ done < <(find "$ROOT/themes" "$ROOT/plugins" -name '*.php' -print0)
 for f in "$ROOT"/themes/*/theme.json; do
   python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$f" || { echo "theme.json kaputt: $f"; fehler=1; }
 done
+python3 "$HERE/css_klein.py" --pruefen || fehler=1
 [ "$fehler" = 0 ] && echo "php -l: alle Dateien ok"
 
 if [ "${PHPCS:-1}" = 1 ]; then

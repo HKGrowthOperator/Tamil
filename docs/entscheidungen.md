@@ -3,6 +3,104 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 1.1.2027 (Nachmittag)
+
+Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in
+Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `wordpress/plugins/tamil-site/anleitung.md`; dieselbe Datei steht in der Verwaltung unter
+Beiträge → Anleitung.
+
+- **Eigener Suchindex.** · Befund: Die Suche von WordPress fand keine Umlaut- und Schreibvarianten und sortierte nach
+  Datum. · Eigene Tabelle `tamil_suche`, Treffer nach Gewicht, Vorschläge beim Tippen.
+- **Google:** News-Sitemap, Kalender `termine.ics`, Recipe-Daten, eigene Beschreibung für jede feste Seite, RSS mit Bild.
+- **Seitenspeicher.** · Befund: Jede Seite wurde für jeden Besucher neu gebaut; ein Link im WhatsApp-Kanal trifft einen
+  einzelnen Container mit SQLite. · Fertige Seiten für Gäste, fünf Minuten, bei jeder Änderung sofort leer
+  (`includes/seitenspeicher.php`). Nie für Suche, Formulare, Buchung, Passwort, Angemeldete. Lokal nur mit Kopfzeile, damit
+  Tests den frischen Stand sehen. **Ergänzt den Eintrag „kein gemeinsamer Zwischenspeicher“:** Er gilt weiter für fremde
+  Proxys.
+- **Ladezeit:** `theme.min.css` ist eingecheckt und wird mit `wordpress/dev/css_klein.py` aus `theme.css` gebaut; ein Test
+  vergleicht beide. Die Startseite braucht 66 statt 196 Datenbankabfragen.
+- **Kinoliste auch von Hand.** · Befund: Kinotermine konnte nur der Radar eintragen, und der schreibt zurzeit nicht. · Eine
+  Zeile je Spielort im Beitrag; Unlesbares bleibt stehen und wird gemeldet. Leser sehen Tag und Uhrzeit statt „3
+  Vorstellungen ab“. Hat der Radar die Liste angelegt, kann er sie weiter überschreiben.
+- **Lesezahlen ohne Cookies (Schalter „lesezahlen“, aus; auf dem Testsystem an).** · Befund: Niemand sieht, welche Artikel
+  gelesen werden; ohne Zahlen ist auch Werbung schwer zu verkaufen. · Gezählt werden Aufrufe ab acht sichtbaren Sekunden,
+  je Artikel, Tag und Herkunft. Keine IP-Adresse, nichts im Browser, kein fremder Dienst, Löschung nach 400 Tagen. Vor dem
+  Einschalten auf tamil.de gehört ein Satz dazu in den Datenschutztext.
+- **Website ist immer deutsch.** · Befund: Ohne Sprachpaket meldete sie sich bei Google als englisch, und Adressen verloren
+  ihre Umlaute. · `includes/sprache.php` setzt Deutsch und ersetzt Monate, Tage und Zahlen.
+- **Mit SQLite geprüft**, der Datenbank des Containers: alle Tests und 320 Aufrufe bei gleichzeitigem Schreiben ohne Sperre.
+- **Seiten je Stadt (`/stadt/`, `/stadt/berlin/`).** · Befund: „Tamilisches Kino Berlin“ hatte kein Ziel; die Angaben
+  lagen in einer langen Tabelle. · Entstehen von selbst aus Kinolisten, Terminen und „Ort der Meldung“, nichts zu pflegen.
+  Bei Google und in der Sitemap stehen nur Städte mit Programm; sonst bleibt die Adresse erreichbar, aber „noindex“
+  (`themes/tamil/inc/stadtseiten.php`).
+- **Zeitauslöser im Container.** · Befund: Geplante Beiträge, Sicherung und Löschfristen hingen daran, dass jemand die Seite
+  aufruft und der Server sich über die eigene öffentliche Adresse erreicht. · `docker/start.sh` stößt `wp-cron.php` jede
+  Minute von innen an; der übliche Weg von WordPress bleibt zusätzlich an.
+- **Kalender und Wochenüberblick** (Beiträge → …): der Monat auf einen Blick; ein fertiger Text für WhatsApp, Instagram und
+  Facebook aus Kinolisten, Terminen und neuen Beiträgen. Beide zeigen nur, sie veröffentlichen nichts.
+- **Redaktion:** Prüfliste, Kopieren, Schlagwort-Vorschläge, Weitersagen, Übersicht, tote Links. Nur Hinweise und
+  Vorschläge; nichts ändert sich ohne Speichern.
+- **Umzug der Domain:** Liste vergeblich aufgerufener alter Adressen, mit einem Klick umgeleitet; feste Seiten, tote Links.
+- **Werben ohne Zahlungsanbieter.** · Befund: Kontakt und Werben verwiesen nur aufeinander. · Das Anfrageformular steht auf
+  der Seite Werben, der gewählte Platz ist vorbelegt; Preise nur, wenn welche gepflegt sind.
+- **Vergangenes ist erkennbar.** · Artikel zu vorbei gegangenen Terminen und Filmen sagen das oben und zeigen den Weg zu
+  Aktuellem; Production blendet den Ticket-Knopf nach dem letzten Tag aus.
+- **Sicherheit:** XML-RPC aus, Anmeldung nach zehn falschen Passwörtern gebremst, Kopfzeilen gesetzt, `readme.html` und
+  Lizenzdateien gesperrt, kein Gravatar. Eine neuere WordPress-Version steht in der Übersicht; eingespielt wird sie über
+  Coolify, nicht in der Verwaltung.
+- **Tägliche Sicherung der SQLite-Datei**, sieben Kopien, höchstens acht Tage (`includes/sicherung.php`). · Länger nicht,
+  weil Einsendungen mit Löschfristen darin stehen. Sie liegen im selben Volume: Gegen den Verlust des Servers hilft nur
+  der Download.
+- **Entwurf per Link (sieben Tage, sperrbar)** für die Freigabe durch den Kunden, ohne WordPress-Zugang.
+- **Fremdes im Artikel lädt erst nach Klick** (Instagram, Karten, Musik; wie bisher schon Videos). · Gilt auch für Code aus
+  alten Beiträgen; der Filter sitzt beim Ausgeben, der gespeicherte Text bleibt unverändert.
+- **Bilder von anderen Websites** lassen sich je Beitrag in die Mediathek holen. · Nie von selbst: Ob wir ein Bild zeigen
+  dürfen, entscheidet ein Mensch. Offen ist nur der FSK-Artikel.
+- **22 fehlende Bilder in übernommenen Artikeln** liegen in `wordpress/docker/inhalte/textbilder/` und kommen beim Start des
+  Testsystems einmal dazu. Ein Bild ohne brauchbare Adresse lässt das Theme weg.
+- **Fotos:** Der Aufnahmeort (GPS) wird beim Hochladen entfernt; ein Fotograf in den Bilddaten wird als Nachweis
+  vorgeschlagen. Der Bildausschnitt ist je Beitrag wählbar.
+- **Datenschutz ohne erfundenen Text.** · Der Text kommt vom Kunden. Die technischen Angaben dafür (was, wie lange, wohin)
+  stehen fertig in der Verwaltung unter Einstellungen → Datenschutz → Leitfaden; Auskunft und Löschung laufen über die
+  Werkzeuge von WordPress. Was dort steht, muss zum Code passen: Bei neuen Daten `includes/datenschutz.php` mitändern.
+- **Ältere Beiträge verlinken, „Fehler gefunden?“, Suche ohne Treffer.** · Der Editor schlägt passende Artikel vor; Leser
+  melden Fehler über das Kontaktformular; unter Lesezahlen steht, wonach vergeblich gesucht wurde (nur mit dem Schalter
+  „lesezahlen“, ohne Angabe zur Person).
+- **Kommentare sind überall zu.** · Befund: Die Website zeigt keine Kommentare, WordPress nahm aber über
+  `wp-comments-post.php` welche an. · `comments_open` ist jetzt immer falsch, Kommentar-Feeds leiten zum Artikel. Notizen
+  der Redaktion im Editor gehen weiter.
+- **Vorlagen für Artikel** (Ankündigung, Rückblick, Interview) tragen Platzhalter in [eckigen Klammern], keine erfundenen
+  Beispiele. · Die Prüfliste meldet, was davon stehen bleibt. Vorlagen merkt sich WordPress je Theme-Version: Eine neue
+  Vorlage erscheint erst mit neuer Versionsnummer.
+- **Kalender je Stadt** (`/termine.ics?stadt=berlin`) bleibt gültig, auch wenn dort gerade nichts ansteht.
+- **Tamilische Überschriften** bekommen eine lesbare lateinische Adresse statt Prozentzeichen; vorhandene Adressen bleiben.
+- **Fotos in Galerien** öffnen groß und lassen sich durchwischen, ohne fremde Bibliothek; ohne Skript öffnet sich das Bild.
+- **Kurze Listen** (404, Suche mit weniger als drei Treffern, Rubriken mit weniger als vier) zeigen darunter die neuesten
+  Beiträge. · „Nichts ist leer“.
+- **Seitentitel von Suche, 404 und Folgeseiten** setzt das Theme selbst auf Deutsch. · Im Container fehlt das Sprachpaket,
+  wenn der Download beim Bau scheitert.
+- **Kein Springen bei langsamem Netz.** · Befund: Kam das HTML stückweise an, wanderte auf Kino, Events, Kontakt und
+  Einreichen Sichtbares (bis 0,30; gut ist unter 0,10). · Die Kuppel steht im HTML am Ende ihres Bereichs; Auswahl der
+  Formulare und Filter sind von Anfang an da und per `@media (scripting)` ohne Skript ausgeblendet. Nicht mehr mit `hidden`
+  verstecken und per Skript zeigen, was im ersten Bildschirm steht.
+- **Gleiches Datum, feste Reihenfolge:** Der zuletzt angelegte Beitrag zuerst. · Sonst entschied die Datenbank bei jeder
+  Abfrage neu, und beim Blättern konnte ein Beitrag doppelt stehen oder fehlen.
+- **Anzeige im Artikel zerreißt nichts mehr.** · Befund: Auf den drei Artikeln „Live mit dir!“ lag sie im Platzhalter des
+  Videos und verdeckte den Knopf; in Kritiken trennte sie die Plus- und Minuspunkte. · Es bleibt beim Platz nach dem zweiten
+  Absatz (Festlegung F3). Kündigt der nur an, was folgt, steht sie hinter der Liste oder dem nächsten Absatz. Ein Beitrag, der
+  nur aus einem Video besteht, hat keine Anzeige im Text.
+- **Fünf Überschriften berichtigt.** · Befund: Die Übernahme aus der alten Seite machte aus Großbuchstaben „ZUM Ersten MAL IN
+  Tamil Cinema!“ und „Dhanush’S Internationaler Film“. · Einmaliger Schritt (Datenversion 7, `includes/titel.php`), nur wenn die
+  Überschrift noch genau so dasteht. Adresse und Datum bleiben. Die Importdaten (`posts.json`) sind ebenso berichtigt.
+- **Kino ohne Lücke.** · Die Filme aus „Im Programm“ zählten in der Liste „Aus dem Kinojahr“ mit und fehlten dort; unten blieb
+  eine einzelne Karte. · Die Abfrage der Rubrik lässt sie jetzt aus, der RSS-Feed nennt sie weiter.
+- **`*.md` im Theme und Plugin** liefert der Webserver nicht aus (Dockerfile).
+- **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
+  CSV-Ausgabe für die Buchhaltung.
+- **Formulare** verkleinern große Handyfotos im Browser und fragen bei einem Datum in der Vergangenheit nach.
+- **Probeläufe:** Plugin 1.3.2 → 1.4.0 und zurück ohne Verlust; 4.000 Beiträge (jede Seite unter 0,2 s); 516 kaputte
+  und bösartige Anfragen ohne Fehler; Bau und Start des echten Containers.
+
 ## 1.1.2027
 
 Auftrag Luis, 1.1.: Frontend nach Plan fertig machen. Durchgang über alle Seiten bei 390, 820 und 1280 px, behoben in

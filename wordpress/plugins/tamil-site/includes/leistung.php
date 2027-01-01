@@ -3,8 +3,9 @@
  * Tempo: Cache-Kopfzeilen für die HTML-Seiten.
  *
  * Nicht angemeldete Besucher bekommen Seiten bei GET 60 Sekunden aus dem eigenen Browser-Speicher (kurz genug, dass
- * neue Beiträge schnell erscheinen). `private` statt `public`: Es gibt keinen gemeinsamen Zwischenspeicher, und so
- * kann keiner die Seite eines Besuchers an einen anderen ausliefern; dazu `Vary: Cookie`.
+ * neue Beiträge schnell erscheinen). `private` statt `public`: Kein fremder Zwischenspeicher (Proxy) soll Seiten
+ * aufheben, die sich nicht leeren lassen; dazu `Vary: Cookie`. Den eigenen Speicher auf dem Server führt
+ * includes/seitenspeicher.php nach denselben Regeln.
  * Suchergebnisse, Beiträge mit Passwort und Seiten, die sich über den Filter tamil_site_nie_zwischenspeichern
  * anmelden (spätere Formular- und Buchungsseiten), werden nie zwischengespeichert. Angemeldete Benutzer, Verwaltung
  * und REST bleiben, wie WordPress sie ausliefert. Statische Dateien regelt Apache (wordpress/Dockerfile).
@@ -69,3 +70,19 @@ function tamil_site_cache_kopfzeilen(): void {
 	}
 }
 add_action( 'template_redirect', 'tamil_site_cache_kopfzeilen', 99 );
+
+/**
+ * Seiten schon beim Zeigen auf einen Link laden (WordPress ab 6.8, sonst erst beim Klick): Der Artikel steht beim Öffnen
+ * sofort da. Nur das HTML wird geholt, nichts ausgeführt; Anzeigen zählen erst beim wirklichen Aufruf.
+ *
+ * @param array<string,string>|null $regel Modus und Zeitpunkt; null = aus (angemeldete Benutzer).
+ * @return array<string,string>|null
+ */
+function tamil_site_vorladen( $regel ) {
+	if ( is_array( $regel ) ) {
+		$regel['mode']      = 'prefetch';
+		$regel['eagerness'] = 'moderate';
+	}
+	return $regel;
+}
+add_filter( 'wp_speculation_rules_configuration', 'tamil_site_vorladen' );

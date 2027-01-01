@@ -211,6 +211,11 @@ function tamil_kino_spielzeit( array $fakten ): array {
 }
 
 /**
+ * So viele Filme stehen auf der Kino-Seite unter „Im Programm“.
+ */
+const TAMIL_KINO_PROGRAMM = 6;
+
+/**
  * Kino in Kurzform: je Beitrag mit Kinoliste Film, Städte, Zahl der Kinos, Link, Stand und Spielzeit. Nur Listen mit
  * Spieltagen ab heute; was vorbei ist, fällt weg (wie vergangene Feste). Geprüft werden die 20 neuesten Kinolisten.
  *
@@ -222,7 +227,9 @@ function tamil_kino_filme( int $anzahl = 3 ): array {
 	}
 	$heute = current_time( 'Y-m-d' );
 	$filme = array();
-	foreach ( array_map( 'intval', tamil_site_kino_posts( max( 20, $anzahl ), array( 'fields' => 'ids' ) )->posts ) as $id ) {
+	$ids   = array_map( 'intval', tamil_site_kino_posts( max( 20, $anzahl ), array( 'fields' => 'ids' ) )->posts );
+	tamil_cache_fuellen( $ids );
+	foreach ( $ids as $id ) {
 		$f = tamil_kino_film( $id );
 		if ( $f && '' !== $f['bis'] && $f['bis'] >= $heute ) {
 			$filme[] = $f;
@@ -261,16 +268,53 @@ function tamil_kino_film( int $id ): array {
 }
 
 /**
+ * Vorstellungen eines Kinos ab heute; sind alle vorbei, alle (Artikel bleiben im Archiv lesbar).
+ *
+ * @param array<string,mixed> $k Ein Eintrag aus kino_fakten['kinos'].
+ * @return string[]
+ */
+function tamil_kino_vorstellungen( array $k ): array {
+	$alle  = array_values( array_filter( array_map( 'strval', (array) ( $k['termine'] ?? array() ) ) ) );
+	$heute = current_time( 'Y-m-d' );
+	$neu   = array_values( array_filter( $alle, static fn( string $t ): bool => $t >= $heute ) );
+	return $neu ? $neu : $alle;
+}
+
+/**
+ * Vorstellungen mit Uhrzeit: „So 3.1. 20:00, Di 5.1. 17:00 und 20:30“. Mehr als $tage Spieltage werden gezählt
+ * („… und 4 weitere Tage“), die übrigen stehen hinter dem Ticket-Link.
+ *
+ * @param array<string,mixed> $k Ein Eintrag aus kino_fakten['kinos'].
+ */
+function tamil_kino_zeiten_text( array $k, int $tage = 7 ): string {
+	$je_tag = array();
+	foreach ( tamil_kino_vorstellungen( $k ) as $t ) {
+		$je_tag[ substr( $t, 0, 10 ) ][] = substr( $t, 11, 5 );
+	}
+	$teile = array();
+	foreach ( array_slice( $je_tag, 0, $tage, true ) as $tag => $zeiten ) {
+		$zeiten  = array_values( array_filter( $zeiten, static fn( string $z ): bool => '' !== $z && '00:00' !== $z ) );
+		$letzte  = (string) array_pop( $zeiten );
+		$uhr     = $zeiten ? implode( ', ', $zeiten ) . ' ' . __( 'und', 'tamil' ) . ' ' . $letzte : $letzte;
+		$teile[] = str_replace( ' ', "\u{00A0}", trim( wp_date( 'D j.n.', (int) strtotime( $tag . ' 12:00' ) ) . ' ' . $uhr ) );
+	}
+	$rest = count( $je_tag ) - count( $teile );
+	/* translators: %d: Anzahl der Spieltage */
+	return implode( ', ', $teile ) . ( $rest > 0 ? ' ' . sprintf( _n( 'und %d weiterer Tag', 'und %d weitere Tage', $rest, 'tamil' ), $rest ) : '' );
+}
+
+/**
  * Termin eines Kinos aus einer Kinoliste als Text: „3 Vorstellungen ab 21.11.“, „19.11. bis 25.11.“ oder „ab 19.11.“
  * (Tafel „Nach Stadt“ und „Tamil in meiner Stadt“). Leer ohne Angaben.
  *
  * @param array<string,mixed> $k Ein Eintrag aus kino_fakten['kinos'].
  */
 function tamil_kino_termin_text( array $k ): string {
-	$fmt = static fn( string $d ): string => wp_date( 'j.n.', (int) strtotime( $d ) );
-	if ( ! empty( $k['termine'] ) ) {
+	$fmt  = static fn( string $d ): string => wp_date( 'j.n.', (int) strtotime( $d ) );
+	$tage = tamil_kino_vorstellungen( $k );
+	if ( $tage ) {
 		/* translators: 1: Anzahl, 2: Datum */
-		$termin = sprintf( _n( '%1$d Vorstellung ab %2$s', '%1$d Vorstellungen ab %2$s', count( $k['termine'] ), 'tamil' ), count( $k['termine'] ), $fmt( (string) $k['termine'][0] ) );
+		$termin = sprintf( _n( '%1$d Vorstellung ab %2$s', '%1$d Vorstellungen ab %2$s', count( $tage ), 'tamil' ), count( $tage ), $fmt( $tage[0] ) );
 	} elseif ( ! empty( $k['von'] ) && ! empty( $k['bis'] ) && (string) $k['bis'] >= (string) $k['von'] ) {
 		/* translators: 1: Beginn, 2: Ende */
 		$termin = sprintf( __( '%1$s bis %2$s', 'tamil' ), $fmt( (string) $k['von'] ), $fmt( (string) $k['bis'] ) );
@@ -288,8 +332,9 @@ function tamil_kino_termin_text( array $k ): string {
  *
  * @param array<int,array> $filme  Ergebnis von tamil_kino_filme() bzw. tamil_kino_film().
  * @param bool             $bilder Bild des Films in jeder Zeile.
+ * @param bool             $orte_zeigen Spalte „Stadt“ und Land (entfällt auf der Seite einer Stadt).
  */
-function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
+function tamil_kino_orte_tafel( array $filme, bool $bilder = false, bool $orte_zeigen = true ): void {
 	$laender = array(
 		'DE' => __( 'Deutschland', 'tamil' ),
 		'AT' => __( 'Österreich', 'tamil' ),
@@ -314,7 +359,7 @@ function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
 				'post'   => (int) $f['post'],
 				'film'   => $f['film'],
 				'kino'   => trim( (string) ( $k['kino'] ?? '' ) ),
-				'termin' => tamil_kino_termin_text( (array) $k ),
+				'termin' => empty( $k['termine'] ) ? tamil_kino_termin_text( (array) $k ) : tamil_kino_zeiten_text( (array) $k ),
 				'url'    => (string) ( $k['url'] ?? '' ),
 			);
 		}
@@ -330,14 +375,14 @@ function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
 	uksort( $orte, static fn( $a, $b ) => $rang( $a ) <=> $rang( $b ) );
 	$ein_film = 1 === count( $filme ); // bei einem Film steht er schon im Titel; der Name je Zeile entfällt
 	$zeile    = 0;
-	echo '<div class="tafel-wrap"><table class="tafel orte' . ( $bilder ? ' tafel--bilder' : '' ) . '"><thead><tr><th scope="col">' . esc_html__( 'Stadt', 'tamil' ) . '</th><th scope="col">' . esc_html( $ein_film ? __( 'Kino und Termin', 'tamil' ) : __( 'Film, Kino und Termin', 'tamil' ) ) . '</th></tr></thead>';
+	echo '<div class="tafel-wrap"><table class="tafel orte' . ( $bilder ? ' tafel--bilder' : '' ) . '"><thead><tr>' . ( $orte_zeigen ? '<th scope="col">' . esc_html__( 'Stadt', 'tamil' ) . '</th>' : '' ) . '<th scope="col">' . esc_html( $ein_film && $orte_zeigen ? __( 'Kino und Termin', 'tamil' ) : __( 'Film, Kino und Termin', 'tamil' ) ) . '</th></tr></thead>';
 	foreach ( $orte as $land => $staedte ) {
 		ksort( $staedte, SORT_LOCALE_STRING );
-		echo '<tbody><tr class="land"><th scope="rowgroup" colspan="2">' . esc_html( $laender[ $land ] ?? $land ) . '</th></tr>';
+		echo '<tbody>' . ( $orte_zeigen ? '<tr class="land"><th scope="rowgroup" colspan="2">' . esc_html( $laender[ $land ] ?? $land ) . '</th></tr>' : '' );
 		foreach ( $staedte as $stadt => $eintraege ) {
 			foreach ( $eintraege as $i => $e ) {
 				// mehrere Kinos einer Stadt stehen unter einer Stadt-Zelle (rowspan), statt die Stadt zu wiederholen (QA-11)
-				echo '<tr>' . ( 0 === $i ? '<th scope="row" class="stadt"' . ( count( $eintraege ) > 1 ? ' rowspan="' . (int) count( $eintraege ) . '"' : '' ) . '>' . esc_html( (string) $stadt ) . '</th>' : '' ) . '<td class="was">';
+				echo '<tr>' . ( $orte_zeigen && 0 === $i ? '<th scope="row" class="stadt"' . ( count( $eintraege ) > 1 ? ' rowspan="' . (int) count( $eintraege ) . '"' : '' ) . '>' . tamil_stadt_link( (string) $stadt ) . '</th>' : '' ) . '<td class="was">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_stadt_link()
 				if ( $bilder ) {
 					// Zeigt der Film ein eigenes Bild, steht es in jeder seiner Zeilen; ein Symbolbild wechselt je Zeile (reihum
 					// aus dem Kino-Pool), damit nicht dasselbe Ersatzbild untereinander steht
@@ -352,7 +397,11 @@ function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
 					) : tamil_bild( $e['post'], array( 'sizes' => '96px' ) );
 					echo '<span class="tafel__bild rahmen r169">' . $bild . '</span><span class="tafel__text">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_bild() bzw. tamil_pool_img()
 				}
-				echo $ein_film ? '' : '<span class="film">' . esc_html( '„' . $e['film'] . '“' ) . '</span>';
+				if ( ! $orte_zeigen ) {
+					echo '<a class="film" href="' . esc_url( (string) get_permalink( $e['post'] ) ) . '">' . esc_html( '„' . $e['film'] . '“' ) . '</a>';
+				} elseif ( ! $ein_film ) {
+					echo '<span class="film">' . esc_html( '„' . $e['film'] . '“' ) . '</span>';
+				}
 				echo '<span class="unter">' . esc_html( trim( $e['kino'] . ( '' !== $e['termin'] ? ', ' . $e['termin'] : '' ), ', ' ) );
 				if ( '' !== $e['url'] ) {
 					echo '<a class="ticket" href="' . esc_url( $e['url'] ) . '" target="_blank" rel="noopener nofollow">' . esc_html__( 'Tickets und Zeiten', 'tamil' ) . '</a>';

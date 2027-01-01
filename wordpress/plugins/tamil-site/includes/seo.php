@@ -150,21 +150,117 @@ function tamil_site_seo_beschreibung_beitrag( int $post_id ): string {
 			return tamil_site_seo_kuerzen( $text );
 		}
 	}
-	return tamil_site_seo_kuerzen( (string) get_bloginfo( 'description' ) );
+	return tamil_site_seo_kuerzen( tamil_site_seo_beschreibung_seite( $post ) );
+}
+
+/**
+ * Seiten ohne eigenen Fließtext (Verzeichnis, Werben, Kontakt, Events …): ein Satz, der sagt, was dort steht, statt auf
+ * jeder Seite derselbe Untertitel. Das Theme ergänzt seine Seiten über den Filter.
+ */
+function tamil_site_seo_beschreibung_seite( WP_Post $post ): string {
+	$satz = '';
+	if ( has_shortcode( $post->post_content, 'tamil_verzeichnis' ) ) {
+		$satz = __( 'Tamilische Geschäfte, Dienstleister, Vereine und Tempel in Deutschland, Österreich und der Schweiz, nach Ort und Kategorie.', 'tamil-site' );
+	} elseif ( has_shortcode( $post->post_content, 'tamil_werbung' ) ) {
+		$satz = __( 'Werben auf Tamil.de: alle Werbeplätze mit Maßen und Position, dazu das Formular für eure Anfrage.', 'tamil-site' );
+	}
+	/**
+	 * Beschreibung einer Seite ohne eigenen Text.
+	 *
+	 * @param string  $satz Satz oder leer.
+	 * @param WP_Post $post Seite.
+	 */
+	$satz = (string) apply_filters( 'tamil_site_seo_beschreibung_seite', $satz, $post );
+	if ( '' === $satz && 'post' === $post->post_type ) {
+		$satz = tamil_site_seo_beschreibung_ohne_text( $post );
+	}
+	return '' !== $satz ? $satz : tamil_site_seo_beschreibung_website();
+}
+
+/**
+ * Beiträge ganz ohne Text (im Altbestand oft nur ein Video): Titel, Rubrik und Datum statt des Untertitels der Website,
+ * den sonst alle diese Beiträge gemeinsam hätten.
+ */
+function tamil_site_seo_beschreibung_ohne_text( WP_Post $post ): string {
+	$titel = trim( wp_strip_all_tags( get_the_title( $post ) ) );
+	if ( '' === $titel ) {
+		return '';
+	}
+	$rubriken = get_the_category( $post->ID );
+	$rubrik   = $rubriken ? $rubriken[0]->name : '';
+	$datum    = (string) get_the_date( 'j. F Y', $post );
+	$video    = (bool) preg_match( '/data-video=|youtube\.com|youtu\.be|<video\b/i', (string) $post->post_content );
+	$titel    = preg_match( '/[.!?…]$/u', $titel ) ? $titel : $titel . '.';
+	if ( '' === $rubrik ) {
+		/* translators: 1: Titel, 2: Datum */
+		return sprintf( $video ? __( '%1$s Video auf Tamil.de vom %2$s.', 'tamil-site' ) : __( '%1$s Beitrag auf Tamil.de vom %2$s.', 'tamil-site' ), $titel, $datum );
+	}
+	/* translators: 1: Titel, 2: Rubrik, 3: Datum */
+	return sprintf( $video ? __( '%1$s Video aus der Rubrik %2$s auf Tamil.de vom %3$s.', 'tamil-site' ) : __( '%1$s Beitrag aus der Rubrik %2$s auf Tamil.de vom %3$s.', 'tamil-site' ), $titel, $rubrik, $datum );
+}
+
+/**
+ * Beschreibung der Website: der Untertitel. Ein sehr kurzer („Nachrichten, Kino und Community“) sagt in den
+ * Suchergebnissen nicht, für wen die Seite ist; dann steht das dahinter.
+ */
+function tamil_site_seo_beschreibung_website(): string {
+	$text = trim( (string) get_bloginfo( 'description' ) );
+	if ( '' === $text || mb_strlen( $text ) >= 60 || false !== mb_stripos( $text, 'Deutschland' ) ) {
+		return $text;
+	}
+	/* translators: %s: Untertitel der Website ohne Punkt am Ende */
+	return sprintf( __( '%s. Für Tamilen in Deutschland, Österreich und der Schweiz.', 'tamil-site' ), rtrim( $text, ' .' ) );
+}
+
+/**
+ * Schlagwort ohne eigene Beschreibung: das Thema und die neuesten Überschriften der Seite.
+ */
+function tamil_site_seo_beschreibung_schlagwort( WP_Term $term ): string {
+	global $wp_query;
+	$titel = array();
+	foreach ( array_slice( (array) ( $wp_query->posts ?? array() ), 0, 3 ) as $post ) {
+		if ( tamil_site_seo_oeffentlich( $post ) ) {
+			$titel[] = trim( wp_strip_all_tags( get_the_title( $post ) ) );
+		}
+	}
+	$titel = array_filter( $titel );
+	/* translators: %s: Schlagwort */
+	$satz = sprintf( __( 'Alle Beiträge zum Thema %s auf Tamil.de', 'tamil-site' ), $term->name );
+	return $titel ? $satz . ': ' . implode( ' · ', $titel ) : $satz . '.';
+}
+
+/**
+ * Angaben einer Seite, die weder Beitrag noch Seite noch Rubrik ist und vom Theme kommt (Stadtseiten).
+ *
+ * @return array{url?:string,beschreibung?:string,krumen?:array<int,array{name:string,url:string}>}
+ */
+function tamil_site_seo_eigene_seite(): array {
+	/**
+	 * Adresse, Beschreibung und Brotkrumen (ohne „Start“) der aktuellen Seite.
+	 *
+	 * @param array $seite Standard: leer.
+	 */
+	return (array) apply_filters( 'tamil_site_seo_eigene_seite', array() );
 }
 
 /**
  * Beschreibung der aktuellen Seite (leer, wenn es keine sinnvolle gibt).
  */
 function tamil_site_seo_beschreibung(): string {
+	$eigene = tamil_site_seo_eigene_seite();
+	if ( $eigene ) {
+		return tamil_site_seo_kuerzen( (string) ( $eigene['beschreibung'] ?? '' ) );
+	}
 	if ( is_singular() ) {
 		return tamil_site_seo_beschreibung_beitrag( (int) get_queried_object_id() );
 	}
 	if ( is_front_page() || is_home() ) {
-		return tamil_site_seo_kuerzen( (string) get_bloginfo( 'description' ) );
+		return tamil_site_seo_kuerzen( tamil_site_seo_beschreibung_website() );
 	}
 	if ( is_category() || is_tag() || is_tax() ) {
-		return tamil_site_seo_kuerzen( (string) term_description() );
+		$text = trim( (string) term_description() );
+		$term = get_queried_object();
+		return tamil_site_seo_kuerzen( '' === $text && is_tag() && $term instanceof WP_Term ? tamil_site_seo_beschreibung_schlagwort( $term ) : $text );
 	}
 	return '';
 }
@@ -256,7 +352,7 @@ function tamil_site_seo_url(): string {
 		$link = get_term_link( get_queried_object() );
 		return is_wp_error( $link ) ? '' : (string) $link;
 	}
-	return '';
+	return (string) ( tamil_site_seo_eigene_seite()['url'] ?? '' );
 }
 
 /**
@@ -335,21 +431,23 @@ function tamil_site_seo_autor_name(): string {
 function tamil_site_seo_artikel( WP_Post $post ): array {
 	// Autor wie in der sichtbaren Autorenzeile (die Redaktion), nie der Benutzer, unter dem der Beitrag angelegt ist:
 	// der Altbestand läuft auf einem Benutzer, Radar-Beiträge auf dem Benutzer des Radars.
-	$daten      = array(
-		'@context'         => 'https://schema.org',
-		'@type'            => 'NewsArticle',
-		'headline'         => wp_strip_all_tags( get_the_title( $post ) ),
-		'description'      => tamil_site_seo_beschreibung_beitrag( (int) $post->ID ),
-		'datePublished'    => (string) get_post_time( 'c', true, $post ),
-		'dateModified'     => (string) get_post_modified_time( 'c', true, $post ),
-		'mainEntityOfPage' => (string) get_permalink( $post ),
-		'inLanguage'       => str_replace( '_', '-', get_locale() ),
-		'author'           => array(
+	$daten = array(
+		'@context'            => 'https://schema.org',
+		'@type'               => 'NewsArticle',
+		'headline'            => wp_strip_all_tags( get_the_title( $post ) ),
+		'description'         => tamil_site_seo_beschreibung_beitrag( (int) $post->ID ),
+		'datePublished'       => (string) get_post_time( 'c', true, $post ),
+		'dateModified'        => tamil_site_aktualisiert_iso( $post ),
+		'mainEntityOfPage'    => (string) get_permalink( $post ),
+		'inLanguage'          => str_replace( '_', '-', get_locale() ),
+		'author'              => array(
 			'@type' => 'Organization',
 			'name'  => tamil_site_seo_autor_name(),
 			'url'   => home_url( '/' ),
 		),
-		'publisher'        => tamil_site_seo_herausgeber(),
+		'publisher'           => tamil_site_seo_herausgeber(),
+
+		'isAccessibleForFree' => true,
 	);
 	$kategorien = get_the_category( $post->ID );
 	if ( $kategorien ) {
@@ -414,6 +512,8 @@ function tamil_site_seo_krumen(): array {
 				'url'  => (string) $link,
 			);
 		}
+	} else {
+		$krumen = array_merge( $krumen, (array) ( tamil_site_seo_eigene_seite()['krumen'] ?? array() ) );
 	}
 	return count( $krumen ) > 1 ? $krumen : array();
 }
@@ -444,6 +544,10 @@ function tamil_site_seo_schema(): array {
 	}
 	if ( is_singular( 'post' ) && tamil_site_seo_oeffentlich( get_queried_object() ) ) {
 		$bloecke[] = tamil_site_seo_artikel( get_queried_object() );
+		$rezept    = tamil_site_rezept_schema( get_queried_object() );
+		if ( $rezept ) {
+			$bloecke[] = $rezept;
+		}
 	}
 	$krumen = tamil_site_seo_krumen();
 	if ( $krumen ) {
@@ -498,7 +602,7 @@ function tamil_site_seo_meta(): array {
 	if ( $artikel ) {
 		$post   = get_queried_object();
 		$meta[] = array( 'property', 'article:published_time', (string) get_post_time( 'c', true, $post ) );
-		$meta[] = array( 'property', 'article:modified_time', (string) get_post_modified_time( 'c', true, $post ) );
+		$meta[] = array( 'property', 'article:modified_time', tamil_site_aktualisiert_iso( $post ) );
 	}
 	$bild = tamil_site_seo_bild();
 	if ( $bild ) {
@@ -583,7 +687,15 @@ function tamil_site_seo_duennes_archiv(): bool {
 		return false;
 	}
 	$term = get_queried_object();
-	return $term instanceof WP_Term && (int) $term->count < tamil_site_seo_schlagwort_minimum();
+	return $term instanceof WP_Term && tamil_site_seo_schlagwort_duenn( $term );
+}
+
+/**
+ * Schlagwort ohne eigenen Wert für Suchmaschinen: zu wenige Beiträge, oder es heißt wie eine Rubrik (Schlagwort „Kino“
+ * neben der Rubrik „Kino“) und nähme ihr die Treffer weg.
+ */
+function tamil_site_seo_schlagwort_duenn( WP_Term $term ): bool {
+	return (int) $term->count < tamil_site_seo_schlagwort_minimum() || get_term_by( 'slug', $term->slug, 'category' ) instanceof WP_Term;
 }
 
 /**
@@ -610,8 +722,7 @@ function tamil_site_seo_sitemap_schlagwoerter( $args, $taxonomy ): array {
 	if ( 'post_tag' !== $taxonomy ) {
 		return $args;
 	}
-	$minimum = tamil_site_seo_schlagwort_minimum();
-	$duenn   = array();
+	$duenn = array();
 	foreach ( get_terms(
 		array(
 			'taxonomy'               => 'post_tag',
@@ -620,7 +731,7 @@ function tamil_site_seo_sitemap_schlagwoerter( $args, $taxonomy ): array {
 			'update_term_meta_cache' => false,
 		)
 	) as $term ) {
-		if ( $term instanceof WP_Term && (int) $term->count < $minimum ) {
+		if ( $term instanceof WP_Term && tamil_site_seo_schlagwort_duenn( $term ) ) {
 			$duenn[] = (int) $term->term_id;
 		}
 	}
@@ -650,7 +761,7 @@ function tamil_site_seo_canonical_url(): string {
 		$link  = get_term_link( get_queried_object() );
 		$basis = is_wp_error( $link ) ? '' : (string) $link;
 	} else {
-		return '';
+		return (string) ( tamil_site_seo_eigene_seite()['url'] ?? '' );
 	}
 	$seite = max( 1, (int) get_query_var( 'paged' ) );
 	if ( '' === $basis || 1 === $seite ) {

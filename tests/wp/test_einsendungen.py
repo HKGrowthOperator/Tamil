@@ -7,6 +7,7 @@ diesen Tests sind erfunden (example.test).
 
 import base64
 import hashlib
+import datetime
 import io
 import json
 import re
@@ -19,8 +20,9 @@ from PIL.PngImagePlugin import PngInfo
 AN = {"X-Tamil-Funktionen": "einreichungen"}
 NS = "/wp-json/tamil-radar/v1"
 PERSON = {"name": "Erika Beispiel", "email": "erika@example.test", "telefon": "+49 30 1234567"}
+TAG = (datetime.date.today() + datetime.timedelta(days=20)).isoformat()
 EVENT = {
-    "titel": "Pongal-Fest Testverein", "beginn": "2027-01-16T18:30", "ende": "2027-01-16T22:00",
+    "titel": "Pongal-Fest Testverein", "beginn": f"{TAG}T18:30", "ende": f"{TAG}T22:00",
     "ort": "Gemeindesaal, Beispielstraße 1", "stadt": "Essen", "land": "DE", "veranstalter": "Testverein e. V.",
     "beschreibung": "Tanz, Musik und Essen.", "eintritt": "10 Euro, Kinder frei",
     "ticket_link": "https://tickets.example.test/pongal",
@@ -174,7 +176,7 @@ def test_event_angenommen_danke_mit_vorgangsnummer_und_abholbar(wp, wp_cli, seit
     assert zeile["art"] == "event" and zeile["status"] == "eingegangen"
     assert zeile["einwilligung"] is True and zeile["einwilligung_fassung"] == "2026-11-vorlaeufig"
     assert zeile["name"] == PERSON["name"] and zeile["email"] == PERSON["email"]
-    assert zeile["felder"]["land"] == "DE" and zeile["felder"]["beginn"].startswith("2027-01-16T18:30:00")
+    assert zeile["felder"]["land"] == "DE" and zeile["felder"]["beginn"].startswith(f"{TAG}T18:30:00")
     assert zeile["felder"]["ticket_link"] == EVENT["ticket_link"] and zeile["bild"] is None
     # kein Name, keine Kontaktdaten im Protokoll
     protokoll = wp_cli("global $wpdb; echo wp_json_encode( $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM ' . tamil_site_einsendung_protokoll_tabelle() . ' WHERE vorgangsnummer = %s', "
@@ -194,7 +196,7 @@ def test_danke_nur_mit_echter_pruefsumme(wp, wp_cli, seite):
 
 
 @pytest.mark.parametrize("fall", ["ohne_einwilligung", "falle", "zu_schnell", "falscher_nonce", "alte_fassung",
-                                  "zu_viele_links", "pflicht_fehlt", "falsches_land", "ungueltiges_datum"])
+                                  "zu_viele_links", "pflicht_fehlt", "falsches_land", "ungueltiges_datum", "ende_vor_beginn", "altes_jahr"])
 def test_nicht_angenommen(wp, wp_cli, seite, fall):
     felder = dict(EVENT)
     kw = {}
@@ -208,6 +210,8 @@ def test_nicht_angenommen(wp, wp_cli, seite, fall):
         "pflicht_fehlt": "Titel fehlt.",
         "falsches_land": "Bitte Deutschland, Österreich oder die Schweiz wählen.",
         "ungueltiges_datum": "Bitte ein gültiges Datum mit Uhrzeit angeben.",
+        "ende_vor_beginn": "Das Ende liegt vor dem Beginn.",
+        "altes_jahr": "Dieser Termin liegt in der Vergangenheit. Stimmt das Jahr?",
     }[fall]
     if fall == "ohne_einwilligung":
         kw["einwilligung"] = False
@@ -227,6 +231,10 @@ def test_nicht_angenommen(wp, wp_cli, seite, fall):
         felder["land"] = "FR"
     elif fall == "ungueltiges_datum":
         felder["beginn"] = "2027-02-30T18:00"  # PHP machte daraus stillschweigend den 2. März
+    elif fall == "ende_vor_beginn":
+        felder["ende"] = f"{TAG}T17:00"
+    elif fall == "altes_jahr":
+        felder["beginn"], felder["ende"] = "2025-01-16T18:30", ""
     vorher = _anzahl(wp_cli)
     r = absenden(wp, wp_cli, seite, "event", felder, **kw)
     assert r.status_code == 200, r.headers.get("Location")
@@ -659,3 +667,37 @@ def test_lesefehler_der_datenbank_ist_500_nicht_404(wp_cli, seite, pfad, methode
 def test_admin_nennt_hoechstfrist(wp, wp_sitzung):
     seite = wp_sitzung.get(f"{wp.url}/wp-admin/tools.php?page=tamil-einsendungen", timeout=30).text
     assert "nie abgeschlossene Einsendungen 90 Tage nach Eingang" in seite
+
+
+def test_grosses_foto_wird_im_browser_verkleinert_und_doppelklick_zaehlt_einmal(wp, wp_cli, seite):
+    """Fotos heutiger Handys sind größer als 5 MB oder 16 Megapixel: Der Browser verkleinert sie vor dem Senden."""
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        pytest.skip("Playwright für Python fehlt")
+    puffer = io.BytesIO()
+    Image.effect_noise((5000, 3600), 60).convert("RGB").save(puffer, "JPEG", quality=92)
+    assert puffer.tell() > 5 * 1024 * 1024
+    vorher = _anzahl(wp_cli)
+    with sync_playwright() as pw:
+        try:
+            browser = pw.chromium.launch()
+        except Exception as fehler:  # noqa: BLE001
+            pytest.skip(f"Chromium fehlt: {fehler}")
+        s = browser.new_page(extra_http_headers=AN)
+        s.goto(seite)
+        f = s.locator("#tf-beitrag form")
+        for name, wert in {"thema": "Testfoto", "text": "Ein Foto vom Fest.", "name": "Erika Beispiel", "email": "erika@example.test"}.items():
+            f.locator(f'[name="tf[{name}]"]').fill(wert)
+        f.locator('[name="tf_bild"]').set_input_files({"name": "fest.jpg", "mimeType": "image/jpeg", "buffer": puffer.getvalue()})
+        f.locator('[name="tf_bild_recht"]').check()
+        f.locator('[name="tf_einwilligung"]').check()
+        f.locator(".tf-bildstand", has_text="Bild bereit").wait_for()
+        s.wait_for_timeout(3100)  # Mindestdauer bis zum Absenden
+        f.locator(".tf-senden").dblclick()
+        s.locator("#tf-beitrag .tf-danke").wait_for()
+        vorgang = s.locator("#tf-beitrag .tf-vorgang").inner_text()
+        browser.close()
+    assert _anzahl(wp_cli) == vorher + 1
+    breite, hoehe = _json(wp_cli, f"$b = tamil_site_einsendung_bild( '{vorgang}' ); echo wp_json_encode( array_slice( getimagesizefromstring( $b['daten'] ), 0, 2 ) );")
+    assert (breite, hoehe) == (2400, 1728)

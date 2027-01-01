@@ -50,7 +50,8 @@ def _gesichert(wp_cli):
     # Schon vorhandene Beispiel-Einträge (etwa auf einem eingerichteten Testbett) vorübergehend ohne Kennzeichen: Der
     # Helfer legt dann eigene an, und „beispiele-entfernen“ löscht die vorhandenen nicht mit.
     vorhanden = ", ".join(str(int(i)) for i in json.loads(base64.b64decode(sicher))["beispiele"])
-    wp_cli("delete_option( 'tamil_c_testsystem' );"
+    # Bilder in Texten: eigener Test unten, sonst schriebe jeder Lauf den Altbestand um
+    wp_cli("update_option( 'tamil_c_testsystem', array( 'textbilder' => 'test' ), false );"
            f" foreach ( array( {vorhanden} ) as $id ) {{ delete_post_meta( (int) $id, '_tamil_vz_beispiel' ); }}")
     yield json.loads(base64.b64decode(sicher))
     alt = json.loads(base64.b64decode(sicher))
@@ -198,7 +199,19 @@ INHALTE = ROOT / "wordpress" / "docker" / "inhalte" / "instagram-2026-12"
 EINSPIELEN = ("SELECT ID, post_type, post_status, post_name, post_modified FROM {$wpdb->posts} WHERE post_type IN ('post','tamil_ig','attachment') ORDER BY ID")
 
 
-def test_instagram_inhalte_einmal_eingespielt_und_vom_abruf_uebernommen(wp, wp_cli, testsystem):
+@pytest.fixture
+def ohne_eingespielte_artikel(wp_cli):
+    """Liegen die fünf Artikel schon in der Datenbank, legte der Helfer nichts an: für den Test unter anderer Adresse
+    und ohne Kennzeichen parken, danach genau so zurück."""
+    tausch = ("global $wpdb; foreach ( $wpdb->get_results( $wpdb->prepare( \"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %%s\", '%s' ) ) as $z ) {"
+              " $wpdb->update( $wpdb->posts, array( 'post_name' => %s ), array( 'ID' => $z->post_id ) );"
+              " $wpdb->update( $wpdb->postmeta, array( 'meta_key' => '%s' ), array( 'post_id' => $z->post_id, 'meta_key' => '%s' ) ); clean_post_cache( (int) $z->post_id ); }")
+    wp_cli(tausch % ("_tamil_c_inhalt", "'geparkt-' . $z->meta_value", "_tamil_test_geparkt", "_tamil_c_inhalt"))
+    yield
+    wp_cli(tausch % ("_tamil_test_geparkt", "$z->meta_value", "_tamil_c_inhalt", "_tamil_test_geparkt"))
+
+
+def test_instagram_inhalte_einmal_eingespielt_und_vom_abruf_uebernommen(wp, wp_cli, ohne_eingespielte_artikel, testsystem):
     """Artikel und Einträge vom 26.12.2026: einmal, mit Quellen und Nachweis; ein zweiter Lauf auch ohne Merker legt nichts
     doppelt an, Entferntes bleibt entfernt; kommt der Meta-Zugang, übernimmt der Abruf die Einträge statt sie zu doppeln."""
     daten = json.loads((INHALTE / "inhalte.json").read_text(encoding="utf-8"))
@@ -225,3 +238,21 @@ def test_instagram_inhalte_einmal_eingespielt_und_vom_abruf_uebernommen(wp, wp_c
     r = json.loads(wp_cli(FAKE % (TOKEN, base64.b64encode(json.dumps({"": seite(*api)}).encode()).decode(), "true")))
     assert r["stand"]["neu"] == 0 and r["stand"]["geloescht"] == 0 and {e["ig"] for e in r["eintraege"]} == {m["id"] for m in api}
     wp_cli("delete_option( 'tamil_site_ig_voll' ); delete_option( 'tamil_site_ig_stand' ); delete_option( 'rewrite_rules' );")
+
+
+def test_bilder_in_uebernommenen_texten(wp_cli, testsystem):
+    """„img/p6834-1.jpg“ aus dem Prototyp wird zu einem Bild der Mediathek; was nicht beiliegt, bleibt stehen."""
+    wp_cli("""global $wpdb; update_option( 'tamil_test_textbilder', $wpdb->get_results( "SELECT ID, post_content FROM {$wpdb->posts} WHERE post_content LIKE '%src=\\"img/p%'" ), false );
+        delete_option( 'tamil_c_testsystem' );""")
+    bild = '<figure><img src="img/p6834-1.jpg" alt="" width="300" height="156"></figure>'
+    post = int(wp_cli(f"""echo wp_insert_post( array( 'post_title' => 'Testfall Textbild', 'post_status' => 'publish', 'post_content' => '{bild}<img src="img/p1-9.jpg" alt="">' ) );"""))
+    try:
+        assert "Bilder in Texten übernommen" in _helfer("testsystem")
+        html = wp_cli(f"echo get_post_field( 'post_content', {post}, 'raw' );")
+        assert re.search(r'<img class="wp-image-\d+" src="[^"]+/wp-content/uploads/[^"]+p6834-1(-\d+)?\.\w+" alt="" width="300"', html), html
+        assert 'src="img/p1-9.jpg"' in html
+        assert "src=\"img/" not in requests.get(f"{URL}/?p={post}", timeout=30).text, "Leser sehen kein kaputtes Bild"
+        assert "übernommen" not in _helfer("testsystem")
+    finally:
+        wp_cli("""global $wpdb; foreach ( get_option( 'tamil_test_textbilder' ) as $p ) { $wpdb->update( $wpdb->posts, array( 'post_content' => $p->post_content ), array( 'ID' => $p->ID ) ); }
+            delete_option( 'tamil_test_textbilder' );""")

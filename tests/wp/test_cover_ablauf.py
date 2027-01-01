@@ -138,8 +138,8 @@ def _aufmacher(wp) -> str:
     """Der Aufmacher ist seit Theme 4.1.0 der erste Beitrag im Hero (template-parts/home/hero.php); die weiteren
     Hero-Beiträge und die Karten darunter zählen nicht."""
     seite = wp.get("/").text
-    karte = seite[seite.index('<article class="hero__text ist-aktiv"'):]
-    return karte[:karte.index("</article>")]
+    karte = seite[seite.index('<div class="hero__text ist-aktiv"'):]
+    return karte[:karte.index("</div>")]
 
 
 def test_startseite_zeigt_abgelaufenes_cover_nicht_als_aufmacher(wp, wp_cli, start):

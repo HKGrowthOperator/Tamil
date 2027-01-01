@@ -110,7 +110,7 @@ def test_profil_mit_beitragsbild_ein_bild(eintraege, wp_cli):
     bilder = re.findall(r'<img[^>]+vz-bildprobe-[^>]+>', seite)
     assert len(bilder) == 1, bilder
     assert _attr(bilder[0], "alt") == "Vereinsfoto der Bildprobe"
-    assert "Symbolbild" not in seite.split("vz-profil", 1)[1].split("</article>", 1)[0]
+    assert "Symbolbild" not in seite.split("vz-profil", 1)[1].split("vz-weitere", 1)[0]
 
 
 def test_ersatzbilder_mit_nachweis_und_dateien(wp_cli):
@@ -149,3 +149,32 @@ def test_nachweise_zugeschnitten_mit_quelle_und_lizenz(wp_cli):
                                  " 'https://creativecommons.org/licenses/by-sa/4.0/' ); echo wp_json_encode( $m );"))
     assert gemeldet == [["Foto: X / Wikimedia Commons, CC BY-SA 4.0, zugeschnitten", "https://commons.wikimedia.org/wiki/File:X.jpg",
                          "https://creativecommons.org/licenses/by-sa/4.0/"]]
+
+
+def test_filter_zeigen_nur_belegtes_und_weg_zurueck(wp, wp_cli):
+    """Nur Kategorien mit Einträgen stehen zur Wahl; mit Filter gibt es Anzahl und „Alle Einträge zeigen“."""
+    html = wp.get("/verzeichnis/").text
+    wahl = re.search(r'<select id="vz-filter-kategorie".*?</select>', html, re.S).group(0)
+    da = json.loads(wp_cli("echo wp_json_encode( get_terms( array( 'taxonomy' => 'tamil_vz_kategorie', 'fields' => 'slugs' ) ) );"))
+    assert set(re.findall(r'value="([^"]+)"', wahl)) == set(da)
+    assert "Alle Einträge zeigen" not in html and re.search(r"\d+ Eintr", html)
+    leer = wp.get("/verzeichnis/?vz_suche=qxqxqx").text
+    assert "Keine Einträge gefunden." in leer and "Alle Einträge zeigen" in leer
+
+
+def test_profil_zeigt_karte_an_der_adresse_und_weitere_eintraege(eintraege, wp_cli):
+    """Der Kartenlink steht bei der Adresse; darunter andere Einträge, zuerst aus derselben Stadt, nie der eigene."""
+    eigen = eintraege["ohne"]["business"]
+    seite_html = requests.get(wp_cli(f"echo get_permalink( {eigen} );").strip(), headers=AN, timeout=30).text
+    adresse = re.search(r'<dd class="vz-adresse">.*?</dd>', seite_html, re.S).group(0)
+    assert "https://www.openstreetmap.org/search?query=44135%20Dortmund" in adresse
+    weitere = re.search(r'<aside class="vz vz-weitere".*?</aside>', seite_html, re.S).group(0)
+    namen = re.findall(r'class="vz-name"[^>]*>([^<]+)<', weitere)
+    assert len(namen) == 3 and f"Bildprobe business {eintraege['kennung']}" not in namen
+    assert all("Dortmund" in m for m in re.findall(r'class="vz-meta">([^<]+)<', weitere))
+
+
+def test_auszug_ohne_zusammengeklebte_saetze(wp_cli):
+    """Gespeicherte Auszüge des Altbestands („… zu.Meine Sicht“) bekommen ihr Leerzeichen; Adressen und Zahlen bleiben."""
+    aus = wp_cli("echo tamil_text_bereinigen( 'neigt sich dem Ende zu.Meine Sicht auf Tamil.de, 3.5 Sterne' );").strip()
+    assert aus.endswith("neigt sich dem Ende zu. Meine Sicht auf Tamil.de, 3.5 Sterne")

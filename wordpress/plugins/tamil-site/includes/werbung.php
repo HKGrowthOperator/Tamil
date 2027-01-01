@@ -492,6 +492,7 @@ function tamil_site_werbung_neues_token( int $id ): string {
  * @param string $wer website, kunde, stripe oder Anmeldename.
  */
 function tamil_site_werbung_protokoll( int $id, string $wer, string $was ): void {
+	tamil_site_seiten_leeren(); // jede Änderung an einer Buchung: Die Anzeige erscheint oder verschwindet sofort
 	global $wpdb;
 	$wpdb->insert(
 		tamil_site_werbung_tabelle( 'protokoll' ),

@@ -6,8 +6,11 @@ veralteter und doppelter Webhook, bezahlt ohne Prüfung, geprüft ohne Zahlung, 
 """
 
 import base64
+import csv
 import hashlib
 import hmac
+import html as html_mod
+import io
 import json
 import os
 import re
@@ -250,7 +253,7 @@ def test_preisseite_platzhalter_und_naechster_termin(wb):
     assert "200,00 €" in html  # sidebar 7 Tage
     zeile = re.search(r"<tr><th scope=\"row\">Billboard</th>.*?</tr>", html, re.S).group(0)
     assert zeile.count("auf Anfrage") == 2 and "€" not in zeile  # Preis und Termin, keine Tage-Liste ohne Preis
-    assert "Online-Zahlung noch nicht eingerichtet" not in html  # Stripe (Fake) ist eingerichtet
+    assert "wb-zahlung-aus" not in html  # Stripe (Fake) ist eingerichtet
     zeile = re.search(r"<tr><th scope=\"row\">Half Page</th>.*?</tr>", html, re.S).group(0)
     assert "wb=buchen" in zeile and re.search(r"\d\d\.\d\d\.\d{4}", zeile)
     zeile = re.search(r"<tr><th scope=\"row\">Billboard</th>.*?</tr>", html, re.S).group(0)
@@ -277,14 +280,14 @@ def ohne_stripe(wp, wp_cli):
 
 
 def test_ohne_stripe_klarer_stand_statt_fehler(ohne_stripe):
-    """Ohne Schlüssel: „Online-Zahlung noch nicht eingerichtet“ auf der Preisseite und im Buchungsweg, kein Buchen-Knopf,
+    """Ohne Schlüssel: Weg über die Anfrage auf der Preisseite und im Buchungsweg, kein Buchen-Knopf,
     kein Formular für Kundendaten und keine Reservierung."""
     html = requests.get(ohne_stripe, timeout=30).text
-    assert "Online-Zahlung noch nicht eingerichtet" in html and "wb=buchen" not in html
+    assert "Werbung anfragen" in html and "wb=buchen" not in html
     assert "200,00 €" in html  # der Preis steht trotzdem da
     for adresse in (f"{ohne_stripe}?wb=buchen", f"{ohne_stripe}?wb=buchen&platz=sidebar&laufzeit=7"):
         html = requests.get(adresse, timeout=30).text
-        assert "Online-Zahlung noch nicht eingerichtet" in html, adresse
+        assert "Werbung anfragen" in html, adresse
         assert 'name="tamil_wb_aktion" value="buchen"' not in html and "Freie Termine zeigen" not in html
         assert "kritischer Fehler" not in html and "Fatal" not in html
     assert _php("echo wp_json_encode( tamil_site_werbung_buchbar( 'sidebar', 7 ) );") is False
@@ -306,7 +309,7 @@ def test_buchen_spalte_und_steuerhinweis_nur_wenn_sinnvoll(wb):
     _php("update_option( 'tamil_site_werbung_angebote', array( 'laufzeiten' => array( 7 ), 'vorlauf' => 2 ), false );")
     html = requests.get(wb.seite, timeout=30).text  # keine Preise: nichts buchbar, kein Steuerhinweis
     assert not _buchen_spalte(html) and "Preise inklusive Umsatzsteuer" not in html and "<td></td></tr>" not in html
-    assert "auf Anfrage" in html
+    assert "Preis je Laufzeit" not in html and "auf Anfrage" not in html  # zwei Spalten, die nichts sagen
 
 
 def test_ohne_stripe_preise_ohne_buchen_spalte(ohne_stripe):
@@ -469,6 +472,24 @@ def test_buchung_zahlung_webhook_freigabe_ende_zu_ende(wb, wp_sitzung):
     assert _php(f"echo wp_json_encode( tamil_site_werbung_stand( tamil_site_werbung_buchung( {b['id']} ) ) );") == "geplant"
     assert _php(f"echo wp_json_encode( tamil_site_werbung_aktiv( tamil_site_werbung_buchung( {b['id']} ), '{b['start']}' ) );") is True
     assert "Werbemittel geprüft und freigegeben" in wb.protokoll(b["id"])
+
+
+def test_bezahlte_buchung_meldet_sich_und_export_fuer_die_buchhaltung(wb, wp_sitzung):
+    bid = wb.anlegen(platz="billboard", ab=3, tage=7, pruefung="offen")
+    _php(f"global $wpdb; $wpdb->update( tamil_site_werbung_tabelle( 'buchungen' ), array( 'firma' => '=Böse \"Formel\" GmbH', 'rechnungsadresse' => \"Weg 1\\n12345 Ort\" ), array( 'id' => {bid} ) ); echo 1;")
+    start = wb.buchung(bid)
+    brett = wp_sitzung.get(f"{URL}/wp-admin/index.php", timeout=60).text
+    assert "wartet auf eure Prüfung" in brett or "warten auf eure Prüfung" in brett
+    liste = wp_sitzung.get(f"{URL}/wp-admin/admin.php?page=tamil-werbung", timeout=60).text
+    assert 'class="pending-count"' in liste
+    einzeln = wp_sitzung.get(f"{URL}/wp-admin/admin.php?page=tamil-werbung&buchung={bid}", timeout=60).text
+    assert einzeln.count('onsubmit="return confirm(') == 2  # ablehnen und beenden
+    link = html_mod.unescape(re.search(r'href="([^"]*action=tamil_wb_buchungen[^"]*)"', liste).group(1))
+    r = wp_sitzung.get(link, timeout=60)
+    assert r.status_code == 200 and r.headers["Content-Type"].startswith("text/csv") and r.content.startswith(b"\xef\xbb\xbf")
+    zeile = next(z for z in csv.DictReader(io.StringIO(r.content.decode("utf-8-sig")), delimiter=";") if z["Buchungsnummer"] == start["nummer"])
+    assert zeile["Betrag brutto (EUR)"] == "50,00" and zeile["Firma"] == '\'=Böse "Formel" GmbH' and zeile["Rechnungsadresse"] == "Weg 1 12345 Ort"
+    assert wp_sitzung.get(re.sub(r"_wpnonce=\w+", "_wpnonce=falsch", link), timeout=60).status_code == 403
 
 
 def test_admin_handlung_ohne_nonce_oder_recht_abgewiesen(wb, wp_sitzung):
@@ -852,3 +873,20 @@ def test_deinstallation_entfernt_tabellen_und_option():
                  "tamil_site_werbung_angebote"):
         assert name in text
     assert "DROP TABLE IF EXISTS" in text
+
+
+def test_werben_ohne_preise_mit_anfrageformular(ohne_stripe):
+    """Ohne Preis und ohne Zahlung: keine leeren Spalten, das Formular steht auf derselben Seite und kennt den gewählten Platz."""
+    alt = _php("echo wp_json_encode( get_option( 'tamil_site_funktionen', array() ) );")
+    _php("""$f = (array) get_option( 'tamil_site_funktionen', array() ); $f['einreichungen'] = true; update_option( 'tamil_site_funktionen', $f );
+        $a = get_option( 'tamil_site_werbung_angebote' ); $a['plaetze']['sidebar']['preise'] = array(); update_option( 'tamil_site_werbung_angebote', $a, false ); echo 1;""")
+    try:
+        antwort = requests.get(f"{ohne_stripe}?anfrage=sidebar", timeout=30)
+        html = antwort.text
+        assert "Preis je Laufzeit" not in html and "Nächster freier Termin" not in html and "auf Anfrage" not in html
+        assert "?anfrage=sidebar#tf-werbung" in html and 'id="tf-werbung"' in html
+        assert 'name="tf[platz_zeitraum]" maxlength="300" value="Half Page, "' in html
+        assert "no-store" in antwort.headers.get("Cache-Control", "")
+        assert 'value="Half' not in requests.get(f"{ohne_stripe}?anfrage=quatsch", timeout=30).text
+    finally:
+        _php(f"update_option( 'tamil_site_funktionen', json_decode( '{json.dumps(alt or {})}', true ) ?: array() ); echo 1;")

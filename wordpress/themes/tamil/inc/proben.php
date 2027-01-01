@@ -444,8 +444,10 @@ function tamil_kontext( int $post_id, array $opt = array() ): string {
 			/* translators: %s: Datum oder Zeitraum eines vergangenen Termins */
 			$termin = sprintf( preg_match( '/^\d/', $termin ) ? __( 'war vom %s', 'tamil' ) : __( 'war am %s', 'tamil' ), $termin );
 		}
-		$ort = tamil_ort_kurz( (string) ( $e['ort'] ?? '' ) );
-		$ort = __( 'Ort folgt', 'tamil' ) === $ort ? '' : $ort;
+		$stand  = tamil_termin_stand( $e );
+		$termin = '' !== $stand ? $stand . ': ' . $termin : $termin;
+		$ort    = tamil_ort_kurz( (string) ( $e['ort'] ?? '' ) );
+		$ort    = __( 'Ort folgt', 'tamil' ) === $ort ? '' : $ort;
 	}
 	if ( '' === $ort ) {
 		$ort = trim( (string) get_post_meta( $post_id, 'ort', true ) );
@@ -631,8 +633,8 @@ function tamil_stadt_daten(): array {
 	}
 
 	$termine = array();
-	if ( function_exists( 'tamil_site_upcoming_events' ) && function_exists( 'tamil_site_event' ) ) {
-		$ids = array_map( 'intval', tamil_site_upcoming_events( 12, array( 'fields' => 'ids' ) )->posts );
+	if ( function_exists( 'tamil_site_termine_sicher' ) && function_exists( 'tamil_site_event' ) ) {
+		$ids = tamil_site_termine_sicher( 12 );
 		tamil_cache_fuellen( $ids );
 		foreach ( $ids as $id ) {
 			$e = tamil_site_event( $id );

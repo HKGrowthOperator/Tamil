@@ -21,6 +21,7 @@ function tamil_site_funktionen(): array {
 		'werbung'       => __( 'Werbebuchung', 'tamil-site' ),
 		'zustimmung'    => __( 'Cookie-Zustimmung', 'tamil-site' ),
 		'instagram'     => __( 'Instagram-Bibliothek (Reels)', 'tamil-site' ),
+		'lesezahlen'    => __( 'Lesezahlen (ohne Cookies)', 'tamil-site' ),
 	);
 }
 
@@ -38,6 +39,7 @@ function tamil_site_funktionen_datenversion(): array {
 		'verzeichnis'   => 4,
 		'zustimmung'    => 0,
 		'instagram'     => 0,
+		'lesezahlen'    => 6,
 	);
 }
 

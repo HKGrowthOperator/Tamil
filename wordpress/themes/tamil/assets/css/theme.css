@@ -196,6 +196,21 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-color: var(--rot); }
 .suchfeld { display: flex; gap: 8px; max-width: 640px; }
 .suchfeld input { flex: 1 1 auto; min-width: 0; }
+input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) brightness(0); } /* sonst blau */
+/* Vorschläge beim Tippen (suche.js): Liste unter dem Feld, im Kopf rechtsbündig und breiter als das Feld */
+.hat-suchliste { position: relative; }
+.suchliste {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40; padding: 4px;
+  max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--grund); color: var(--tinte); border: 1px solid var(--linie); border-radius: var(--radius-klein);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18); text-align: left;
+}
+.suchliste a { display: block; padding: 9px 10px; border-radius: 4px; font-size: 15px; line-height: 1.3; font-weight: 600; }
+.suchliste small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--leise); }
+.suchliste li + li { border-top: 1px solid var(--linie); }
+.suchliste a:hover, .suchliste [aria-selected="true"] a { background: var(--flaeche); color: var(--rot); }
+.suchliste [aria-selected="true"] a { outline: 2px solid var(--rot); outline-offset: -2px; }
+.kopf__suchfeld .suchliste { left: auto; width: 340px; top: calc(100% + 12px); }
 
 /* ---------- Kopf: rote Zeile mit Wortmarke, Rubriken, Datum und Suche; darunter die schwarze Zeile „Neu“ ---------- */
 /* Kopf in Tamil-Rot mit weißer Wortmarke (Theme 4.1.0; Luis, 8.12.2026). Weiß auf Tamil-Rot 6,6 : 1.
@@ -206,7 +221,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
                      bleibt beim Scrollen ganz stehen; ihre Höhe ändert sich nie (kein Layout-Sprung).
    Darunter die schwarze Zeile „Neu“ (44 px) mit den neuesten Schlagzeilen in Weiß; sie scrollt mit der Seite weg.
    Die Wortmarke hat das Seitenverhältnis 1920 : 519; Breite und Höhe stehen am Bild. */
-:root { --kopf-oben: 56px; --band-logo-breite: 88px; --band-logo-platz: 0px; }
+:root { --kopf-oben: 56px; --band-logo-breite: 100px; --band-logo-platz: 0px; }
 /* Der Kopf ist fest Tamil-Rot (4.3.1; Luis, 25.12.2026: „Der soll rot sein und sich in weiß färben“). Die Farbe steht
    am Kopf selbst, an der Kopfzeile und an der Rubrikzeile, nicht mehr in einer Zusatzebene mit Milchglas (4.2.0): Fiel die in einem
    Browser aus, stand weiße Schrift auf hellem Grund. Kein Filter, keine Transparenz, auch nicht beim Scrollen. */
@@ -273,7 +288,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
    transform zur Seite (kein Layout-Sprung, CLS 0) und bekommen rechts gleich viel Innenabstand. */
 .band__logo {
   position: absolute; left: 0; top: 0; bottom: 0; z-index: 2;
-  display: flex; align-items: center; justify-content: center; width: var(--band-logo-breite);
+  display: flex; align-items: center; width: var(--band-logo-breite); padding-left: var(--rand); /* auf der Kante des Logos oben */
   background: var(--rot); box-shadow: 1px 0 0 rgb(255 255 255 / 0.28); opacity: 0; visibility: hidden; transform: translateX(-12px);
 }
 .band__logo img { height: 20px; width: auto; }
@@ -380,7 +395,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .mehr li a[aria-current] { font-weight: 600; }
 
 @media (min-width: 600px) {
-  :root { --rand: 24px; --kopf-oben: 64px; --band-logo-breite: 104px; }
+  :root { --rand: 24px; --kopf-oben: 64px; --band-logo-breite: 126px; }
   .kopf__logo img { height: 40px; }
   .band__logo img { height: 24px; }
   .kopf__datum { display: block; }
@@ -391,8 +406,10 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 /* Tablet: etwas engere Abstände, damit alle Rubriken samt „Kontakt“ ab etwa 800 px neben „Mehr“ passen */
 @media (min-width: 600px) and (max-width: 1023px) {
-  .band__liste a, .mehr summary { padding: 0 10px; }
-  .band__liste a[aria-current]::after { left: 10px; right: 10px; }
+  .band__innen { padding: 0 calc(var(--rand) - 9px); } /* erste Rubrik und „Mehr“ auf der Kante von Logo und Text */
+  .band__liste a, .mehr summary { padding: 0 9px; }
+  .band__liste a[aria-current]::after { left: 9px; right: 9px; }
+  .band--steht { --band-logo-platz: calc(var(--band-logo-breite) - 10px); }
 }
 @media (min-width: 1024px) {
   :root { --rand: 40px; --kopf-oben: 0px; --band-hoehe: 64px; --band-steht: 64px; --band-innen: 9px; }
@@ -496,6 +513,12 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   background: currentColor; opacity: 0.7; vertical-align: -0.12em;
 }
 .meta__rubrik a { color: inherit; }
+.meta__neu { display: inline-block; }
+.meta__neu::before {
+  content: ""; display: inline-block; width: 1px; height: 0.95em; margin: 0 8px;
+  background: currentColor; opacity: 0.7; vertical-align: -0.12em;
+}
+@media (max-width: 479px) { .meta__neu { display: block; } .meta__neu::before { content: none; } } /* eigene Zeile statt Strich am Zeilenanfang */
 .meta__rubrik a:hover { text-decoration: underline; }
 /* Lange Wörter (Bundesverwaltungsgericht) mit Trennstrich statt hartem Umbruch; nur Wörter ab zehn Zeichen, je
    Teil mindestens vier */
@@ -840,11 +863,20 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .karte--meldung .titel { font-size: 20px; }
   .grafik--karte .grafik__inhalt { padding: 12px 16px 16px; }
 }
+/* ein einziger Beitrag (Suche, 404, Schlagwort): quer über die Breite, Bild links, Vorspann rechts, kein Loch daneben */
+@media (min-width: 768px) {
+  .karten--eins { grid-template-columns: minmax(0, 1fr); }
+  .karten--eins .anr { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 24px; align-items: center; }
+  .karten--eins .karte .rahmen { aspect-ratio: 16 / 9; }
+  .karten--eins .karte .titel { font-size: 24px; line-height: 1.18; }
+  .karten--eins .karte .vorspann { font-size: 19px; min-height: 0; margin: 0; -webkit-line-clamp: 6; line-clamp: 6; }
+}
 
 /* ---------- Seitenkopf, Blöcke und Listen (Rubrik, Suche, Archive, Termine, Seiten) ---------- */
 .seitenkopf { padding: 24px 0 8px; }
 .seitenkopf__titel { font-size: 28px; line-height: 1.15; font-weight: 700; letter-spacing: -0.01em; }
 .seitenkopf__zeile { margin-top: 6px; max-width: 40em; font-size: 17px; line-height: 1.5; color: var(--leise); }
+.suche-hinweis a { color: var(--rot); font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
 .seitenkopf .suchfeld { margin-top: 16px; }
 .seitenkopf .aktionen { margin-top: 4px; }
 .block { margin-top: 40px; }
@@ -898,9 +930,22 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   .tafel tr { padding: 10px 0; border-top: 1px solid var(--linie); }
   .tafel tbody tr:first-child, .tafel .land + tr { border-top: 0; }
   .tafel td, .tafel tbody th { padding: 0; border: 0; }
+  .inhalt .tafel { border-top: 0; }
+  .inhalt .tafel tr:not(.land) > * { padding: 0; border: 0; } /* sonst gälten die Linien von .inhalt td zusätzlich */
   .tafel .land { padding: 0; }
   .tafel .land th { padding: 16px 0 6px; border-bottom: 1px solid var(--linie-stark); }
 }
+
+/* Städte mit Programm (/stadt/ und „In anderen Städten“): Name und Zahl als eine große Trefferfläche je Zeile */
+.staedte { display: grid; margin: 0; padding: 0; list-style: none; }
+.staedte a { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--linie); text-decoration: none; }
+.staedte__name { font-size: 17px; font-weight: 650; }
+.staedte__was { font-size: 15px; color: var(--leise); text-align: right; }
+.staedte a:hover .staedte__name { color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.stadt-link, .tafel a.film { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.stadt-link:hover, .tafel a.film:hover { color: var(--rot); }
+@media (min-width: 600px) { .staedte { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
+@media (min-width: 1024px) { .staedte { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ---------- Kino und Termine: Fläche in Titan Red wie „Diese Woche“ ---------- */
 .woche--seite { margin-top: 32px; }
@@ -948,6 +993,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 
 /* Kommende Termine nach Monaten mit Filtern nach Land und Stadt (Knöpfe erst mit Skript sichtbar) */
 .filter { display: grid; gap: 10px; margin-top: 16px; }
+@media (scripting: none) { .filter { display: none; } } /* ohne Skript kann er nichts; mit Skript steht er von Anfang an da (kein Springen) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   min-height: 44px; padding: 0 14px; border: 1px solid var(--leise); border-radius: var(--radius-klein);
@@ -1038,6 +1084,9 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
   margin-top: 16px; border-top: 1px solid var(--linie);
   font-size: 14px; line-height: 1.35; color: var(--leise);
 }
+.artikel__vorbei { padding: 12px 0; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.artikel__vorbei strong { font-weight: 600; }
+.artikel__vorbei a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .artikel__teilen {
   display: inline-flex; align-items: center; min-height: 44px;
   color: var(--tinte); font-weight: 600;
@@ -1089,6 +1138,17 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .inhalt .gallery > br { display: none; }
 .inhalt .blocks-gallery-item figcaption, .inhalt .gallery-caption { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--leise); }
+/* Galerie-Block von heute: WordPress rechnet Breiten für eine Flex-Reihe (im Raster wurden daraus Briefmarken) und legt
+   die Unterschrift als Schleier über das Foto */
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image:not(#individual-image) { display: block; width: 100%; margin: 0; }
+.inhalt .wp-block-gallery.has-nested-images figure.wp-block-image:has(figcaption)::before { content: none; }
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image :is(img, a, .bild-auf) { width: 100%; }
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image img { height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-klein); }
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image figcaption.wp-element-caption {
+  position: static; max-height: none; margin: 4px 0 0; padding: 0; overflow: visible; background: none; color: var(--leise); font-size: 14px; line-height: 1.4;
+  text-align: left; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none;
+}
+.inhalt .wp-block-gallery > figcaption { grid-column: 1 / -1; }
 @media (min-width: 600px) {
   .inhalt .blocks-gallery-grid, .inhalt .wp-block-gallery:not(:has(> .blocks-gallery-grid)), .inhalt .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -1136,11 +1196,14 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .video-embed {
   aspect-ratio: 16 / 9; display: grid; place-content: center; justify-items: center; gap: 12px;
   padding: 24px; text-align: center; background: var(--rot); color: var(--hell);
+  border-radius: var(--radius); overflow: hidden;
 }
 .video-embed .video-load { min-height: 48px; padding: 0 20px; border: 1px solid var(--hell); border-radius: var(--radius-klein); background: var(--hell); color: var(--rot); font-weight: 600; cursor: pointer; }
 .video-embed .video-load:hover { background: var(--hell-leise); }
-.video-embed .video-hint { font-size: 14px; color: var(--hell-leise); }
+.video-embed .video-hint { font-size: 14px; }
 .video-embed .video-hint a { display: inline-flex; min-height: 44px; align-items: center; color: var(--hell); }
+a.video-load { display: inline-flex; align-items: center; text-decoration: none; }
+.video-embed--flach { aspect-ratio: auto; padding-block: 28px; }
 .video-embed.is-geladen { display: block; padding: 0; }
 .video-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
 
@@ -1166,13 +1229,15 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .quelle a { color: var(--rot); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .schlagworte { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 16px; font-size: 15px; }
 .schlagworte__titel { color: var(--leise); font-size: 13px; font-weight: 600; }
-.schlagworte a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.schlagworte a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .schlagworte a:hover { color: var(--rot); }
 /* Teilen (N-10): eine Knopfzeile, WhatsApp gefüllt, die übrigen Wege als leise Knöpfe gleicher Höhe; bricht am Handy
    in Zeilen um, die Knöpfe füllen jede Zeile (keine ungleichen Lücken) */
 .teilen { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--linie-stark); }
 .teilen__zeile { display: flex; flex-wrap: wrap; gap: 8px; }
 .teilen__zeile .knopf { flex: 1 1 auto; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.teilen__zeile:has([data-dienst][hidden]) .knopf { padding-inline: 10px; } /* drei Knöpfe in einer Zeile */
+.teilen__zeile [hidden] { display: none; }
 @media (min-width: 600px) {
   /* alle sechs Wege in einer Zeile der 560 px breiten Textspalte */
   .teilen__zeile { gap: 6px; }
@@ -1180,6 +1245,7 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 }
 .knopf-text { padding: 0; border: 0; background: none; cursor: pointer; }
 .autor { margin-top: 24px; font-size: 15px; line-height: 1.5; color: var(--leise); }
+.autor__fehler { display: table; padding-block: 10px; color: var(--tinte); text-decoration: underline; text-underline-offset: 0.18em; }
 .autor strong { color: var(--tinte); font-weight: 600; }
 .seiten-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 24px; }
 .seiten-links a, .seiten-links > span { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
@@ -1233,16 +1299,22 @@ input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; accent-
 .formular-wrap { margin-top: 16px; }
 /* Einreichen und Kontakt: Die Sprungliste wird mit Skript zur Auswahl, es steht nur das gewählte Formular da (app.js). Ohne Skript
    bleiben alle Formulare untereinander. */
-ul.formular-wahl:not([hidden]), .seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; padding: 0; list-style: none; max-width: none; }
-.kontakt__formulare > ul.formular-wahl:not([hidden]) { margin-top: 0; }
+ul.formular-wahl, .seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; padding: 0; list-style: none; max-width: none; }
+.kontakt__formulare > ul.formular-wahl { margin-top: 0; }
 .inhalt .formular-wahl li + li { margin-top: 0; }
 .formular-wahl a { display: inline-flex; align-items: center; text-decoration: none; }
 .formular-wahl a[aria-current] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
 .formular-wahl ~ [hidden] { display: none; }
+/* Bis app.js die Auswahl übernimmt, steht schon beim ersten Malen nur das erste Formular da: kein Springen beim Laden.
+   Ohne Skript greift das nicht, dann stehen alle Formulare untereinander. */
+@media (scripting: enabled) {
+  .formular-wahl:not(.ist-bereit) li:first-child a { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
+  .formular-wahl:not(.ist-bereit) ~ .tf ~ :is(.tf, h2, h3, h4),
+  .formular-wahl:not(.ist-bereit) ~ .kontakt__formular ~ .kontakt__formular { display: none; }
+}
 /* Maße aus dem Plugin halten „728 × 90“ und „768 px“ mit geschützten Leerzeichen zusammen; sonst darf die Zelle umbrechen */
-.tafel.plaetze .preis { white-space: nowrap; }
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
-.formular-wahl:not([hidden]) ~ .kontakt__formular { margin-top: 0; }
+.kontakt__formular[hidden] + .kontakt__formular { margin-top: 0; }
 .tf, .kontakt__formular { scroll-margin-top: 16px; } /* Sprung zum Formular: Luft unter dem festen Kopf */
 /* Rechtstexte außerhalb des Echtbetriebs: Hinweis „Entwurf“ unter dem Titel */
 .seite__entwurf { margin-top: 16px; border-top-color: var(--rot); }
@@ -1344,11 +1416,20 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 /* Verzeichnis */
 .vz-suche { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end; padding: 16px 0; border-top: 1px solid var(--linie-stark); border-bottom: 1px solid var(--linie); }
 .vz-suche .vz-aktion { margin: 0; }
-.vz-vorschlagen a, .vz-zurueck a, .vz-aenderung a, .vz-seiten a {
+/* Handy: Suche breit, Auswahl zu zweit nebeneinander, damit die ersten Einträge ohne langes Blättern zu sehen sind */
+@media (max-width: 480px) {
+  .vz-suche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .vz-suche > :is(:first-child, .vz-aktion) { grid-column: 1 / -1; }
+}
+.vz-einleitung { max-width: 42em; margin-bottom: 20px; }
+.vz-einleitung a { white-space: nowrap; }
+.vz-zahl { margin-top: 12px; font-size: 15px; color: var(--leise); }
+.vz-zahl a { margin-left: 8px; }
+.vz-zurueck a, .vz-aenderung a, .vz-seiten a {
   display: inline-flex; align-items: center; min-height: 44px; font-weight: 600;
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
 }
-.vz-vorschlagen a:hover, .vz-zurueck a:hover, .vz-aenderung a:hover, .vz-seiten a:hover { color: var(--rot); }
+.vz-zurueck a:hover, .vz-aenderung a:hover, .vz-seiten a:hover { color: var(--rot); }
 .vz-leer { padding: 16px 0; color: var(--leise); }
 .vz-liste { margin-top: 8px; border-top: 1px solid var(--linie-stark); list-style: none !important; padding: 0 !important; }
 .inhalt .vz-liste li + li { margin-top: 0; }
@@ -1363,6 +1444,9 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 .vz-angaben dt { padding-top: 8px; font-size: 13px; color: var(--leise); }
 .vz-angaben dd { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--linie); overflow-wrap: anywhere; }
 .vz-angaben dd a { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+.vz-angaben .vz-karte { display: flex; color: var(--rot); width: fit-content; margin-block: 0 -6px; }
+.vz-weitere { margin-top: 32px; }
+.vz-weitere__titel { font-size: 20px; line-height: 1.25; font-weight: 700; }
 
 /* Werbebuchung */
 .wb-werbung h2 { margin: 40px 0 8px; padding-top: 12px; border-top: 1px solid var(--linie-stark); font-size: 22px; }
@@ -1373,6 +1457,11 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 .wb-tabelle thead th { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--linie-stark); font-size: 13px; font-weight: 600; color: var(--leise); }
 .wb-tabelle td, .wb-tabelle tbody th { padding: 10px 12px 10px 0; border-top: 1px solid var(--linie); }
 .wb-tabelle tbody th { font-weight: 650; }
+.wb-wo { display: flex; gap: 14px; align-items: flex-start; }
+.wb-anfragen { display: inline-flex; align-items: center; min-height: 44px; margin: -11px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.inhalt .wb-knopf, .inhalt .wb-knopf:hover { text-decoration: none; }
+.wb-zahlung-aus > p + p { margin-top: 14px; }
+.wb-zahlung-aus + .wb-tabelle-wrap { margin-top: 24px; }
 .inhalt .wb-preise { list-style: none; padding: 0; }
 .inhalt .wb-preise li + li { margin-top: 2px; }
 .wb-platzhalter { font-style: normal; color: var(--leise); }
@@ -1383,6 +1472,9 @@ input[type="file"] { padding: 10px; font-size: 15px; }
   .wb-tabelle tr { padding: 10px 0; border-bottom: 1px solid var(--linie); }
   .wb-tabelle td, .wb-tabelle tbody th { border-top: 0; padding: 2px 0; }
   .wb-tabelle td[data-label]::before { font-weight: 600; color: var(--leise); }
+  .wb-tabelle td.wb-wo { display: flex; }
+  .wb-tabelle td.wb-wo[data-label]::before { content: none; }
+  .wb-anfragen { margin: 0; }
   /* Preis wie die anderen Angaben hinter der Beschriftung in derselben Zeile (Q2-11) */
   .wb-tabelle td[data-label] .wb-preise { display: inline; }
   .wb-tabelle td[data-label] .wb-preise li { display: inline; }
@@ -1391,6 +1483,7 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 /* breite Tabelle: die letzte Spalte („auf Anfrage“, Termin) bricht nicht um (Q2-11) */
 @media (min-width: 641px) {
   .wb-tabelle td:last-child { white-space: nowrap; }
+  .wb-tabelle .wb-preise li { white-space: nowrap; }
 }
 
 /* Cookie-Zustimmung: Hinweis unten und Dialog, ohne Radius und Schatten */
@@ -1653,7 +1746,26 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .aligncenter { margin-left: auto; margin-right: auto; }
 .wp-block-image img { border-radius: var(--radius); }
 .wp-block-separator { border: 0; border-top: 1px solid var(--linie); }
-.wp-block-button__link { border-radius: var(--radius-klein); }
+.wp-block-button__link, .wp-block-file .wp-block-file__button { border-radius: var(--radius-klein); }
+.inhalt .wp-element-button { text-decoration: none; }
+.wp-block-image .alignleft, .wp-block-image.alignleft { margin: 0.3em 1.4em 1em 0; }
+.wp-block-image .alignright, .wp-block-image.alignright { margin: 0.3em 0 1em 1.4em; }
+.inhalt .wp-block-details { border-block: 1px solid var(--linie); }
+.inhalt .wp-block-details + .wp-block-details { margin-top: -1px; }
+.inhalt .wp-block-details summary { justify-content: space-between; gap: 16px; }
+.inhalt .wp-block-details summary::after { content: "+"; font-size: 22px; font-weight: 400; color: var(--rot); }
+.inhalt .wp-block-details[open] summary::after { content: "\2212"; }
+.wp-block-video video { border-radius: var(--radius); }
+.wp-block-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.wp-block-file .wp-block-file__button { margin: 0; }
+.inhalt p.has-drop-cap:not(:focus)::first-letter { margin: 0.06em 0.1em 0 0; font-size: 3.4em; line-height: 0.8; font-weight: 800; color: var(--rot); }
+/* Tabelle wie überall auf der Website: nur waagerechte Linien, lange Wörter nicht mitten durchtrennen */
+.inhalt .wp-block-table :is(th, td) { border: 0; border-top: 1px solid var(--linie); padding: 10px 12px 10px 0; word-break: normal; overflow-wrap: break-word; hyphens: auto; }
+.inhalt .wp-block-table thead { border: 0; }
+.inhalt .wp-block-table thead th { border: 0; border-bottom: 1px solid var(--linie-stark); padding-block: 8px; }
+.inhalt .wp-block-media-text { margin-block: 1.5em; }
+.inhalt .wp-block-media-text .wp-block-media-text__content > :last-child { margin-bottom: 0; }
+@media (max-width: 600px) { .inhalt .wp-block-media-text.is-stacked-on-mobile .wp-block-media-text__content { padding: 12px 0 0; } }
 
 /* ---------- Bewegung beim Scrollen: Variante D (Wahl von Luis am 16.11.2026) ----------
    Quelle: design/richtungen/klar2/bewegung/ (#d). Kopf und Fläche hängen am Scrollweg, große Bilder und Blocktitel
@@ -1974,7 +2086,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 
 /* „Tamil in meiner Stadt“: auf Weiß mit der Linie in Titan; Kino und Termine in einer Reihe, darunter die Bühne
    „Aus der Stadt“ (gebaut wie die Küche). Ein leeres Fach belegt keine Kartenfläche, dafür steht ein Satz. */
-.stadt { margin-top: 44px; }
+:where(section).stadt { margin-top: 44px; } /* nicht die Spalte „Stadt“ der Kinotafeln */
 .stadt--oben { margin-top: 0; padding-top: 14px; margin-bottom: 32px; }
 .stadt__kopf { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; border-top: 2px solid var(--linie-stark); padding-top: 11px; }
 .stadt__titel { font-size: 24px; line-height: 1.2; font-weight: 700; }
@@ -2034,7 +2146,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .stadt__reihe[data-karten="1"] .stadt__karten .grafik__orte { min-height: 0; }
 }
 @media (min-width: 1024px) {
-  .stadt { margin-top: 56px; }
+  :where(section).stadt { margin-top: 56px; }
   .stadt--oben { margin-top: 0; padding-top: 24px; margin-bottom: 16px; }
   .stadt__titel { font-size: 28px; }
   .stadt__reihe { column-gap: 24px; }
@@ -2279,6 +2391,18 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
     position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
   #diese-woche .woche__raster:not(.ohne-gross.ohne-klein):has(.woche__gruppe--kino li:nth-child(2)) > .woche__gruppe--kino li.grafik { position: relative; flex: 1 1 auto; }
+  #diese-woche .woche__raster:not(.ohne-gross.ohne-klein) > .woche__gruppe--kino > ul:has(> li:nth-child(2)) { gap: 16px; }
+}
+/* Am Desktop stehen die kleine Kachel und zwei Kinokarten übereinander: drei gleiche Höhen, überall 24 px Abstand.
+   Zeilen 1fr und 2fr teilen ohne den zweiten Abstand (24 px), sein Drittel (8 px) wandert unter die Kachel. */
+@media (min-width: 1024px) {
+  #diese-woche .woche__raster:not(.ohne-gross.ohne-klein) > .woche__gruppe--kino > ul:has(> li:nth-child(2)) { gap: 24px; }
+  #diese-woche .woche__raster:not(.ohne-gross, .ohne-klein):has(.woche__gruppe--kino li:nth-child(2):last-child) { grid-template-rows: minmax(0, 1fr) minmax(0, 2fr) auto; }
+  #diese-woche .woche__raster:not(.ohne-gross, .ohne-klein):has(.woche__gruppe--kino li:nth-child(2):last-child) > .kachel--klein { margin-bottom: 8px; min-height: 0; }
+  #diese-woche .woche__raster:not(.ohne-gross, .ohne-klein):has(.woche__gruppe--kino li:nth-child(2):last-child) > .kachel--klein .rahmen { aspect-ratio: auto; }
+  #diese-woche .woche__raster:not(.ohne-gross, .ohne-klein):has(.woche__gruppe--kino li:nth-child(2):last-child) > .woche__gruppe--kino { margin-top: -8px; }
+  #diese-woche .woche__raster:not(.ohne-gross, .ohne-klein):has(.woche__gruppe--kino li:nth-child(2):last-child) > .woche__gruppe--kino li.grafik { flex: 1 1 0; min-height: 0; }
+  #diese-woche .woche__raster:not(.ohne-gross, .ohne-klein):has(.woche__gruppe--kino li:nth-child(2):last-child) > .woche__gruppe--kino li.grafik .rahmen { aspect-ratio: auto; min-height: 0; }
 }
 @media (min-width: 600px) and (max-width: 1023px) {
   #diese-woche .woche__raster:not(.ohne-klein):has(.woche__gruppe--kino li:only-child) { grid-template-areas: "gross gross" "klein kino" ". kino" "termin termin"; }
@@ -2350,6 +2474,15 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .artikel::after { content: "Beitrag: " attr(data-url); display: block; margin-top: 16px; font-size: 12px; }
   body { background: #fff; }
   .woche { background: none; color: var(--tinte); }
+  /* Papier ist weiß: Wortmarke schwarz statt unsichtbar weiß; nichts drucken, was nur am Bildschirm etwas tut */
+  .kopf__logo img { filter: brightness(0); }
+  .autor__fehler, .schlagworte { display: none !important; }
+  .inhalt p { orphans: 3; widows: 3; }
+}
+
+/* Windows-Kontrastmodus: Der Browser ersetzt das Rot der Kopfzeile, die weiße Wortmarke behält ihre Fläche */
+@media (forced-colors: active) {
+  .kopf__logo { forced-color-adjust: none; background: var(--rot); padding-inline: 8px; }
 }
 
 
@@ -2668,3 +2801,32 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 
 /* „Weitere Meldungen“ am Desktop: 20 px unter der Überschrift wie in allen Blöcken, vorher 40 (4.5.0) */
 @media (min-width: 1024px) { .oben .meldungen .neben.karten.top__weitere { margin-top: 20px; } }
+
+/* Fotos im Artikel groß ansehen (4.6.0, assets/js/bilder.js): Bild ganz auf Schwarz, weitere daneben zum Wischen */
+.inhalt .bild-auf { display: block; width: fit-content; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--radius-klein); background: none; cursor: zoom-in; }
+.inhalt :is(.blocks-gallery-item, .gallery-item, .wp-block-gallery) .bild-auf { width: 100%; }
+.foto-offen { overflow: hidden; }
+.foto-feld { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
+.foto-feld[open] { display: flex; flex-direction: column; }
+.foto-feld::backdrop { background: #000; }
+.foto-feld__leiste { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); font-size: 15px; }
+.foto-feld button { font: inherit; color: #fff; background: none; border: 0; cursor: pointer; }
+.foto-feld__zu { min-height: 44px; margin-right: -12px; padding: 0 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.foto-feld__bahn { display: flex; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.foto-feld__bahn::-webkit-scrollbar { display: none; }
+.foto-feld__bahn > figure { display: flex; flex: 0 0 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; margin: 0; padding: 0 0 max(24px, env(safe-area-inset-bottom)); scroll-snap-align: start; scroll-snap-stop: always; }
+.foto-feld__bahn img { display: block; min-height: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.foto-feld__bahn figcaption { flex: none; max-width: 42em; padding: 0 16px; font-size: 15px; line-height: 1.4; text-align: center; }
+.foto-feld :focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.foto-feld__bahn:focus-visible { outline: 0; } /* füllt das Fenster, ein Rahmen sagte nichts */
+.foto-feld__blatt { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .foto-feld__blatt { display: block; position: absolute; top: 50%; width: 56px; height: 72px; margin-top: -36px; }
+  .foto-feld__blatt--zurueck { left: 8px; }
+  .foto-feld__blatt--weiter { right: 8px; }
+  .foto-feld__blatt::before { content: ""; display: block; width: 16px; height: 16px; margin: auto; border: solid #fff; border-width: 3px 3px 0 0; transform: rotate(45deg); }
+  .foto-feld__blatt--zurueck::before { transform: rotate(-135deg); }
+  .foto-feld__blatt:disabled { opacity: 0.25; cursor: default; }
+  .foto-feld--eins .foto-feld__blatt { display: none; }
+  .foto-feld:not(.foto-feld--eins) .foto-feld__bahn > figure { padding-inline: 72px; }
+}

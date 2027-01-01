@@ -196,7 +196,7 @@ def test_ungebuchter_platz_zeigt_eigenanzeige_mit_label_und_bild(wp_cli):
     assert 'class="ad ad-footer ad-anzeige ad-bild"' in html and '<span class="ad-label">Anzeige</span>' in html
     assert _attr(_img(html), "alt").strip()
     # Bildgrößen aus den Formaten (728 × 90 ab 768 px, am Handy Spaltenbreite, dazwischen 320 × 100)
-    assert 'sizes="(min-width: 768px) 728px, (max-width: 599px) 100vw, 320px"' in html
+    assert 'sizes="(min-width: 768px) 728px, (max-width: 599px) and (min-resolution: 2.5dppx) 50vw, (max-width: 599px) 100vw, 320px"' in html
 
 
 def test_seite_mit_eigenanzeigen_nennt_ihre_bildnachweise_im_fuss(wp, wp_cli, seite_production):
