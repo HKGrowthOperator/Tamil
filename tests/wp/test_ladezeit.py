@@ -35,3 +35,9 @@ def test_webp_guete_und_sizes(wp_cli):
     assert r[:2] == [78, 82]
     assert r[2] == "(min-width: 1024px) 780px, (min-resolution: 2.5dppx) calc(calc(100vw - 32px) * 0.67), calc(100vw - 32px)"
     assert r[3:] == ["(min-resolution: 2.5dppx) calc(100vw * 0.67), 100vw", "(max-width: 300px) 100vw", ""]
+
+
+def test_lazy_bilder_ohne_auto_sizes(wp):
+    """„sizes=auto“ hebelt die Regel für dreifache Pixeldichte in Chrome aus (ein Viertel mehr Bilddaten am Handy)."""
+    html = wp.get("/").text
+    assert "2.5dppx" in html and 'sizes="auto' not in html

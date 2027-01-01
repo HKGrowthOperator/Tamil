@@ -277,6 +277,7 @@ function tamil_site_eigenanzeige_sizes( string $platz ): string {
 	if ( (int) $f['ab'] && tamil_site_werbung_zwei_bilder( $platz ) ) {
 		$sizes[] = sprintf( '(min-width: %1$dpx) %2$dpx', (int) $f['ab'], (int) $f['desktop'][0] );
 	}
+	$sizes[] = '(max-width: 599px) and (min-resolution: 2.5dppx) 50vw'; // dreifache Dichte: die Fassung mit 600 px genügt
 	$sizes[] = '(max-width: 599px) 100vw';
 	$sizes[] = (int) $f['mobil'][0] . 'px';
 	return implode( ', ', $sizes );

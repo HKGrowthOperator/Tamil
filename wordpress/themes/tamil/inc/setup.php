@@ -102,6 +102,10 @@ function tamil_bild_sizes_handy( $attr ): array {
 }
 add_filter( 'wp_get_attachment_image_attributes', 'tamil_bild_sizes_handy', 20 );
 
+// „sizes=auto“ (WordPress ab 6.7) würde die Regel oben in Chrome bei allen später geladenen Bildern aushebeln: Der
+// Browser rechnet dann wieder mit dreifacher Dichte. Die Größen stehen an jeder Stelle des Themes genau fest.
+add_filter( 'wp_img_tag_add_auto_sizes', '__return_false' );
+
 /**
  * Bildgrößen in der Mediathek wählbar machen.
  */
