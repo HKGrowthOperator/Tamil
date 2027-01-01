@@ -165,7 +165,10 @@ function tamil_kopf_neu(): array {
 			array_values(
 				array_filter(
 					tamil_ids(
-						array( 'posts_per_page' => 10 ),
+						array(
+							'posts_per_page' => 10,
+							'date_query'     => array( array( 'after' => '90 days ago' ) ), // „Neu“ heißt neu: sonst bleibt die Zeile weg
+						),
 						array( (int) tamil_start_auswahl()['lead'] )
 					),
 					static function ( $id ) use ( $heute ): bool {

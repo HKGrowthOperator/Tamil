@@ -107,6 +107,19 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 		</section>
 	<?php endif; ?>
 	<?php get_template_part( 'template-parts/pagination' ); ?>
+	<?php
+	// Eine Rubrik mit ein bis drei Beiträgen wirkte sonst leer: darunter das Neueste von der ganzen Website
+	if ( $tamil_lead && ! $tamil_ids && (int) $GLOBALS['wp_query']->found_posts < 4 ) {
+		get_template_part(
+			'template-parts/zuletzt',
+			null,
+			array(
+				'ohne' => array_merge( array( $tamil_lead ), $tamil_seite ),
+				'zahl' => 3,
+			)
+		);
+	}
+	?>
 
 	<?php if ( ! $tamil_lead && ! $tamil_ids ) : ?>
 		<section class="block leer">
