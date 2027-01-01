@@ -333,6 +333,16 @@ def _a5(d: dict, jetzt: datetime) -> dict:
     return _r(True, "kein Termin")
 
 
+def _a5_absage(store, d: dict, ergebnis: dict) -> dict:
+    """Spricht eine Quelle der Story von Absage oder Verschiebung und der Beitrag nicht, wartet der Termin."""
+    from .waechter import absage_quelle
+
+    if not ergebnis["ok"] or d.get("typ") != "event":
+        return ergebnis
+    q = absage_quelle(store, d)
+    return _r(False, f"Termin vielleicht abgesagt oder verschoben: „{(q['titel'] or q['auszug'] or '')[:120]}“") if q else ergebnis
+
+
 def _a6(store, konf: Konfig, jetzt: datetime) -> dict:
     n = heute_freigegeben(store, jetzt)
     if n >= konf.tag:
@@ -356,7 +366,7 @@ def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
     weit = umfang_weit(store, settings, konf)
     return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story),
-            "A4": _a4(store, settings, d), "A5": _a5(d, jetzt), "A6": _a6(store, konf, jetzt),
+            "A4": _a4(store, settings, d), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt),
             "A7": _a7(store, settings)}
 
 

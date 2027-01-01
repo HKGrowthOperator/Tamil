@@ -264,7 +264,7 @@ def test_website_weg_weicht_nicht_auf_den_core_weg_aus(env):
         def json(self):
             return {}
 
-    for antwort in (requests.Timeout("x"), Resp(503)):
+    for antwort in (requests.Timeout("x"), Resp(503), Resp(401), Resp(403)):
         with pytest.raises(requests.ConnectionError):
             make_client("https://www.tamil.de", "u", "p", Session(antwort))
     assert isinstance(make_client("https://www.tamil.de", "u", "p", Session(Resp(404))), WordPress)

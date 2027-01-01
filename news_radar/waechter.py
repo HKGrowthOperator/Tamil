@@ -212,6 +212,16 @@ _ABSAGE_RE = re.compile(r"\b(?:abgesagt\w*|absage|entfällt|fällt aus|verschobe
                         r"ரத்து|ஒத்திவை", re.I)
 
 
+def absage_quelle(store, d: dict) -> dict | None:
+    """Erste Quelle der Story, die von Absage oder Verschiebung spricht, wenn der Entwurf selbst nichts davon sagt."""
+    if not d.get("story_id") or _ABSAGE_RE.search(f"{d.get('titel') or ''} {d.get('teaser') or ''} {d.get('inhalt_html') or ''}"):
+        return None
+    for q in store.db.execute("SELECT titel, auszug FROM source_documents WHERE story_id = ? ORDER BY id", (d["story_id"],)):
+        if _ABSAGE_RE.search(f"{q['titel'] or ''} {q['auszug'] or ''}"):
+            return dict(q)
+    return None
+
+
 def _absagen(store, jetzt: datetime) -> list[Problem]:
     """Ein veröffentlichter Termin steht bevor, und eine spätere Quelle derselben Story spricht von Absage oder
     Verschiebung. Erledigt, sobald jemand den Beitrag danach bearbeitet oder zurückzieht."""

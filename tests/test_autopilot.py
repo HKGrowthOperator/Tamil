@@ -195,6 +195,17 @@ def test_termin_in_der_zukunft_und_kino_ab_heute(store, settings):
     assert zustand(store, e)["zustand"] == zustand(store, k)["zustand"] == "vorgemerkt"
 
 
+def test_abgesagter_termin_geht_nicht_automatisch_raus(store, settings):
+    did = entwurf(store, typ="event", event_datum="2026-12-28T18:00")
+    autopilot.lauf(store, settings, AN, jetzt=MITTAG)
+    assert zustand(store, did)["zustand"] == "vorgemerkt"
+    repo.dokument_hinzufuegen(store, store.get_draft(did)["story_id"], url="https://q.de/2", titel="Lichterfest in Hamm abgesagt")
+    takt(store, settings, AN, MITTAG + timedelta(minutes=3), MITTAG + timedelta(minutes=40))
+    assert store.get_draft(did)["status"] == "neu" and "abgesagt" in " ".join(zustand(store, did)["gruende"])
+    store.update_draft(did, titel="Lichterfest in Hamm verschoben")  # der Beitrag meldet es selbst
+    assert autopilot.pruefen(store, settings, store.get_draft(did), AN, MITTAG)["A5"]["ok"]
+
+
 def test_bild_ohne_lizenz_wartet(store, settings):
     did = entwurf(store)
     store.update_draft(did, bild_datei="x.jpg", bild_alt="Ein Tempel in Hamm am Abend", bild_origin="commons")
