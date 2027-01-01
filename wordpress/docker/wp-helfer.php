@@ -451,7 +451,59 @@ function tamil_c_testsystem(): void {
 		$merker['lesezahlen'] = gmdate( 'c' );
 		WP_CLI::log( 'Lesezahlen eingeschaltet (nur Testsystem).' );
 	}
+	if ( empty( $merker['textbilder'] ) ) {
+		tamil_c_textbilder( __DIR__ . '/inhalte/textbilder' );
+		$merker['textbilder'] = gmdate( 'c' );
+	}
 	update_option( 'tamil_c_testsystem', $merker, false );
+}
+
+/**
+ * Bilder im Text übernommener Beiträge: Der Import aus dem Prototyp ließ dort „img/p123-1.jpg“ stehen, eine Adresse, die
+ * es auf der Website nicht gibt. Die Dateien kommen aus dem Ordner in die Mediathek, der Text zeigt danach auf sie.
+ */
+function tamil_c_textbilder( string $ordner ): void {
+	global $wpdb;
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$zahl = 0;
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- einmalig beim Start
+	foreach ( $wpdb->get_results( "SELECT ID, post_content FROM {$wpdb->posts} WHERE post_type = 'post' AND post_content LIKE '%src=\"img/p%'" ) as $p ) {
+		$html = (string) preg_replace_callback(
+			'#\ssrc="img/(p\d+-\d+\.jpg)"#',
+			static function ( array $m ) use ( $ordner, $p, &$zahl ): string {
+				$quelle = $ordner . '/' . $m[1];
+				$datei  = is_readable( $quelle ) ? wp_upload_bits( $m[1], null, (string) file_get_contents( $quelle ) ) : array( 'error' => 'fehlt' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- lokale Datei aus dem Image
+				$anh    = empty( $datei['error'] ) ? (int) wp_insert_attachment(
+					array(
+						'post_mime_type' => 'image/jpeg',
+						'post_title'     => get_the_title( (int) $p->ID ),
+						'post_status'    => 'inherit',
+					),
+					$datei['file'],
+					(int) $p->ID
+				) : 0;
+				if ( ! $anh ) {
+					WP_CLI::warning( "Bild im Text nicht übernommen: {$m[1]}" );
+					return $m[0];
+				}
+				wp_update_attachment_metadata( $anh, wp_generate_attachment_metadata( $anh, $datei['file'] ) );
+				++$zahl;
+				return ' class="wp-image-' . $anh . '" src="' . esc_url( (string) wp_get_attachment_url( $anh ) ) . '"';
+			},
+			$p->post_content
+		);
+		if ( $html !== $p->post_content ) {
+			wp_update_post(
+				array(
+					'ID'           => (int) $p->ID,
+					'post_content' => wp_slash( $html ),
+				)
+			);
+		}
+	}
+	if ( $zahl ) {
+		WP_CLI::log( "{$zahl} Bilder in Texten übernommen." );
+	}
 }
 
 /**

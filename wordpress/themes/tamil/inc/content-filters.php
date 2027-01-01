@@ -176,10 +176,20 @@ add_filter( 'the_content', 'tamil_kino_liste_ersetzen', 15 );
 /**
  * Reste der alten Seite im Text nicht anzeigen: das Teilen-Feld des alten WhatsApp-Plugins („Share on: WhatsApp“, steht
  * über der neuen Teilen-Leiste und verlinkt auf www.tamil.de) und Bilder unter www.tamil.de/wp-content/uploads/ (auf
- * die eigenen Uploads umgeschrieben oder, ohne lokale Datei, weggelassen). Der gespeicherte Inhalt bleibt unverändert.
+ * die eigenen Uploads umgeschrieben oder, ohne lokale Datei, weggelassen). Ebenso Bilder ohne brauchbare Adresse
+ * („img/a.jpg“, „file:///…“ aus einem Textprogramm): Statt des Symbols für ein fehlendes Bild steht dort nichts; der
+ * Redaktion nennen Prüfliste und Linkprüfung sie. Der gespeicherte Inhalt bleibt unverändert.
  */
 function tamil_inhalt_altreste( string $content ): string {
-	return tamil_alte_uploads( tamil_altreste_entfernen( $content ) );
+	$content = tamil_alte_uploads( tamil_altreste_entfernen( $content ) );
+	if ( ! preg_match( '#<img\b[^>]*\ssrc\s*=\s*["\'](?!https?:|/|data:image/)#i', $content ) ) {
+		return $content;
+	}
+	$content = (string) preg_replace( '#<img\b[^>]*\ssrc\s*=\s*(["\'])(?!https?:|/|data:image/).*?\1[^>]*>#is', '', $content );
+	do { // leere Hüllen darum, auch verschachtelte
+		$content = (string) preg_replace( '#<(figure|a|p)\b[^>]*>\s*</\1>#i', '', $content, -1, $zahl );
+	} while ( $zahl );
+	return $content;
 }
 add_filter( 'the_content', 'tamil_inhalt_altreste', 1 );
 
