@@ -32,6 +32,9 @@ function tamil_site_sicherheit_kopfzeilen( $kopf ): array {
 }
 add_filter( 'wp_headers', 'tamil_site_sicherheit_kopfzeilen' );
 
+// Kein Gravatar: WordPress fragte sonst für jedes Konto der Redaktion ein Bild bei einem fremden Dienst ab
+add_filter( 'pre_option_show_avatars', '__return_zero' );
+
 add_filter( 'xmlrpc_enabled', '__return_false' );
 add_filter( 'xmlrpc_methods', '__return_empty_array' );
 remove_action( 'wp_head', 'rsd_link' );

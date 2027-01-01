@@ -33,3 +33,7 @@ def test_neue_wordpress_version_steht_in_der_uebersicht(wp_cli):
             $t = implode( '|', array_column( tamil_site_wordpress_veraltet( array() ), 'text' ) ); remove_filter( 'pre_site_transient_update_core', $f ); return $t; };
         echo $mit( '99.1' ), '#', $mit( '1.0' );""")
     assert "WordPress 99.1 ist erschienen" in r and r.endswith("#")
+
+
+def test_kein_gravatar(wp_cli):
+    assert wp_cli("echo (int) get_option( 'show_avatars' ), strlen( (string) get_avatar( 1 ) );") == "00"
