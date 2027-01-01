@@ -362,6 +362,14 @@ function tamil_site_umzug_ausfuehren(): void {
 			/* translators: %d: Anzahl */
 			$text = $zahl ? sprintf( _n( 'Geprüft: %d Link oder Bild braucht eine Korrektur.', 'Geprüft: %d Links oder Bilder brauchen eine Korrektur.', $zahl, 'tamil-site' ), $zahl ) : __( 'Geprüft: alles in Ordnung.', 'tamil-site' );
 			break;
+		case 'bilder':
+			$zahl   = tamil_site_fremdbilder_holen( absint( $_POST['beitrag'] ?? 0 ) );
+			$fehler = $zahl['nicht'] > 0;
+			/* translators: %d: Anzahl */
+			$text = sprintf( _n( '%d Bild in die Mediathek geholt.', '%d Bilder in die Mediathek geholt.', $zahl['geholt'], 'tamil-site' ), $zahl['geholt'] );
+			/* translators: %d: Anzahl */
+			$text .= $fehler ? ' ' . sprintf( _n( '%d ließ sich nicht laden und blieb im Text, wie es war.', '%d ließen sich nicht laden und blieben im Text, wie sie waren.', $zahl['nicht'], 'tamil-site' ), $zahl['nicht'] ) : '';
+			break;
 		case 'vergessen':
 			tamil_site_tote_vergessen( tamil_site_normalize_path( (string) wp_unslash( $_POST['alt'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Schlüssel einer vorhandenen Liste
 			$text = __( 'Adresse aus der Liste entfernt.', 'tamil-site' );

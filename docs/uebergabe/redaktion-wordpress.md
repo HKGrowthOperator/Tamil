@@ -25,6 +25,7 @@ oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion sp
 | Lesezahlen | Startseite der Verwaltung „Meistgelesen“, ausführlich unter Beiträge → Lesezahlen | Welche Artikel gelesen werden und ob die Leser von Google, WhatsApp oder Instagram kommen. Einschalten: Einstellungen → Tamil.de Website → Funktionen |
 | Konzert-Tickets | Design → Customizer → Production | Der Ticket-Knopf verschwindet nach dem eingetragenen letzten Tag |
 | Tote Links, alte Adressen | Werkzeuge → Umzug und alte Adressen | Siehe [umzug-wordpress.md](umzug-wordpress.md) |
+| Bilder von anderen Websites | Werkzeuge → Umzug und alte Adressen, „Bilder in die eigene Mediathek holen“ | Je Beitrag ein Klick: Dateien kommen in die Mediathek, der Text zeigt danach auf sie. Nur für Bilder, die ihr zeigen dürft |
 
 Besucher bekommen fertige Seiten aus einem Speicher (fünf Minuten). Er leert sich bei jeder Änderung von selbst, von Hand
 ist nichts zu tun. Wer angemeldet ist, sieht immer den neuesten Stand. Abschalten lässt er sich in `wp-config.php` mit

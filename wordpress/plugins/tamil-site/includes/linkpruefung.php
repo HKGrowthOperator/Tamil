@@ -170,6 +170,91 @@ function tamil_site_links_offen(): array {
 }
 
 /**
+ * Bilder, die ein Beitrag von anderen Websites lädt, in die eigene Mediathek holen und im Text austauschen. Danach
+ * erfährt keine fremde Website mehr, wer den Artikel liest, und das Bild bleibt auch, wenn es dort verschwindet.
+ * Woher es kam, steht am Bild (Feld _tamil_bild_herkunft). Was sich nicht laden lässt, bleibt unverändert.
+ *
+ * @return array{geholt:int,nicht:int}
+ */
+function tamil_site_fremdbilder_holen( int $post_id ): array {
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	$zahl   = array(
+		'geholt' => 0,
+		'nicht'  => 0,
+	);
+	$fertig = array();
+	$html   = (string) get_post_field( 'post_content', $post_id, 'raw' );
+	$neu    = (string) preg_replace_callback(
+		'/<img\b[^>]*>/i',
+		static function ( array $m ) use ( $post_id, &$zahl, &$fertig ): string {
+			if ( ! preg_match( '/\ssrc\s*=\s*(["\'])(.*?)\1/is', $m[0], $q ) || in_array( tamil_site_bildquelle( $q[2] ), array( '', 'kaputt' ), true ) ) {
+				return $m[0];
+			}
+			$url = html_entity_decode( $q[2], ENT_QUOTES | ENT_HTML5 );
+			$url = str_starts_with( $url, '//' ) ? 'https:' . $url : $url;
+			if ( ! isset( $fertig[ $url ] ) ) {
+				$fertig[ $url ] = tamil_site_bild_holen( $url, $post_id );
+				++$zahl[ $fertig[ $url ] ? 'geholt' : 'nicht' ];
+			}
+			$eigen = $fertig[ $url ] ? (string) wp_get_attachment_url( $fertig[ $url ] ) : '';
+			if ( '' === $eigen ) {
+				return $m[0];
+			}
+			// Größen und Kennung des alten Bilds gelten für das neue nicht; WordPress ergänzt sie beim Ausgeben selbst.
+			$tag = (string) preg_replace( '/\s(?:srcset|sizes)\s*=\s*(["\']).*?\1/is', '', str_replace( $q[0], ' src="' . esc_url( $eigen ) . '"', $m[0] ) );
+			return (string) preg_replace( '/\bwp-image-\d+\b/', 'wp-image-' . $fertig[ $url ], $tag );
+		},
+		$html
+	);
+	if ( $neu !== $html && '' !== $neu ) {
+		wp_update_post(
+			array(
+				'ID'           => $post_id,
+				'post_content' => wp_slash( $neu ),
+			)
+		);
+	}
+	return $zahl;
+}
+
+/**
+ * Ein Bild herunterladen und in der Mediathek ablegen.
+ *
+ * @return int Bild oder 0.
+ */
+function tamil_site_bild_holen( string $url, int $post_id ): int {
+	$datei = download_url( $url, 20 ); // nur öffentliche Adressen (wp_safe_remote_get)
+	if ( is_wp_error( $datei ) ) {
+		return 0;
+	}
+	// Der Inhalt entscheidet über die Endung, nicht die Adresse („bild.php?id=7“); SVG und anderes bleibt draußen.
+	$art = array(
+		'image/jpeg' => 'jpg',
+		'image/png'  => 'png',
+		'image/gif'  => 'gif',
+		'image/webp' => 'webp',
+		'image/avif' => 'avif',
+	)[ (string) wp_get_image_mime( $datei ) ] ?? '';
+	$id  = '' === $art ? 0 : media_handle_sideload(
+		array(
+			'name'     => sanitize_file_name( pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_FILENAME ) . '.' . $art ),
+			'tmp_name' => $datei,
+		),
+		$post_id
+	);
+	if ( file_exists( $datei ) ) {
+		wp_delete_file( $datei );
+	}
+	if ( ! $id || is_wp_error( $id ) ) {
+		return 0;
+	}
+	update_post_meta( $id, '_tamil_bild_herkunft', esc_url_raw( $url ) );
+	return $id;
+}
+
+/**
  * Abschnitt auf der Seite „Umzug und alte Adressen“.
  */
 function tamil_site_links_abschnitt(): void {
@@ -217,6 +302,23 @@ function tamil_site_links_abschnitt(): void {
 		</tbody>
 	</table>
 	<?php
+	$von_fremd = array_unique( wp_list_pluck( array_filter( $funde, static fn( array $f ): bool => in_array( $f['art'], array( 'bild', 'fremdbild' ), true ) && ! in_array( tamil_site_bildquelle( $f['url'] ), array( '', 'kaputt' ), true ) ), 'id' ) );
+	foreach ( $von_fremd as $id ) {
+		tamil_site_umzug_formular( 'bilder', 'margin-top:12px' );
+		?>
+			<input type="hidden" name="beitrag" value="<?php echo (int) $id; ?>">
+			<button class="button">
+				<?php
+				/* translators: %s: Titel des Beitrags */
+				echo esc_html( sprintf( __( 'Bilder in die eigene Mediathek holen: %s', 'tamil-site' ), get_the_title( $id ) ) );
+				?>
+			</button>
+		</form>
+		<?php
+	}
+	if ( $von_fremd ) {
+		echo '<p class="description">' . esc_html__( 'Nur für Bilder, die ihr zeigen dürft. Alle anderen bitte aus dem Beitrag nehmen.', 'tamil-site' ) . '</p>';
+	}
 }
 
 /**

@@ -24,6 +24,25 @@ def test_findet_nur_eigene_tote_ziele_und_vergisst_behobenes(wp_cli):
     assert [f["url"] for f in nachher] == ["/gibt-es-nicht-qx/"] and weg == []
 
 
+def test_fremde_bilder_in_die_mediathek(wp_cli):
+    # Die „fremde Website“ antwortet aus einer Datei des Themes; eine zweite Adresse liefert kein Bild.
+    r = json.loads(wp_cli(r"""$png = (string) file_get_contents( get_theme_file_path( 'assets/img/icon-32.png' ) );
+        add_filter( 'pre_http_request', static function ( $x, $args, $url ) use ( $png ) {
+            file_put_contents( $args['filename'], str_contains( $url, 'gut' ) ? $png : '<svg xmlns="http://www.w3.org/2000/svg"/>' );
+            return array( 'headers' => array(), 'body' => '', 'response' => array( 'code' => 200, 'message' => '' ), 'cookies' => array(), 'filename' => $args['filename'] );
+        }, 10, 3 );
+        $a = '<img class="alignleft wp-image-7" src="https://bilder.example/gut.php?a=1&amp;b=2" srcset="https://bilder.example/x.jpg 2x" alt="A">';
+        $id = wp_insert_post( array( 'post_title' => 'Testfall Bilder', 'post_content' => $a . '<p>C:\\\\Text</p>' . $a . '<img src="//bilder.example/schlecht.svg" alt="">', 'post_status' => 'publish' ) );
+        $zahl = tamil_site_fremdbilder_holen( $id ); $html = get_post_field( 'post_content', $id, 'raw' );
+        $bilder = get_children( array( 'post_parent' => $id, 'post_type' => 'attachment', 'fields' => 'ids' ) ); $bild = (int) reset( $bilder );
+        $aus = array( $zahl, count( $bilder ), substr_count( $html, 'src="' . wp_get_attachment_url( $bild ) ), substr_count( $html, 'wp-image-' . $bild ), str_contains( $html, 'srcset' ), str_contains( $html, 'C:\\Text' ),
+            str_contains( $html, '//bilder.example/schlecht.svg' ), get_post_meta( $bild, '_tamil_bild_herkunft', true ) );
+        foreach ( $bilder as $b ) { wp_delete_attachment( $b, true ); } wp_delete_post( $id, true );
+        echo wp_json_encode( $aus );"""))
+    assert r[0] == {"geholt": 1, "nicht": 1}
+    assert r[1:] == [1, 2, 2, False, True, True, "https://bilder.example/gut.php?a=1&b=2"]
+
+
 def test_weiterleitung_zaehlt_als_ziel(wp_cli):
     assert wp_cli("""$alt = get_option( 'tamil_site_redirects', array() );
         update_option( 'tamil_site_redirects', array_merge( (array) $alt, array( '/alt-qx-ziel/' => '/kontakt/' ) ), false );
