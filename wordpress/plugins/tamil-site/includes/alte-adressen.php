@@ -127,6 +127,50 @@ function tamil_site_tote_vorschlag( string $pfad ): string {
 }
 
 /**
+ * Beiträge, deren Überschrift oder Schlagwörter zu den Wörtern einer toten Adresse passen, für die Seite „nicht
+ * gefunden“. Mindestens zwei Wörter und vier von zehn müssen vorkommen; bei einem einzigen Wort genügt dieses, wenn es
+ * lang genug ist.
+ *
+ * @return int[] Beste zuerst.
+ */
+function tamil_site_aehnlich_zur_adresse( string $pfad, int $anzahl = 3 ): array {
+	global $wpdb;
+	$pfad = tamil_site_normalize_path( $pfad );
+	if ( ! tamil_site_suche_bereit() || ! tamil_site_tote_zaehlt( $pfad ) ) {
+		return array();
+	}
+	$teile = explode( '/', trim( (string) preg_replace( '/\.(html?|pdf)\/?$/', '', rawurldecode( $pfad ) ), '/' ) );
+	$wort  = str_replace( array( '-', '_', '+' ), ' ', (string) end( $teile ) );
+	// Zahlen und Wörter, die überall stehen, sagen nichts über den Beitrag
+	$woerter = array_values(
+		array_filter(
+			tamil_site_suche_woerter( $wort ),
+			static fn( array $formen ): bool => mb_strlen( $formen[0] ) > 2 && ! preg_match( '/^(?:\d+|tamil\w*|deutsch\w*|html?|index|page|seite)$/', $formen[0] )
+		)
+	);
+	$zahl    = count( $woerter );
+	if ( ! $zahl || ( 1 === $zahl && mb_strlen( $woerter[0][0] ) < 5 ) ) {
+		return array();
+	}
+	$punkte = array();
+	$werte  = array();
+	foreach ( $woerter as $formen ) {
+		$oder = array();
+		foreach ( $formen as $form ) {
+			$oder[] = '( s.titel LIKE %s OR s.begriffe LIKE %s )';
+			$like   = '% ' . $wpdb->esc_like( $form ) . '%'; // nur am Wortanfang
+			array_push( $werte, $like, $like );
+		}
+		$punkte[] = 'CASE WHEN ' . implode( ' OR ', $oder ) . ' THEN 1 ELSE 0 END';
+	}
+	$sql = 'SELECT p.ID, ( ' . implode( ' + ', $punkte ) . ' ) AS punkte FROM %i s INNER JOIN ' . $wpdb->posts . " p ON p.ID = s.post_id WHERE p.post_type = 'post' AND p.post_status = 'publish' ORDER BY punkte DESC, p.post_date DESC LIMIT %d";
+	// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Bausteine oben sind fest, alle Werte laufen durch prepare()
+	$zeilen = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $werte, array( tamil_site_suche_tabelle(), $anzahl ) ) ) );
+	$noetig = max( min( 2, $zahl ), (int) ceil( $zahl * 0.4 ) );
+	return array_map( static fn( $z ): int => (int) $z->ID, array_values( array_filter( (array) $zeilen, static fn( $z ): bool => (int) $z->punkte >= $noetig ) ) );
+}
+
+/**
  * Eine Weiterleitung zu den bestehenden hinzufügen; gibt den Fehler als Text zurück, leer bei Erfolg.
  */
 function tamil_site_weiterleitung_ergaenzen( string $alt, string $neu ): string {

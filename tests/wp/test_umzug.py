@@ -112,3 +112,14 @@ def test_vorschlag_ohne_zaehler_und_ohne_zufallstreffer(wp_cli):
 def test_nur_ganze_ordner_gelten_als_angriff(wp_cli):
     r = wp_cli("foreach ( array( '/oldenburg-pongal/', '/administration/', '/old/', '/admin/login/', '/wp-login/', '/api/' ) as $p ) { echo (int) tamil_site_tote_zaehlt( $p ); }")
     assert r == "110000"
+
+
+def test_404_zeigt_passende_beitraege(wp, wp_cli, sicher):
+    pid = wp_cli("echo wp_insert_post( array( 'post_title' => 'Qxharfe und Qxtrommel in Köln', 'post_content' => 'x', 'post_status' => 'publish' ) );")
+    try:
+        r = wp.get("/2023/04/qxharfe-qxtrommel-alt/")
+        assert r.status_code == 404 and "Vielleicht ist das gemeint" in r.text and "Qxharfe und Qxtrommel" in r.text
+        for pfad in ("/qxharfe-anderes-thema-und-mehr/", "/qxfremd/", "/tamil-2023/"):
+            assert "nah-titel" not in wp.get(pfad).text
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true );")

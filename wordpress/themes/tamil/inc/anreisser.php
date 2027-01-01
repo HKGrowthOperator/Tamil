@@ -219,8 +219,11 @@ function tamil_markiere( string $html, string $wort ): string {
  *                                 (Liste im ersten Bildschirm).
  */
 function tamil_zeilen( array $ids, array $opt = array() ): string {
-	$opt  = array_merge( array( 'vorspann' => true ), $opt );
-	$html = '<ul class="karten karten--raster">';
+	$opt = array_merge( array( 'vorspann' => true ), $opt );
+	if ( 1 === count( $ids ) ) { // steht ab 768 px quer über die Breite und braucht dort ein größeres Bild
+		$opt['sizes'] = $opt['sizes'] ?? '(min-width: 1024px) 690px, (min-width: 768px) 57vw, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)';
+	}
+	$html = '<ul class="karten karten--raster' . ( 1 === count( $ids ) ? ' karten--eins' : '' ) . '">';
 	foreach ( array_values( $ids ) as $i => $id ) {
 		$html .= tamil_anr_zeile( (int) $id, array_merge( $opt, array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) ) ) );
 	}
