@@ -195,6 +195,7 @@ function tamil_site_pruefung_editor(): void {
 			'fehlt'      => __( 'Fehlt noch', 'tamil-site' ),
 			'tipp'       => __( 'Noch besser mit', 'tamil-site' ),
 			'laeuft'     => __( 'Wird geprüft …', 'tamil-site' ),
+			'schlagwort' => __( 'Passende Schlagwörter, zum Übernehmen anklicken:', 'tamil-site' ),
 			'weiter'     => __( 'Weitersagen', 'tamil-site' ),
 			'weiterText' => __( 'Fertige Texte und Bilder für WhatsApp, Instagram und Facebook:', 'tamil-site' ),
 			'weiterLink' => __( 'Weitersagen öffnen', 'tamil-site' ),

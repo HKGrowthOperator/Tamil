@@ -99,6 +99,46 @@
 			el( Gruppe, { titel: t.tipp, punkte: liste.filter( ( p ) => p.art !== 'fehlt' ) } ) );
 	}
 
+	// Vorhandene Schlagwörter, die im Beitrag vorkommen (includes/schlagwoerter.php)
+	function Schlagwoerter() {
+		const { id, titel, inhalt, tags } = useSelect( ( select ) => {
+			const e = select( 'core/editor' );
+			return {
+				id: e.getCurrentPostId(),
+				titel: e.getEditedPostAttribute( 'title' ) || '',
+				inhalt: e.getEditedPostContent() || '',
+				tags: e.getEditedPostAttribute( 'tags' ),
+			};
+		}, [] );
+		const [ liste, setzen ] = useState( [] );
+		const schluessel = JSON.stringify( [ id, titel, inhalt, tags ] );
+		useEffect( () => {
+			let aktuell = true;
+			const warten = setTimeout( () => {
+				if ( id && Array.isArray( tags ) ) {
+					wp.apiFetch( { path: '/tamil-site/v1/schlagwoerter/' + id, method: 'POST', data: { titel, inhalt, tags } } )
+						.then( ( r ) => aktuell && setzen( r ) )
+						.catch( () => {} );
+				}
+			}, 1200 );
+			return () => {
+				aktuell = false;
+				clearTimeout( warten );
+			};
+		}, [ schluessel ] );
+		const offen = liste.filter( ( v ) => ! ( tags || [] ).includes( v.id ) );
+		return offen.length
+			? el( 'div', { className: 'tamil-schlagwoerter' },
+				el( 'p', { style: { margin: '8px 0 4px' } }, t.schlagwort ),
+				el( 'div', { style: { display: 'flex', flexWrap: 'wrap', gap: '6px' } }, offen.map( ( v ) => el( wp.components.Button, {
+					key: v.id,
+					variant: 'secondary',
+					size: 'small',
+					onClick: () => wp.data.dispatch( 'core/editor' ).editPost( { tags: [ ...( tags || [] ), v.id ] } ),
+				}, '+ ' + v.name ) ) ) )
+			: null;
+	}
+
 	wp.plugins.registerPlugin( 'tamil-pruefliste', {
 		icon: null,
 		render: function Pruefliste() {
@@ -109,7 +149,7 @@
 			} ), [] );
 			const weiter = el( 'p', null, t.weiterText, ' ', el( 'a', { href: t.weiterUrl + id, target: '_blank', rel: 'noopener' }, t.weiterLink ) );
 			return el( Fragment, null,
-				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ) ),
+				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ), el( Schlagwoerter ) ),
 				status === 'publish' || status === 'future' ? el( PluginDocumentSettingPanel, { name: 'tamil-weitersagen', title: t.weiter }, weiter ) : null,
 				el( PluginPostPublishPanel, { title: t.weiter, initialOpen: true }, weiter ),
 				el( PluginPrePublishPanel, { title: t.titel, initialOpen: true }, el( Liste, { liste } ) ) );
