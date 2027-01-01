@@ -17,6 +17,9 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 - **Doppelte trotz anderer Ortsangabe.** „Zürcher Kreis 5“, „Neukölln“, „Uentrop“, „Bümpliz“ und „St.Gallen“ zählen jetzt
   auch beim Vergleich zweier Meldungen als Ort, „temple opens“ und „Tempel eröffnet“ als dieselben Wörter. Das wählt nur
   Paare aus, ob es dieselbe Geschichte ist, entscheidet weiter das Modell.
+- **Autopilot gibt keinen einzelnen Satz frei** (Wahl von Claude, abschaltbar). In der Gesamtprobe ging ein Beitrag mit 13
+  Wörtern online, weil nur eine Aussage belegt war. Artikel unter 40 Wörtern warten jetzt auf einen Menschen. Der Hinweis
+  auf die Regellänge bleibt wie von Luis entschieden (18.12.2026) reine Information.
 - **Fremde Feste in gemischten Kalendern** (Garba, Bollywood, Holi) gehen ohne tamilisches Wort im Titel erst an „signal“
   (`[bezug] fremdfest`). Vorher galten sie als eindeutig.
 

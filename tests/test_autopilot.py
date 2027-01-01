@@ -39,7 +39,7 @@ def store(settings):
 
 
 def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="artikel", kategorie="community",
-            sensibel=False, pruefung=True, heikel="nein", befunde=(), event_datum="", fakten=None, uid=None, teaser=None) -> int:
+            sensibel=False, pruefung=True, heikel="nein", befunde=(), event_datum="", fakten=None, uid=None, teaser=None, inhalt="") -> int:
     """Ein Entwurf wie aus der Redaktion v2: Story fertig, Kernaussagen bestätigt, Fassung „pruefung“ der zweiten KI,
     Hinweis der zweiten KI oben; ohne Bild (Titelkarte bzw. kein Bild ist erlaubt)."""
     sid = repo.story_anlegen(store, typ="event" if typ == "event" else "news", titel=titel, kategorie=kategorie,
@@ -54,7 +54,9 @@ def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="ar
                                von="pruefer-b")
     did = store.insert_draft(dict(
         uid=uid or f"https://q.de/{sid}", typ=typ, story_id=sid, titel=titel, teaser=teaser or "Das Fest im Tempel.",
-        inhalt_html="<p>Der Tempel feiert das Lichterfest.</p>", kategorie=kategorie, relevanz=8, dach_bezug=True,
+        inhalt_html=inhalt or "<p>Der Tempel feiert das Lichterfest. Am Abend zünden die Familien Öllampen an, danach gibt es ein gemeinsames Essen im "
+                    "Saal. Kinder aus der Tanzschule zeigen, was sie im Herbst gelernt haben. Der Eintritt ist frei, der Tempel bittet "
+                    "um Anmeldung bis Freitag.</p>", kategorie=kategorie, relevanz=8, dach_bezug=True,
         ort="Hamm", schlagworte=["Fest"], quelle_url="https://q.de/1", quelle_name="Q", event_datum=event_datum,
         fakten=fakten or {}, hinweise=[KOPF] if hinweise is None else hinweise, original_json={"titel": titel}))
     return did
@@ -146,6 +148,17 @@ def test_regelkonform_nach_wartezeit_freigegeben_und_veroeffentlicht(store, sett
     publisher.publish_approved(settings, store, wp=wp)
     assert len(wp.posts) == 1 and store.get_draft(did)["status"] == "veroeffentlicht"
     assert autopilot.anzeige(store, store.get_draft(did), AN)["art"] == "freigegeben"
+
+
+def test_ein_einzelner_satz_wartet_auf_einen_menschen(store, settings):
+    """Gesamtprobe 02.01.2027: Ein Beitrag mit 13 Wörtern ging von selbst online."""
+    kurz = entwurf(store, inhalt="<p>Der Tempel feiert das Lichterfest.</p>")
+    termin = entwurf(store, titel="Pongal in Hamm", typ="event", event_datum="2099-01-16", inhalt="<p>Pongal im Tempel.</p>")
+    konf = autopilot.konfig({"RADAR_AUTOPILOT": "an"})
+    regeln = {d: autopilot.pruefen(store, settings, store.get_draft(d), konf, datetime.now(timezone.utc)) for d in (kurz, termin)}
+    assert not regeln[kurz]["A2"]["ok"] and "nur 5 Wörter" in regeln[kurz]["A2"]["grund"] and regeln[termin]["A2"]["ok"]
+    aus = autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_MIN_WOERTER": "0"})
+    assert autopilot.pruefen(store, settings, store.get_draft(kurz), aus, datetime.now(timezone.utc))["A2"]["ok"]
 
 
 def test_rubrik_nachrichten_geht_automatisch(store, settings):
