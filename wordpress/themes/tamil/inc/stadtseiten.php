@@ -69,7 +69,10 @@ function tamil_staedte_aktuell(): array {
 			$e = tamil_site_event( $id );
 			// Nur lesbare Städte: „Halle 5“ oder „Ort folgt“ bekommt keine eigene Seite
 			foreach ( $e ? tamil_stadt_namen( tamil_ort_kurz( $e['ort'] ) ) : array() as $name ) {
-				$staedte[ $merke( $name, $e['land'] ) ]['termine'][] = $id;
+				$slug = $merke( $name, $e['land'] );
+				if ( '' !== $slug ) {
+					$staedte[ $slug ]['termine'][] = $id;
+				}
 			}
 		}
 	}

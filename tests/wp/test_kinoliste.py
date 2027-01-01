@@ -25,7 +25,7 @@ def test_zeile_lesen_und_wieder_schreiben(wp_cli, zeile, erwartet):
     assert _lesen(wp_cli, noch)["kinos"] == [erwartet]
 
 
-@pytest.mark.parametrize("zeile", ["kaputt", "Wien | Gartenbau", "Wien | Gartenbau | 31.2.2027 20:00", "Wien | Gartenbau | bald", "Hamm | Cineplex | 13.1.2027–7.1.2027"])
+@pytest.mark.parametrize("zeile", ["kaputt", "Wien | Gartenbau", "Wien | Gartenbau | 31.2.2027 20:00", "Wien | Gartenbau | bald", "Hamm | Cineplex | 13.1.2027–7.1.2027", "Wien | Gartenbau | 7.1. 20, 9.1. 17"])
 def test_unlesbare_zeile_bleibt_erhalten(wp_cli, zeile):
     assert _lesen(wp_cli, zeile) == {"kinos": [], "offen": [zeile]}
 

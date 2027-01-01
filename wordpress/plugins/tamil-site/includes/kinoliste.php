@@ -47,6 +47,9 @@ function tamil_site_kino_tag( string $tag, string $monat, string $jahr ): string
 		}
 	} elseif ( 2 === strlen( $jahr ) ) {
 		$jahr = '20' . $jahr;
+		if ( abs( (int) $jahr - (int) current_time( 'Y' ) ) > 2 ) {
+			return ''; // „7.1. 20, 9.1. 17“ meint Uhrzeiten, nicht das Jahr 2020: lieber nachfragen
+		}
 	}
 	return checkdate( (int) $monat, (int) $tag, (int) $jahr ) ? sprintf( '%04d-%02d-%02d', $jahr, $monat, $tag ) : '';
 }
