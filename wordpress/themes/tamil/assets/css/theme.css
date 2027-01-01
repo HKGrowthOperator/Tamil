@@ -1243,6 +1243,7 @@ ul.formular-wahl:not([hidden]), .seite .inhalt > ul.formular-wahl { display: fle
 .tafel.plaetze .preis { white-space: nowrap; }
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
 .formular-wahl:not([hidden]) ~ .kontakt__formular { margin-top: 0; }
+.tf, .kontakt__formular { scroll-margin-top: 16px; } /* Sprung zum Formular: Luft unter dem festen Kopf */
 /* Rechtstexte außerhalb des Echtbetriebs: Hinweis „Entwurf“ unter dem Titel */
 .seite__entwurf { margin-top: 16px; border-top-color: var(--rot); }
 /* Tamil TV pausiert: Text und Symbolbild, am Desktop nebeneinander */
