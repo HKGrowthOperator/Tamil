@@ -346,6 +346,12 @@ function tamil_site_umzug_ausfuehren(): void {
 			/* translators: %s: Pfad */
 			$text = $fehler ? $text : sprintf( __( '%s wird jetzt weitergeleitet.', 'tamil-site' ), $alt );
 			break;
+		case 'links':
+			tamil_site_links_pruefen();
+			$zahl = count( tamil_site_links_offen() );
+			/* translators: %d: Anzahl */
+			$text = $zahl ? sprintf( _n( 'Geprüft: %d Link oder Bild führt ins Leere.', 'Geprüft: %d Links oder Bilder führen ins Leere.', $zahl, 'tamil-site' ), $zahl ) : __( 'Geprüft: alles erreichbar.', 'tamil-site' );
+			break;
 		case 'vergessen':
 			tamil_site_tote_vergessen( tamil_site_normalize_path( (string) wp_unslash( $_POST['alt'] ?? '' ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Schlüssel einer vorhandenen Liste
 			$text = __( 'Adresse aus der Liste entfernt.', 'tamil-site' );
@@ -424,6 +430,8 @@ function tamil_site_umzug_seite(): void {
 				<button class="button" onclick="return confirm( <?php echo esc_attr( (string) wp_json_encode( __( 'Adresse in allen Texten ersetzen? Vorher eine Sicherung der Datenbank anlegen.', 'tamil-site' ) ) ); ?> )"><?php esc_html_e( 'Ersetzen', 'tamil-site' ); ?></button>
 			</form>
 		<?php endforeach; ?>
+
+		<?php tamil_site_links_abschnitt(); ?>
 
 		<h2><?php esc_html_e( 'Aufgerufene Adressen, die es nicht gibt', 'tamil-site' ); ?></h2>
 		<p><?php esc_html_e( 'Hierhin kamen Besucher oder Google und fanden nichts. Mit einem Ziel wird daraus eine dauerhafte Weiterleitung. Gespeichert werden nur Adresse, Anzahl und Tag.', 'tamil-site' ); ?></p>
