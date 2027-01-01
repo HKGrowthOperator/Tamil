@@ -38,6 +38,9 @@ $tamil_seiten = array_merge(
 			<?php
 			if ( '' === $tamil_q ) {
 				esc_html_e( 'Sucht nach einem Film, einer Stadt, einem Fest oder einem Namen.', 'tamil' );
+			} elseif ( 0 === $tamil_n ) {
+				/* translators: %s: Suchbegriff */
+				echo tamil_text( sprintf( __( 'Nichts gefunden zu „%s“.', 'tamil' ), $tamil_q ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text()
 			} elseif ( $tamil_stand['teilweise'] ) {
 				/* translators: %s: Suchbegriff */
 				echo tamil_text( sprintf( __( 'Kein Beitrag passt genau zu „%s“. Diese kommen nah dran:', 'tamil' ), $tamil_q ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text()
@@ -79,7 +82,6 @@ $tamil_seiten = array_merge(
 		<?php get_template_part( 'template-parts/pagination' ); ?>
 	<?php elseif ( '' !== $tamil_q ) : ?>
 		<section class="block leer">
-			<h2 class="block-titel"><?php esc_html_e( 'Nichts gefunden', 'tamil' ); ?></h2>
 			<p class="leer__satz"><?php esc_html_e( 'Versucht es mit einem anderen Wort, zum Beispiel einem Filmtitel, einer Stadt oder einem Fest. Oder stöbert in den Rubriken.', 'tamil' ); ?></p>
 		</section>
 	<?php endif; ?>

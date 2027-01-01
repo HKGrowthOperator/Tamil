@@ -91,6 +91,14 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 		<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>
 	<?php endif; ?>
 
+	<?php if ( 'community' === $tamil_slug && 1 === $tamil_paged && $tamil_lead ) : ?>
+		<section class="block" aria-labelledby="t-geschichte">
+			<h2 class="block-titel" id="t-geschichte"><?php esc_html_e( 'Erzählt eure Geschichte', 'tamil' ); ?></h2>
+			<p class="leer__satz"><?php esc_html_e( 'Worum geht es? Wo lebt ihr? Was sollen andere wissen? Ein paar Sätze reichen, gern mit Foto. Die Redaktion prüft alles, bevor etwas erscheint.', 'tamil' ); ?></p>
+			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_geschichte_url() ); ?>"><?php esc_html_e( 'Geschichte einreichen', 'tamil' ); ?></a></p>
+		</section>
+	<?php endif; ?>
+
 	<?php if ( $tamil_ids ) : ?>
 		<section class="block" aria-labelledby="t-alle">
 			<?php /* translators: %s: Rubrik */ ?>
@@ -127,14 +135,6 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 			<h2 class="block-titel"><?php echo esc_html( sprintf( __( '%s: Hier fehlt noch eure Geschichte', 'tamil' ), $tamil_rubrik['label'] ) ); ?></h2>
 			<p class="leer__satz"><?php esc_html_e( 'Ihr habt ein Thema, ein Turnier oder ein Fest? Erzählt der Redaktion davon.', 'tamil' ); ?></p>
 			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_geschichte_url() ); ?>"><?php esc_html_e( 'Thema vorschlagen', 'tamil' ); ?></a></p>
-		</section>
-	<?php endif; ?>
-
-	<?php if ( 'community' === $tamil_slug && 1 === $tamil_paged && $tamil_lead ) : ?>
-		<section class="block" aria-labelledby="t-geschichte">
-			<h2 class="block-titel" id="t-geschichte"><?php esc_html_e( 'Erzählt eure Geschichte', 'tamil' ); ?></h2>
-			<p class="leer__satz"><?php esc_html_e( 'Worum geht es? Wo lebt ihr? Was sollen andere wissen? Ein paar Sätze reichen, gern mit Foto. Die Redaktion prüft alles, bevor etwas erscheint.', 'tamil' ); ?></p>
-			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_geschichte_url() ); ?>"><?php esc_html_e( 'Geschichte einreichen', 'tamil' ); ?></a></p>
 		</section>
 	<?php endif; ?>
 

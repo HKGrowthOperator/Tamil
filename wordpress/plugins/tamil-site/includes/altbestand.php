@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string,archiv?:string}> Adresse => Texte.
+ * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string,archiv?:string,event_datum?:string,event_ende?:string,rubrik?:string[]}> Adresse => Texte.
  */
 function tamil_site_altbestand_texte(): array {
 	return (array) json_decode( (string) file_get_contents( TAMIL_SITE_DIR . 'daten/altbestand.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- eigene Datei
@@ -106,9 +106,15 @@ function tamil_site_altbestand_einspielen(): void {
 		if ( isset( $t['vorspann'] ) && tamil_site_altbestand_wiederholt( (string) get_post_meta( $post->ID, 'standfirst', true ), $post->post_content ) ) {
 			update_post_meta( $post->ID, 'standfirst', wp_slash( $t['vorspann'] ) );
 		}
-		foreach ( array( 'text_von', 'reihe', 'zeitlos', 'archiv' ) as $feld ) {
+		foreach ( array( 'text_von', 'reihe', 'zeitlos', 'archiv', 'event_datum', 'event_ende' ) as $feld ) {
 			if ( isset( $t[ $feld ] ) && ! metadata_exists( 'post', $post->ID, $feld ) ) {
 				update_post_meta( $post->ID, $feld, wp_slash( $t[ $feld ] ) );
+			}
+		}
+		if ( isset( $t['rubrik'] ) && array( $t['rubrik'][0] ) === wp_get_post_categories( $post->ID, array( 'fields' => 'slugs' ) ) ) {
+			$rubrik = get_category_by_slug( $t['rubrik'][1] );
+			if ( $rubrik ) {
+				wp_set_post_categories( $post->ID, array( (int) $rubrik->term_id ) );
 			}
 		}
 		$neu = array();
@@ -131,7 +137,31 @@ function tamil_site_altbestand_einspielen(): void {
 			clean_post_cache( $post->ID );
 			tamil_site_suche_vormerken( $post->ID );
 		}
-		tamil_site_seiten_leeren();
+	}
+	tamil_site_einreichen_worte();
+	tamil_site_seiten_leeren();
+}
+
+/**
+ * Seite „einreichen“: die alten Überschriften der Formulare durch die heutigen Namen ersetzen, wenn sie noch so dastehen.
+ */
+function tamil_site_einreichen_worte(): void {
+	global $wpdb;
+	$seite = get_page_by_path( 'einreichen' );
+	if ( ! $seite instanceof WP_Post || ! str_contains( $seite->post_content, '[tamil_einsendung' ) ) {
+		return;
+	}
+	$neu = strtr(
+		$seite->post_content,
+		array(
+			'>Event einreichen<'               => '>Termin einreichen<',
+			'>Beitrag oder Thema vorschlagen<' => '>Eure Geschichte oder euer Thema<',
+			'die Vorgangsnummer steht nach dem Absenden auf dieser Seite' => 'nach dem Absenden steht hier eure Nummer für Rückfragen',
+		)
+	);
+	if ( $neu !== $seite->post_content ) {
+		$wpdb->update( $wpdb->posts, array( 'post_content' => $neu ), array( 'ID' => $seite->ID ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- wie oben
+		clean_post_cache( $seite->ID );
 	}
 }
 tamil_site_upgrade_schritt( 8, 'altbestand', 'tamil_site_altbestand_einspielen' );

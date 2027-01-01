@@ -809,6 +809,11 @@ function tamil_site_einsendung_formular( string $art ): void {
 	$datenschutz  = tamil_site_zustimmung_datenschutz_url();
 	$ziel         = is_singular() ? (string) get_permalink( get_queried_object_id() ) : home_url( '/' );
 	$mit_bild     = tamil_site_einsendung_mit_bild( $art );
+	$knoepfe      = array(
+		'event'   => __( 'Termin einreichen', 'tamil-site' ),
+		'beitrag' => __( 'An die Redaktion schicken', 'tamil-site' ),
+	);
+	$knopf        = $knoepfe[ $art ] ?? __( 'Absenden', 'tamil-site' );
 	$felder       = tamil_site_einsendung_felder( $art ) + tamil_site_einsendung_felder_person();
 	?>
 	<div class="tf tf-<?php echo esc_attr( $art ); ?>" id="<?php echo esc_attr( $id ); ?>">
@@ -868,7 +873,7 @@ function tamil_site_einsendung_formular( string $art ): void {
 			<input type="hidden" name="tf_zeit" value="<?php echo esc_attr( tamil_site_einsendung_zeitstempel() ); ?>">
 			<input type="hidden" name="tf_fassung" value="<?php echo esc_attr( $einwilligung['fassung'] ); ?>">
 			<input type="hidden" name="tf_nonce" value="<?php echo esc_attr( wp_create_nonce( 'tamil_einsendung_' . $art ) ); ?>">
-			<p class="tf-aktion"><button type="submit" class="tf-senden"><?php esc_html_e( 'Absenden', 'tamil-site' ); ?></button></p>
+			<p class="tf-aktion"><button type="submit" class="tf-senden"><?php echo esc_html( $knopf ); ?></button></p>
 		</form>
 	</div>
 	<?php
@@ -922,6 +927,10 @@ function tamil_site_einsendung_feld( string $id, string $key, array $feld, strin
 	?>
 	<p class="tf-feld">
 		<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $feld['label'] ) . ( $feld['pflicht'] ? ' <span class="tf-pflicht">' . esc_html__( '(Pflicht)', 'tamil-site' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- beide Teile escapt ?></label>
+		<?php // Hilfe zu großen Textfeldern steht darüber: Darunter verdeckt sie am Handy die Tastatur ?>
+		<?php if ( ! empty( $feld['hilfe'] ) && 'textarea' === $feld['typ'] ) : ?>
+		<span class="tf-hilfe" id="<?php echo esc_attr( $fid . '-hilfe' ); ?>"><?php echo esc_html( $feld['hilfe'] ); ?></span>
+		<?php endif; ?>
 		<?php
 		switch ( $feld['typ'] ) {
 			case 'textarea':
@@ -945,7 +954,7 @@ function tamil_site_einsendung_feld( string $id, string $key, array $feld, strin
 				echo '<input type="' . esc_attr( $typ ) . '"' . $attr . $laenge . ' value="' . esc_attr( $wert ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attr ist aus escapten Teilen gebaut
 		}
 		?>
-		<?php if ( ! empty( $feld['hilfe'] ) ) : ?>
+		<?php if ( ! empty( $feld['hilfe'] ) && 'textarea' !== $feld['typ'] ) : ?>
 		<span class="tf-hilfe" id="<?php echo esc_attr( $fid . '-hilfe' ); ?>"><?php echo esc_html( $feld['hilfe'] ); ?></span>
 		<?php endif; ?>
 		<?php if ( '' !== $fehler ) : ?>

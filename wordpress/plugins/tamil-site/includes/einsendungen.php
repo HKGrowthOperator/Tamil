@@ -34,7 +34,7 @@ define( 'TAMIL_SITE_EINSENDUNG_PROTOKOLL_MONATE', 12 );
 function tamil_site_einsendung_arten(): array {
 	return array(
 		'event'       => __( 'Termin einreichen', 'tamil-site' ),
-		'beitrag'     => __( 'Beitrag oder Thema vorschlagen', 'tamil-site' ),
+		'beitrag'     => __( 'Eure Geschichte oder euer Thema', 'tamil-site' ),
 		'kooperation' => __( 'Kooperation', 'tamil-site' ),
 		'werbung'     => __( 'Werbeanfrage', 'tamil-site' ),
 		'kontakt'     => __( 'Kontakt', 'tamil-site' ),

@@ -55,7 +55,8 @@
   "vorspann": "Zehn Jahre Filmmusik, bis zu 10.000 Gäste, eine Arena in Nordrhein-Westfalen: was im Oktober 2022 über das erste Deutschland-Konzert bekannt war."
  },
  "anirudh-hat-die-show-nun-offiziell-auf-seinem-instagram-bestaetigt": {
-  "vorspann": "Am 10. Juni 2023 in Oberhausen: Der Komponist feiert auf seiner „Once Upon a Time Tour“ zehn Jahre Musik."
+  "vorspann": "Am 10. Juni 2023 in Oberhausen: Der Komponist feiert auf seiner „Once Upon a Time Tour“ zehn Jahre Musik.",
+  "event_datum": "2023-06-10"
  },
  "asos-erweitert-sortiment-um-traditionelle-saris": {
   "vorspann": "Der Modehändler aus London verkauft jetzt auch Saris und will das Angebot nach eigenen Angaben weiter ausbauen."
@@ -86,7 +87,13 @@
   ],
   "text_von": "Johanna Meier",
   "reihe": "Sri Lanka nach dem Bürgerkrieg",
-  "archiv": "1"
+  "archiv": "1",
+  "ersetzen": [
+   [
+    "</b><b></b><em>von <a",
+    "</b><br><em>von <a"
+   ]
+  ]
  },
  "biryani": {
   "titel": [
@@ -248,7 +255,9 @@
   "vorspann": "Die Mutter kam aus Tamil Nadu, der Großvater lebte in Chennai: Was Harris selbst über ihre Herkunft sagt und wie ein Jesuit in Chennai auf die Familie blickt."
  },
  "indogerman-filmweek-berlin-frauen-im-indischen-kino": {
-  "vorspann": "Mehr als 40 Filme, 20 Deutschland-Premieren und viele starke Frauenrollen: das Programm vom August 2018, auch mit Filmen auf Tamil."
+  "vorspann": "Mehr als 40 Filme, 20 Deutschland-Premieren und viele starke Frauenrollen: das Programm vom August 2018, auch mit Filmen auf Tamil.",
+  "event_datum": "2018-08-16",
+  "event_ende": "2018-08-26"
  },
  "ist-sri-lanka-bereit-fuer-einen-neuanfang": {
   "vorspann": "Kurz vor der Präsidentenwahl 2024 hofft ein 31-Jähriger ohne feste Arbeit in Colombo auf Stabilität. Zwei Jahre zuvor ging er noch gegen die Regierung auf die Straße."
@@ -608,7 +617,14 @@
   "vorspann": "Lastschrift, Karte, Rechnung, Raten oder Vorkasse: die Zahlungswege für Konzertkarten im Überblick, Stand November 2022."
  },
  "wir-holen-1a-musiklegende-ilaiyaraja-nach-deutschland": {
-  "vorspann": "Mehr als 1.000 Filme, unzählige Ohrwürmer: Am 1. Juli 2023 sollte der Komponist seine Klassiker in Deutschland live spielen."
+  "vorspann": "Mehr als 1.000 Filme, unzählige Ohrwürmer: Am 1. Juli 2023 sollte der Komponist seine Klassiker in Deutschland live spielen.",
+  "event_datum": "2023-07-01",
+  "ersetzen": [
+   [
+    "<p>Wir holen 1A Musiklegende Ilaiyaraja nach Deutschland! </p>\n\n",
+    ""
+   ]
+  ]
  },
  "zum-ersten-mal-in-tamil-cinema-der-debuet-film-varmaa-von-vikrams-sohn": {
   "vorspann": "Der Trailer war schon draußen, da zog der Produzent die Notbremse: Besetzung und Team werden ausgetauscht, nur Dhruv Vikram bleibt."
@@ -616,5 +632,23 @@
  "reportage-reihe-sri-lanka-nach-dem-buergerkrieg-10-jahre-frieden": {
   "text_von": "Johanna Meier",
   "reihe": "Sri Lanka nach dem Bürgerkrieg"
+ },
+ "a-r-rahman-live-mit-dir": {
+  "rubrik": [
+   "kino",
+   "entertainment"
+  ]
+ },
+ "ilaiyaraaja-live-mit-dir": {
+  "rubrik": [
+   "kino",
+   "entertainment"
+  ]
+ },
+ "anirudh-live-mit-dir": {
+  "rubrik": [
+   "kino",
+   "entertainment"
+  ]
  }
 }

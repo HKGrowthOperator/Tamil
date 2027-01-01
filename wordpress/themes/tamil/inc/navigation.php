@@ -195,7 +195,7 @@ function tamil_einreichen_url(): string {
 }
 
 /**
- * Adresse für „Eure Geschichte“: das Formular „Beitrag oder Thema“ auf der Seite „einreichen“, sonst „Kontakt“.
+ * Adresse für „Eure Geschichte“: das Formular „Eure Geschichte oder euer Thema“ auf der Seite „einreichen“, sonst „Kontakt“.
  */
 function tamil_geschichte_url(): string {
 	$seite = tamil_seite( 'einreichen' );

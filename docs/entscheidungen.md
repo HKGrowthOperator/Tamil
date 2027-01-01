@@ -29,6 +29,9 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
     frisch Aktualisiertem (`tamil_beitrag_alt()`).
   - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
     „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
+  - **Gegenlesen 3:** Drei alte Konzert- und Festivaltexte tragen ihr Datum und gelten als vorbei; drei Konzertvideos stehen unter Entertainment
+    statt Kino; „Kontakt“ verspricht ab Werk keine Antwortzeit mehr (niemand hat sie bestätigt); Leitfragen stehen über dem Textfeld;
+    die Suche kennt mehr Schreibweisen von Namen (Ilaiyaraaja, Rajinikanth, Suriya).
   - **Altes steht oben nie als neu** (gegenlesen-2): Hero, Top-Meldungen und „Neueste“ zeigen nur Beiträge des letzten Jahres; der Hero wird
     bei wenigen neuen kürzer, „Weitere Meldungen“ gibt es nur als volle Reihe. Unter drei neuen Beiträgen füllen Archivtexte auf.
     „Aus dem Archiv“ hat elf Texte und rückt jede Woche um vier weiter.

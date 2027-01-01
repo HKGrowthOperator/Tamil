@@ -24,7 +24,7 @@ function tamil_customizer_felder(): array {
 		'email'                   => array( 'kontakt', __( 'E-Mail', 'tamil' ), 'email', '' ),
 		'whatsapp'                => array( 'kontakt', __( 'WhatsApp-Nummer (international, z. B. +49 170 …)', 'tamil' ), 'text', '' ),
 		'adresse'                 => array( 'kontakt', __( 'Anschrift (eine Zeile pro Zeile)', 'tamil' ), 'textarea', '' ),
-		'antwortzeit'             => array( 'kontakt', __( 'Antwortzeit', 'tamil' ), 'text', 'Wir antworten in der Regel innerhalb von zwei Werktagen.' ),
+		'antwortzeit'             => array( 'kontakt', __( 'Antwortzeit', 'tamil' ), 'text', '' ),
 		'kontakt_formular'        => array( 'kontakt', __( 'Kontaktformular (Shortcode eines Formular-Plugins)', 'tamil' ), 'text', '' ),
 		'event_formular'          => array( 'kontakt', __( 'Formular „Termin einreichen“ (Shortcode)', 'tamil' ), 'text', '' ),
 		'social_whatsapp'         => array( 'social', __( 'WhatsApp-Kanal', 'tamil' ), 'url', 'https://whatsapp.com/channel/0029VaFIN43KWEKo3BGoE13t' ),

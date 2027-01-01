@@ -79,3 +79,12 @@ def test_name_und_reihe(wp, wp_cli, wp_sitzung):
         assert '{"@type":"Person","name":"Qv Person"}' in html
     finally:
         wp_cli(f"foreach ( array( {a}, {b}, {c} ) as $i ) {{ wp_delete_post( $i, true ); }}")
+
+
+def test_alte_konzerte_gelten_als_vorbei_und_seite_einreichen_heisst_wie_das_formular(wp_cli):
+    r = _json(wp_cli, """$p = get_page_by_path( 'wir-holen-1a-musiklegende-ilaiyaraja-nach-deutschland', OBJECT, 'post' ); $s = get_page_by_path( 'einreichen' ); $alt = $s->post_content;
+        $v = get_page_by_path( 'anirudh-live-mit-dir', OBJECT, 'post' ); wp_set_object_terms( $v->ID, 'kino', 'category' );
+        $GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => '<h2>Event einreichen</h2>[tamil_einsendung art="event"]<h2>Mein Event einreichen</h2>' ), array( 'ID' => $s->ID ) ); clean_post_cache( $s->ID );
+        tamil_site_altbestand_einspielen(); $r = array( tamil_beitrag_vorbei( $p->ID ), get_post( $s->ID )->post_content, wp_get_post_categories( $v->ID, array( 'fields' => 'slugs' ) ) );
+        $GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => $alt ), array( 'ID' => $s->ID ) ); clean_post_cache( $s->ID ); echo wp_json_encode( $r );""")
+    assert r == [True, '<h2>Termin einreichen</h2>[tamil_einsendung art="event"]<h2>Mein Event einreichen</h2>', ["entertainment"]]
