@@ -31,7 +31,7 @@ function tamil_site_sprachpaket(): bool {
  */
 function tamil_site_sprache_ersatz(): void {
 	global $wp_locale;
-	if ( is_admin() || tamil_site_sprachpaket() || ! $wp_locale instanceof WP_Locale ) {
+	if ( tamil_site_sprachpaket() || ! $wp_locale instanceof WP_Locale ) {
 		return;
 	}
 	$monate = array( 'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember' );
@@ -51,6 +51,9 @@ function tamil_site_sprache_ersatz(): void {
 		'decimal_point' => ',',
 	);
 
+	if ( is_admin() ) {
+		return; // dort nur Datum und Zahlen: Sie stehen in den Texten zum Weitersagen und im Kalender
+	}
 	$texte = array(
 		'Page not found'                      => 'Seite nicht gefunden',
 		'Page %s'                             => 'Seite %s',
