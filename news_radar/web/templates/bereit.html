@@ -4,6 +4,23 @@
 <header class="topline">
   <div><h1>Bereitschaft</h1><p class="unter">Je Automation: läuft, bereit, aber aus (Funktions- oder Stopp-Schalter) oder es fehlt etwas. Genannt werden nur Namen von Variablen, Freigaben und Toren, nie ihre Werte. Dieselbe Liste: <code>python -m news_radar bereit</code>.</p></div>
 </header>
+<section class="karte" id="probelauf">
+  <h2>Probelauf</h2>
+  <p>Ruft jeden Dienst einmal wirklich auf: Modelle, Suche, Website, Fotos, Meldungen, Sicherung. Kostet wenige Cent und veröffentlicht nichts.</p>
+  {% if probe and probe.laeuft %}<p><b>Läuft gerade.</b> In einer Minute neu laden.</p>
+  {% elif probe and probe.punkte is none %}<p>Der letzte Probelauf ({{ fmt_dt(probe.beginn) }}) wurde nicht fertig. Bitte noch einmal starten.</p>
+  {% elif probe %}<p class="leise">Ergebnis vom {{ fmt_dt(probe.beginn) }}</p>
+  {% for p in probe.punkte %}
+  <p>{% if p.stand == 'ok' %}<span class="badge status s-veroeffentlicht">in Ordnung</span>
+    {% elif p.stand == 'fehler' %}<span class="badge status s-fehler">Fehler</span>
+    {% elif p.stand == 'aus' %}<span class="badge hinweis">nicht eingerichtet</span>
+    {% else %}<span class="badge hinweis">ansehen</span>{% endif %}
+    <b>{{ p.name }}:</b> {{ p.text }}{% if p.handgriff %} Nächster Schritt: {{ p.handgriff }}{% endif %}</p>
+  {% endfor %}{% endif %}
+  {% if darf('probelauf') and not (probe and probe.laeuft) %}
+  <form method="post" action="{{ url_for('betrieb.probelauf_starten') }}"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="primaer">Probelauf starten</button></form>
+  {% endif %}
+</section>
 {% for p in probleme() %}
 <section class="karte">
   <div class="meta">{% if p.stufe == 'stillstand' %}<span class="badge status s-fehler">Stillstand</span>{% else %}<span class="badge hinweis">Hinweis</span>{% endif %} <span class="leise">seit {{ fmt_dt(p.seit) }}</span></div>

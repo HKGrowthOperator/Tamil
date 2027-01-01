@@ -12,6 +12,9 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende
   Antwort hält an. Die erweiterte Wortliste gilt daneben weiter und lässt sich durch ein „nein“ nicht aufheben. Entwürfe,
   die vorher geprüft wurden, bleiben beim Menschen. Gilt auch für den Agent-Modus (Feld `heikel` im Block `pruefung`).
+- **Probelauf im Cockpit.** · Die Bereitschaft kennt nur, ob Variablen gesetzt sind. Der Probelauf ruft jeden Dienst einmal
+  wirklich auf (je Modell ein Satz, eine Testnachricht) und nennt je Punkt den Handgriff. Er läuft nur auf Klick eines
+  Admins oder mit `python -m news_radar probelauf`, durch Budget und Stopp-Schalter, und veröffentlicht nichts.
 - **Handarbeit in WordPress bleibt stehen.** · Befund: Die selbst wachsende Kinoliste setzte einen dort verbesserten Titel
   und Text wieder auf die Fassung des Radars. · Das Plugin merkt sich seine letzte Fassung und erkennt Änderungen; dann
   gehen nur noch Spielzeiten und Termindaten hinaus. „Korrektur übertragen“ im Cockpit fragt vorher nach.

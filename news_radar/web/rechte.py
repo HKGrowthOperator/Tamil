@@ -37,6 +37,7 @@ RECHTE: dict[str, tuple[str, ...]] = {
     "export": ADMIN,                  # Protokoll und Kosten als Datei
     "social": REDAKTION,              # Social (F4): stoppen, Text ändern, von Hand entscheiden, WhatsApp gepostet
     "social_regelwerk": ADMIN,        # Regelwerk Social ändern (neue Fassung, Festlegung F4 Frage 4)
+    "probelauf": ADMIN,               # echte Aufrufe nach außen (wenige Cent, eine Testnachricht)
     "abmelden": ALLE,
 }
 
@@ -47,7 +48,8 @@ NAMEN = {"bearbeiten": "Entwürfe bearbeiten", "freigeben": "Entwürfe freigeben
          "anhalten": "Kanäle anhalten", "kanal_einschalten": "Kanäle wieder einschalten",
          "alles_einschalten": "„Alles“ wieder einschalten", "job_erneut": "abgebrochene Jobs neu starten",
          "benutzer": "Benutzer verwalten", "export": "Daten exportieren",
-         "social": "Social-Beiträge stoppen und entscheiden", "social_regelwerk": "das Social-Regelwerk ändern", "abmelden": "abmelden"}
+         "social": "Social-Beiträge stoppen und entscheiden", "social_regelwerk": "das Social-Regelwerk ändern", 
+         "probelauf": "den Probelauf starten", "abmelden": "abmelden"}
 TEXT_403 = ("Ihre Rolle „{rolle}“ darf nicht: {recht}. Ansehen geht weiter; wer Änderungen braucht, fragt "
             "jemanden mit Rolle admin.")
 

@@ -76,6 +76,14 @@ def pausiert(store, now: datetime | None = None) -> dict | None:
     return s if s and datetime.fromisoformat(s["bis"]) > now else None
 
 
+def pause_beenden(store, now: datetime | None = None) -> None:
+    """Die Pause vorzeitig beenden, ohne die Störung zu vergessen: erst ein gelungener Aufruf hebt sie auf."""
+    s = stand(store)
+    if s:
+        s["bis"] = (now or datetime.now(timezone.utc)).isoformat(timespec="seconds")
+        zustand.setzen(store, SCHLUESSEL, json.dumps(s, ensure_ascii=False))
+
+
 def melden(store, art: str, text: str, now: datetime | None = None) -> dict:
     """Störung eintragen oder verlängern. Zwei Worker, die gleichzeitig scheitern, zählen einmal (die Pause läuft)."""
     now = now or datetime.now(timezone.utc)

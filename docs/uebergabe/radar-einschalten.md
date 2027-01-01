@@ -1,11 +1,11 @@
 # Radar einschalten: die Handgriffe
 
-Stand 01.01.2027. Alles läuft in Coolify in der App „tamil.de“ (Radar und Cockpit). Werte stehen nur dort, nie in Chat,
+Stand 02.01.2027. Alles läuft in Coolify in der App „tamil.de“ (Radar und Cockpit). Werte stehen nur dort, nie in Chat,
 Repo oder Doku. Reihenfolge einhalten.
 
 ## 1. Neuen Stand ausliefern
 
-1. App „tamil.de“ → **Redeploy**.
+1. App „tamil-web“ → **Redeploy** (Plugin 1.1.0), danach App „tamil.de“ → **Redeploy**.
 2. Cockpit → **Warteschlange**: Nach einigen Minuten sind alte Nachrichten verworfen (Grund „Veraltet“).
 
 Erst danach Schritt 2. Sonst schreibt der Radar zuerst Meldungen vom November.
@@ -22,8 +22,16 @@ Erst danach Schritt 2. Sonst schreibt der Radar zuerst Meldungen vom November.
 Speichern, neu starten. Prüfen: Cockpit → **Bereitschaft** → „Redaktion mit Modell (Worker)“ steht auf „läuft“. Zusätzlich beim Anbieter
 des Schlüssels ein Ausgabenlimit setzen.
 
+Dann Cockpit → **Bereitschaft** → **Probelauf starten** (nur als Admin). Er ruft jedes Modell, die Suche, die Website, den
+Fotodienst, den Meldekanal und den Sicherungsspeicher einmal auf und sagt je Punkt, was zu tun ist. Dauer etwa eine
+Minute, Kosten wenige Cent, veröffentlicht wird nichts. Erst wenn kein Punkt „Fehler“ zeigt, geht es mit Schritt 3 weiter.
+
 Empfohlen: `NOTIFY_WEBHOOK_URL` (Adresse eines Chat-Kanals, zum Beispiel Slack). Dann meldet sich der Radar von selbst,
 wenn keine Beiträge mehr entstehen. Ohne die Variable steht das nur im Cockpit.
+
+Empfohlen: Sicherung außerhalb des Servers. Speicher (S3) bei Hetzner oder Cloudflare anlegen und `SICHERUNG_S3_URL`,
+`SICHERUNG_S3_ID`, `SICHERUNG_S3_GEHEIMNIS` eintragen; Einzelheiten in `docs/betrieb.md`. Ohne ihn liegt die Sicherung auf
+demselben Server wie der Radar.
 
 ## 3. Eine Woche messen
 

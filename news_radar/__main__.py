@@ -209,6 +209,7 @@ def main(argv: list[str] | None = None) -> int:
     wa.add_argument("aktion", choices=("lauf", "status"), nargs="?", default="status")
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
     be.add_argument("--json", action="store_true", help="als JSON ausgeben")
+    sub.add_parser("probelauf", help="Je Dienst ein echter kleiner Aufruf: Modelle, Suche, Website, Fotos, Meldungen, Sicherung")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
     mw = sub.add_parser("messwoche", help="Kosten und Qualität je Beitrag (Regeln A1–A5, Hochrechnung auf den Monat)")
     mw.add_argument("--tage", type=int, default=7)
@@ -247,6 +248,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if bestanden == len(ergebnisse) else 1
 
     settings = load_settings()
+
+    if args.cmd == "probelauf":
+        from . import probelauf
+
+        with Store(settings.db_path) as store:
+            punkte = probelauf.lauf(settings, store)
+        print(probelauf.tabelle(punkte))
+        return 1 if any(p.stand == "fehler" for p in punkte) else 0
 
     if args.cmd == "bereit":
         from . import bereit
