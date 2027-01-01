@@ -155,7 +155,27 @@ function tamil_favicon(): void {
 	$img = TAMIL_THEME_URI . '/assets/img/';
 	printf( '<link rel="icon" href="%s" type="image/svg+xml">' . "\n", esc_url( $img . 'favicon.svg' ) );
 	printf( '<link rel="icon" href="%s" type="image/png" sizes="32x32">' . "\n", esc_url( $img . 'icon-32.png' ) );
+	printf( '<link rel="icon" href="%s" type="image/png" sizes="192x192">' . "\n", esc_url( $img . 'icon-192.png' ) ); // Google zeigt erst Zeichen ab 48 px neben dem Treffer
 	printf( '<link rel="apple-touch-icon" href="%s" sizes="180x180">' . "\n", esc_url( $img . 'apple-touch-icon.png' ) );
 	printf( '<link rel="manifest" href="%s">' . "\n", esc_url( TAMIL_THEME_URI . '/assets/manifest.webmanifest' ) );
 }
 add_action( 'wp_head', 'tamil_favicon', 2 );
+
+/**
+ * Adressen, die Browser, Handys und Suchmaschinen ohne Hinweis im Quelltext abrufen: /favicon.ico zeigte sonst das Logo
+ * von WordPress, /apple-touch-icon.png lief ins Leere. Ein eigenes Website-Icon aus den Einstellungen geht vor.
+ */
+function tamil_icon_adressen(): void {
+	$pfad = (string) wp_parse_url( sanitize_url( wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ) ), PHP_URL_PATH );
+	$name = str_starts_with( $pfad, '/' ) ? substr( $pfad, strlen( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) ) : '';
+	$bild = array(
+		'favicon.ico'                      => array( 'icon-32.png', 32 ),
+		'apple-touch-icon.png'             => array( 'apple-touch-icon.png', 180 ),
+		'apple-touch-icon-precomposed.png' => array( 'apple-touch-icon.png', 180 ),
+	)[ $name ] ?? null;
+	if ( $bild ) {
+		wp_safe_redirect( get_site_icon_url( $bild[1], TAMIL_THEME_URI . '/assets/img/' . $bild[0] ), 301, 'Tamil.de' );
+		exit;
+	}
+}
+add_action( 'parse_request', 'tamil_icon_adressen', 1 );

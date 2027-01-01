@@ -6,6 +6,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+import requests
+
 WURZEL = Path(__file__).resolve().parents[2]
 
 
@@ -41,3 +44,9 @@ def test_lazy_bilder_ohne_auto_sizes(wp):
     """„sizes=auto“ hebelt die Regel für dreifache Pixeldichte in Chrome aus (ein Viertel mehr Bilddaten am Handy)."""
     html = wp.get("/").text
     assert "2.5dppx" in html and 'sizes="auto' not in html
+
+
+@pytest.mark.parametrize(("pfad", "ziel"), [("/favicon.ico", "/assets/img/icon-32.png"), ("/apple-touch-icon.png", "/assets/img/apple-touch-icon.png")])
+def test_zeichen_der_website_statt_wordpress_logo(wp, pfad, ziel):
+    r = requests.get(wp.url + pfad, allow_redirects=False, timeout=30)
+    assert r.status_code == 301 and r.headers["Location"].endswith("/themes/tamil" + ziel)
