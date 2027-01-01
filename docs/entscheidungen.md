@@ -18,12 +18,17 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Symbolbild nach Thema, nicht nach Nummer** (`inc/bildthema.php`). · Befund der Gesamtprobe: Über „Tamilisches Café in Stuttgart
   eröffnet“ stand das Rathaus von Emsdetten. · Fotos mit erkennbarem Ort nur bei Beiträgen, die davon handeln; Nachrichten nehmen
   nach Überschrift ein echtes Foto zum Thema (Essen, Kino, Konzert, Tempelfest, Flughafen, Bundestag), bei ernsten Meldungen und
-  sonst ein neutrales. · Offen: mehr neutrale echte Nachrichtenfotos (bisher zwei), sobald `holen.py` Commons erreicht.
+  sonst ein neutrales. · Offen: mehr neutrale echte Nachrichtenfotos (bisher zwei), sobald `holen.py` Commons erreicht. Themen gelten in allen Rubriken; Tempelwagen nur noch bei
+  Tempelfesten, der Karateanzug nur beim Kampfsport.
+- **Hausanzeige in kurzen Texten bleibt** (Vorschlag aus dem Magazin-Vergleich: unter 150 Wörtern weglassen). · F3 ist bestätigt und gilt,
+  „bis Luis anders entscheidet“. · Frage liegt bei Luis.
 - **Vergleich mit zehn starken Magazinen** (Auftrag Luis, auch außerhalb von News; Liste des Nachbar-Threads, geprüft an Text und
   Aufbau, nicht am Aussehen). Daraus bisher:
   - **Alter offen nennen.** · Befund: Leser kommen über die Suche auf „Sri Lanka schafft Visum ab“ von 2024 und lesen es als neu.
     · Artikel über einem Jahr sagen „Dieser Beitrag ist von August 2024.“ Nicht bei Küche, Kritiken, Haken „Zeitlos“ und
     frisch Aktualisiertem (`tamil_beitrag_alt()`).
+  - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
+    „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
   - **Namen und Reihen.** · Felder „Text von“ und „Reihe“. Eingetragen nur, was im Text belegt ist (fünf Personen, eine Reihe).
     Ohne Eintrag bleibt es bei der Redaktion, Anmeldenamen bleiben verborgen (`includes/verfasser.php`).
   - **Vorspänne für den Altbestand.** · Befund: 59 Beiträge zeigten auf Karten den abgeschnittenen Textanfang. · Neue Vorspänne nur

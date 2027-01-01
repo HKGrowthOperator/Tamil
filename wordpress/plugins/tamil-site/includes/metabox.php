@@ -49,6 +49,7 @@ function tamil_site_render_metabox( WP_Post $post ): void {
 	$field( 'text_von', __( 'Text von', 'tamil-site' ), $input( 'text_von', 'text', $get( 'text_von' ) ), __( 'Vor- und Nachname, steht neben der Lesezeit und bei Google. Leer = Redaktion.', 'tamil-site' ) );
 	$field( 'reihe', __( 'Reihe', 'tamil-site' ), $input( 'reihe', 'text', $get( 'reihe' ) ), __( 'Bei allen Teilen genau gleich schreiben, dann verweisen sie aufeinander.', 'tamil-site' ) );
 	echo '<p class="tamil-site-feld"><input type="hidden" name="tamil_site[zeitlos]" value=""><label><input type="checkbox" name="tamil_site[zeitlos]" value="1"' . checked( $get( 'zeitlos' ), '1', false ) . '> ' . esc_html__( 'Zeitlos: kein Hinweis auf das Alter des Beitrags', 'tamil-site' ) . '</label></p>';
+	echo '<p class="tamil-site-feld"><input type="hidden" name="tamil_site[archiv]" value=""><label><input type="checkbox" name="tamil_site[archiv]" value="1"' . checked( $get( 'archiv' ), '1', false ) . '> ' . esc_html__( 'Archiv: nach einem Jahr auf der Startseite unter „Aus dem Archiv“ zeigen', 'tamil-site' ) . '</label></p>';
 	$field( 'ort', __( 'Ort der Meldung', 'tamil-site' ), $input( 'ort', 'text', $get( 'ort' ), 'placeholder="Hamm, Zürich, Wien …"' ) );
 
 	echo '<hr><h4 style="margin:12px 0 4px">' . esc_html__( 'Veranstaltung (nur ausfüllen, wenn der Beitrag ein Termin ist)', 'tamil-site' ) . '</h4>';

@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string}> Adresse => Texte.
+ * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string,archiv?:string}> Adresse => Texte.
  */
 function tamil_site_altbestand_texte(): array {
 	return (array) json_decode( (string) file_get_contents( TAMIL_SITE_DIR . 'daten/altbestand.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- eigene Datei
@@ -106,7 +106,7 @@ function tamil_site_altbestand_einspielen(): void {
 		if ( isset( $t['vorspann'] ) && tamil_site_altbestand_wiederholt( (string) get_post_meta( $post->ID, 'standfirst', true ), $post->post_content ) ) {
 			update_post_meta( $post->ID, 'standfirst', wp_slash( $t['vorspann'] ) );
 		}
-		foreach ( array( 'text_von', 'reihe', 'zeitlos' ) as $feld ) {
+		foreach ( array( 'text_von', 'reihe', 'zeitlos', 'archiv' ) as $feld ) {
 			if ( isset( $t[ $feld ] ) && ! metadata_exists( 'post', $post->ID, $feld ) ) {
 				update_post_meta( $post->ID, $feld, wp_slash( $t[ $feld ] ) );
 			}

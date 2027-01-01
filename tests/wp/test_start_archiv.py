@@ -1,0 +1,25 @@
+"""Startseite: Rubrikblöcke nur aus dem letzten Jahr, Altes unter „Aus dem Archiv“ (inc/queries.php)."""
+
+import json
+
+
+def test_rubriken_nur_aus_dem_letzten_jahr_und_ab_drei(wp_cli):
+    r = json.loads(wp_cli("""delete_transient( tamil_start_schluessel() ); $a = tamil_start_auswahl(); $r = array();
+        foreach ( $a['rubriken'] as $s => $ids ) { $r[ $s ] = array_map( static fn( $i ) => get_post_time( 'U', true, $i ) > time() - 367 * DAY_IN_SECONDS, $ids ); } echo wp_json_encode( $r );"""))
+    assert all(len(v) >= 3 and all(v) for v in r.values()), r
+
+
+def test_archiv_ab_vier_alten_mit_haken(wp, wp_cli, wp_sitzung):
+    r = json.loads(wp_cli("""$n = static fn( $i, $d ) => wp_insert_post( array( 'post_title' => 'Qar ' . $i, 'post_content' => '<p>x</p>', 'post_status' => 'publish', 'post_date' => $d, 'meta_input' => array( 'archiv' => '1' ) ) );
+        $alt = get_posts( array( 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => 'archiv' ) ); foreach ( $alt as $i ) { delete_post_meta( $i, 'archiv' ); }
+        $bild = (int) get_post_thumbnail_id( get_posts( array( 'numberposts' => 1, 'fields' => 'ids', 'meta_key' => '_thumbnail_id' ) )[0] );
+        $ids = array( $n( 1, '2019-01-01 10:00:00' ), $n( 2, '2019-01-02 10:00:00' ), $n( 3, '2019-01-03 10:00:00' ), $n( 4, wp_date( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) ) );
+        foreach ( $ids as $i ) { set_post_thumbnail( $i, $bild ); }
+        $drei = tamil_start_archiv( array() ); $ids[] = $n( 5, '2019-01-05 10:00:00' ); set_post_thumbnail( $ids[4], $bild ); $vier = tamil_start_archiv( array() ); $ohne = tamil_start_archiv( array( $ids[0] ) );
+        foreach ( $ids as $i ) { wp_delete_post( $i, true ); } foreach ( $alt as $i ) { update_post_meta( $i, 'archiv', '1' ); } delete_transient( tamil_start_schluessel() );
+        echo wp_json_encode( array( $drei, $vier, $ohne, $ids ) );"""))
+    ids = r[3]
+    assert r[0] == [] and r[2] == [] and sorted(r[1]) == sorted([ids[0], ids[1], ids[2], ids[4]]), "ein neuer Beitrag zählt noch nicht"
+    html = wp_sitzung.get(wp.url + "/", timeout=60).text
+    if "t-archiv" in html:
+        assert html.split('id="t-archiv"')[1].split("</section>")[0].count("<article") == 4

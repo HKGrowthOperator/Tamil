@@ -179,7 +179,7 @@ function tamil_site_eigenanzeige_vorlagen(): array {
 		'event'          => array(
 			'url'   => '' !== $einr ? $einr : $kontakt . '#event-einreichen',
 			'titel' => __( 'Euer Fest im Kalender.', 'tamil-site' ),
-			'satz'  => __( 'Tempelfest, Konzert, Turnier: kostenlos einreichen, die Redaktion prüft und trägt es ein.', 'tamil-site' ),
+			'satz'  => __( 'Tempelfest, Konzert, Turnier: kostenlos einreichen, die Redaktion prüft.', 'tamil-site' ),
 			'link'  => __( 'Termin einreichen', 'tamil-site' ),
 			'neu'   => false,
 			'bild'  => 'event',

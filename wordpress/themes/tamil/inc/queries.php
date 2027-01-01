@@ -271,11 +271,11 @@ function tamil_start_top( array $a ): array {
  * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
  * höchstens aber bis zum Ablauf des Covers (frist).
  *
- * @return array{lead:int,frist:int,hero:int[],neben:int[],top_fest:bool,liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
+ * @return array{lead:int,frist:int,hero:int[],neben:int[],top_fest:bool,liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>,archiv:int[]}
  */
 function tamil_start_auswahl(): array {
 	$cached = get_transient( tamil_start_schluessel() );
-	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
+	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'], $cached['archiv'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
 		return $cached;
 	}
 	$used = array();
@@ -371,7 +371,8 @@ function tamil_start_auswahl(): array {
 	}
 	$used = array_merge( $used, $kueche );
 
-	// Weitere Rubriken: je vier mit Bild, ein Block erst ab zwei Beiträgen.
+	// Weitere Rubriken: je vier mit Bild aus dem letzten Jahr, ein Block erst ab drei Beiträgen. Lieber kein Block als
+	// einer, der Jahre alte Meldungen zeigt, als wären sie neu; Altes steht unter „Aus dem Archiv“.
 	$rubriken = array();
 	foreach ( TAMIL_START_RUBRIKEN as $slug ) {
 		if ( ! get_category_by_slug( $slug ) ) {
@@ -383,6 +384,7 @@ function tamil_start_auswahl(): array {
 					array(
 						'posts_per_page' => 12,
 						'category_name'  => $slug,
+						'date_query'     => array( array( 'after' => '1 year ago' ) ),
 					),
 					$used
 				)
@@ -390,11 +392,13 @@ function tamil_start_auswahl(): array {
 			0,
 			4
 		);
-		if ( count( $ids ) >= 2 ) {
+		if ( count( $ids ) >= 3 ) {
 			$rubriken[ $slug ] = $ids;
 			$used              = array_merge( $used, $ids );
 		}
 	}
+
+	$archiv = tamil_start_archiv( $used );
 
 	$auswahl = array(
 		'lead'      => (int) $lead,
@@ -408,9 +412,34 @@ function tamil_start_auswahl(): array {
 		'woche'     => $woche,
 		'kueche'    => $kueche,
 		'rubriken'  => $rubriken,
+		'archiv'    => $archiv,
 	);
 	set_transient( tamil_start_schluessel(), $auswahl, 10 * MINUTE_IN_SECONDS );
 	return $auswahl;
+}
+
+/**
+ * „Aus dem Archiv“: vier Beiträge mit dem Haken „archiv“, die älter als ein Jahr sind. Jede Woche beginnt die Auswahl
+ * einen Beitrag später, damit sie sich von selbst bewegt. Unter vier passenden gibt es den Block nicht.
+ *
+ * @param int[] $ohne Schon auf der Seite.
+ * @return int[]
+ */
+function tamil_start_archiv( array $ohne ): array {
+	$ids = tamil_ids_mit_bild(
+		array(
+			'posts_per_page' => 60,
+			'date_query'     => array( array( 'before' => '1 year ago' ) ),
+			'meta_key'       => 'archiv', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- alle zehn Minuten einmal
+			'meta_value'     => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- wie oben
+		),
+		$ohne
+	);
+	if ( count( $ids ) < 4 ) {
+		return array();
+	}
+	$start = (int) floor( time() / WEEK_IN_SECONDS ) % count( $ids );
+	return array_slice( array_merge( array_slice( $ids, $start ), $ids ), 0, 4 );
 }
 
 /**

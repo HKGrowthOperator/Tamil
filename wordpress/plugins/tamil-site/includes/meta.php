@@ -28,6 +28,7 @@ function tamil_site_meta_keys(): array {
 		'text_von'           => 'text',
 		'reihe'              => 'text',
 		'zeitlos'            => 'ja',
+		'archiv'             => 'ja',
 		'kritik_note'        => 'note',
 		'kritik_wort'        => 'text',
 	);

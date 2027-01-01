@@ -181,5 +181,8 @@ foreach ( $tamil_a['rubriken'] as $tamil_slug => $tamil_ids ) {
 	);
 	++$tamil_nr;
 }
+if ( $tamil_a['archiv'] ) {
+	get_template_part( 'template-parts/home/archiv', null, array( 'ids' => $tamil_a['archiv'] ) );
+}
 
 get_footer();
