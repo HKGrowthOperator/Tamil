@@ -90,6 +90,9 @@ RUN { \
         echo '<Directory /var/www/html/wp-content/uploads/tamil-einsendungen>'; \
         echo '    Require all denied'; \
         echo '</Directory>'; \
+        echo '<Directory /var/www/html/wp-content/uploads/tamil-seiten>'; \
+        echo '    Require all denied'; \
+        echo '</Directory>'; \
         echo 'ServerName localhost'; \
         echo 'ServerTokens Prod'; \
         echo 'ServerSignature Off'; \

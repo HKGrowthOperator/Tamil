@@ -26,6 +26,14 @@ delete_option( 'tamil_site_ig_voll' );
 delete_option( 'tamil_site_ig_regeln' );
 wp_clear_scheduled_hook( 'tamil_site_ig_abrufen' );
 
+// Seitenspeicher (fertige Seiten, keine eigenen Inhalte)
+foreach ( array( WP_CONTENT_DIR . '/cache/tamil-site/', WP_CONTENT_DIR . '/uploads/tamil-seiten/' ) as $tamil_site_ordner ) {
+	if ( is_dir( $tamil_site_ordner ) ) {
+		array_map( 'wp_delete_file', array_filter( (array) glob( $tamil_site_ordner . '*' ), 'is_file' ) );
+		rmdir( $tamil_site_ordner ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- leerer eigener Ordner
+	}
+}
+
 global $wpdb;
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange -- eigene Tabellen entfernen
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}tamil_einsendungen" );
