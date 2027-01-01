@@ -376,10 +376,19 @@ def _a5_absage(store, d: dict, ergebnis: dict) -> dict:
     return _r(False, f"Termin vielleicht abgesagt oder verschoben: „{(q['titel'] or q['auszug'] or '')[:120]}“") if q else ergebnis
 
 
-def _a6(store, konf: Konfig, jetzt: datetime) -> dict:
+KINO_BIS = 18  # Uhr: bis dahin höchstens die Hälfte der Selbst-Freigaben für Kinolisten
+
+
+def _a6(store, konf: Konfig, jetzt: datetime, d: dict | None = None) -> dict:
     n = heute_freigegeben(store, jetzt)
     if n >= konf.tag:
         return _r(False, f"heute schon {n} Selbst-Freigaben (höchstens {konf.tag}, RADAR_AUTOPILOT_TAG)")
+    if d and d.get("typ") == "kino_termine" and jetzt.astimezone(TZ).hour < KINO_BIS:
+        kino = store.db.execute(  # am Starttag kommen oft mehr Filme als Plätze, Nachrichten stünden sonst bis morgen an
+            "SELECT COUNT(*) FROM autopilot a JOIN drafts d ON d.id = a.draft_id WHERE a.zustand = 'freigegeben' AND "
+            "a.freigegeben_at >= ? AND d.typ = 'kino_termine'", (_tagesbeginn(jetzt),)).fetchone()[0]
+        if kino >= -(-konf.tag // 2):
+            return _r(False, f"heute schon {kino} Kinolisten, weitere ab {KINO_BIS} Uhr (Plätze für andere Themen)")
     return _r(True, f"{n} von {konf.tag} heute, nicht {konf.ruhe_von}–{konf.ruhe_bis} Uhr")
 
 
@@ -399,7 +408,7 @@ def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
     weit = umfang_weit(store, settings, konf)
     return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story, weit),
-            "A4": _a4(store, settings, d, weit), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt),
+            "A4": _a4(store, settings, d, weit), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt, d),
             "A7": _a7(store, settings)}
 
 

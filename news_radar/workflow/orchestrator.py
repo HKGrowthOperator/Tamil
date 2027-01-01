@@ -158,6 +158,23 @@ def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
     return -(-limit * drittel // 3)
 
 
+UNTERHALTUNG = ("kino", "entertainment")  # Film und Musik liefern die meisten Funde
+MISCHUNG_BIS = 18  # Uhr (Ortszeit): danach dürfen freie Plätze mit allem belegt werden
+
+
+def unterhaltung_voll(store: Store, limit: int, jetzt: datetime) -> bool:
+    """Bis 18 Uhr gehört höchstens die Hälfte der Tagesplätze (aufgerundet) Film und Musik, damit Community, Kultur und
+    Sport auch an einem Tag mit großem Filmstart drankommen. Kinolisten zählen nicht, sie belegen keinen Platz."""
+    if jetzt.astimezone(costs.ZONE).hour >= MISCHUNG_BIS:
+        return False
+    marken = ",".join("?" for _ in UNTERHALTUNG)
+    n = store.db.execute(
+        f"SELECT COUNT(*) FROM stories WHERE erstellt >= ? AND typ = 'news' AND status != 'verworfen' AND herkunft != "
+        f"'nachtrag' AND kategorie IN ({marken})",
+        (costs.tag_start(jetzt).astimezone(timezone.utc).isoformat(timespec="seconds"), *UNTERHALTUNG)).fetchone()[0]
+    return n >= -(-limit // 2)
+
+
 def _prio(item: sources.NewsItem, now: datetime) -> int:
     if item.kind == "event" and _event_bald(item, now):
         return jobs.PRIO_EVENT_BALD
@@ -204,7 +221,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     bestand: set[str] = set()  # UIDs gespeicherter Funde in der Auswahl: für sie gilt die Grenze nach Tageszeit
     if platz:  # gespeicherte Funde kommen zurück in die Auswahl, die besten zuerst
         da = {i.uid for i in [*picked, *grau]}
-        zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da), reverse=True, key=lambda x: (
+        ohne = UNTERHALTUNG if unterhaltung_voll(store, s.entwuerfe_tag, now) else ()
+        zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da and not (
+            f[1].kind == "news" and f[1].category_hint in ohne)), reverse=True, key=lambda x: (
             x[1].dach_score > 0, x[1].score + x[1].dach_score, x[1].published))
         grau += [i for art, i in zurueck if art == "grauzone"][:relevance.BUENDEL]
         alte = [i for art, i in zurueck if art != "grauzone"][:3 * max(0, bestand_grenze - bezahlt)]
@@ -284,6 +303,10 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                 store.event("tageslimit", limit=s.entwuerfe_tag, offen=len(picked))
                 limit_gemeldet = True
             funde.merken(store, item)  # nicht als gesehen markieren: kommt dran, sobald wieder Platz ist
+            continue
+        if typ == "news" and item.category_hint in UNTERHALTUNG and unterhaltung_voll(store, s.entwuerfe_tag, now):
+            stats["mischung"] += 1
+            funde.merken(store, item)  # kommt ab 18 Uhr oder morgen dran
             continue
         signal = getattr(item, "signal", None) or {}
         relevanz = signal.get("relevanz") or relevance.heuristik(item, s)

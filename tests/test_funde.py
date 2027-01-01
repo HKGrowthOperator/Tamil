@@ -5,6 +5,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 
 from news_radar import sources
+from news_radar.agents import cluster
 from news_radar.config import load_settings
 from news_radar.store import Store
 from news_radar.workflow import funde, jobs, orchestrator, repo
@@ -160,3 +161,26 @@ def test_bestand_vom_vortag_laesst_platz_fuer_frische_meldungen(settings, store)
     assert orchestrator.scan(ctx, [frisch])["storys"] == 1
     assert store.db.execute("SELECT COUNT(*) FROM stories WHERE titel = ?", (frisch.title,)).fetchone()[0] == 1
     assert [orchestrator.plaetze_fuer_bestand(5, morgen.replace(hour=h)) for h in (0, 11, 12, 17, 18, 23)] == [2, 2, 4, 4, 5, 5]
+
+
+@pytest.mark.parametrize("stunde,musik", [(9, 2), (18, 4)])
+def test_film_und_musik_belegen_tagsueber_hoechstens_die_haelfte(settings, store, monkeypatch, stunde, musik):
+    monkeypatch.setattr(cluster.dubletten, "entscheiden", lambda ctx, paare: [])  # lauter verschiedene Konzerte
+    settings.entwuerfe_tag = 4
+    ctx = kontext(settings, store)
+    now = jetzt().astimezone(orchestrator.costs.ZONE).replace(hour=stunde, minute=3)
+    ctx.uhr = lambda: now
+
+    def frisch(titel):
+        m = meldung(titel)
+        m.published = now - timedelta(hours=1)
+        return m
+    lieder = [frisch(f"Tamilisches Konzert {t} in Hamm") for t in (
+        "Anirudh Abend", "Chor der Kirche", "Geigen Quartett", "Nadaswaram Trio", "Veena Meisterin")]
+    stats = orchestrator.scan(ctx, lieder)
+    assert stats["storys"] == musik
+    if stunde == 9:
+        assert stats["mischung"] == 3 and len(funde.offene(store)) == 3  # gemerkt, nicht verloren
+        assert orchestrator.scan(ctx, [frisch("Tamilische Schule in Hamm feiert Jubiläum")])["storys"] == 1
+        ctx.uhr = lambda: now.replace(hour=18)
+        assert orchestrator.scan(ctx, [])["storys"] == 1  # abends füllt der Rest den letzten Platz

@@ -740,3 +740,14 @@ def test_bild_der_quelle_ohne_erlaubnis_gibt_ein_mensch_frei(store, settings):
     assert autopilot._a4(store, settings, d, True)["ok"]
     eng = autopilot._a4(store, settings, d, False)
     assert not eng["ok"] and "Mensch" in eng["grund"]
+
+
+def test_kinolisten_nehmen_tagsueber_hoechstens_die_haelfte_der_plaetze(store, settings):
+    k = autopilot.Konfig(an=True, tag=2, weit=True)
+    filme = [_kinoliste(store, settings, f"2026-12-22T{h}:00") for h in (18, 20)]
+    takt(store, settings, k, MITTAG, MITTAG + timedelta(minutes=33))
+    offen = [f for f in filme if store.get_draft(f)["status"] == "neu"]
+    assert len(offen) == 1 and "weitere ab 18 Uhr" in zustand(store, offen[0])["gruende"][0]
+    abend = MITTAG.replace(hour=18)
+    takt(store, settings, k, abend, abend + timedelta(minutes=33))
+    assert store.get_draft(offen[0])["status"] == "freigegeben"

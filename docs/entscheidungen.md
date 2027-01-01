@@ -38,6 +38,9 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   Stunde kostete die oberste Story; jetzt zählt er nur, wenn andere Aufgaben gleichzeitig durchkommen.
 - **Fast gleiche Überschriften mit anderem Hauptwort** („… lädt zum Konzert in Köln“, „… lädt zum Kochkurs in Köln“)
   galten ab 82 % Ähnlichkeit als eine Meldung. Bei Nachrichten entscheidet jetzt das günstige Modell.
+- **Mischung statt Film-Überhang.** · Vorschlag aus dem Magazinvergleich, von Claude gewählt. · Bis 18 Uhr gehen höchstens
+  die Hälfte der Tagesplätze an Film und Musik und höchstens die Hälfte der Selbst-Freigaben an Kinolisten; was nicht
+  drankommt, ist gemerkt und füllt abends freie Plätze. Luis' Grenze von zehn Selbst-Freigaben am Tag bleibt unverändert.
 
 ## 1.1.2027 (Nachmittag)
 
