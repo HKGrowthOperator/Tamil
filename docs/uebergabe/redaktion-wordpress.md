@@ -1,0 +1,21 @@
+# WordPress für die Redaktion
+
+Was die Website im Alltag abnimmt, und wo es steht (Plugin tamil-site ab 1.4.0, Theme ab 4.6.0). Alles wird angezeigt
+oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion speichert.
+
+| Aufgabe | Wo | Was passiert |
+|---|---|---|
+| Überblick | Startseite der Verwaltung, „Tamil.de: Was ansteht“ | Freigaben, geplante und nicht erschienene Beiträge, Lücken, tote Links, liegen gebliebene Einsendungen |
+| Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …) und was den Beitrag besser macht |
+| Schlagwörter | Im Editor unter der Prüfliste zum Anklicken; für alte Beiträge: Beiträge → Schlagwörter ergänzen | Vorgeschlagen werden nur vorhandene Schlagwörter, die im Text stehen |
+| Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |
+| Kinoliste | Im Beitrag unter dem Text, „Vorspann und Termin“ → „Kinoliste“ | Je Spielort eine Zeile `Stadt \| Kino \| Termine \| Link`; Tabelle im Artikel, Rubrik Kino und Startseite entstehen daraus |
+| Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu) |
+| Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
+| Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |
+| Konzert-Tickets | Design → Customizer → Production | Der Ticket-Knopf verschwindet nach dem eingetragenen letzten Tag |
+| Tote Links, alte Adressen | Werkzeuge → Umzug und alte Adressen | Siehe [umzug-wordpress.md](umzug-wordpress.md) |
+
+Besucher bekommen fertige Seiten aus einem Speicher (fünf Minuten). Er leert sich bei jeder Änderung von selbst, von Hand
+ist nichts zu tun. Wer angemeldet ist, sieht immer den neuesten Stand. Abschalten lässt er sich in `wp-config.php` mit
+`define( 'TAMIL_SITE_SEITENSPEICHER', false );`.

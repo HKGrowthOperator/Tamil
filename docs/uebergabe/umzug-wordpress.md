@@ -24,7 +24,7 @@ Es muss nichts kopiert werden, nur die Domain zeigt danach dorthin.
    (Beiträge, Felder, Menüs, Einstellungen; die Adresse merkt sich das Plugin selbst). Vorher Schritt 3.
 8. **DNS:** Haltezeit (TTL) einen Tag vorher auf 300 Sekunden. Dann A-Einträge für `tamil.de` und `www` auf
    167.233.76.202. **MX- und TXT-Einträge nicht anfassen**, sonst fällt die E-Mail aus.
-9. **Prüfen:** Startseite, je Rubrik ein Artikel, `/events/`, `/kontakt/`, `/reels/`, Suche, fünf alte Adressen (Weiterleitung),
+9. **Prüfen:** Werkzeuge → Umzug → „Links jetzt prüfen“ (tote Links und Bilder, die noch von der alten Adresse kommen), dann Startseite, je Rubrik ein Artikel, `/events/`, `/kontakt/`, `/reels/`, Suche, fünf alte Adressen (Weiterleitung),
    Zertifikat, `robots.txt` ohne Sperre. In der Google Search Console `wp-sitemap.xml` und `news-sitemap.xml` eintragen.
    In den ersten Wochen täglich die Liste „Aufgerufene Adressen, die es nicht gibt“ ansehen.
 10. **Radar:** WordPress-Adresse im Radar auf `https://tamil.de` stellen (Backend-Chat).

@@ -3,6 +3,33 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 1.1.2027 (Nachmittag)
+
+Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in
+Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/uebergabe/redaktion-wordpress.md`.
+
+- **Eigener Suchindex.** · Befund: Die Suche von WordPress fand keine Umlaut- und Schreibvarianten und sortierte nach
+  Datum. · Eigene Tabelle `tamil_suche`, Treffer nach Gewicht, Vorschläge beim Tippen.
+- **Google:** News-Sitemap, Kalender `termine.ics`, Recipe-Daten, eigene Beschreibung für jede feste Seite, RSS mit Bild.
+- **Seitenspeicher.** · Befund: Jede Seite wurde für jeden Besucher neu gebaut; ein Link im WhatsApp-Kanal trifft einen
+  einzelnen Container mit SQLite. · Fertige Seiten für Gäste, fünf Minuten, bei jeder Änderung sofort leer
+  (`includes/seitenspeicher.php`). Nie für Suche, Formulare, Buchung, Passwort, Angemeldete. Lokal nur mit Kopfzeile, damit
+  Tests den frischen Stand sehen. **Ergänzt den Eintrag „kein gemeinsamer Zwischenspeicher“:** Er gilt weiter für fremde
+  Proxys.
+- **Ladezeit:** `theme.min.css` ist eingecheckt und wird mit `wordpress/dev/css_klein.py` aus `theme.css` gebaut; ein Test
+  vergleicht beide. Die Startseite braucht 66 statt 196 Datenbankabfragen.
+- **Kinoliste auch von Hand.** · Befund: Kinotermine konnte nur der Radar eintragen, und der schreibt zurzeit nicht. · Eine
+  Zeile je Spielort im Beitrag; Unlesbares bleibt stehen und wird gemeldet. Leser sehen Tag und Uhrzeit statt „3
+  Vorstellungen ab“. Hat der Radar die Liste angelegt, kann er sie weiter überschreiben.
+- **Redaktion:** Prüfliste, Kopieren, Schlagwort-Vorschläge, Weitersagen, Übersicht, tote Links. Nur Hinweise und
+  Vorschläge; nichts ändert sich ohne Speichern.
+- **Umzug der Domain:** Liste vergeblich aufgerufener alter Adressen, mit einem Klick umgeleitet; feste Seiten, tote Links.
+- **Werben ohne Zahlungsanbieter.** · Befund: Kontakt und Werben verwiesen nur aufeinander. · Das Anfrageformular steht auf
+  der Seite Werben, der gewählte Platz ist vorbelegt; Preise nur, wenn welche gepflegt sind.
+- **Vergangenes ist erkennbar.** · Artikel zu vorbei gegangenen Terminen und Filmen sagen das oben und zeigen den Weg zu
+  Aktuellem; Production blendet den Ticket-Knopf nach dem letzten Tag aus.
+- **Sicherheit:** XML-RPC aus, Anmeldung nach zehn falschen Passwörtern gebremst, Kopfzeilen gesetzt.
+
 ## 1.1.2027
 
 Auftrag Luis, 1.1.: Frontend nach Plan fertig machen. Durchgang über alle Seiten bei 390, 820 und 1280 px, behoben in
