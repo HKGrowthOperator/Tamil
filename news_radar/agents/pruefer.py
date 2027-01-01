@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from difflib import SequenceMatcher
+from html import escape
 
 from .. import prompts
 from ..workflow.models import Claim, EntwurfPruefung, SatzUrteil, SourceDocument, StoryPruefung
@@ -352,9 +353,31 @@ def _woerter(html_text: str) -> int:
     return len(re.sub(r"<[^>]+>", " ", text).split())
 
 
-def _ganzer_satz(satz: str) -> re.Pattern:
-    """Den Satz nur als ganzen Satz finden: davor Anfang, Leerraum oder ein Tag, danach Leerraum, Tag oder Ende."""
-    return re.compile(r"(?:(?<=^)|(?<=[\s>]))" + re.escape(satz) + r"(?=\s|<|$)")
+_INLINE = r"(?:strong|em|b|i|a|span|u|small)\b"
+_LUECKE = rf"(?:\s|&nbsp;|</?{_INLINE}[^>]*>)+"  # zwischen zwei Wörtern: Leerraum oder Auszeichnung, nie ein Absatzende
+_TAG_RE = re.compile(r"<(/?)([a-z]+)[^>]*>", re.I)
+
+
+def satz_streichen(html_text: str, satz: str) -> str | None:
+    """Den Satz einmal aus dem HTML nehmen, auch wenn darin „&amp;“, ein Link oder Fettdruck steht (der Satz kommt als
+    reiner Text). Nur als ganzer Satz: davor Anfang, Leerraum oder ein Tag, danach Leerraum, Tag oder Ende. None, wenn
+    er nicht vorkommt oder die Auszeichnung danach nicht mehr aufginge."""
+    worte = [f"(?:{re.escape(w)}|{re.escape(escape(w, quote=False))}|{re.escape(escape(w))})" for w in (satz or "").split()]
+    if not worte:
+        return None
+    muster = re.compile(r"(?:(?<=^)|(?<=[\s>]))" + rf"(?:<{_INLINE}[^>]*>)*" + _LUECKE.join(worte)
+                        + rf"(?:</{_INLINE}>)*" + r"(?=\s|<|$)")
+    for m in muster.finditer(html_text):
+        offen: list[str] = []
+        for zu, name in _TAG_RE.findall(m.group(0)):
+            if not zu:
+                offen.append(name.lower())
+            elif not offen or offen.pop() != name.lower():
+                break
+        else:
+            if not offen:
+                return html_text[:m.start()] + html_text[m.end():]
+    return None
 
 
 def pruefung_anwenden(felder: dict, urteile: list[SatzUrteil], claims: list[Claim] | None = None,
@@ -372,9 +395,9 @@ def pruefung_anwenden(felder: dict, urteile: list[SatzUrteil], claims: list[Clai
     gestrichen = []
     for u in a.markiert:
         satz = (u.satz or "").strip()
-        muster = _ganzer_satz(satz)
-        if norm_satz(satz) not in kopf and len(satz) > 20 and muster.search(html_text):
-            html_text = muster.sub("", html_text, count=1)
+        ohne = satz_streichen(html_text, satz) if norm_satz(satz) not in kopf and len(satz) > 20 else None
+        if ohne is not None:
+            html_text = ohne
             gestrichen.append(satz)
         else:
             probleme.append(u)  # lässt sich nicht sicher streichen

@@ -159,7 +159,7 @@ def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[st
     vor (Titel, Teaser oder Haupttext, nicht in der Quellenzeile), der Ersatz ist reiner Text mit denselben Zahlen,
     ohne Link und nicht aufgefüllt; gestrichen werden nur ganze Sätze im Haupttext. `gesperrt`: vom Faktencheck
     beanstandete Sätze bleiben wortgleich, sonst fände die zweite KI sie zum Streichen nicht mehr."""
-    from .pruefer import MIN_WOERTER, _ganzer_satz, _woerter
+    from .pruefer import MIN_WOERTER, _woerter, satz_streichen
 
     neu, erledigt, offen = dict(felder), [], []
     for h in hinweise:
@@ -175,9 +175,9 @@ def einarbeiten(felder: dict, hinweise: list[LektoratHinweis], gesperrt: list[st
                   and _zahlen(ersatz).keys() == _zahlen(stelle).keys() and len(ersatz) <= 1.5 * len(stelle) + 30)
             wert = (neu.get(feld) or "").replace(stelle, escape(ersatz, quote=False) if feld == "inhalt_html" else ersatz) if ok else ""
         elif ok and h.aktion == "streichen":
-            muster = _ganzer_satz(stelle)
-            ok = feld == "inhalt_html" and len(stelle) > 20 and stelle[-1] in ".!?…" and bool(muster.search(html_text))
-            wert = _aufraeumen(muster.sub("", html_text)) if ok else ""
+            ohne = satz_streichen(html_text, stelle)
+            ok = feld == "inhalt_html" and len(stelle) > 20 and stelle[-1] in ".!?…" and ohne is not None
+            wert = _aufraeumen(ohne) if ok else ""
             ok = ok and _woerter(wert) >= MIN_WOERTER
         else:
             ok = False
