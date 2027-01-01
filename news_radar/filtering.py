@@ -114,6 +114,10 @@ def deutschsprachig(text: str) -> bool:
     return _DEUTSCH_RE.search(text) is not None
 
 
+_COMMUNITY_RE = re.compile(
+    r"\b(?:tamile|tamilen\w*|tamilin(?:nen)?|tamilisch\w*|diaspora|asyl\w*|abschieb\w*|abgeschoben\w*|flüchtling\w*)\b", re.I)
+
+
 def dach_hinweis(text: str, regions: Regions) -> bool:
     """Nennt der Text DACH als Adjektiv oder Variante ([regions] dach_hinweise: German, Austrian, Schweizer, ஜேர்மனி)?
     Nur für die Ausland-Regel; das Ranking zählt weiter nur [regions.laender] und Städte."""
@@ -154,14 +158,18 @@ def ohne_dach_grund(item: NewsItem, settings: Settings, source: Source | None) -
 
     Gilt nur für Nachrichten (kind = news) mit `dach_score` 0 aus Quellen ohne Land (Google News, Tamil Guardian,
     The Hindu, Lankasri). Ein DACH-Hinweis (German, Schweizer, ஜேர்மனி) oder deutscher Text (deutschsprachige Presse
-    ist DACH-Presse) zählt als DACH-Bezug (Prüfung 12.11.). Fremdes Kino: mehr Begriffe aus [bezug] fremdkino als aus
+    ist DACH-Presse) zählt als DACH-Bezug (Prüfung 12.11.); seit 01.01.2027 aber nicht, wenn der deutsche Text nur die
+    Herkunftsregion nennt und keine Tamilen („Tamil Nadu: Zugunglück mit vielen Toten“). Fremdes Kino: mehr Begriffe aus [bezug] fremdkino als aus
     [bezug] terms (Tollywood-Bilanz, die Kollywood nur nennt). Ausland: ein Ort aus [regions] ausland oder eine Region
     aus [regions] herkunft (Sri Lanka, Tamil Nadu) – außer bei Kino und Entertainment (Kategorie, Kollywood-Quelle oder
     Star, siehe `_kino`), die als Kollywood-Meldungen gewollt sind (Fund und Entscheidung 12.11.)."""
     if item.kind != "news" or item.dach_score > 0 or (source and source.country):
         return ""
     text = _ohne_verlag(item, source)
-    if dach_hinweis(text, settings.regions) or deutschsprachig(text):
+    if dach_hinweis(text, settings.regions):
+        return ""
+    if deutschsprachig(text) and (
+            _COMMUNITY_RE.search(text) or not any(_contains(text, t) for t in settings.regions.herkunft)):
         return ""
     fremd = sum(1 for t in settings.fremdkino if _contains(text, t, suffix=2))
     if fremd and fremd > sum(1 for t in settings.bezug if _contains(text, t, suffix=2)):

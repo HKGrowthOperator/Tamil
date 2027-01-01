@@ -282,11 +282,18 @@ def gnews_url(query: str, country: str, lang: str = "de") -> str:
 
 
 def region_queries(source: Source, settings: Settings) -> list[str]:
-    """Google-News-RSS-URLs: je Land (de + en), je Thema und Land, tamilische Schreibweisen, je Ort. Reihenfolge = Priorität;
-    ein Lauf fragt nur `per_run` davon ab (rotation), mehr Abfragen heißt also längere Runde, nicht mehr Abrufe."""
+    """Google-News-RSS-URLs: deutsche Wortformen ohne Ortsangabe, Presse der Romandie und des Tessins, je Land (de + en),
+    je Thema und Land, tamilische Schreibweisen, je Ort. Reihenfolge = Priorität; ein Lauf fragt nur `per_run` davon ab
+    (rotation), mehr Abfragen heißt also längere Runde, nicht mehr Abrufe.
+
+    Ohne Ortsangabe (`params.ohne_ort`), weil ein Bericht über die tamilische Schule in Konz weder „Deutschland“ noch
+    einen der gelisteten Orte nennen muss."""
     base = source.query or "(Tamil OR tamilisch OR Tamilen)"
     when = source.params.get("when", "2d")
-    urls = [gnews_url(f"{base} {COUNTRY_NAMES[land]} when:{when}", land) for land in ("DE", "CH", "AT")]
+    urls = [gnews_url(f"{q} when:{when}", land) for q in source.params.get("ohne_ort", []) for land in ("DE", "CH", "AT")]
+    urls += [gnews_url(f"{q} when:{when}", "CH", sprache)
+             for sprache in ("fr", "it") for q in source.params.get(f"themen_{sprache}", [])]
+    urls += [gnews_url(f"{base} {COUNTRY_NAMES[land]} when:{when}", land) for land in ("DE", "CH", "AT")]
     urls += [gnews_url(f"Tamil {COUNTRY_NAMES_EN[land]} when:{when}", land, "en") for land in ("DE", "CH", "AT")]
     urls += [gnews_url(f"{thema} {COUNTRY_NAMES[land]} when:{when}", land)
              for thema in source.params.get("themen", []) for land in ("DE", "CH", "AT")]
