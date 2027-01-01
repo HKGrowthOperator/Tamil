@@ -146,6 +146,33 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip(" .…")
 
 
+_AUSLASSUNG_RE = re.compile(r"\s*(?:\[\s*(?:…|\.{3})\s*\]|\(\s*(?:…|\.{3})\s*\)|…|\.{3})\s*")
+
+
+def _am_stueck(stelle: str, docs: list[SourceDocument]) -> str:
+    """Zitat mit Auslassung („Der Rat hat […] zugestimmt“): das längste Stück, wenn jedes Stück wörtlich im selben
+    Dokument steht. Sonst unverändert, und das Gate findet die Stelle nicht. Zusammengezogen wird nie."""
+    teile = [t for t in _AUSLASSUNG_RE.split(stelle) if t.strip()]
+    if len(teile) < 2 or not any(all(_norm(t) in _norm(f"{d.titel}. {d.text}") for t in teile) for d in docs):
+        return stelle
+    return max(teile, key=len)
+
+
+def _wortlaut(claim: Claim, docs: dict[str, SourceDocument]) -> Claim:
+    eigene = [docs[q] for q in claim.quellen if q in docs]
+    return claim.model_copy(update={
+        "fundstelle": _am_stueck(claim.fundstelle, eigene),
+        "weitere_fundstellen": [f.model_copy(update={"stelle": _am_stueck(f.stelle, [docs[f.quelle]])})
+                                for f in claim.weitere_fundstellen if f.quelle in docs]})
+
+
+def _mit_eigener_stelle(claim: Claim, doc: SourceDocument) -> bool:
+    """Ein weiteres Haus schreibt dasselbe mit eigenen Worten: Es zählt mit einem eigenen wörtlichen Stück, und jede
+    Zahl der Aussage muss dann in diesem Dokument selbst stehen."""
+    return any(f.quelle == doc.doc_key and fundstelle_belegt(claim.model_copy(update={"fundstelle": f.stelle}), doc)
+               for f in claim.weitere_fundstellen) and zahlen_belegt(claim, [doc])
+
+
 def fundstelle_belegt(claim: Claim, doc: SourceDocument) -> bool:
     """Steht die angegebene Fundstelle (normalisiert) wirklich im Dokument? Schützt vor erfundenen Belegen. Unter zwölf
     Zeichen zählt sie nur, wenn sie eine ganze Zeile „Label: Wert“ der Seite ist („Ort: Hamm“)."""
@@ -251,7 +278,7 @@ def support(claim: Claim, docs: dict[str, SourceDocument], widerspruch_ids: set[
         return "widerspruch"
     belegt = [docs[q] for q in claim.quellen if q in docs]
     # Ein Dokument zählt nur, wenn die Fundstelle wörtlich darin steht (sonst bloß behauptet)
-    inhalt = [d for d in belegt if d.art != "hinweis" and fundstelle_belegt(claim, d)]
+    inhalt = [d for d in belegt if d.art != "hinweis" and (fundstelle_belegt(claim, d) or _mit_eigener_stelle(claim, d))]
     if not inhalt and any(d.art != "hinweis" for d in belegt):
         return "einzelquelle"
     if inhalt and not zahlen_belegt(claim, [d for d in belegt if d.art != "hinweis"]):
@@ -324,7 +351,8 @@ def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widerspru
         docs = _mit_zeitungen(docs, zeitungen)
     by_key = {d.doc_key: d for d in docs}
     wid = {cid for w in widersprueche for cid in w.get("claim_ids", [])}
-    bewertet = [c.model_copy(update={"support": support(c, by_key, wid)}) for c in claims]
+    bewertet = [c.model_copy(update={"support": support(c, by_key, wid)})
+                for c in (_wortlaut(c, by_key) for c in claims)]
     gruende, hinweise = [], []
     kern = [c for c in bewertet if c.kern]
     if not kern:

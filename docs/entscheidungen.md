@@ -7,6 +7,12 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … Mache alles richtig.“
 
+- **Zwei Quellen mit eigenen Worten (wichtigster Fund der Nacht).** Eine Aussage trug nur eine wörtliche Fundstelle, und
+  jede Quelle zählte nur, wenn genau diese Worte auch in ihr standen. Zwei Zeitungen schreiben nie gleich, also waren
+  „zwei unabhängige Quellen“ nur bei Agenturtext erreichbar, und fast jede Meldung aus der Presse wäre als
+  „nur eine Quelle“ verworfen worden. Jetzt nennt die Recherche je weiterer Quelle ein eigenes wörtliches Stück
+  (`weitere_fundstellen`, Datenbank V23). Strenger als vorher: Jede Zahl der Aussage muss dann in dieser Quelle selbst
+  stehen. Zitate mit „[…]“ werden auf das längste Stück gekürzt, wenn jedes Stück wörtlich im selben Dokument steht.
 - **Kein Beitrag geht von selbst online, ohne dass die zweite KI das Thema für unbedenklich erklärt.** · Befund der
   Gesamtprobe: 26 von 50 erfundenen heiklen Titeln („Tamilische Familie muss Deutschland verlassen“) gingen an der
   Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende

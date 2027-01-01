@@ -13,7 +13,11 @@ einzelne, überprüfbare Aussagen (Claims):
   fertig gerechnet in `zeitangaben` des Dokuments; nimm genau dieses. Nennt es bei einem Wochentag zwei Daten, entscheidet
   der Satz: Vergangenes „davor“, Angekündigtes „danach“. Ist es nicht eindeutig oder fehlt `zeitangaben`, lass die
   Zeitangabe weg. Die `fundstelle` bleibt wörtlich („gestern“).
-- `fundstelle`: ein kurzes wörtliches Stück aus dem Dokument (max. 160 Zeichen), das die Aussage belegt.
+- `fundstelle`: ein kurzes wörtliches Stück aus der ersten Quelle (max. 160 Zeichen), das die Aussage belegt. Am Stück
+  abschreiben, nichts auslassen, kein „…“ oder „[…]“.
+- `weitere_fundstellen`: steht die Aussage in mehreren Dokumenten, für jedes weitere ein eigenes wörtliches Stück aus
+  genau diesem Dokument (`quelle`, `stelle`). Zwei Häuser schreiben selten gleich; ohne eigenes Stück zählt die weitere
+  Quelle nicht. Trägt ein Dokument nur einen Teil der Aussage (etwa die Zahl nicht), teile sie in zwei Aussagen.
 - `art`: was/wer/wann/wo/zahl/preis/ticket/zitat/hintergrund/sonstiges.
 - `kern`: true für die Aussagen, ohne die es keinen Beitrag gibt (was passiert, wer, wann, wo; bei Veranstaltungen
   Datum, Ort, Preis, Ticket).

@@ -28,7 +28,8 @@ nur aus bestätigten Claims, Belege je `<p>`, Links nur auf Quellen der Story.
 1. Mappe holen; `anleitung`, `stil` und je Story `dokumente` (mit `id`), `laenge`, `typ` und `stilbeispiele`
    (zwei Beiträge der alten tamil.de derselben Art: nur Ton und Aufbau, nie Inhalt) lesen.
 2. Je Story genau ein Ergebnis in `{"ergebnisse": [...]}`:
-   - **Beitrag:** `claims` (Aussage, `evidence_source_ids`, wörtliche Fundstelle aus dem Dokument), optional
+   - **Beitrag:** `claims` (Aussage, `evidence_source_ids`, wörtliche Fundstelle aus dem Dokument;
+     bei mehreren Quellen je weiterer `weitere_fundstellen: [{quelle, stelle}]`, sonst zählt sie nicht), optional
      `widersprueche`, `beitrag` mit allen Feldern aus der Anleitung; `belege`: zu jedem `<p>` (ab 1) die Claim-IDs.
      Letzter Absatz ist die Quellenzeile `<p class="quelle">Quelle: …</p>`.
    - **Zweite KI (Pflicht):** vor dem Import prüft ein **eigener Agent aus frischem Kontext** (eine andere Instanz,

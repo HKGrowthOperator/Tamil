@@ -14,7 +14,7 @@
     <tr><th></th><th>Aussage</th><th>Art</th><th>Quellen</th></tr>
     {% for c in belege.claims %}
     <tr class="s-{{ c.support }}"><td><span class="ampel a-{{ c.support }}" title="{{ belege.labels.support.get(c.support, c.support) }}"></span></td>
-      <td>{% if c.kern %}<b>{{ c.aussage }}</b>{% else %}{{ c.aussage }}{% endif %}<br><span class="leise">{{ c.id }} · {{ belege.labels.support.get(c.support, c.support) }}{% if c.fundstelle %} · „{{ c.fundstelle[:140] }}“{% endif %}</span></td>
+      <td>{% if c.kern %}<b>{{ c.aussage }}</b>{% else %}{{ c.aussage }}{% endif %}<br><span class="leise">{{ c.id }} · {{ belege.labels.support.get(c.support, c.support) }}{% if c.fundstelle %} · „{{ c.fundstelle[:140] }}“{% endif %}{% for f in c.weitere_fundstellen %} · {{ f.quelle }}: „{{ f.stelle[:140] }}“{% endfor %}</span></td>
       <td>{{ c.art }}{% if c.kern %} · Kern{% endif %}</td><td>{{ c.quellen|join(', ') }}</td></tr>
     {% endfor %}
   </table>
