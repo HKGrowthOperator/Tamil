@@ -47,6 +47,8 @@ require_once TAMIL_SITE_DIR . 'includes/verzeichnis.php';
 require_once TAMIL_SITE_DIR . 'includes/verzeichnis-formular.php';
 require_once TAMIL_SITE_DIR . 'includes/verzeichnis-ansicht.php';
 require_once TAMIL_SITE_DIR . 'includes/verzeichnis-admin.php';
+require_once TAMIL_SITE_DIR . 'includes/alte-adressen.php';
+require_once TAMIL_SITE_DIR . 'includes/umzug.php';
 
 /**
  * Aktivieren und Deaktivieren: Umschreibregeln nicht sofort neu erzeugen. Beim Aktivieren lief init noch ohne das
