@@ -28,6 +28,11 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Kinotext nennt die Woche mit Datum, die Liste der nächsten Woche kommt erst kurz vorher.** Der Radar legt Listen für
+  diese und die nächste Kinowoche an; der Text der zweiten sagte trotzdem „diese Woche“, und beide wären am selben Tag
+  fast gleich erschienen. Jetzt steht „vom 7. bis 13. Januar“ darin, und solange der Film noch läuft, folgt die nächste
+  Liste erst ab Dienstag davor. Startet ein Film erst nächste Woche, erscheint sie sofort. Der unbelegte Satz „oft
+  schnell ausverkauft“ ist gestrichen.
 - **Filterprobe mit echten Überschriften vom 01.01.2027.** Gefundene Lücken: „Little Sri Lanka im Zürcher Kreis 5“ und
   „Ein Hauch Sri Lanka in Kirchheim“ fielen als Ausland heraus, „Tempelfest“ ohne „Hindu“ zählte nichts. Jetzt gelten
   Städte auch als Beiwort („Zürcher“, „Krefelder“, nicht in Zeitungsnamen) und rund 50 weitere Orte mit tamilischem

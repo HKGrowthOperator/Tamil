@@ -689,6 +689,32 @@ def _wochen_ende(woche: str) -> str:
         return ""
 
 
+_MONATE = ("Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember")
+
+
+def kinowoche_text(woche: str) -> str:
+    """„2027-W01“ → „7. bis 13. Januar“, über den Monatswechsel „31. Dezember bis 6. Januar“; unlesbar = ""."""
+    if not (ende := _wochen_ende(woche)):
+        return ""
+    bis = date.fromisoformat(ende)
+    von = bis - timedelta(days=6)
+    monat = "" if von.month == bis.month else f" {_MONATE[von.month - 1]}"
+    return f"{von.day}.{monat} bis {bis.day}. {_MONATE[bis.month - 1]}"
+
+
+def folgewoche_zurueckhalten(items: list[NewsItem], bekannt: set[str], heute: date, vorlauf: int = 2) -> list[NewsItem]:
+    """Läuft der Film schon in dieser Kinowoche, kommt die Liste der nächsten erst `vorlauf` Tage vor deren Beginn: Sonst
+    erschienen am selben Tag zwei fast gleiche Beiträge. Ein Film, der erst nächste Woche startet, kommt sofort."""
+    jahr, nummer = kino_week(heute)
+    naechste = date.fromisocalendar(jahr, nummer, 4) + timedelta(days=7)
+    if heute >= naechste - timedelta(days=vorlauf):
+        return items
+    spaeter = "{}-W{:02d}".format(*kino_week(naechste))
+    da = {i.uid for i in items} | bekannt
+    return [i for i in items if i.kind != "kino" or (i.facts or {}).get("woche") != spaeter or i.uid in bekannt
+            or kino_uid(film_key(i.facts.get("film") or ""), f"{jahr}W{nummer}") not in da]
+
+
 def _noch_aktuell(k: dict, now: datetime, aktiv, bis: str = "") -> dict | None:
     """Ein bleibender Spielort nur mit aktiver Quelle und künftigem Termin (bzw. Laufzeit ab heute oder später)."""
     if aktiv is not None and k.get("quelle") not in aktiv:

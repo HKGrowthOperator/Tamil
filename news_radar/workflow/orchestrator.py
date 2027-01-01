@@ -178,6 +178,7 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     items, stats["artikel_gelesen"] = fundstelle.ergaenzen(ctx, items, seen, now)  # Stichwort steht nur im Artikel
     stats["veraltet_wartend"] = aussortiert_alt
     stats["kino_aktualisiert"] = len(refresh_kino(items, store, seen))
+    items = kino_providers.folgewoche_zurueckhalten(items, seen, now.astimezone(kino_providers.TZ).date())
     # Ähnliche Titel nicht verwerfen (wie v1), sondern dem Clustering geben: sie reichern bestehende Storys an
     aussortiert: Counter = Counter()
     gekuerzt: set[str] = set()
@@ -866,23 +867,32 @@ def kino_text(fakten: dict) -> dict:
     staedte = sorted({k.get("stadt") for k in kinos if k.get("stadt")})
     laender = sorted({k.get("land") for k in kinos if k.get("land")})
     n = len(kinos)
-    orte = ", ".join(staedte[:5]) + (f" und {len(staedte) - 5} weiteren Städten" if len(staedte) > 5 else "")
+    mehr = len(staedte) - 5
+    orte = ", ".join(staedte[:5]) + (f" und {mehr} weiteren Städten" if mehr > 1 else " und einer weiteren Stadt" if mehr == 1 else "")
     land_text = {"DE": "Deutschland", "AT": "Österreich", "CH": "der Schweiz"}
-    laender_text = " und ".join(land_text.get(x, x) for x in laender) or "im DACH-Raum"
-    titel = f"„{film}“ im Kino: {n} {'Spielort' if n == 1 else 'Spielorte'} in {laender_text}"[:90]
-    teaser = f"Tamilisches Kino auf der großen Leinwand: „{film}“ läuft diese Woche in {orte or laender_text}."[:220]
+    namen = [land_text.get(x, x) for x in laender]
+    laender_text = (", ".join(namen[:-1]) + " und " if namen[1:] else "") + (namen[-1] if namen else "im DACH-Raum")
+    im_land = f"in {laender_text}" if namen else laender_text
+    # Die Woche mit Datum: Die Liste der nächsten Kinowoche erscheint vor deren Beginn, „diese Woche“ wäre falsch
+    woche = kino_providers.kinowoche_text(str(fakten.get("woche") or ""))
+    zeit = f"vom {woche} " if woche else ""
+    titel = f"„{film}“ im Kino: {n} {'Spielort' if n == 1 else 'Spielorte'} {im_land}"
+    if woche and len(titel) + len(woche) + 3 <= 90:
+        titel += f" ({woche})"
+    titel = titel[:90]
+    teaser = f"Tamilisches Kino auf der großen Leinwand: „{film}“ läuft {zeit}{f'in {orte}' if orte else im_land}."[:220]
     absaetze = [
-        f"Gute Nachricht für alle, die tamilisches Kino lieber im Saal als auf dem Handy sehen: „{film}“ läuft in dieser "
-        f"Kinowoche in {n} {'Kino' if n == 1 else 'Kinos'} in {laender_text}.",
-        f"Gezeigt wird der Film unter anderem in {orte}. Die Spielorte und Termine stehen unten; Vorstellungen sind oft "
-        "schnell ausverkauft, eine Reservierung beim Kino lohnt sich.",
+        f"Gute Nachricht für alle, die tamilisches Kino lieber im Saal als auf dem Handy sehen: „{film}“ läuft "
+        f"{f'in der Kinowoche {zeit}' if woche else ''}in {n} {'Kino' if n == 1 else 'Kinos'} {im_land}.",
+        f"Gezeigt wird der Film {f'in {orte}' if orte else im_land}. Die Spielorte und Termine stehen unten. Wer sicher "
+        "einen Platz haben möchte, reserviert am besten direkt beim Kino.",
         "Die Termine stammen aus den Programmen der Kinos und werden aktualisiert, sobald neue Vorstellungen dazukommen.",
     ]
     html_text = "\n".join(f"<p>{a}</p>" for a in absaetze) + '\n<p class="quelle">Quelle: Kinoprogramme der Kinos</p>'
     return {
         "titel": titel, "teaser": teaser, "inhalt_html": html_text, "kategorie": "kino", "typ": "kino_termine",
         "schlagworte": ["Kino", film, *staedte[:3]][:6], "seo_titel": f"„{film}“ im Kino – Termine"[:60],
-        "meta_beschreibung": (f"„{film}“ läuft in {n} Kinos in {laender_text}: alle Spielorte und Termine der Woche auf "
+        "meta_beschreibung": (f"„{film}“ läuft in {n} {'Kino' if n == 1 else 'Kinos'} {im_land}: Spielorte und Termine {zeit}auf "
                               "Tamil.de, mit Links zu den Kinos.")[:155],
         "bild_alt": "Kinosaal mit roten Sitzen", "bild_thema": "kino-saal", "bild_prompt": "", "bild_suchbegriff": "cinema hall",
         "event_datum": "", "event_ort": "", "ticket_url": "", "relevanz": 9, "dach_bezug": True,
