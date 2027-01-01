@@ -3,7 +3,8 @@
 Google News und GDELT suchen im ganzen Artikel, liefern aber nur die Überschrift: „Autorin liest in Berlin“, „Brand in
 Hamm“, „Familie darf bleiben“. Ohne Stichwort fielen solche Meldungen bis 01.01.2027 still heraus. Hier wird der Artikel
 gelesen und der Satz mit dem Stichwort als Anriss an die Meldung gehängt; ob das Thema passt, entscheidet danach wie
-immer der Vorfilter und im Zweifel Haiku. Gelesen wird höchstens JE_SCAN je Scan und jede Adresse nur einmal: Der Scan
+immer der Vorfilter und im Zweifel Haiku. Dasselbe gilt für die unscharfe Suche einer Terminseite (`params.suche`, z. B.
+Eventfrog): Nennt auch die Terminseite nichts Tamilisches, fällt der Treffer weg. Gelesen wird höchstens JE_SCAN je Scan und jede Adresse nur einmal: Der Scan
 läuft als eigener Prozess, deshalb steht das Ergebnis in der Datenbank (Tabelle fundstellen).
 """
 
@@ -23,6 +24,7 @@ from . import Kontext, verlag
 log = logging.getLogger(__name__)
 
 JE_SCAN, JE_SEITE, MAX_SEKUNDEN, TAGE = 12, 2, 45, 14
+JE_TERMINSEITE = 6  # Terminsuche (params.suche): ein Anbieter, alle zwei Stunden
 SUCHDIENSTE = ("gnews_region", "gdelt")
 TREFFER_RE = re.compile(r"tamil|tamoul|tamul|sri[- ]?lank|srilank|eelam|jaffna|hindu|[\u0b80-\u0bff]", re.I)
 
@@ -48,9 +50,24 @@ def _lesen(ctx: Kontext, item: NewsItem, dienst: str) -> str:
     return anriss(ctx.text_von(url)) if url else ""
 
 
+def _gesucht(item: NewsItem, quelle) -> bool:
+    """Kommt die Meldung aus einer Volltextsuche (Nachrichten) oder der Suche einer Terminseite?"""
+    return bool(quelle) and (item.kind == "news" and quelle.type in SUCHDIENSTE
+                             or item.kind == "event" and filtering.terminsuche(quelle))
+
+
+def _anhaengen(item: NewsItem, text: str) -> bool:
+    """Anriss übernehmen; False, wenn ein Termin nirgends etwas Tamilisches nennt. Ein Termin behält Datum und Ort."""
+    if item.kind == "event":
+        item.summary = f"{item.summary} · {text}"[:1200] if text else item.summary
+        return bool(text)
+    item.summary = text or item.summary
+    return True
+
+
 def _stumm(item: NewsItem, settings) -> bool:
     titel = filtering._ohne_verlag(item, filtering.quelle_fuer(item, settings))
-    return item.kind == "news" and not TREFFER_RE.search(titel) and not filtering.hat_bezug(item, settings) and not any(
+    return not TREFFER_RE.search(titel) and not filtering.hat_bezug(item, settings) and not any(
         filtering._contains(titel, t) for t in settings.kollywood)
 
 
@@ -62,7 +79,7 @@ def ergaenzen(ctx: Kontext, items: list[NewsItem], gesehen: set[str], now: datet
     out, stumm = [], {}
     for item in items:
         quelle = filtering.quelle_fuer(item, s)
-        if (quelle and quelle.type in SUCHDIENSTE and item.uid not in gesehen and item.published >= grenze
+        if (_gesucht(item, quelle) and item.uid not in gesehen and item.published >= grenze
                 and _stumm(item, s)):
             stumm.setdefault(item.uid, (item, quelle.type))
         else:
@@ -74,11 +91,12 @@ def ergaenzen(ctx: Kontext, items: list[NewsItem], gesehen: set[str], now: datet
     offen, je_seite = [], {}
     for uid, (item, dienst) in sorted(stumm.items(), key=lambda x: x[1][0].published, reverse=True):
         if uid in bekannt:
-            item.summary = bekannt[uid] or item.summary
-            out.append(item)
+            if _anhaengen(item, bekannt[uid]):
+                out.append(item)
             continue
         seite = verlag._host(item.verlag_url or item.url)
-        if len(offen) < JE_SCAN and je_seite.get(seite, 0) < JE_SEITE:
+        if len(offen) < JE_SCAN and je_seite.get(seite, 0) < (
+                JE_TERMINSEITE if item.kind == "event" else JE_SEITE):
             je_seite[seite] = je_seite.get(seite, 0) + 1
             offen.append((item, dienst))
     out += _alle_lesen(ctx, offen)
@@ -101,11 +119,13 @@ def _alle_lesen(ctx: Kontext, offen: list[tuple[NewsItem, str]]) -> list[NewsIte
                 raise
             except Exception as exc:  # noqa: BLE001 – nicht lesbar: einmal versucht, die Überschrift entscheidet
                 log.info("Fundstelle: %s nicht gelesen (%s)", item.url[:100], exc)
+                if item.kind == "event":
+                    continue  # nicht gemerkt: der nächste Abruf versucht es noch einmal
                 text = ""
             ctx.store._write("INSERT OR REPLACE INTO fundstellen (uid, url, anriss, ts) VALUES (?,?,?,?)",
                              (item.uid, item.url, text, now_iso()))
-            item.summary = text or item.summary
-            fertig.append(item)
+            if _anhaengen(item, text):
+                fertig.append(item)
     except TimeoutError:
         log.info("Fundstelle: Zeit um, %d von %d Artikeln gelesen", len(fertig), len(offen))
     finally:

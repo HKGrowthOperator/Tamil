@@ -232,6 +232,22 @@ def fetch_cineplexx(source: Source, settings: Settings, http=requests) -> list[S
     return shows
 
 
+def _seite_des_jahres(source: Source, jahr: int) -> str:
+    """Programmseite einer Reihe, deren Adresse die Jahreszahl trägt (`params.jahr_in_adresse`): die Seite des laufenden
+    Jahres; gibt es sie noch nicht (404), die eingetragene. So muss im Januar niemand die Quelle umstellen."""
+    from . import net
+    from . import sources as quellen
+
+    neu = re.sub(r"(?<!\d)20\d\d(?!\d)", str(jahr), source.url) if source.params.get("jahr_in_adresse") else source.url
+    if neu != source.url:
+        try:
+            return quellen._get(neu).text
+        except net.HTTPError as exc:
+            if exc.status not in (404, 410):
+                raise
+    return quellen._get(source.url).text
+
+
 def fetch_html_kino(source: Source, settings: Settings, http=None, now: datetime | None = None) -> list[Show]:
     """Kinoseite oder Filmreihe mit CSS-Selektoren (wie Quellentyp html): eine Vorstellung je Eintrag, nur Einträge,
     deren Titel oder Sprachangabe (Selektor `sprache`) eine tamilische Fassung nennt (`ist_tamil_fassung`).
@@ -244,8 +260,8 @@ def fetch_html_kino(source: Source, settings: Settings, http=None, now: datetime
     from . import sources as quellen
     from .dates import parse_de_termin
 
-    soup = BeautifulSoup(quellen._get(source.url).text, "html.parser")
     sel, now = source.selectors, now or datetime.now(TZ)
+    soup = BeautifulSoup(_seite_des_jahres(source, now.year), "html.parser")
     shows = []
     knoten = soup.select(sel.get("item", "article"))
     behaelter = soup.select_one(sel["behaelter"]) if not knoten and sel.get("behaelter") else None

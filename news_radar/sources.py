@@ -754,14 +754,37 @@ def _html_json_items(soup, source: Source, now: datetime) -> list[NewsItem]:
     return items
 
 
+def _weiteres_suchwort(source: Source, now: datetime) -> str:
+    """Adresse der Suche mit dem Suchwort, das gerade dran ist (`params.such_url` mit {wort}, `params.suchworte`): eines je
+    Abruf, reihum. So findet der Radar auch Termine, die „Tamil“ nirgends nennen, ohne den Anbieter zu belasten."""
+    worte, muster = source.params.get("suchworte") or [], str(source.params.get("such_url") or "")
+    if not worte or "{wort}" not in muster:
+        return ""
+    nr = int(now.timestamp() // (60 * max(1, source.interval_minutes)))
+    return muster.replace("{wort}", quote_plus(str(worte[nr % len(worte)])))
+
+
 @fetcher("html")
 def fetch_html(source: Source, settings: Settings) -> list[NewsItem]:
+    now = datetime.now(timezone.utc)
+    items = _html_seite(source, source.url, now)
+    weitere = _weiteres_suchwort(source, now)
+    if weitere:
+        time.sleep(float(source.params.get("pause", 2)))
+        try:
+            da = {i.uid for i in items}
+            items += [i for i in _html_seite(source, weitere, now) if i.uid not in da]
+        except Exception as exc:  # noqa: BLE001 – die Hauptsuche zählt, das Zusatzwort kommt wieder dran
+            log.warning("%s: Zusatzsuche fehlgeschlagen (%s)", source.name, exc)
+    return items
+
+
+def _html_seite(source: Source, adresse: str, now: datetime) -> list[NewsItem]:
     from bs4 import BeautifulSoup  # nur hier gebraucht
 
     from .dates import parse_de_datetime
 
-    soup = BeautifulSoup(_get(source.url).text, "html.parser")
-    now = datetime.now(timezone.utc)
+    soup = BeautifulSoup(_get(adresse).text, "html.parser")
     if source.params.get("json_pattern"):
         return _html_json_items(soup, source, now)
     sel = source.selectors

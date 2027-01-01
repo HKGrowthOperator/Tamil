@@ -99,6 +99,10 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
   meldet es und hält den Entwurf an. Den Beitrag ändert er nicht selbst. Andere Uhrzeit am selben Tag erkennt er nicht.
 - **Erschienene Beiträge korrigieren:** Im Cockpit speichern und „Korrektur übertragen“ wählen. Übertragen werden Text,
   Rubrik, SEO und Termindaten; Adresse, Datum und Bild bleiben. Handänderungen in WordPress werden dabei überschrieben.
+- **Eventfrog gründlicher:** je Abruf ein Zusatzwort (Pongal, Kollywood, Sri Lanka …). Treffer ohne tamilisches Wort im
+  Titel liest der Radar auf der Terminseite nach; steht dort auch nichts, fällt der Termin weg. Bisher kam jedes „Konzert“
+  aus der unscharfen Suche ungeprüft durch.
+- **Düsseldorfer Kinoreihe:** Die Adresse trägt die Jahreszahl; der Radar nimmt von selbst die Seite des neuen Jahres.
 - **Bericht nach dem Fest ist eine eigene Story,** auch bei gleicher Überschrift wie die Ankündigung.
 - **Abgelaufener Website-Zugang:** Freigegebenes wartet, statt einzeln als „Fehler“ zu enden; der Wächter meldet es.
 - **Wochenblick, aus:** `RADAR_WOCHENBLICK=an` legt donnerstags eine Terminübersicht aus den veröffentlichten Beiträgen

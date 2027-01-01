@@ -220,17 +220,23 @@ def ohne_dach_grund(item: NewsItem, settings: Settings, source: Source | None) -
 _TAMIL_NADU_RE = re.compile(r"\btamil\s*-?\s*nadu\w*|தமிழ்\s*நாடு|தமிழ்?நாட்ட?\w*|தமிழக\w*", re.I)
 
 
+def terminsuche(source: Source | None) -> bool:
+    """Trefferliste einer unscharfen Suche auf einer Terminseite (`params.suche = true`), kein Kalender der Community."""
+    return bool(source and source.params.get("suche"))
+
+
 def eindeutig(item: NewsItem, settings: Settings) -> bool:
-    """Ist die Nachricht ohne Rückfrage ein Thema für tamil.de? Ja bei Terminen und Kino, bei Quellen der Community
+    """Ist die Nachricht ohne Rückfrage ein Thema für tamil.de? Ja bei Terminen (außer aus einer Terminsuche) und Kino, bei Quellen der Community
     (min_score 0) und bei einem Begriff aus [bezug] stark mit DACH-Bezug (Ort, Hinweis, deutscher Text) oder aus einer
     Kollywood-Quelle. Sonst entscheidet vor der Story die Rolle „signal“ – für Bruchteile eines Cents."""
     source = quelle_fuer(item, settings)
-    if item.kind != "news" or (source and source.min_score == 0 and not source.bezug_noetig):
+    suche = item.kind == "event" and terminsuche(source)  # „Sri Lanka – Reisevortrag“: Treffer, aber nicht Thema
+    if (item.kind != "news" and not suche) or (source and source.min_score == 0 and not source.bezug_noetig):
         return True
     # Google News und GDELT suchen im Volltext: dort zählt nur der Titel, eine Nebenbemerkung im Artikel (Anriss aus
     # agents/fundstelle.py) macht ihn nicht zum Thema
     roh = _ohne_verlag(item, source)
-    if source and source.type in ("gdelt", "gnews_region"):
+    if suche or (source and source.type in ("gdelt", "gnews_region")):
         roh = _ohne_verlag(replace(item, summary=""), source)
     text = _TAMIL_NADU_RE.sub(" ", roh)
     stark = any(t in text if _TAMIL_SCRIPT.search(t) else re.search(rf"(?<![\w]){re.escape(t)}", text, re.I)

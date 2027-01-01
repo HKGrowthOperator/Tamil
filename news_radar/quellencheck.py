@@ -125,7 +125,7 @@ def pruefe_quelle(source: Source, settings: Settings, store: Store | None, now: 
                  erreichbar=False, fehler="", sekunden=0.0, treffer_jetzt=0, treffer_14_tage=0,
                  gesehen_14_tage_db=0, entwuerfe_db=0, robots="unbekannt", paywall_hinweis=False)
     p.gesehen_14_tage_db, p.entwuerfe_db = _db_counts(store, source, since)
-    p.warnung = jahr_warnung(source.url, now.year)
+    p.warnung = "" if source.params.get("jahr_in_adresse") else jahr_warnung(source.url, now.year)
     if p.warnung:
         log.warning("%s: %s", source.name, p.warnung)
     env_key = TOKEN_TYPES.get(source.type)

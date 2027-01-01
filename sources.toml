@@ -201,6 +201,8 @@ country = "CH"
 min_score = 1  # Suche ist unscharf: nur Treffer mit tamilischem Stichwort
 max_items = 3
 interval_minutes = 120
+# Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
+params = { suche = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -216,6 +218,8 @@ country = "DE"
 min_score = 1
 max_items = 3
 interval_minutes = 120
+# Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
+params = { suche = true, such_url = "https://eventfrog.de/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -595,7 +599,7 @@ betreiber = "Metropol Düsseldorfer Filmkunstkino GmbH"
 robots = "erlaubt"
 paywall = false
 bild_nutzen = false
-notiz = "Inventur 11.11.2026: eine Seite mit allen Vorstellungen der Reihe samt Sprache; Adresse trägt die Jahreszahl – im Januar auf …-2027 umstellen; antwortete einmal mit 429, deshalb langes Intervall; Plakate sind Verleihmaterial"
+notiz = "Inventur 11.11.2026: eine Seite mit allen Vorstellungen der Reihe samt Sprache; Adresse trägt die Jahreszahl, der Radar nimmt von selbst die Seite des laufenden Jahres (am 01.01.2027 gab es dort noch keine für 2027); antwortete einmal mit 429, deshalb langes Intervall; Plakate sind Verleihmaterial"
 rechtlich_geprueft = ""
 type = "kino"
 provider = "html"
@@ -603,7 +607,7 @@ url = "https://filmkunstkinos.de/specials/filmreihe-kino-aus-indien-2026/"
 country = "DE"
 max_items = 1
 interval_minutes = 720
-params = { kino = "Filmkunstkinos Düsseldorf", stadt = "Düsseldorf" }
+params = { kino = "Filmkunstkinos Düsseldorf", stadt = "Düsseldorf", jahr_in_adresse = true }
 selectors = { item = "#event-container article", title = ".event-small--title", link = "a::attr(href)", date = ".event-small--date", sprache = ".event-small--title span::attr(title)", behaelter = "#event-container" }
 
 [[source]]
