@@ -88,6 +88,9 @@ WEIT_HINWEISE = (
     # Ein weiteres Haus berichtet dasselbe, während der Entwurf wartet: Gerade vielbeachtete Themen blieben sonst immer
     # liegen. Spricht die neue Quelle von einer Absage, hält A5 an.
     re.compile(r"^Neue Quelle: \S"),
+    # Kurzmeldung: Nur Belegtes steht im Text, der Rest ist genannt und fehlt dort (wie „C4 (unbestaetigt) bleibt aus dem Text“)
+    re.compile(r"^Kurzmeldung nur aus belegten Aussagen \(zweite KI: "),
+    re.compile(r"^Nicht im Text, weil nicht belegt: "),
     # gleichbedeutend mit den beiden ersten: Die Angabe steht nicht im Termin; die Länge ist schon angepasst
     re.compile(r"^Termin: (?:Ende|Veranstalter|Eintritt) .+ steht in keinem Dokument – nicht übernommen$"),
     re.compile(r"^Kein Volltext der Quelle verfügbar – höchstens \d+–\d+ Wörter"),

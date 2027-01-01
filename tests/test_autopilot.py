@@ -691,6 +691,8 @@ def test_umfang_abschaltbar_und_nie_auf_tamil_de(store, settings):
     ("Kein Volltext der Quelle verfügbar – höchstens 80–150 Wörter, nichts auffüllen", True),
     ("Zahl „12“ steht in keinem Beleg", False),
     ("Neue Quelle: WDR – https://www1.wdr.de/a", True),
+    ("Kurzmeldung nur aus belegten Aussagen (zweite KI: Datum und Ort sind belegt)", True),
+    ("Nicht im Text, weil nicht belegt: Der Bürgermeister kommt.", True),
     ("Zweite KI hat gestrichen: „Ein Satz.“", False),
 ])
 def test_luecken_der_quelle(store, settings, hinweis, geht):

@@ -30,7 +30,7 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 - **Autopilot (nur Testsystem, Umfang „weit“):** Der Hinweis „Neue Quelle: …“ hält nicht mehr an. Meldete ein zweites
   Haus dasselbe, während der Entwurf wartete, blieb der Beitrag liegen; gerade bei den großen Themen. Eine Absage in der
-  neuen Quelle hält weiter an.
+  neuen Quelle hält weiter an. Ebenso gehen Kurzmeldungen durch, in denen nur Belegtes steht.
 - **Zwei Zeitungen, zwei Überschriften, eine Geschichte:** Bisher hatte jede Story nur ihre eine Quelle und scheiterte
   allein. Jetzt findet die Nachrecherche auch Artikel, die schon an einer anderen Story der letzten sieben Tage hängen.
   Gegen doppelte Beiträge weicht nun auch die ältere Story, wenn die jüngere schon einen Entwurf hat.
