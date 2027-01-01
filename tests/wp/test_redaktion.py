@@ -26,11 +26,18 @@ def _kurz(wp_cli, aenderung: str) -> dict[str, str]:
     ("$a['felder']['event_datum'] = '2027-05-01T10:00';", "Veranstaltungsort", "fehlt"),
     ("$a['felder'] += array( 'event_datum' => '2027-05-01T10:00', 'event_ort' => 'Köln', 'event_ende' => '2027-04-30 10:00' );", "Ende vor Beginn", "fehlt"),
     ("$a['inhalt'] .= '<a href=\"https://tamil-web.1.2.3.4.sslip.io/x/\">x</a>';", "Testadresse", "fehlt"),
+    ("$a['inhalt'] = '<p>Die moralischeWerte am Ende.Danach mehr.</p>';", "Leerzeichen", "tipp"),
+    ("$a['inhalt'] .= '<img src=\"/a.jpg\" alt=\"Tempel\"><img src=\"/b.jpg\">';", "Bilder im Text", "tipp"),
 ])
 def test_pruefliste_punkte(wp_cli, aenderung, punkt, art):
     r = _kurz(wp_cli, aenderung)
     assert r.get(punkt) == art
     assert r["Beitragsbild"] == "fehlt"
+
+
+def test_pruefliste_eigennamen_kleben_nicht(wp_cli):
+    text = "Auf WhatsApp, YouTube und SwissTamilMedia, per iPhone; mehr bei Tamil.de, www.beispielSeite.de und z.B. Köln."
+    assert json.loads(wp_cli(f"echo wp_json_encode( tamil_site_pruefung_klebt( '{text}' ) );")) == []
 
 
 def test_pruefliste_rest_nur_mit_recht(wp, wp_admin, wp_cli):

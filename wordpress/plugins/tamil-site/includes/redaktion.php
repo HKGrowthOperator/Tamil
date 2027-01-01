@@ -39,6 +39,18 @@ function tamil_site_pruefung_angaben( WP_Post $post ): array {
 }
 
 /**
+ * Zusammengeklebte Wörter („moralischeWerte“, „Ende.Danach“), wie sie beim Einfügen aus anderen Programmen entstehen.
+ * Eigennamen mit Binnenmajuskel beginnen fast immer groß („WhatsApp“); gemeldet werden nur klein beginnende Wörter.
+ *
+ * @return string[] Höchstens drei Stellen.
+ */
+function tamil_site_pruefung_klebt( string $text ): array {
+	$text = (string) preg_replace( '#(?:https?://|www\.)\S+|\S+@\S+|[@\#]\S+#u', ' ', html_entity_decode( $text, ENT_QUOTES, 'UTF-8' ) );
+	preg_match_all( '/(?<![\p{L}\p{N}.\-])\p{Ll}{4,}\p{Lu}\p{Ll}{2,}(?![\p{L}])|(?<!\p{L})\p{L}\p{Ll}{2,}[.!?,]\p{Lu}\p{Ll}{2,}(?![\p{L}.])/u', $text, $m );
+	return array_slice( array_values( array_unique( $m[0] ) ), 0, 3 );
+}
+
+/**
  * Was fehlt dem Beitrag? „fehlt“ sollte vor dem Erscheinen behoben sein, „tipp“ macht ihn besser.
  *
  * @param array<string,mixed> $a Angaben wie aus tamil_site_pruefung_angaben().
@@ -96,6 +108,21 @@ function tamil_site_pruefung( array $a ): array {
 	$woerter = (int) preg_match_all( '/[\p{L}\p{M}\p{N}]+/u', $text );
 	if ( 0 === $woerter ) {
 		$melden( 'fehlt', __( 'Text', 'tamil-site' ), __( 'Der Beitrag hat noch keinen Text.', 'tamil-site' ) );
+	}
+	$klebt = tamil_site_pruefung_klebt( $text );
+	if ( $klebt ) {
+		/* translators: %s: Textstellen */
+		$melden( 'tipp', __( 'Leerzeichen', 'tamil-site' ), sprintf( __( 'Hier fehlt vielleicht ein Leerzeichen: %s', 'tamil-site' ), '„' . implode( '“, „', $klebt ) . '“' ) );
+	}
+	$ohne_alt = 0;
+	$marken   = new WP_HTML_Tag_Processor( (string) $a['inhalt'] );
+	while ( $marken->next_tag( 'img' ) ) {
+		$alt       = $marken->get_attribute( 'alt' );
+		$ohne_alt += is_string( $alt ) && '' !== trim( $alt ) ? 0 : 1;
+	}
+	if ( $ohne_alt ) {
+		/* translators: %d: Anzahl der Bilder */
+		$melden( 'tipp', __( 'Bilder im Text', 'tamil-site' ), sprintf( _n( '%d Bild im Text hat keinen Alternativtext.', '%d Bilder im Text haben keinen Alternativtext.', $ohne_alt, 'tamil-site' ), $ohne_alt ) );
 	}
 	if ( 0 === (int) $a['schlagwoerter'] ) {
 		$melden( 'tipp', __( 'Schlagwörter', 'tamil-site' ), __( 'Keine Schlagwörter. Zwei bis fünf (Personen, Orte, Filme) verbinden ihn unter „Weiterlesen“ mit ähnlichen Beiträgen.', 'tamil-site' ) );
