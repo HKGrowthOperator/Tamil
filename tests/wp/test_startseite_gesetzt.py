@@ -29,7 +29,7 @@ def test_gesetzte_plaetze_bleiben_und_der_rest_fuellt_sich(wp_cli, stand):
     f = stand["frei"]
     r = _setzen(wp_cli, {0: f[0], 2: f[1]}, {0: f[2], 2: f[3]})
     assert (r["hero"][0], r["hero"][2], r["top"][0], r["top"][2]) == tuple(f)
-    assert len(r["hero"]) == len(stand["hero"]) and len(r["top"]) == 3
+    assert 3 <= len(r["hero"]) <= 5 and len(r["top"]) == 3
     oben = r["hero"] + r["alle"]["neben"] + r["alle"]["meldungen"] + r["alle"]["liste"]
     assert len(oben) == len(set(oben)), "kein Beitrag steht doppelt"
     assert r["frist"] > 0

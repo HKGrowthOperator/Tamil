@@ -125,15 +125,17 @@ function tamil_oben_zeigbar( array $ids ): array {
  * Reihenfolge für den Hero: frische Fotos, dann höchstens zwei frische Beiträge mit Symbolbild. Ältere Fotos
  * füllen dann nur noch bis zum dritten Platz auf; ohne etwas Frisches bleiben sie alle.
  *
- * @param int[] $ids Beiträge, neueste zuerst.
+ * @param int[] $ids  Beiträge, neueste zuerst.
+ * @param int[] $vorn Was schon im Hero steht; es zählt mit.
  * @return int[]
  */
-function tamil_hero_folge( array $ids ): array {
+function tamil_hero_folge( array $ids, array $vorn = array() ): array {
 	$fotos = array_filter( $ids, 'tamil_hero_tauglich' );
 	$neu   = array_filter( $fotos, 'tamil_frisch' );
 	$alt   = array_diff( $fotos, $neu );
 	$neu   = array_merge( $neu, array_slice( array_filter( $ids, static fn( $id ): bool => tamil_frisch( (int) $id ) && ! tamil_bild_zeigbar( (int) $id ) ), 0, 2 ) );
-	return array_merge( $neu, $neu ? array_slice( $alt, 0, max( 0, 3 - count( $neu ) ) ) : $alt );
+	$da    = count( $neu ) + count( $vorn );
+	return array_merge( $neu, $neu || array_filter( $vorn, 'tamil_frisch' ) ? array_slice( $alt, 0, max( 0, 3 - $da ) ) : $alt );
 }
 
 /**
@@ -381,7 +383,7 @@ function tamil_start_auswahl(): array {
 	// gilt), dahinter die neuesten Beiträge mit eigenem Foto. Was im Hero steht, erscheint darunter nicht noch einmal.
 	$hero = $lead ? tamil_plaetze_fuellen(
 		$fest_hero,
-		tamil_hero_folge( array_diff( $mit_bild, $fest_hero ) ),
+		tamil_hero_folge( array_diff( $mit_bild, $fest_hero ), $fest_hero ),
 		// Bei wenigen neuen Beiträgen wird der Hero kürzer, damit darunter drei Top-Meldungen bleiben
 		max( array_key_last( $fest_hero ) + 1, min( TAMIL_HERO_ANZAHL, max( 1, count( $mit_bild ) - 7, min( 3, count( $mit_bild ) - 3 ) ) ) )
 	) : array();

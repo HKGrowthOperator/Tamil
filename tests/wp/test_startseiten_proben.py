@@ -447,6 +447,7 @@ def test_duenne_stadt_fuellt_leere_faecher_mit_dem_bestand_aus_allen_staedten(wp
     except ImportError:
         pytest.skip("Playwright für Python fehlt")
     proben(True)
+    beitraege("Stadtprobe Frischdorf, 20 Tage", 20, {"ort": "'Frischdorf'"})  # Jüngeres steht schon im Hero, also nicht hier
     beitraege("Kinoliste Stadtfilm Yxcvb", 0, {"kino_fakten": "wp_json_encode( array( 'film' => 'Stadtfilm Yxcvb', 'kinos' => array( array("
                                                 f" 'kino' => 'Probekino', 'stadt' => 'Kinohausen', 'land' => 'DE', 'termine' => array( {_tag(1)} ) ) ) ) )"})
     messen = """() => { const b = document.querySelector('[data-stadt-bereich]'); const sichtbar = e => !!e && e.getClientRects().length > 0;
