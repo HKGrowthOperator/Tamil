@@ -207,6 +207,31 @@
 			punkt ? el( wp.components.Button, { variant: 'tertiary', size: 'small', onClick: () => speichern( null ) }, t.fokusWeg ) : null );
 	}
 
+	// Entwurf per Link zeigen (includes/vorschau-link.php)
+	function Entwurf( { id } ) {
+		const [ link, setzen ] = useState( null );
+		const [ stand, melden ] = useState( '' );
+		const rufen = ( method ) => wp.apiFetch( { path: '/tamil-site/v1/vorschau/' + id, method } ).then( ( r ) => {
+			setzen( r );
+			melden( '' );
+		}, () => melden( t.entwurfNicht ) );
+		useEffect( () => {
+			wp.apiFetch( { path: '/tamil-site/v1/vorschau/' + id } ).then( setzen, () => {} );
+		}, [ id ] );
+		const kopieren = wp.compose.useCopyToClipboard( link ? link.url : '', () => melden( t.entwurfDa ) );
+		const da = link && link.url;
+		return el( PluginDocumentSettingPanel, { name: 'tamil-entwurf', title: t.entwurf },
+			el( 'p', null, t.entwurfText ),
+			da ? el( 'p', null, t.entwurfBis.replace( '%s', link.bis ) ) : null,
+			el( 'div', { style: { display: 'flex', flexWrap: 'wrap', gap: '8px' } },
+				da
+					? el( Fragment, null,
+						el( wp.components.Button, { variant: 'secondary', size: 'compact', ref: kopieren }, t.entwurfKopie ),
+						el( wp.components.Button, { variant: 'tertiary', size: 'compact', isDestructive: true, onClick: () => rufen( 'DELETE' ) }, t.entwurfWeg ) )
+					: el( wp.components.Button, { variant: 'secondary', size: 'compact', onClick: () => rufen( 'POST' ) }, t.entwurfNeu ) ),
+			el( 'p', { 'aria-live': 'polite', style: { minHeight: '1.5em', margin: '8px 0 0' } }, stand ) );
+	}
+
 	wp.plugins.registerPlugin( 'tamil-pruefliste', {
 		icon: null,
 		render: function Pruefliste() {
@@ -219,6 +244,7 @@
 			return el( Fragment, null,
 				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ), el( Schlagwoerter ) ),
 				el( Ausschnitt ),
+				[ 'draft', 'pending', 'future' ].includes( status ) ? el( Entwurf, { id } ) : null,
 				status === 'publish' || status === 'future' ? el( PluginDocumentSettingPanel, { name: 'tamil-weitersagen', title: t.weiter }, weiter ) : null,
 				el( PluginPostPublishPanel, { title: t.weiter, initialOpen: true }, weiter ),
 				el( PluginPrePublishPanel, { title: t.titel, initialOpen: true }, el( Liste, { liste } ) ) );

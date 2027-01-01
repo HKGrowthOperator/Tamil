@@ -36,6 +36,7 @@ require_once TAMIL_SITE_DIR . 'includes/aktualisiert.php';
 require_once TAMIL_SITE_DIR . 'includes/termin-erkennen.php';
 require_once TAMIL_SITE_DIR . 'includes/redaktion.php';
 require_once TAMIL_SITE_DIR . 'includes/bildausschnitt.php';
+require_once TAMIL_SITE_DIR . 'includes/vorschau-link.php';
 require_once TAMIL_SITE_DIR . 'includes/kinoliste.php';
 require_once TAMIL_SITE_DIR . 'includes/schlagwoerter.php';
 require_once TAMIL_SITE_DIR . 'includes/weitersagen.php';

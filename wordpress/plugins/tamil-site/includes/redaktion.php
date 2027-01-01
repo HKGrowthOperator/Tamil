@@ -301,7 +301,7 @@ function tamil_site_pruefung_editor(): void {
 		return;
 	}
 	$js = 'assets/redaktion.js';
-	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
+	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components', 'wp-compose' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
 	wp_localize_script(
 		'tamil-site-redaktion',
 		'tamilSiteRedaktion',
@@ -319,6 +319,15 @@ function tamil_site_pruefung_editor(): void {
 			'fokusDa'       => __( 'Gespeichert. Gilt überall, wo dieses Bild steht.', 'tamil-site' ),
 			'fokusNicht'    => __( 'Nicht gespeichert. Bitte noch einmal versuchen.', 'tamil-site' ),
 			'laeuftFokus'   => __( 'Wird gespeichert …', 'tamil-site' ),
+			'entwurf'       => __( 'Entwurf per Link zeigen', 'tamil-site' ),
+			'entwurfText'   => __( 'Mit dem Link liest jemand diesen Beitrag ohne Zugang zu WordPress, etwa zur Freigabe. Er gilt sieben Tage und zeigt immer den zuletzt gespeicherten Stand.', 'tamil-site' ),
+			'entwurfNeu'    => __( 'Link erstellen', 'tamil-site' ),
+			/* translators: %s: Tag und Uhrzeit */
+			'entwurfBis'    => __( 'Gültig bis %s Uhr', 'tamil-site' ),
+			'entwurfKopie'  => __( 'Link kopieren', 'tamil-site' ),
+			'entwurfDa'     => __( 'Kopiert', 'tamil-site' ),
+			'entwurfWeg'    => __( 'Link sperren', 'tamil-site' ),
+			'entwurfNicht'  => __( 'Das hat nicht geklappt. Bitte den Beitrag speichern und noch einmal versuchen.', 'tamil-site' ),
 			'weiter'        => __( 'Weitersagen', 'tamil-site' ),
 			'weiterText'    => __( 'Fertige Texte und Bilder für WhatsApp, Instagram und Facebook:', 'tamil-site' ),
 			'weiterLink'    => __( 'Weitersagen öffnen', 'tamil-site' ),
