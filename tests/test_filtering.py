@@ -213,7 +213,7 @@ def test_laendernamen_heben_den_dach_bezug_nicht_auf(settings):
                     summary="தமிழ் அகதிகள் புதிய விதிகளை எதிர்கொள்கின்றனர்", source="Swiss Tamil Info · Schweiz",
                     published=gestern, language="ta", source_published=gestern)
     picked = {p.url: p for p in filtering.select([luzern, visa], settings, set(), [], now=FUND)}
-    assert picked[luzern.url].ort == "Schweiz"
+    assert picked[luzern.url].ort == "Luzern"  # Stadt in Tamil-Schrift, seit 01.01.2027
     assert picked[visa.url].ort == "Schweiz" and picked[visa.url].dach_score >= 1
 
 
@@ -299,7 +299,8 @@ def test_fund_1211_diaspora_ohne_dach_ort_bleibt(settings):
     picked, zaehler = _einzeln(diaspora, settings)
     assert [p.title for p in picked] == [i.title for i in diaspora]
     assert zaehler["ausland"] == 0
-    assert all(p.dach_score == 0 for p in picked)  # Ranking unverändert: nur die Ausland-Regel kennt die Hinweise
+    # lateinische Hinweise (German, Austrian) zählen nicht im Ranking, „ஜேர்மனி“ seit 01.01.2027 schon (Ländername)
+    assert all((p.dach_score > 0) is ("ேர்மன" in f"{p.title} {p.summary}") for p in picked)
 
 
 def test_fund_1211_ausland_bleibt_draussen_trotz_hinweisen(settings):
@@ -435,3 +436,22 @@ def test_orte_der_tempel(settings):
 def test_wegweisung_nach_sri_lanka_ist_kein_ausland(settings):
     it = item("SEM: Wegweisungen nach Sri Lanka", "Das Staatssekretariat prüft Gesuche neu.")
     assert filtering.ohne_dach_grund(it, settings, None) == ""
+
+
+def test_tempel_steckt_nicht_in_ortsnamen(settings):
+    """Echte Schlagzeile vom 01.01.2027: „In Mezzovico zwei Tote in der Neujahrsnacht“ galt als Tempelmeldung."""
+    for titel, bezug in (("மெட்சோவிக்கோவில் புத்தாண்டு இரவில் இருவர் பலி", False), ("நாகர்கோவில் விபத்து", False),
+                         ("சூரிச் முருகன் கோவில் திருவிழா", True), ("கோயிலில் தேர்த் திருவிழா", True)):
+        item = NewsItem(title=titel, url="https://x/1", summary="", source="SwissNews7", published=NOW, language="ta")
+        assert filtering.hat_bezug(item, settings) is bezug, titel
+
+
+def test_orte_in_tamilischer_schrift(settings):
+    for titel, ort in (("ஜேர்மனியில் தமிழ் இளைஞர் சாதனை", "Deutschland"), ("பெர்லினில் தமிழர் விழா", "Berlin"),
+                       ("சூரிக்கில் தமிழ் இளைஞருக்கு விருது", "Zürich"), ("ஒஸ்திரியாவில் தமிழ் மாணவர்கள்", "Österreich")):
+        item = NewsItem(title=titel, url="https://x/1", summary="", source="Lankasri", published=NOW, language="ta")
+        punkte, gefunden = filtering.dach_score(item, settings.regions)
+        assert punkte and gefunden == ort, titel
+    paris = NewsItem(title="பிரான்ஸில் தமிழர் பொங்கல் விழா", url="https://x/2", summary="", source="Lankasri",
+                     published=NOW, language="ta")
+    assert filtering.dach_score(paris, settings.regions)[0] == 0

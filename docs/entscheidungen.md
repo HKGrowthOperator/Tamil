@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Tamil-Schrift: „Tempel“ nur am Wortanfang, mehr Orte und Länder.** · Befund mit echten Schlagzeilen, 01.01. ·
+  „மெட்சோவிக்கோவில்“ (in Mezzovico) enthält zufällig „கோவில்“ (Tempel): Ein Tötungsfall galt als Tempelmeldung. Deutschland
+  und Österreich in der Schreibweise aus Sri Lanka (ஜேர்மனி, யேர்மனி, ஒஸ்திரியா) und weitere Städte zählen jetzt im
+  Ranking als DACH (am 12.11. nur in der Ausland-Regel); Frankreich, Norwegen und andere zählen als Ausland.
 - **Zwei Terminquellen für die Schweiz: tamilswiss.com und Tamils.co Schweiz.** · Eigene Suche, 01.01. · Nur Fakten,
   keine Texte und Bilder. Die Sperre für den Veranstalter STCC (Entscheidung 13.11.) kennt jetzt auch den
   ausgeschriebenen Namen auf Englisch und Tamil; dort stand er nur so. Für Österreich fand sich keine lesbare

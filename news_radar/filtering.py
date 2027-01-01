@@ -20,12 +20,16 @@ from .config import Regions, Settings, Source
 from .sources import NewsItem
 
 _TAMIL_SCRIPT = re.compile(r"[஀-௿]")
+# „Tempel“ steckt zufällig in Ortsnamen: மெட்சோவிக்கோவில் („in Mezzovico“), நாகர்கோவில் (Stadt in Tamil Nadu)
+_NUR_WORTANFANG = {"கோவில்", "கோயில்"}
 
 
 def _contains(text: str, term: str, exact: bool = False, suffix: int = 0) -> bool:
     """Ganzes Wort (optional mit bis zu `suffix` Flexionsbuchstaben: tamilisch → tamilischer/-en);
     tamilische Schrift per Teilstring ohne abschließendes Pulli (தமிழ் trifft தமிழர்கள்);
     `exact` = Groß-/Kleinschreibung beachten (Essen, Hamm, Bern)."""
+    if term in _NUR_WORTANFANG:
+        return re.search(r"(?<![\u0b80-\u0bff])" + term.rstrip("\u0bcd"), text) is not None
     if _TAMIL_SCRIPT.search(term):
         return term.rstrip("\u0bcd") in text
     flags = 0 if exact else re.I
