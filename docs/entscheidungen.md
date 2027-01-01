@@ -20,6 +20,14 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   nach Überschrift ein echtes Foto zum Thema (Essen, Kino, Konzert, Tempelfest, Flughafen, Bundestag), bei ernsten Meldungen und
   sonst ein neutrales. · Offen: mehr neutrale echte Nachrichtenfotos (bisher zwei), sobald `holen.py` Commons erreicht. Themen gelten in allen Rubriken; Tempelwagen nur noch bei
   Tempelfesten, der Karateanzug nur beim Kampfsport.
+- **Frisches geht oben vor, auch mit Symbolbild.** · Befund der Gesamtprobe: Der Radar liefert meist kein Foto; fünf Beiträge vom 1. Januar
+  standen nur in der Liste, oben stand der Oktober. · Bis 14 Tage (`TAMIL_FRISCH_TAGE`) kommen Beiträge mit Symbolbild in Hero (höchstens
+  zwei, nach frischen Fotos), Top-Meldungen und Rubrikkopf, solange es weniger als acht frische mit Foto gibt.
+- **Nachrichten wiederholen kein Foto.** · Sind die zwei neutralen Fotos auf der Seite vergeben, kommt eine Grafik aus den Tamil Dots
+  („Grafik: Tamil.de“, wie die Bildkarte vom Radar; kein KI-Bild). Das Handyfoto steht nicht mehr zugleich in der WhatsApp-Anzeige; dort steht
+  jetzt ein gekennzeichnetes KI-Symbolbild (Bahnsteig). · Echte neutrale Fotos bleiben besser, sobald es welche gibt.
+- **Seite „Tamilische Feste“ (`/feste/`).** · „Wann ist Pongal?“ ist eine Frage, die jedes Jahr wiederkommt. · Tage ab Werk für 2027, weitere
+  Jahre im Customizer (Allgemein). Ohne künftiges Fest verschwinden die Verweise, und die Redaktion wird vorher erinnert.
 - **Hausanzeige in kurzen Texten bleibt** (Vorschlag aus dem Magazin-Vergleich: unter 150 Wörtern weglassen). · F3 ist bestätigt und gilt,
   „bis Luis anders entscheidet“. · Frage liegt bei Luis.
 - **Vergleich mit zehn starken Magazinen** (Auftrag Luis, auch außerhalb von News; Liste des Nachbar-Threads, geprüft an Text und
@@ -30,7 +38,7 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
     „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
   - **Erinnerung an Feste** in „Was ansteht“ (`includes/feste.php`), drei Wochen vorher, nur für die Redaktion. Tage 2027 aus der
-    Feiertagsliste von Tamil Nadu (dtnext.in); 2028 muss ergänzt werden, sobald die Liste erscheint.
+    Feiertagsliste von Tamil Nadu (dtnext.in); 2028 trägt die Redaktion ein, sobald die Liste erscheint.
   - **Gegenlesen 3:** Drei alte Konzert- und Festivaltexte tragen ihr Datum und gelten als vorbei; drei Konzertvideos stehen unter Entertainment
     statt Kino; „Kontakt“ verspricht ab Werk keine Antwortzeit mehr (niemand hat sie bestätigt); Leitfragen stehen über dem Textfeld;
     die Suche kennt mehr Schreibweisen von Namen (Ilaiyaraaja, Rajinikanth, Suriya).
