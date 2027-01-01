@@ -104,3 +104,32 @@ def test_zahl_der_deutschen_aussage_gilt_als_belegt(quelle, zahl):
     ("Halle 4 – 17. Januar 2027", 17), ("Saal 2 - 16.01.2027", 16), ("Fest vom 15. – 17. Januar 2027", 15)])
 def test_hallennummer_ist_kein_erster_tag(text, tag):
     assert min(alle_daten(text, JETZT)) == date(2027, 1, tag)
+
+
+def _zahl_gedeckt(aussage: str, quelle: str) -> tuple[bool, bool]:
+    """(Faktencheck, Lektorat): trägt die Quelle jede Zahl der deutschen Aussage?"""
+    from news_radar.agents.copydesk import _zahlen
+    from news_radar.agents.factcheck import zahlen_belegt
+    from news_radar.workflow.models import SourceDocument
+
+    doc = SourceDocument(doc_key="Q1", url="https://q.example", publisher="Q", text=quelle)
+    return (zahlen_belegt(SimpleNamespace(aussage=aussage), [doc]), set(_zahlen(aussage)) <= set(_zahlen(quelle, quelle=True)))
+
+
+@pytest.mark.parametrize("aussage,quelle", [
+    ("4.500 Menschen", "4500 Menschen"), ("4500 Menschen", "4.500 Menschen"), ("4500 Menschen", "4'500 Menschen"),
+    ("4.500 Menschen", "4’500 Menschen"), ("10.000 Gäste", "10 000 personnes"), ("10.000 Gäste", "10\u202f000 personnes"),
+    ("10.000 Gäste", "ten thousand guests"), ("35.000 Tamilen", "35 Tausend Tamilen"), ("5.000 Gäste", "fünftausend Gäste"),
+    ("100.000 Gäste", "1 lakh guests"), ("100.000 Gäste", "1,00,000 guests"), ("1,2 Millionen", "1.200.000 Menschen"),
+    ("3.000 Gäste", "3000-4000 Gäste"), ("vor 14 Jahren", "fourteen years ago"), ("24 Kinder", "vierundzwanzig Kinder"),
+    ("42 Jahre", "forty-two years"), ("60.000 Tamilen", "60,000 Tamils")])
+def test_gleiche_zahl_in_anderer_schreibweise(aussage, quelle):
+    assert _zahl_gedeckt(aussage, quelle) == (True, True)
+
+
+@pytest.mark.parametrize("aussage,quelle", [
+    ("4.500 Menschen", "4 Redner und 500 Menschen"), ("4.500 Menschen", "45.000 Menschen"), ("35.000 Gäste", "35 Gäste"),
+    ("10.000 Gäste", "zehn Gäste"), ("5.000 Gäste", "am 5. Mai kamen 300 Gäste"), ("14 Kinder", "vier Kinder"),
+    ("1.200 Gäste", "Saal 1, 200 Gäste")])
+def test_andere_zahl_bleibt_unbelegt(aussage, quelle):
+    assert _zahl_gedeckt(aussage, quelle) == (False, False)

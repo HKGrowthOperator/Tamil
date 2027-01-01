@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Zahlen im Faktencheck:** „4.500“, „4500“, „4'500“ und „4 500“ sind dieselbe Zahl, ebenso „35 Tausend“, „ten
+  thousand“ und „1 lakh“. Bisher zerfiel „4.500“ in 4 und 500: Richtige Zahlen galten als erfunden, und „4 Redner,
+  500 Gäste“ hätte „4.500 Gäste“ gedeckt.
 - **Ankündigung in der Zeitung und Eintrag im Kalender sind ein Beitrag.** · Radar, 01.01. · Nennt eine Nachricht einen
   Ort mit kommendem Termin und ein weiteres gemeinsames Merkmal, entscheidet das Cluster-Modell, ob sie diesen Termin
   ankündigt; dann wird sie zur weiteren Quelle. Umgekehrt (Termin nach Nachricht) bleibt der Termin eigen, weil der

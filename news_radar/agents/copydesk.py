@@ -16,6 +16,7 @@ from ..workflow.costs import BudgetErschoepft
 from ..workflow.models import Claim, LektoratErgebnis, LektoratHinweis, SourceDocument
 from ..workflow.providers import json_block
 from . import Kontext
+from .factcheck import TAUSENDER_RE, monate_und_pm
 from .schreiben import H2_AB_WOERTER, LAENGEN, woerter
 
 NAEHE_MAX = 0.12  # Anteil der 8-Wort-Folgen, die wörtlich in einem Quelltext stehen dürfen
@@ -32,8 +33,7 @@ TABUS = (
     ("#", "keine Hashtags"),
 )
 _WORTANFANG = r"(?<!\w)"
-# 1.500 und 1,500 (Tausender) · 12,50 · 19:30 · 2500; ein Datum „14.11.“ zerfällt in Tag und Monat
-_TAUSENDER_RE = re.compile(r"(?<![\d.,:])\d{1,3}(?:[.,]\d{3})+(?![\d])")
+# 1.500 und 1,500 (Tausender, factcheck.py) · 12,50 · 19:30 · 2500; ein Datum „14.11.“ zerfällt in Tag und Monat
 _DATUM_RE = re.compile(r"(?<![\d.,])\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)")
 _UHR_RE = re.compile(r"(?<![\d.,:])\d{1,2}(?::\d{2}(?!\d)|\.\d{2}(?=\s*(?:Uhr|h\b|[ap]\.?m)))", re.I)
 _ZAHL_RE = re.compile(r"\d+(?:[.,]\d+)?")
@@ -49,21 +49,19 @@ def _zahlen(text: str, quelle: bool = False) -> dict[str, str]:
     def nimm(muster: re.Pattern, teilen: bool) -> None:
         nonlocal rest
         for m in muster.finditer(rest):
-            for z in (re.findall(r"\d+", m.group(0)) if teilen else [re.sub(r"[.,]", "", m.group(0))]):
+            for z in (re.findall(r"\d+", m.group(0)) if teilen else [re.sub(r"\D", "", m.group(0))]):
                 if not (teilen and int(z) == 0):  # „19:00“: die vollen Minuten sind keine eigene Zahl
                     out.setdefault(str(int(z)), z if teilen else m.group(0))
         rest = muster.sub(" ", rest)
 
     nimm(_DATUM_RE, True)
     nimm(_UHR_RE, True)
-    nimm(_TAUSENDER_RE, False)
+    nimm(TAUSENDER_RE, False)
     for m in _ZAHL_RE.finditer(rest):
         z = m.group(0)
         ganz, _, nach = z.replace(",", ".").partition(".")
         out.setdefault(str(int(ganz)) + (f".{nach.rstrip('0')}" if nach.strip("0") else ""), z)
     if quelle:
-        from .factcheck import monate_und_pm
-
         out.update({z: z for z in monate_und_pm(text)})
     return out
 

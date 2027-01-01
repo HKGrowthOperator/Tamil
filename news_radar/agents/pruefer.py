@@ -275,7 +275,8 @@ def _traegt(fakt: str, beleg: str, anfang: bool = False, tage_monate: tuple = ()
     zahlen = set(_ZAHL_RE.findall(beleg))
     daten = _beleg_daten(beleg)
     if _ZAHL_RE.fullmatch(f):
-        return (f in zahlen or any(f in (str(d), str(m), j) for d, m, j in daten)
+        return (f in zahlen or factcheck.tausender(f) in _ZAHL_RE.findall(factcheck.tausender(beleg))
+                or any(f in (str(d), str(m), j) for d, m, j in daten)
                 or f in {u.group(1) for u in _BELEG_UHR_RE.finditer(beleg)})
     if f in _MONAT_NR and f not in beleg:  # „15. November“ gegen „15.11.2026“: gleicher Tag und Monat
         return any((d, m) in {(x, y) for x, y, _ in daten} for d, m in tage_monate if m == _MONAT_NR[f])

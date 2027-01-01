@@ -129,9 +129,19 @@ def fundstelle_belegt(claim: Claim, doc: SourceDocument) -> bool:
     return stelle in _norm(f"{doc.titel}. {doc.text}") or stelle in _norm(doc.text) or stelle in _norm(doc.titel)
 
 
+# Tausender als eine Zahl: 4.500 · 4,500 · 4'500 (Schweiz) · 4 500 mit festem Leerzeichen · 1,00,000 (Indien)
+TAUSENDER_RE = re.compile(r"(?<![\d.,:])(?:\d{1,3}(?:[.,'’\u00a0\u202f\u2009]\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?!\d)")
+
+
+def tausender(text: str) -> str:
+    """Zahlen mit Tausendertrennung ohne die Trennung: „4.500“, „4'500“ und „4,500“ → „4500“."""
+    return TAUSENDER_RE.sub(lambda m: re.sub(r"\D", "", m.group(0)), text or "")
+
+
 def _ziffern(text: str) -> set[str]:
-    """Ziffernfolgen ohne führende Nullen: „1.500“ und „1,500“ → {1, 500}, „09:30“ → {9, 30}."""
-    return {str(int(z)) for z in re.findall(r"\d+", text or "")}
+    """Ziffernfolgen ohne führende Nullen: „1.500“ und „1,500“ → {1500}, „09:30“ → {9, 30}. Bis 01.01.2027 zerfiel
+    „1.500“ in {1, 500}: „4500“ in der Quelle trug dann „4.500“ nicht, „4 Redner, 500 Gäste“ aber schon."""
+    return {str(int(z)) for z in re.findall(r"\d+", tausender(text))}
 
 
 _MONAT_RE = re.compile(rf"(?<!\w)({dates.MONTH_RE})\.?", re.I)
@@ -148,8 +158,34 @@ _ZAHLWORT = {w: n for n, woerter in {
     25: "fünfundzwanzig", 30: "dreißig dreissig thirty", 40: "vierzig forty", 50: "fünfzig fifty", 60: "sechzig sixty",
     70: "siebzig seventy", 80: "achtzig eighty", 90: "neunzig ninety", 100: "hundert hundred"}.items()
     for w in woerter.split()}
+_ZAHLWORT |= {w: n for n, w in enumerate("dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn".split(), 13)}
+_ZAHLWORT |= {w: n for n, w in enumerate("thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(), 13)}
+for _z, (_de, _en) in {20: ("zwanzig", "twenty"), 30: ("dreißig", "thirty"), 40: ("vierzig", "forty"),
+                       50: ("fünfzig", "fifty"), 60: ("sechzig", "sixty"), 70: ("siebzig", "seventy"),
+                       80: ("achtzig", "eighty"), 90: ("neunzig", "ninety")}.items():
+    _ZAHLWORT |= {f"{e}und{_de}": _z + n for n, e in enumerate("ein zwei drei vier fünf sechs sieben acht neun".split(), 1)}
+    _ZAHLWORT |= {f"{_en}-{e}": _z + n
+                  for n, e in enumerate("one two three four five six seven eight nine".split(), 1)}
 _ZAHLWORT_RE = re.compile(r"(?<!\w)(" + "|".join(sorted(_ZAHLWORT, key=len, reverse=True)) + r")(?!\w)", re.I)
 _MINUTEN_RE = re.compile(r"(?<![\d.,:])(\d{2,3})\s*(?:min\b|minuten\b|minutes\b)", re.I)
+
+# Große Zahlen in Worten oder mit einfachem Leerzeichen: „35 Tausend“, „fünftausend“, „ten thousand“, „1 lakh“, „10 000“
+_GROSS_RE = re.compile(r"(?<![\w.,:])(\d{1,3}(?:[.,]\d{1,2})?|" + "|".join(sorted(_ZAHLWORT, key=len, reverse=True))
+                       + r")[ \u00a0-]?(tausend|thousand|lakhs?)(?!\w)", re.I)
+_LEER_RE = re.compile(r"(?<![\w.,:])\d{1,3}(?: \d{3})+(?![\d.,:])")
+
+
+def _grosse_zahlen(text: str) -> set[str]:
+    out = {str(int(m.group(0).replace(" ", ""))) for m in _LEER_RE.finditer(text)}
+    for m in _GROSS_RE.finditer(text):
+        wort = m.group(1).lower()
+        wert = _ZAHLWORT.get(wort) or float(wort.replace(",", "."))
+        out.add(str(round(wert * (100000 if m.group(2).lower().startswith("lakh") else 1000))))
+    for z in re.findall(r"(?<!\d)\d{7,10}(?!\d)", tausender(text)):  # 1.200.000 trägt „1,2 Millionen“
+        if int(z) % 100000 == 0 and z[0] != "0":
+            ganz, zehntel = divmod(int(z) // 100000, 10)
+            out |= {f"{ganz}.{zehntel}", str(ganz), str(zehntel)} if zehntel else {str(ganz)}
+    return out
 
 
 def _ziffern_gelesen(text: str) -> set[str]:
@@ -159,7 +195,7 @@ def _ziffern_gelesen(text: str) -> set[str]:
 
 
 def monate_und_pm(text: str) -> set[str]:
-    out: set[str] = set()
+    out = _grosse_zahlen(text or "")
     for m in _MONAT_RE.finditer(text or ""):
         out.add(str(dates.MONTHS[m.group(1).lower()]))
     for m in _ZAHLWORT_RE.finditer(text or ""):
@@ -317,13 +353,3 @@ def anmerkung(a: Auswertung) -> str:
     zeilen = [f"- Satz {u.nr} ({u.urteil}): „{u.satz[:200]}“" for u in a.kern_probleme + a.markiert]
     return ("Der Faktencheck hat diese Sätze beanstandet. Streiche sie oder formuliere sie so, dass sie nur noch "
             "belegte Claims enthalten:\n" + "\n".join(zeilen))
-
-
-def saetze_entfernen(html_text: str, saetze: list[str]) -> str:
-    """Nicht belegte Nebensätze aus dem Text nehmen (nach der Überarbeitung, wenn sie noch drin sind)."""
-    for satz in saetze:
-        s = satz.strip()
-        if len(s) > 20 and s in html_text:
-            html_text = html_text.replace(s, "")
-    html_text = re.sub(r"<p>\s*</p>\n?", "", html_text)
-    return re.sub(r"  +", " ", html_text)
