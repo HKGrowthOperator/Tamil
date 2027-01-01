@@ -87,9 +87,9 @@ function tamil_site_pruefung( array $a ): array {
 
 	if ( '' === $titel ) {
 		$melden( 'fehlt', __( 'Überschrift', 'tamil-site' ), __( 'Es fehlt eine Überschrift.', 'tamil-site' ) );
-	} elseif ( mb_strlen( $titel ) > 100 ) {
+	} elseif ( mb_strlen( $titel ) > 80 ) {
 		/* translators: %d: Anzahl Zeichen */
-		$melden( 'tipp', __( 'lange Überschrift', 'tamil-site' ), sprintf( __( 'Die Überschrift hat %d Zeichen. Bis etwa 100 bleibt sie in den Karten und bei Google vollständig.', 'tamil-site' ), mb_strlen( $titel ) ) );
+		$melden( 'tipp', __( 'lange Überschrift', 'tamil-site' ), sprintf( __( 'Die Überschrift hat %d Zeichen. Gut sind 45 bis 65, höchstens 80: Sie steht im Bild und verdeckt es am Handy sonst.', 'tamil-site' ), mb_strlen( $titel ) ) );
 	}
 
 	$ohne  = (int) get_option( 'default_category' );
@@ -101,6 +101,8 @@ function tamil_site_pruefung( array $a ): array {
 
 	if ( '' === $feld( 'standfirst' ) ) {
 		$melden( 'tipp', __( 'Vorspann', 'tamil-site' ), __( 'Kein Vorspann. Zwei Sätze unter der Überschrift erscheinen auch bei Google und in WhatsApp-Vorschauen.', 'tamil-site' ) );
+	} elseif ( function_exists( 'tamil_vorspann_wiederholt_text' ) && tamil_vorspann_wiederholt_text( $feld( 'standfirst' ), (string) $a['inhalt'] ) ) {
+		$melden( 'tipp', __( 'Vorspann wie Textanfang', 'tamil-site' ), __( 'Der Vorspann wiederholt nur den Anfang des Textes, darum zeigt ihn der Artikel nicht. Besser: in zwei Sätzen, warum es sich zu lesen lohnt.', 'tamil-site' ) );
 	}
 
 	$bild = (int) $a['bild'];

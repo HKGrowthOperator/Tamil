@@ -192,6 +192,14 @@ function tamil_einreichen_url(): string {
 }
 
 /**
+ * Adresse für „Eure Geschichte“: das Formular „Beitrag oder Thema“ auf der Seite „einreichen“, sonst „Kontakt“.
+ */
+function tamil_geschichte_url(): string {
+	$seite = tamil_seite( 'einreichen' );
+	return $seite && preg_match( '/\[tamil_einsendung [^\]]*beitrag/', (string) $seite->post_content ) ? tamil_seiten_url( 'einreichen', 'tf-beitrag' ) : tamil_seiten_url( 'kontakt' );
+}
+
+/**
  * Zeigt ein Menüeintrag auf die Seite „Tamil TV“?
  */
 function tamil_ist_tv_link( string $url ): bool {

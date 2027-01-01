@@ -57,7 +57,7 @@ function tamil_site_einsendung_felder( string $art ): array {
 		),
 		'beitrag'     => array(
 			'thema' => $f( __( 'Thema', 'tamil-site' ), 'text', true ),
-			'text'  => $f( __( 'Hinweis oder Text', 'tamil-site' ), 'textarea', true, 10000 ),
+			'text'  => $f( __( 'Euer Hinweis oder eure Geschichte', 'tamil-site' ), 'textarea', true, 10000, __( 'Worum geht es? Wo lebt ihr? Was sollen andere wissen? Ein paar Sätze reichen.', 'tamil-site' ) ),
 			'link'  => $f( __( 'Link', 'tamil-site' ), 'url', false, 500 ),
 		),
 		'kooperation' => array(

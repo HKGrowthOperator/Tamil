@@ -22,6 +22,8 @@ def _kurz(wp_cli, aenderung: str) -> dict[str, str]:
     ("$a['inhalt'] = '<p> </p>';", "Text", "fehlt"),
     ("$a['schlagwoerter'] = 0;", "Schlagwörter", "tipp"),
     ("$a['felder']['standfirst'] = '';", "Vorspann", "tipp"),
+    ("$a['inhalt'] = '<p>Der Tempel in Hamm feiert im Juni sein Fest mit Gästen aus ganz Europa.</p>'; $a['felder']['standfirst'] = 'Der Tempel in Hamm feiert im Juni sein Fest …';",
+     "Vorspann wie Textanfang", "tipp"),
     ("", "Termin", "tipp"),
     ("$a['felder']['event_datum'] = '2027-05-01T10:00';", "Veranstaltungsort", "fehlt"),
     ("$a['felder'] += array( 'event_datum' => '2027-05-01T10:00', 'event_ort' => 'Köln', 'event_ende' => '2027-04-30 10:00' );", "Ende vor Beginn", "fehlt"),
@@ -34,6 +36,15 @@ def test_pruefliste_punkte(wp_cli, aenderung, punkt, art):
     r = _kurz(wp_cli, aenderung)
     assert r.get(punkt) == art
     assert r["Beitragsbild"] == "fehlt"
+
+
+def test_eure_geschichte_von_der_rubrik_zum_formular(wp):
+    html = requests.get(wp.url + "/community/", timeout=60).text
+    if "t-geschichte" not in html:
+        html = requests.get(wp.url + "/category/community/", timeout=60).text
+    ziel = re.search(r'id="t-geschichte".*?class="textlink" href="([^"]+)"', html, re.S)[1]
+    formular = requests.get(ziel.split("#")[0], timeout=60).text
+    assert ziel.endswith("#tf-beitrag") and 'id="tf-beitrag"' in formular and "Worum geht es? Wo lebt ihr?" in formular
 
 
 def test_pruefliste_eigennamen_kleben_nicht(wp_cli):

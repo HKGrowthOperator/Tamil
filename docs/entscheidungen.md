@@ -29,6 +29,8 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
     frisch Aktualisiertem (`tamil_beitrag_alt()`).
   - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
     „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
+  - **„Erzählt eure Geschichte“** in der Rubrik Community führt zum vorhandenen Formular „Beitrag oder Thema“, das jetzt drei Leitfragen nennt.
+    Keine neue Formularart: Der Radar kennt nur die fünf. Prüfliste: Überschrift über 80 Zeichen, Vorspann gleich Textanfang.
   - **Seite „Dieses Wochenende“** (`/wochenende/`, `inc/wochenende.php`): Freitag bis Sonntag aus Terminen und Kinolisten, feste Adresse zum
     Weiterschicken. Leer zeigt sie die nächsten Termine und ist `noindex`.
   - **Namen und Reihen.** · Felder „Text von“ und „Reihe“. Eingetragen nur, was im Text belegt ist (fünf Personen, eine Reihe).
