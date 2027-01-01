@@ -85,6 +85,10 @@ Beiträge → Anleitung.
   verstecken und per Skript zeigen, was im ersten Bildschirm steht.
 - **Gleiches Datum, feste Reihenfolge:** Der zuletzt angelegte Beitrag zuerst. · Sonst entschied die Datenbank bei jeder
   Abfrage neu, und beim Blättern konnte ein Beitrag doppelt stehen oder fehlen.
+- **Anzeige im Artikel zerreißt nichts mehr.** · Befund: Auf den drei Artikeln „Live mit dir!“ lag sie im Platzhalter des
+  Videos und verdeckte den Knopf; in Kritiken trennte sie die Plus- und Minuspunkte. · Es bleibt beim Platz nach dem zweiten
+  Absatz (Festlegung F3). Kündigt der nur an, was folgt, steht sie hinter der Liste oder dem nächsten Absatz. Ein Beitrag, der
+  nur aus einem Video besteht, hat keine Anzeige im Text.
 - **`*.md` im Theme und Plugin** liefert der Webserver nicht aus (Dockerfile).
 - **Werben-Seite war für Google gesperrt**, jetzt auffindbar. Bezahlte Buchungen melden sich in der Übersicht, mit
   CSV-Ausgabe für die Buchhaltung.

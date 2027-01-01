@@ -14,25 +14,57 @@ function tamil_inarticle_anzeige( string $content ): string {
 	if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() || ! function_exists( 'tamil_site_anzeige' ) ) {
 		return $content;
 	}
-	if ( str_contains( $content, 'class="ad ' ) || substr_count( $content, '</p>' ) < 2 ) {
+	if ( str_contains( $content, 'class="ad ' ) ) {
 		return $content;
 	}
 	$anzeige = tamil_site_anzeige( 'inarticle', false );
-	if ( '' === $anzeige ) {
-		return $content;
-	}
-	$pos = 0;
-	for ( $i = 0; $i < 2; $i++ ) {
-		$pos = strpos( $content, '</p>', $pos );
-		if ( false === $pos ) {
-			return $content;
-		}
-		$pos += 4;
-	}
-	$pos = tamil_hinter_kasten( $content, $pos );
-	return substr( $content, 0, $pos ) . "\n" . $anzeige . "\n" . substr( $content, $pos );
+	$pos     = '' !== $anzeige ? tamil_inarticle_stelle( $content ) : 0;
+	return $pos ? substr( $content, 0, $pos ) . "\n" . $anzeige . "\n" . substr( $content, $pos ) : $content;
 }
 add_filter( 'the_content', 'tamil_inarticle_anzeige', 20 );
+
+/**
+ * Stelle hinter dem zweiten Absatz. Es zählen Absätze mit Text oder Bild, nicht der Hinweis im Platzhalter eines Videos (sonst
+ * stünde die Anzeige im Video und verdeckte dessen Knopf). Kündigt der Absatz nur an, was folgt („… darunter:“, eine
+ * fette Frage, der Anfang einer Aufzählung mit + oder –), rückt die Anzeige hinter das Angekündigte; findet sich dort
+ * keine Stelle mehr, bleibt es beim zweiten Absatz.
+ *
+ * @return int 0 = kein zweiter Absatz.
+ */
+function tamil_inarticle_stelle( string $content ): int {
+	preg_match_all( '#<p\b([^>]*)>(.*?)</p>#is', $content, $m, PREG_SET_ORDER | PREG_OFFSET_CAPTURE );
+	$absaetze = array();
+	foreach ( $m as $a ) {
+		$text = trim( html_entity_decode( wp_strip_all_tags( $a[2][0] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ), " \n\r\t\u{00A0}" );
+		if ( ( '' !== $text || str_contains( $a[2][0], '<img' ) ) && ! str_contains( $a[1][0], 'video-hint' ) ) {
+			$absaetze[] = array(
+				'ende'   => $a[0][1] + strlen( $a[0][0] ),
+				'text'   => $text,
+				'fett'   => 1 === preg_match( '#^\s*<(strong|b)\b[^>]*>(?:(?!</\1>).)*</\1>\s*$#is', $a[2][0] ),
+				'zeilen' => preg_match( '#<br\b#i', $a[2][0] ),
+			);
+		}
+	}
+	if ( count( $absaetze ) < 2 ) {
+		return 0;
+	}
+	$zweiter = tamil_hinter_kasten( $content, $absaetze[1]['ende'] );
+	$anzahl  = min( count( $absaetze ), 40 );
+	$punkt   = static fn( int $i ): bool => $i < $anzahl && ! $absaetze[ $i ]['zeilen'] && 1 === preg_match( '/^[+\-–•]\s*\S/u', $absaetze[ $i ]['text'] );
+	for ( $i = 1; $i < $anzahl; $i++ ) {
+		$text = $absaetze[ $i ]['text'];
+		// Eine oder mehrere Listen gleich dahinter, auch verschachtelte, gehören zusammen
+		if ( str_ends_with( $text, ':' ) && preg_match( '#^(?:\s*(<([uo]l)\b[^>]*>(?:(?!</?[uo]l\b).|(?1))*</[uo]l>))+#is', substr( $content, $absaetze[ $i ]['ende'] ), $liste ) ) {
+			return tamil_hinter_kasten( $content, $absaetze[ $i ]['ende'] + strlen( $liste[0] ) );
+		}
+		$kuendigt_an = str_ends_with( $text, ':' ) || ( $absaetze[ $i ]['fett'] && mb_strlen( $text ) < 120 );
+		if ( ! $kuendigt_an && ! ( $punkt( $i ) && ( $punkt( $i - 1 ) || $punkt( $i + 1 ) || str_ends_with( $absaetze[ $i - 1 ]['text'], ':' ) ) ) ) {
+			$nach = $i > 1 && $punkt( $i - 1 ) ? $i - 1 : $i; // nach einer Aufzählung direkt hinter ihrem letzten Punkt
+			return 1 === $i ? $zweiter : tamil_hinter_kasten( $content, $absaetze[ $nach ]['ende'] );
+		}
+	}
+	return $zweiter;
+}
 
 /**
  * Liegt die Stelle in einem Kasten (Spielorte, Termin, Spalten, Zitat, aufklappbarer Text …), dann die Stelle dahinter.
@@ -47,7 +79,7 @@ function tamil_hinter_kasten( string $html, int $pos ): int {
 		}
 		if ( '/' !== $t[1][0] ) {
 			// Ein <div> ohne Block-Klasse ist nur eine Hülle aus altem Code
-			$offen[] = 'div' !== strtolower( $t[2][0] ) || str_contains( $t[3][0], 'wp-block-' );
+			$offen[] = 'div' !== strtolower( $t[2][0] ) || str_contains( $t[3][0], 'wp-block-' ) || str_contains( $t[3][0], 'video-embed' );
 			continue;
 		}
 		array_pop( $offen );

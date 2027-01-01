@@ -70,3 +70,20 @@ def test_nie_mitten_in_spalten_oder_zitat(wp_cli, html):
     ziel = html.index("#") - 1 if "#" in html else vor
     text = rein.replace("|", "")
     assert wp_cli(f"echo tamil_hinter_kasten( '{text}', {vor} );") == str(ziel)
+
+
+@pytest.mark.parametrize("html", [
+    "<p>eins</p><p>zwei</p>|<p>drei</p>",
+    '<div class="video-embed"><button>Video laden</button></p><p class="video-hint">Hinweis</p></div><p>eins</p>',  # nie ins Video
+    '<p>eins</p><p> </p><p><img src="x.jpg" alt=""></p>|<p>drei</p>',
+    "<p><strong>Pluspunkte:</strong></p><p>+ Musik</p><p>+ Bilder</p><p><strong>Minuspunkte:</strong></p><p>– zu lang</p>|<p>Der Film erzählt.</p><p>x</p>",
+    "<p>eins</p><p>So könnt ihr bezahlen:</p><ul><li>bar</li><li>Karte<ul><li>Visa</li></ul></li></ul><ul><li>Rechnung</li></ul>|<p>drei</p>",
+    "<p>eins</p><p>So könnt ihr bezahlen:</p><ul><li>bar</li></ul>|",
+    "<p>eins</p><p><strong>Worum geht es?</strong></p><p>Um zwei Brüder.</p>|<p>x</p>",
+    "<p>eins</p><p>Mehr dazu:</p>|",
+])
+def test_stelle_zerreisst_nichts(wp_cli, html):
+    """1.1.2027: Auf drei Seiten der Konzertreihe lag die Anzeige im Platzhalter des Videos und verdeckte den Knopf."""
+    text = html.replace("|", "")
+    stelle = int(wp_cli(f"echo tamil_inarticle_stelle( '{text}' );"))
+    assert stelle == (len(html[: html.index("|")].encode()) if "|" in html else 0)
