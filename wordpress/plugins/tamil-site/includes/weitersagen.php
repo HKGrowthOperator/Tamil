@@ -22,7 +22,7 @@ function tamil_site_hashtag( string $wort ): string {
 /**
  * Texte und Angaben für das Bild.
  *
- * @return array{whatsapp:string,instagram:string,facebook:string,titel:string,dach:string,zeile:string,bild:string,nachweis:string,hinweis:string}
+ * @return array{whatsapp:string,instagram:string,facebook:string,titel:string,dach:string,zeile:string,bild:string,fokus:string,nachweis:string,hinweis:string}
  */
 function tamil_site_weitersagen( WP_Post $post ): array {
 	$klar   = static fn( string $t ): string => trim( html_entity_decode( wp_strip_all_tags( $t ), ENT_QUOTES, 'UTF-8' ) );
@@ -75,6 +75,7 @@ function tamil_site_weitersagen( WP_Post $post ): array {
 		'dach'      => $rubrik instanceof WP_Term ? $klar( $rubrik->name ) : '',
 		'zeile'     => $termin,
 		'bild'      => $bild,
+		'fokus'     => '' !== $bild ? tamil_site_fokus_saeubern( get_post_meta( $bild_id, TAMIL_SITE_FOKUS, true ) ) : '',
 		'nachweis'  => $nachweis,
 		'hinweis'   => 'publish' === $post->post_status ? '' : __( 'Der Beitrag ist noch nicht veröffentlicht. Der Link funktioniert erst danach.', 'tamil-site' ),
 	);

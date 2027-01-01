@@ -170,6 +170,43 @@
 			: null;
 	}
 
+	// Bildausschnitt: der Punkt, der in jeder Karte zu sehen bleibt (includes/bildausschnitt.php). Gespeichert wird gleich
+	// am Bild, nicht erst mit dem Beitrag: Er gilt überall, wo dieses Bild steht.
+	function Ausschnitt() {
+		const bild = useSelect( ( select ) => {
+			const id = select( 'core/editor' ).getEditedPostAttribute( 'featured_media' );
+			return id ? select( 'core' ).getMedia( id, { context: 'edit' } ) : null;
+		}, [] );
+		const [ punkt, setzen ] = useState( null );
+		const [ stand, melden ] = useState( '' );
+		const id = bild ? bild.id : 0;
+		useEffect( () => {
+			const teile = ( ( bild && bild.meta && bild.meta.tamil_fokus ) || '' ).split( ' ' );
+			setzen( teile.length === 2 ? { x: teile[ 0 ] / 100, y: teile[ 1 ] / 100 } : null );
+			melden( '' );
+		}, [ id ] );
+		if ( ! bild || bild.media_type !== 'image' ) {
+			return null;
+		}
+		const groessen = ( bild.media_details && bild.media_details.sizes ) || {};
+		const url = ( groessen.medium_large || groessen.large || {} ).source_url || bild.source_url;
+		const speichern = ( neu ) => {
+			setzen( neu );
+			melden( t.laeuftFokus );
+			wp.apiFetch( { path: '/wp/v2/media/' + id, method: 'POST', data: { meta: { tamil_fokus: neu ? Math.round( neu.x * 100 ) + ' ' + Math.round( neu.y * 100 ) : '' } } } )
+				.then( () => melden( t.fokusDa ), () => melden( t.fokusNicht ) );
+		};
+		const lage = punkt || { x: 0.5, y: 0.3 };
+		const vorschau = ( breite, verhaeltnis ) => el( 'img', { src: url, alt: '', style: { width: breite, aspectRatio: verhaeltnis, objectFit: 'cover', objectPosition: lage.x * 100 + '% ' + lage.y * 100 + '%', borderRadius: '4px' } } );
+		return el( PluginDocumentSettingPanel, { name: 'tamil-ausschnitt', title: t.fokus },
+			el( 'p', null, t.fokusText ),
+			el( wp.components.FocalPointPicker, { __nextHasNoMarginBottom: true, url, value: lage, onDrag: setzen, onChange: speichern } ),
+			el( 'p', { style: { margin: '12px 0 4px' } }, t.fokusVorschau ),
+			el( 'div', { style: { display: 'flex', gap: '8px', alignItems: 'flex-start' } }, vorschau( '62%', '16 / 9' ), vorschau( '30%', '1 / 1' ) ),
+			el( 'p', { 'aria-live': 'polite', style: { minHeight: '1.5em', margin: '8px 0' } }, stand ),
+			punkt ? el( wp.components.Button, { variant: 'tertiary', size: 'small', onClick: () => speichern( null ) }, t.fokusWeg ) : null );
+	}
+
 	wp.plugins.registerPlugin( 'tamil-pruefliste', {
 		icon: null,
 		render: function Pruefliste() {
@@ -181,6 +218,7 @@
 			const weiter = el( 'p', null, t.weiterText, ' ', el( 'a', { href: t.weiterUrl + id, target: '_blank', rel: 'noopener' }, t.weiterLink ) );
 			return el( Fragment, null,
 				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ), el( Schlagwoerter ) ),
+				el( Ausschnitt ),
 				status === 'publish' || status === 'future' ? el( PluginDocumentSettingPanel, { name: 'tamil-weitersagen', title: t.weiter }, weiter ) : null,
 				el( PluginPostPublishPanel, { title: t.weiter, initialOpen: true }, weiter ),
 				el( PluginPrePublishPanel, { title: t.titel, initialOpen: true }, el( Liste, { liste } ) ) );

@@ -58,13 +58,14 @@
 		const unten = story ? 250 : 0; // in der Story liegen dort die Bedienelemente der App
 		const leiste = 128;
 
-		// Foto flächig, Ausschnitt etwas über der Mitte (Gesichter)
+		// Foto flächig; der Ausschnitt folgt der Wahl im Editor, sonst etwas über der Mitte (Gesichter)
+		const [ fx, fy ] = ( t.fokus || '50 35' ).split( ' ' ).map( ( n ) => n / 100 );
 		c.fillStyle = '#000000';
 		c.fillRect( 0, 0, B, H );
 		const breit = foto.naturalWidth / foto.naturalHeight > 2.2; // Logos und Banner ganz zeigen statt anschneiden
 		const mass = breit ? B / foto.naturalWidth : Math.max( B / foto.naturalWidth, ( H - unten - leiste ) / foto.naturalHeight );
 		const fb = foto.naturalWidth * mass, fh = foto.naturalHeight * mass;
-		c.drawImage( foto, ( B - fb ) / 2, ( H - unten - leiste - fh ) * 0.35, fb, fh );
+		c.drawImage( foto, ( B - fb ) * fx, ( H - unten - leiste - fh ) * fy, fb, fh );
 
 		// Überschrift: so groß, wie sie in höchstens sechs Zeilen passt
 		let groesse = 84, zeilen;
