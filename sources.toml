@@ -32,6 +32,7 @@ query = "(Tamil OR tamilisch OR tamilische OR Tamilen OR Tamilin)"
 when = "2d"
 max_queries = 150
 per_run = 6
+vorrang_je_lauf = 2  # davon für die Abfragen ohne Ortsangabe: alle 18 Minuten statt einmal je Stunde
 # 01.01.2027: ohne Ortsangabe (Lokalpresse nennt oft nur den eigenen Ort: „tamilische Schule in Konz“). Nur deutsche
 # Wortformen, nicht das bloße „Tamil“ (träfe vor allem Tamil Nadu).
 ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',

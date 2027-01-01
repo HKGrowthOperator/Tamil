@@ -350,12 +350,23 @@ def rotation(n: int, per_run: int, minute_of_day: int, interval_minutes: int = 3
     return list(range(offset, n, k))
 
 
+def auswahl_je_lauf(source: Source, n: int, minute_of_day: int) -> list[int]:
+    """Welche Abfragen dieser Lauf stellt: `per_run` insgesamt, davon `vorrang_je_lauf` für die Abfragen ohne
+    Ortsangabe. Sie finden am meisten und stehen vorn; im gemeinsamen Umlauf kämen sie nur einmal je Stunde dran."""
+    per_run = int(source.params.get("per_run", 6))
+    vorn = min(n, 3 * len(source.params.get("ohne_ort", [])))
+    eigene = min(int(source.params.get("vorrang_je_lauf", 0)), per_run - 1, vorn)
+    if eigene <= 0 or n <= per_run:
+        return rotation(n, per_run, minute_of_day)
+    return rotation(vorn, eigene, minute_of_day) + [
+        vorn + i for i in rotation(n - vorn, per_run - eigene, minute_of_day)]
+
+
 @fetcher("gnews_region")
 def fetch_gnews_region(source: Source, settings: Settings) -> list[NewsItem]:
     urls = region_queries(source, settings)
-    per_run = int(source.params.get("per_run", 6))
     now = datetime.now(timezone.utc)
-    picks = rotation(len(urls), per_run, now.hour * 60 + now.minute)
+    picks = auswahl_je_lauf(source, len(urls), now.hour * 60 + now.minute)
     items: list[NewsItem] = []
     seen: set[str] = set()
     for n, idx in enumerate(picks):

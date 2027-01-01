@@ -375,3 +375,17 @@ def test_teilausfall_haelt_den_takt_ein(monkeypatch, settings, tmp_path):
     status = {s["name"]: s for s in store.source_status_all()}["CineStar"]
     assert status["last_try"] and not status["last_ok"] and "Teilausfall" in status["error_msg"]
     store.close()
+
+
+def test_abfragen_ohne_ort_kommen_oefter_dran():
+    """Gleich viele Abrufe je Lauf, aber die ergiebigsten Abfragen sind nach 18 Minuten wieder dran."""
+    from news_radar.config import load_settings
+
+    s = load_settings()
+    quelle = next(q for q in s.sources if q.type == "gnews_region")
+    n = len(sources.region_queries(quelle, s))
+    vorn = 3 * len(quelle.params["ohne_ort"])
+    laeufe = [sources.auswahl_je_lauf(quelle, n, m) for m in range(0, 180, 3)]
+    assert all(len(set(x)) == len(x) <= 6 and max(x) < n for x in laeufe)
+    assert {i for x in laeufe[:6] for i in x if i < vorn} == set(range(vorn))
+    assert {i for x in laeufe[:30] for i in x} == set(range(n))
