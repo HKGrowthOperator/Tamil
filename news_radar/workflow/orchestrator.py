@@ -602,6 +602,8 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
 
     story = _story(ctx, job)
     sid, p = story["id"], job["payload"]
+    if modell_schritte(ctx.store, sid) > MAX_PRUEFUNGEN:  # vor dem bezahlten Aufruf
+        return _verwerfen(ctx, story, "Zweite KI (Endprüfung): verworfen – zu viele Prüfrunden")
     felder = _letzte_fassung(ctx, sid)
     claims = [c for c in repo.claims(ctx.store, sid) if c.support == "bestaetigt"]
     urteile = pruefer.entwurf_pruefen(ctx, story, felder, claims, repo.dokumente(ctx.store, sid), job["id"])
@@ -612,8 +614,6 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     fehlt, _ = pruefer.abdeckung(felder, urteile)  # jeder Satz muss geprüft sein, sonst Überarbeitung
     probleme += [SatzUrteil(nr=0, satz=s, urteil="ungedeckt", claim_ids=[], fundstelle="nicht geprüft", kern=True)
                  for s in fehlt]
-    if modell_schritte(ctx.store, sid) > MAX_PRUEFUNGEN:
-        return _verwerfen(ctx, story, "Zweite KI (Endprüfung): verworfen – zu viele Prüfrunden")
     modell = ctx.settings.modell_fuer("pruefer")
     repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile]},
                            von=modell)

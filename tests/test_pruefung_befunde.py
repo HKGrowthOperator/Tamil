@@ -316,3 +316,17 @@ def test_als_dublette_verworfene_story_ist_neu_startbar(settings):
         repo.story_setzen(store, sid, status="verworfen", notiz="Entwurf zu dieser Meldung existiert schon")
         assert orchestrator.neu_starten(store, sid, "Regression Story 117")
         assert [j["schritt"] for j in jobs.offen_fuer_story(store, sid)] == ["recherche"]
+
+
+def test_endpruefung_ueber_der_grenze_ohne_bezahlten_aufruf(settings):
+    """Die Sicherung gegen einen Kreisel greift vor dem Aufruf: das Urteil zählte danach ohnehin nicht mehr."""
+    with Store(settings.db_path) as store:
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: HAMM,
+                                   suche=lambda q: [])
+        sid = repo.story_anlegen(store, typ="news", titel="Story")
+        for nr in range(orchestrator.MAX_PRUEFUNGEN + 1):
+            jobs.einreihen(store, sid, "endpruefung", key=f"{sid}:{nr}")
+        orchestrator.schritt_endpruefung(ctx, {"id": 1, "story_id": sid, "payload": {}})
+        story = repo.story(store, sid)
+        assert story["status"] == "verworfen" and "zu viele Prüfrunden" in story["notiz"]
+        assert ctx.claude.client.requests == []
