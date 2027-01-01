@@ -41,7 +41,6 @@ add_filter( 'pre_option_show_avatars', '__return_zero' );
  */
 add_filter( 'comments_open', '__return_false', 99 );
 add_filter( 'pings_open', '__return_false', 99 );
-add_filter( 'feed_links_show_comments_feed', '__return_false' );
 
 /** Kommentar-Feeds sind leer: zur Seite, zu der sie gehören. */
 function tamil_site_kein_kommentar_feed(): void {
