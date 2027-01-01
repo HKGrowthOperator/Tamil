@@ -150,7 +150,28 @@ function tamil_site_seo_beschreibung_beitrag( int $post_id ): string {
 			return tamil_site_seo_kuerzen( $text );
 		}
 	}
-	return tamil_site_seo_kuerzen( (string) get_bloginfo( 'description' ) );
+	return tamil_site_seo_kuerzen( tamil_site_seo_beschreibung_seite( $post ) );
+}
+
+/**
+ * Seiten ohne eigenen Fließtext (Verzeichnis, Werben, Kontakt, Events …): ein Satz, der sagt, was dort steht, statt auf
+ * jeder Seite derselbe Untertitel. Das Theme ergänzt seine Seiten über den Filter.
+ */
+function tamil_site_seo_beschreibung_seite( WP_Post $post ): string {
+	$satz = '';
+	if ( has_shortcode( $post->post_content, 'tamil_verzeichnis' ) ) {
+		$satz = __( 'Tamilische Geschäfte, Dienstleister, Vereine und Tempel in Deutschland, Österreich und der Schweiz, nach Ort und Kategorie.', 'tamil-site' );
+	} elseif ( has_shortcode( $post->post_content, 'tamil_werbung' ) ) {
+		$satz = __( 'Werben auf Tamil.de: alle Werbeplätze mit Maßen und Position, dazu das Formular für eure Anfrage.', 'tamil-site' );
+	}
+	/**
+	 * Beschreibung einer Seite ohne eigenen Text.
+	 *
+	 * @param string  $satz Satz oder leer.
+	 * @param WP_Post $post Seite.
+	 */
+	$satz = (string) apply_filters( 'tamil_site_seo_beschreibung_seite', $satz, $post );
+	return '' !== $satz ? $satz : (string) get_bloginfo( 'description' );
 }
 
 /**

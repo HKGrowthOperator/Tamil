@@ -50,6 +50,26 @@ function tamil_seo_rubrik_beschreibung( $wert, $term_id = 0 ) {
 add_filter( 'category_description', 'tamil_seo_rubrik_beschreibung', 10, 2 );
 
 /**
+ * Meta-Beschreibung der Seiten, deren Text aus der Vorlage kommt (Events, Production, Kontakt).
+ *
+ * @param string  $satz Bisher.
+ * @param WP_Post $post Seite.
+ */
+function tamil_seo_seite_beschreibung( string $satz, WP_Post $post ): string {
+	if ( '' !== $satz || 'page' !== $post->post_type ) {
+		return $satz;
+	}
+	if ( 'events' === $post->post_name ) {
+		return (string) tamil_rubrik( 'events' )['beschreibung'];
+	}
+	if ( 'production' === $post->post_name ) {
+		return tamil_opt( 'production_claim' );
+	}
+	return 'kontakt' === $post->post_name ? __( 'Kontakt zur Redaktion von Tamil.de: Nachricht schreiben, Termin einreichen, Kooperation oder Werbung anfragen. Auf Deutsch, Tamil oder Englisch.', 'tamil' ) : '';
+}
+add_filter( 'tamil_site_seo_beschreibung_seite', 'tamil_seo_seite_beschreibung', 10, 2 );
+
+/**
  * Standard-Teilenbild (1200 × 630, Logo neben einem Foto aus dem Rubrik-Pool mit Nachweis im Bild), solange in den
  * Einstellungen des Plugins keins gesetzt ist. Das Plugin nimmt es für Startseite, Rubriken und Seiten ohne Bild.
  * Das Foto wird nur beschnitten, das Logo steht daneben und nicht darauf (CC BY-SA, Spezifikation Bilder 2.3).

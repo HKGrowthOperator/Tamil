@@ -425,3 +425,10 @@ def test_canonical_startseite_folgeseite_und_beitragsseite(wp_cli):
     r = json.loads(wp_cli(code))
     assert r["start2"] == URL + "/"  # die Startseite blättert nicht: /page/2/ ist dieselbe Seite
     assert r["blog"] == URL + "/seo-test-aktuelles/" and r["blog3"] == URL + "/seo-test-aktuelles/page/3/"
+
+
+def test_seiten_ohne_text_haben_eine_eigene_beschreibung(wp):
+    """Events, Verzeichnis, Werben und Kontakt teilen sich nicht den Untertitel der Website."""
+    texte = [re.search(r'<meta name="description" content="([^"]+)"', wp.get(p).text).group(1)
+             for p in ("/", "/events/", "/verzeichnis/", "/werben/", "/kontakt/", "/production/")]
+    assert len(set(texte)) == 6 and all(len(t) > 60 for t in texte[1:]), texte
