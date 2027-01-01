@@ -23,7 +23,7 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Frisches geht oben vor, auch mit Symbolbild.** · Befund der Gesamtprobe: Der Radar liefert meist kein Foto; fünf Beiträge vom 1. Januar
   standen nur in der Liste, oben stand der Oktober. · Bis 14 Tage (`TAMIL_FRISCH_TAGE`) kommen Beiträge mit Symbolbild in Hero (höchstens
   zwei, nach frischen Fotos), Top-Meldungen und Rubrikkopf, solange es weniger als acht frische mit Foto gibt.
-- **Nachrichten wiederholen kein Foto.** · Sind die zwei neutralen Fotos auf der Seite vergeben, kommt eine Grafik aus den Tamil Dots
+- **Nachrichten wiederholen kein Foto.** · Ernste Meldungen (Unglück, Gericht, Krankheit) und alles, wofür kein passendes Foto frei ist, bekommen eine Grafik aus den Tamil Dots
   („Grafik: Tamil.de“, wie die Bildkarte vom Radar; kein KI-Bild). Das Handyfoto steht nicht mehr zugleich in der WhatsApp-Anzeige; dort steht
   jetzt ein gekennzeichnetes KI-Symbolbild (Bahnsteig). · Echte neutrale Fotos bleiben besser, sobald es welche gibt.
 - **Seite „Tamilische Feste“ (`/feste/`).** · „Wann ist Pongal?“ ist eine Frage, die jedes Jahr wiederkommt. · Tage ab Werk für 2027, weitere

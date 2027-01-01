@@ -24,6 +24,7 @@ function tamil_pool_orte(): array {
 		'community-2.webp' => 'kamadchi|hamm\b.{0,40}tempel|tempel.{0,40}\bhamm\b',
 		'allgemein-1.webp' => 'frankfurt',
 		'allgemein-2.webp' => 'aarau|aargau',
+		'allgemein-3.webp' => '\bleuk\b|wallis',
 		'events-1.webp'    => $tempelfest,
 		'events-2.webp'    => $tempelfest,
 		'events-3.webp'    => $tempelfest,
@@ -58,7 +59,7 @@ function tamil_pool_themen(): array {
 }
 
 /**
- * Grafiken aus den Tamil Dots für Nachrichten, wenn die neutralen Fotos auf der Seite schon stehen. Kein Symbolbild, sie
+ * Grafiken aus den Tamil Dots für ernste Nachrichten und wenn kein passendes Foto mehr frei ist. Kein Symbolbild, sie
  * zeigen nichts (gebaut mit design/inhalte/bildpool/grafik_bauen.mjs).
  *
  * @return array<int,array<string,mixed>> Wie ein Eintrag aus tamil_bildpool(), dazu 'grafik' => true.
@@ -92,7 +93,7 @@ const TAMIL_POOL_ERNST = '/\btot|\btöt|todes|getötet|gestorben|\bstirbt|\bmord
  *
  * @param array<int,array<string,mixed>> $liste   Pool der Rubrik.
  * @param bool                           $ohne_ki Nachricht: nur echte Fotos.
- * @return array<int,array<string,mixed>> Nie leer, wenn $liste es nicht ist.
+ * @return array<int,array<string,mixed>> Nie leer.
  */
 function tamil_pool_passend( array $liste, int $post_id, bool $ohne_ki ): array {
 	$text  = html_entity_decode( get_the_title( $post_id ) . ' ' . get_post_meta( $post_id, 'standfirst', true ), ENT_QUOTES, 'UTF-8' );
@@ -114,5 +115,6 @@ function tamil_pool_passend( array $liste, int $post_id, bool $ohne_ki ): array 
 		}
 	}
 	$rest = array_values( array_filter( $liste, static fn( array $p ): bool => ! isset( $orte[ $p['datei'] ] ) ) );
-	return $rest ? $rest : $liste;
+	// Ernste Nachrichten und was sonst nur ein fremder Ort bebildern würde: die ruhige Grafik
+	return ! $rest || ( $ernst && $ohne_ki ) ? tamil_pool_grafiken() : $rest;
 }

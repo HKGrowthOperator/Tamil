@@ -123,12 +123,13 @@ def test_erschoepfter_rubrik_pool_nimmt_erst_den_allgemeinen(wp_cli):
 
 @pytest.mark.parametrize("titel,erlaubt", [
     ("Tamilisches Café in Stuttgart eröffnet", ("kueche-1", "kueche-2", "kueche-3")),
-    ("Tote nach Feuer in Restaurant", ("news-8", "allgemein-3")),
+    ("Tote nach Feuer in Restaurant", ("grafik-1", "grafik-2", "grafik-3")),
     ("Neue Regeln für das Visum nach Sri Lanka", ("news-3",)),
     ("Bundestag berät über Asyl", ("news-1",)),
-    ("Verein wählt neuen Vorstand", ("news-8", "allgemein-3")),
-    ("Masernfälle nach Tempelfest in Hamm", ("news-8", "allgemein-3")),
-    ("Gericht stoppt Abschiebung nach dem Flug", ("news-8", "allgemein-3")),
+    ("Erdrutsch in Sri Lankas Hochland", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Verein wählt neuen Vorstand", ("news-8",)),
+    ("Masernfälle nach Tempelfest in Hamm", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Gericht stoppt Abschiebung nach dem Flug", ("grafik-1", "grafik-2", "grafik-3")),
     ("Tamilischer Musikabend in Dortmund", ("events-4",)),
 ])
 def test_symbolbild_passt_zum_thema(wp_cli, titel, erlaubt):
@@ -145,7 +146,7 @@ def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
                       " $p = wp_insert_post( array( 'post_title' => $t, 'post_status' => 'publish' ) ); wp_set_object_terms( $p, 'allgemein', 'category' ); $aus[] = array( $t, tamil_pool_passend( tamil_pool_liste( 'allgemein' ), $p, false ) ); wp_delete_post( $p, true ); } }"
                       " echo wp_json_encode( array_map( fn( $x ) => array( $x[0], array_column( $x[1], 'datei' ) ), $aus ) );")
     for titel, dateien in r:
-        assert dateien == (["allgemein-1.webp"] if "Frankfurt" in titel else ["allgemein-3.webp"])
+        assert dateien == (["allgemein-1.webp"] if "Frankfurt" in titel else ["grafik-1.webp", "grafik-2.webp", "grafik-3.webp"])
 
 
 @pytest.mark.parametrize("rubrik,titel,erlaubt", [
@@ -166,5 +167,5 @@ def test_nachrichten_wiederholen_kein_foto(wp_cli):
     r = _json(wp_cli, "$aus = array(); for ( $i = 0; $i < 6; $i++ ) { $p = wp_insert_post( array( 'post_title' => 'Verein waehlt Vorstand ' . $i, 'post_status' => 'publish' ) );"
                       " wp_set_object_terms( $p, 'news', 'category' ); $b = tamil_bild( $p ); $aus[] = array( tamil_pool_fuer( $p )['datei'], tamil_bild_nachweis_html( $p ), str_contains( $b, 'Symbolbild' ) ); wp_delete_post( $p, true ); } echo wp_json_encode( $aus );")
     dateien = [x[0] for x in r]
-    assert sorted(dateien[:2]) == ["allgemein-3.webp", "news-8.webp"] and sorted(dateien[2:5]) == ["grafik-1.webp", "grafik-2.webp", "grafik-3.webp"] and dateien[5].startswith("grafik-")
+    assert dateien[0] == "news-8.webp" and sorted(dateien[1:4]) == ["grafik-1.webp", "grafik-2.webp", "grafik-3.webp"] and all(d.startswith("grafik-") for d in dateien[4:])
     assert all((n == "Grafik: Tamil.de" and not s) if d.startswith("grafik") else ("Foto:" in n and s) for d, n, s in r), r
