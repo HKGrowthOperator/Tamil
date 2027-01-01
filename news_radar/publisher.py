@@ -12,7 +12,10 @@ from __future__ import annotations
 
 import base64
 import logging
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
+
+import requests
 
 from . import lizenz, schalter, termine
 from .config import Settings
@@ -272,6 +275,27 @@ def zurueckhalten_protokollieren(store: Store) -> int:
     return n
 
 
+VERTAGEN_STD = 24  # so lange versucht der Lauf es von selbst, danach „Fehler“ für einen Menschen
+HAENGT_MIN = 15
+_CODE_RE = re.compile(r"-> (\d{3})\b")
+
+
+def voruebergehend(exc: Exception) -> bool:
+    """Website nicht erreichbar, überlastet oder im Neustart – kein Fehler des Beitrags."""
+    if isinstance(exc, requests.RequestException):
+        return True
+    m = _CODE_RE.search(str(exc)) if isinstance(exc, RuntimeError) else None
+    return bool(m) and (m[1] in ("408", "429") or m[1].startswith("5"))
+
+
+def _darf_warten(row: dict) -> bool:
+    try:
+        frei = datetime.fromisoformat(row.get("freigegeben_at") or "")
+    except ValueError:
+        return False
+    return datetime.now(timezone.utc) - frei < timedelta(hours=VERTAGEN_STD)
+
+
 def publish_approved(settings: Settings, store: Store, wp: WordPress | None = None, limit: int = 10) -> list:
     """Timer-Lauf: alles Freigegebene veröffentlichen, das noch nicht gepostet ist – außer der Schalter hält an."""
     from .pipeline import Result  # zirkulärer Import vermeiden
@@ -281,10 +305,22 @@ def publish_approved(settings: Settings, store: Store, wp: WordPress | None = No
     if schalter.gestoppt(store, KANAL):
         zurueckhalten_protokollieren(store)
         return results
-    claimed = store.claim_for_publish(limit)
-    if not claimed:
+    grenze = (datetime.now(timezone.utc) - timedelta(minutes=HAENGT_MIN)).isoformat(timespec="seconds")
+    haengend = store.claims_haengend(grenze)
+    if not haengend and not store.db.execute("SELECT 1 FROM drafts WHERE status = 'freigegeben' LIMIT 1").fetchone():
         return results
-    wp = wp or make_wordpress(settings)
+    try:
+        wp = wp or make_wordpress(settings)  # vor dem Reservieren: ist die Website weg, bleibt alles „freigegeben“
+    except requests.RequestException as exc:
+        log.warning("%s – Freigegebenes folgt im nächsten Lauf", exc)
+        return results
+    for draft_id in haengend:  # abgebrochener Lauf: das Plugin erkennt an der Kennung, ob der Beitrag schon da ist
+        if isinstance(wp, TamilRadarClient):
+            store.release_claim(draft_id)
+            store.event("uebertragung_wiederholt", id=draft_id)
+        else:
+            store.mark_publish_failed(draft_id, "Übertragung abgebrochen – bitte prüfen, ob der Beitrag schon online ist")
+    claimed = store.claim_for_publish(limit)
     for i, row in enumerate(claimed):
         try:
             info = publish_draft(row, settings, wp, store)
@@ -294,6 +330,17 @@ def publish_approved(settings: Settings, store: Store, wp: WordPress | None = No
             zurueckhalten_protokollieren(store)
             break
         except Exception as exc:  # noqa: BLE001 - ein fehlerhafter Beitrag stoppt den Lauf nicht
+            # Nur über das Plugin: es erkennt an der Kennung, ob ein Beitrag trotz verlorener Antwort schon da ist
+            if isinstance(wp, TamilRadarClient) and voruebergehend(exc) and _darf_warten(row):
+                log.warning("Website nicht erreichbar (%s) – %s folgt im nächsten Lauf", exc, row["titel"])
+                store.publish_vertagen(row["id"], str(exc))
+                results.append(Result(row["titel"], "vertagt", row.get("kategorie") or "", note=str(exc)[:200],
+                                      draft_id=row["id"]))
+                if isinstance(exc, requests.RequestException):  # nicht für jeden Beitrag die volle Wartezeit absitzen
+                    for rest in claimed[i + 1:]:
+                        store.release_claim(rest["id"])
+                    break
+                continue
             log.exception("Veröffentlichen fehlgeschlagen: %s", row["titel"])
             store.mark_publish_failed(row["id"], str(exc))
             if isinstance(exc, lizenz.LizenzFehlt):

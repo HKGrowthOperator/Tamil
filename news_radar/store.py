@@ -430,6 +430,16 @@ class Store:
             (message[:500], now_iso(), draft_id),
         )
 
+    def publish_vertagen(self, draft_id: int, message: str) -> None:
+        """Website gerade nicht erreichbar: der Beitrag bleibt freigegeben, der nächste Lauf versucht es wieder."""
+        self._write("UPDATE drafts SET status = 'freigegeben', fehler = ?, updated_at = ? WHERE id = ? AND "
+                    "status = 'wird_veroeffentlicht'", (message[:500], now_iso(), draft_id))
+
+    def claims_haengend(self, aelter_als: str) -> list[int]:
+        """Entwürfe, deren Übertragung mittendrin abbrach (Neustart des Containers, Timeout des Laufs)."""
+        return [r[0] for r in self.db.execute(
+            "SELECT id FROM drafts WHERE status = 'wird_veroeffentlicht' AND updated_at < ?", (aelter_als,))]
+
     def release_claim(self, draft_id: int) -> None:
         self._write(
             "UPDATE drafts SET status = 'freigegeben', updated_at = ? WHERE id = ? AND status = 'wird_veroeffentlicht'",

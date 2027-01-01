@@ -285,8 +285,17 @@ VZ_VORGANG_RE = re.compile(r"V\d{6}-[A-HJ-NP-Z2-9]{5}")  # Verzeichnis (F2): V +
 
 
 def make_client(base_url: str, user: str, app_password: str, session: requests.Session | None = None):
-    """Plugin-Client, wenn das Tamil.de-Plugin antwortet, sonst der Core-REST-Client."""
+    """Plugin-Client, wenn das Tamil.de-Plugin antwortet, sonst der Core-REST-Client.
+
+    Ist die Website gerade nicht erreichbar (Neustart, Wartung), wirft das einen ConnectionError, statt auf den Core-Weg
+    auszuweichen: der legt Beiträge ohne Kennung, Bildnachweis und Termindaten an, und der nächste Lauf doppelt sie."""
     client = TamilRadarClient(base_url, user, app_password, session)
+    try:
+        code, _ = client._req("GET", "status")
+    except requests.RequestException as exc:
+        raise requests.ConnectionError(f"Website nicht erreichbar: {exc}") from exc
+    if code == 429 or code >= 500:
+        raise requests.ConnectionError(f"Website nicht erreichbar (Status {code})")
     if client.status() is not None:
         return client
     return WordPress(base_url, user, app_password, session)
