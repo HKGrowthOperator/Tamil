@@ -234,3 +234,17 @@ def test_eintritt_in_anderer_schreibweise(wert, quelle, belegt):
     ("Stadthalle, 59425 Unna", "Unna", "DE"), ("Saal, Baden-Baden", "", ""), ("Saal, Burgdorf", "", "")])
 def test_stadtteil_und_kleinere_orte(ort, stadt, land):
     assert termine.ort_teile(ort) == (stadt, land)
+
+
+def test_uhrzeit_der_quelle_geht_nicht_verloren():
+    """Die Text-Rolle nennt oft nur den Tag, der Kalender kennt die Uhrzeit (`event_zeit`)."""
+    from news_radar.render import render_event_box
+
+    quelle = {"event_datum": "2027-01-16", "event_zeit": "18:30"}
+    assert termine.termin_meta("2027-01-16", "Halle, Bern", "Bern", quelle)["event_datum"] == "2027-01-16T18:30"
+    assert termine.termin_meta("2027-01-16T17:00", "", "", quelle)["event_datum"] == "2027-01-16T17:00"  # Beitrag genauer
+    assert termine.termin_meta("2027-01-17", "", "", quelle)["event_datum"] == "2027-01-17"  # anderer Tag: nichts mischen
+    assert termine.termin_meta("2027-01-16", "", "", {"event_datum": "2027-01-16", "event_zeit": "abends"})["event_datum"] == "2027-01-16"
+    kasten = render_event_box({"event_datum": "2027-01-16", "fakten": {**quelle, "event_ende": "2027-01-17"}})
+    assert "16.01.2027 18:30 Uhr<" in kasten and "17.01.2027<" in kasten
+    assert "Bis:" not in render_event_box({"event_datum": "2027-01-16T18:30", "fakten": {"event_ende": "2027-01-16"}})

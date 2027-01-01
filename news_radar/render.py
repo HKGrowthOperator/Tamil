@@ -89,11 +89,17 @@ def render_kino_liste(fakten: dict) -> str:
 
 def render_event_box(row: dict) -> str:
     rows = []
-    if row.get("event_datum"):
-        rows.append(f"<p><strong>Wann:</strong> {html.escape(format_date_de(row['event_datum']))}</p>")
+    from .termine import beginn_mit_zeit
+
+    def zeitpunkt(wert: str) -> str:  # Uhrzeit nur, wenn eine bekannt ist („00:00“ stand sonst bei reinen Tagen)
+        mit_zeit = "T" in wert and wert[11:16] != "00:00"
+        return html.escape(format_date_de(wert, with_time=mit_zeit) + (" Uhr" if mit_zeit else ""))
+
     fakten = row.get("fakten") or {}
-    if fakten.get("event_ende"):
-        rows.append(f"<p><strong>Bis:</strong> {html.escape(format_date_de(fakten['event_ende'], with_time=True))}</p>")
+    if row.get("event_datum"):
+        rows.append(f"<p><strong>Wann:</strong> {zeitpunkt(beginn_mit_zeit(row['event_datum'], fakten) or str(row['event_datum']))}</p>")
+    if fakten.get("event_ende") and str(fakten["event_ende"]) != str(row.get("event_datum") or "")[:10]:  # selber Tag: sagt nichts Neues
+        rows.append(f"<p><strong>Bis:</strong> {zeitpunkt(str(fakten['event_ende']))}</p>")
     if row.get("event_ort"):
         rows.append(f"<p><strong>Wo:</strong> {html.escape(row['event_ort'])}</p>")
     if fakten.get("event_veranstalter"):

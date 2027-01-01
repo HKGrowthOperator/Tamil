@@ -28,6 +28,9 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Die Uhrzeit eines Termins geht nicht mehr verloren.** Nannte der geschriebene Beitrag nur den Tag, stand auf der
+  Website keine Uhrzeit, obwohl der Kalender der Quelle sie kennt (`event_zeit`). Jetzt gilt für denselben Tag die Uhrzeit
+  der Quelle; nennt der Beitrag selbst eine, bleibt sie.
 - **Kinotext nennt die Woche mit Datum, die Liste der nächsten Woche kommt erst kurz vorher.** Der Radar legt Listen für
   diese und die nächste Kinowoche an; der Text der zweiten sagte trotzdem „diese Woche“, und beide wären am selben Tag
   fast gleich erschienen. Jetzt steht „vom 7. bis 13. Januar“ darin, und solange der Film noch läuft, folgt die nächste

@@ -134,6 +134,17 @@ def iso_zeit(wert) -> str:
     return f"{m.group(1)}T{m.group(2)}:{m.group(3)}"
 
 
+def beginn_mit_zeit(event_datum, fakten: dict | None) -> str:
+    """Beginn des Termins im ISO-Format. Nennt der Beitrag nur den Tag, die Quelle für denselben Tag aber die Uhrzeit,
+    gilt diese: Sonst stünde auf der Website keine Uhrzeit, obwohl der Radar sie kennt."""
+    fakten = fakten or {}
+    quelle = iso_zeit(fakten.get("event_datum"))
+    if len(quelle) == 10 and re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", zeit := str(fakten.get("event_zeit") or "")):
+        quelle = f"{quelle}T{zeit}"
+    beginn = iso_zeit(event_datum)
+    return quelle if not beginn or (len(beginn) == 10 and quelle[:10] == beginn) else beginn
+
+
 def _ende_passt(beginn: str, ende: str) -> bool:
     if not beginn:
         return True
@@ -151,7 +162,7 @@ def termin_meta(event_datum: str, event_ort: str, ort: str, fakten: dict | None)
     (das Theme liest die Stadt aus dem letzten Teil), Land DE/AT/CH, Veranstalter, Eintritt; dazu `ort` = Stadt.
     Leere oder unbrauchbare Werte fehlen im Ergebnis."""
     fakten = fakten or {}
-    beginn = iso_zeit(event_datum) or iso_zeit(fakten.get("event_datum"))  # sonst der Beginn aus der Quelle (Scan)
+    beginn = beginn_mit_zeit(event_datum, fakten)
     ende = iso_zeit(fakten.get("event_ende"))
     if ende and not _ende_passt(beginn, ende):
         ende = ""
