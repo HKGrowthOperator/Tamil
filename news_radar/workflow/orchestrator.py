@@ -144,7 +144,11 @@ def scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         return _scan(ctx, items)
     except schalter.Gestoppt:
         log.info("Scan angehalten (Schalter)")
+        ctx.store.http_cache_vergessen(sources.CONDITIONAL.changed)
         return {"angehalten": 1}
+    except Exception:
+        ctx.store.http_cache_vergessen(sources.CONDITIONAL.changed)  # sonst meldet der Feed beim nächsten Mal „nichts Neues“
+        raise
 
 
 def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
@@ -171,7 +175,10 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     stats["kino_aktualisiert"] = len(refresh_kino(items, store, seen))
     # Ähnliche Titel nicht verwerfen (wie v1), sondern dem Clustering geben: sie reichern bestehende Storys an
     aussortiert: Counter = Counter()
-    picked = filtering.select(items, s, seen, [], now=now, zaehler=aussortiert)
+    gekuerzt: set[str] = set()
+    picked = filtering.select(items, s, seen, [], now=now, zaehler=aussortiert, gekuerzt=gekuerzt)
+    # Mehr Neues als `max_items`: Der Rest folgt beim nächsten Scan, dafür darf der Feed nicht mit 304 antworten
+    store.http_cache_vergessen(q.url for q in s.sources if q.name in gekuerzt and q.type == "rss")
     bezahlt = repo.bezahlte_storys_heute(store, costs.tag_start(now).astimezone(timezone.utc).isoformat(timespec="seconds"))
     platz = bezahlt < s.entwuerfe_tag
     grau = relevance.grauzone(items, s, seen, {i.uid for i in picked}, now)
@@ -1078,8 +1085,13 @@ def lauf(settings: Settings, *, mit_jobs: bool = False, client=None, items=None,
     with Store(settings.db_path) as store:
         run_id = store.start_run("v2" + (" · mit Jobs" if mit_jobs else ""))
         ctx = kontext(settings, store, client=client, **kontext_kw)
-        stats = scan(ctx, items)
-        if mit_jobs:
+        fehler = None
+        try:
+            stats = scan(ctx, items)
+        except Exception as exc:  # noqa: BLE001 – Freigegebenes geht trotzdem hinaus, danach gilt der Lauf als Fehler
+            log.exception("Scan fehlgeschlagen")
+            fehler, stats = exc, {"scan_fehler": type(exc).__name__}
+        if mit_jobs and fehler is None:
             stats["jobs"] = dict(abarbeiten(ctx, bis=t0 + settings.deadline_seconds))
         veroeffentlicht = 0
         if settings.wordpress_enabled:
@@ -1088,8 +1100,10 @@ def lauf(settings: Settings, *, mit_jobs: bool = False, client=None, items=None,
             veroeffentlicht = sum(1 for r in publish_approved(settings, store) if r.status == "veroeffentlicht")
         store.finish_run(run_id, gesammelt=stats.get("gesammelt", 0), relevant=stats.get("relevant", 0),
                          entwuerfe=stats.get("storys", 0), verworfen=stats.get("veraltet", 0),
-                         veroeffentlicht=veroeffentlicht, fehler=0,
+                         veroeffentlicht=veroeffentlicht, fehler=int(fehler is not None),
                          notiz=", ".join(f"{k} {v}" for k, v in stats.items() if k != "jobs" and v))
+        if fehler is not None:
+            raise fehler
     stats["sekunden"] = round(time.monotonic() - t0, 1)
     return stats
 

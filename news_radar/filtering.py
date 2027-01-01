@@ -320,13 +320,14 @@ def select(
     recent_titles: list[str],
     now: datetime | None = None,
     zaehler: Counter | None = None,
+    gekuerzt: set[str] | None = None,
 ) -> list[NewsItem]:
     """Die relevantesten neuen Meldungen, DACH zuerst, dann nach Punkten und Datum.
 
     `zaehler` (optional) zählt, was herausfällt: `termin_veraltet` (alter Bericht aus einer Termin-Quelle),
     `ausland` (Termin an einem Ort außerhalb von DACH, Nachricht aus dem Ausland ohne DACH-Bezug), `fremdes_kino`
     (Telugu, Bollywood … ohne DACH-Bezug) und `ohne_bezug` (Quelle mit bezug_noetig, aber kein Begriff
-    aus [bezug])."""
+    aus [bezug]). `gekuerzt` (optional) sammelt die Namen der Quellen, bei denen `max_items` etwas übrig ließ."""
     now = now or datetime.now(timezone.utc)
     zaehler = zaehler if zaehler is not None else Counter()
     cutoff = now - timedelta(hours=settings.max_age_hours)
@@ -384,6 +385,8 @@ def select(
         key = source.name if source else item.source
         limit = source.max_items if source else settings.max_articles
         if per_source.get(key, 0) >= limit:
+            if gekuerzt is not None:
+                gekuerzt.add(key)
             continue
         per_source[key] = per_source.get(key, 0) + 1
         item.category_hint = guess_category(item, settings)
