@@ -55,7 +55,7 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 
 	<?php if ( $tamil_lead ) : ?>
 		<section class="buehne buehne--<?php echo count( $tamil_seite ); ?>" aria-labelledby="t-neu">
-			<h2 class="block-titel" id="t-neu"><?php esc_html_e( 'Neu in der Rubrik', 'tamil' ); ?></h2>
+			<h2 class="block-titel" id="t-neu"><?php echo esc_html( (int) get_post_time( 'U', true, $tamil_lead ) > time() - YEAR_IN_SECONDS ? __( 'Neu in der Rubrik', 'tamil' ) : ( 'kueche' === $tamil_slug ? __( 'Aus der Küche', 'tamil' ) : __( 'Aus dieser Rubrik', 'tamil' ) ) ); ?></h2>
 			<?php
 			echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
 				$tamil_lead,

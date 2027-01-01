@@ -23,3 +23,27 @@ def test_archiv_ab_vier_alten_mit_haken(wp, wp_cli, wp_sitzung):
     html = wp_sitzung.get(wp.url + "/", timeout=60).text
     if "t-archiv" in html:
         assert html.split('id="t-archiv"')[1].split("</section>")[0].count("<article") == 4
+
+
+def _mit_neuen(wp_cli, zahl: int) -> dict:
+    """Auswahl, wenn nur die ersten `zahl` Beiträge mit Bild neu sind und alles andere von 2019 ist (wie nach dem Umzug)."""
+    return json.loads(wp_cli(f"""global $wpdb; delete_transient( tamil_start_schluessel() ); $wpdb->query( 'START TRANSACTION' );
+        $jung = tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array(), {zahl} ); $mods = get_theme_mod( 'tamil_aufmacher_id' ); set_theme_mod( 'tamil_aufmacher_id', 0 );
+        $fest = get_option( 'sticky_posts' ); update_option( 'sticky_posts', array() ); add_filter( 'tamil_start_gesetzt', '__return_empty_array', 99 );
+        $wpdb->query( "UPDATE $wpdb->posts SET post_date='2019-05-05 10:00:00', post_date_gmt='2019-05-05 08:00:00' WHERE post_type='post' AND post_status='publish'" . ( $jung ? ' AND ID NOT IN (' . implode( ',', $jung ) . ')' : '' ) );
+        wp_cache_flush(); $a = tamil_start_auswahl(); $wpdb->query( 'ROLLBACK' ); wp_cache_flush(); set_theme_mod( 'tamil_aufmacher_id', $mods ); update_option( 'sticky_posts', $fest ); delete_transient( tamil_start_schluessel() );
+        echo wp_json_encode( array( 'jung' => $jung, 'hero' => $a['hero'], 'top' => tamil_start_top( $a ), 'liste' => $a['liste'], 'rubriken' => $a['rubriken'] ) );"""))
+
+
+def test_altes_steht_oben_nie_als_neu(wp_cli):
+    """Nach dem Umzug ist fast alles alt: Hero, Top-Meldungen und Liste zeigen nur Neues, die Reihe darunter nur, wenn sie voll ist."""
+    for zahl in (3, 6, 9, 16):
+        r = _mit_neuen(wp_cli, zahl)
+        oben = r["hero"] + r["top"] + r["liste"]
+        assert oben and set(oben) <= set(r["jung"]), (zahl, r)
+        assert len(oben) == len(set(oben)) and 1 <= len(r["hero"]) <= 5 and len(r["top"]) in (0, 1, 2, 3, 7), (zahl, r)
+
+
+def test_ganz_ohne_neues_bleibt_die_startseite_gefuellt(wp_cli):
+    r = _mit_neuen(wp_cli, 0)
+    assert len(r["hero"]) >= 3 and len(r["top"]) == 7

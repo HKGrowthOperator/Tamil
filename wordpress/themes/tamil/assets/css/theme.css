@@ -979,6 +979,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
     aspect-ratio: auto; min-height: max(calc(100cqi * 9 / 16), 12.5rem);
   }
 }
+.termine-raster .grafik { color: var(--hell); } /* die Karte ist immer dunkel, auch auf weißem Grund (/wochenende/) */
 .termine-raster .grafik .anr { display: block; }
 .monat { border-top: 1px solid var(--linie); }
 .monat:last-of-type { border-bottom: 1px solid var(--linie); }
@@ -1080,10 +1081,11 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .artikel__titel { font-size: 28px; line-height: 1.14; font-weight: 650; letter-spacing: -0.012em; }
 .artikel__vorspann { margin-top: 12px; font-size: 19px; line-height: 1.45; font-weight: 500; max-width: 29em; }
 .artikel__leiste {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px;
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px;
   margin-top: 16px; border-top: 1px solid var(--linie);
   font-size: 14px; line-height: 1.35; color: var(--leise);
 }
+.artikel__leiste > span:first-child { padding-top: 12px; } /* auch umgebrochen mit Abstand zur Linie */
 .artikel__note { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-top: 16px; font-size: 19px; line-height: 1.3; }
 .artikel__note-titel { flex-basis: 100%; font-size: 14px; color: var(--leise); }
 .artikel__note strong { font-size: 44px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--rot); font-variant-numeric: tabular-nums; }

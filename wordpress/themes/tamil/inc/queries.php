@@ -29,6 +29,12 @@ const TAMIL_HERO_MIN_BREITE = 960;
  */
 const TAMIL_START_LISTE = 6;
 
+/** Beiträge mit dem Haken „Aus dem Archiv“. */
+const TAMIL_ARCHIV_WAHL = array(
+	'meta_key'   => 'archiv', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- alle zehn Minuten einmal
+	'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- wie oben
+);
+
 /**
  * So viele Tage bleibt ein Cover ohne eigenes Enddatum höchstens stehen (gesetzt oder markiert).
  */
@@ -285,7 +291,17 @@ function tamil_start_auswahl(): array {
 	$fest      = (array) apply_filters( 'tamil_start_gesetzt', array() );
 	$fest_hero = array_filter( array_map( 'intval', (array) ( $fest['hero'] ?? array() ) ), 'tamil_bild_zeigbar' );
 	$fest_top  = array_diff( array_map( 'intval', (array) ( $fest['top'] ?? array() ) ), $fest_hero );
-	$mit_bild  = tamil_vorbei_ans_ende( tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array_merge( $fest_hero, $fest_top ) ) );
+	// Oben steht nur, was jünger als ein Jahr ist. Gibt es davon keine drei, füllen die Texte fürs Archiv und dann der
+	// übrige Bestand auf, damit eine frisch umgezogene Website nicht leer ist.
+	$jung     = array( 'date_query' => array( array( 'after' => '1 year ago' ) ) );
+	$vergeben = array_merge( $fest_hero, $fest_top );
+	$mit_bild = tamil_ids_mit_bild( array( 'posts_per_page' => 60 ) + $jung, $vergeben );
+	if ( count( $mit_bild ) < 3 ) {
+		$jung     = array();
+		$archiv   = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );
+		$mit_bild = array_merge( $mit_bild, $archiv, tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array_merge( $vergeben, $mit_bild, $archiv ) ) );
+	}
+	$mit_bild = tamil_vorbei_ans_ende( $mit_bild );
 
 	// Aufmacher: im Customizer gesetzt und noch gültig (tamil_cover_manuell()), sonst neuester markierter Beitrag mit
 	// Bild aus den letzten sieben Tagen, sonst neuester mit Foto (kein beschnittenes Band), sonst neuester mit Bild.
@@ -325,7 +341,8 @@ function tamil_start_auswahl(): array {
 	$hero = $lead ? tamil_plaetze_fuellen(
 		$fest_hero,
 		array_filter( $mit_bild, static fn( $id ) => ! in_array( (int) $id, $fest_hero, true ) && tamil_hero_tauglich( (int) $id ) ),
-		TAMIL_HERO_ANZAHL
+		// Bei wenigen neuen Beiträgen wird der Hero kürzer, damit darunter drei Top-Meldungen bleiben
+		max( array_key_last( $fest_hero ) + 1, min( TAMIL_HERO_ANZAHL, max( 1, count( $mit_bild ) - 7, min( 3, count( $mit_bild ) - 3 ) ) ) )
 	) : array();
 	$used = array_merge( $used, $hero );
 
@@ -341,13 +358,20 @@ function tamil_start_auswahl(): array {
 	$used      = array_merge( $used, $neben );
 	$meldungen = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, TAMIL_START_MELDUNGEN );
 	if ( count( $meldungen ) < TAMIL_START_MELDUNGEN ) {
-		$meldungen = array_merge( $meldungen, tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN - count( $meldungen ) ), array_merge( $used, $meldungen ) ) );
+		$meldungen = array_merge( $meldungen, tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN - count( $meldungen ) ) + $jung, array_merge( $used, $meldungen ) ) );
+	}
+	// „Weitere Meldungen“ gibt es nur als volle Reihe; was nicht reicht, steht in der Liste daneben
+	if ( ! $fest_top && count( $neben ) + count( $meldungen ) < 4 + TAMIL_START_MELDUNGEN ) {
+		$used      = array_diff( $used, $neben );
+		$neben     = array_slice( tamil_grosses_foto_vorn( array_merge( $neben, $meldungen ) ), 0, 3 );
+		$meldungen = array();
+		$used      = array_merge( $used, $neben );
 	}
 	$used = array_merge( $used, $meldungen );
 
 	// Nummerierte Liste „Neueste“ neben den Top-Meldungen: die neuesten Beiträge ohne Rücksicht aufs Bild (die Liste
 	// zeigt keine Bilder), ohne alles, was im Hero oder in den Top-Meldungen steht.
-	$liste = tamil_ids( array( 'posts_per_page' => TAMIL_START_LISTE ), $used );
+	$liste = tamil_ids( array( 'posts_per_page' => TAMIL_START_LISTE ) + $jung, $used );
 	$used  = array_merge( $used, $liste );
 
 	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild.
@@ -419,8 +443,8 @@ function tamil_start_auswahl(): array {
 }
 
 /**
- * „Aus dem Archiv“: vier Beiträge mit dem Haken „archiv“, die älter als ein Jahr sind. Jede Woche beginnt die Auswahl
- * einen Beitrag später, damit sie sich von selbst bewegt. Unter vier passenden gibt es den Block nicht.
+ * „Aus dem Archiv“: vier Beiträge mit dem Haken „archiv“, die älter als ein Jahr sind. Jede Woche rückt die Auswahl um
+ * vier weiter, damit alle vier wechseln. Unter vier passenden gibt es den Block nicht.
  *
  * @param int[] $ohne Schon auf der Seite.
  * @return int[]
@@ -430,15 +454,13 @@ function tamil_start_archiv( array $ohne ): array {
 		array(
 			'posts_per_page' => 60,
 			'date_query'     => array( array( 'before' => '1 year ago' ) ),
-			'meta_key'       => 'archiv', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- alle zehn Minuten einmal
-			'meta_value'     => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- wie oben
-		),
+		) + TAMIL_ARCHIV_WAHL,
 		$ohne
 	);
 	if ( count( $ids ) < 4 ) {
 		return array();
 	}
-	$start = (int) floor( time() / WEEK_IN_SECONDS ) % count( $ids );
+	$start = 4 * (int) floor( time() / WEEK_IN_SECONDS ) % count( $ids );
 	return array_slice( array_merge( array_slice( $ids, $start ), $ids ), 0, 4 );
 }
 
