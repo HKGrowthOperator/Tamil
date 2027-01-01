@@ -22,7 +22,7 @@ from ..sources import NewsItem, clean_text
 from ..workflow import repo
 from ..workflow.models import Claim, RechercheErgebnis, SourceDocument, validate_refs
 from ..workflow.providers import OhneErgebnis, json_block
-from . import Kontext
+from . import Kontext, zeit
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,11 @@ def _register(ctx: Kontext, item: NewsItem) -> Source | None:
     return filtering.quelle_nach_name(item.source, ctx.settings.alle_quellen)
 
 
+def _erschienen_laut_quelle(item: NewsItem) -> str:
+    """Leer, wenn die Quelle kein Datum nennt: Der Zeitpunkt des Abrufs ist kein Erscheinungsdatum."""
+    return item.source_published.isoformat(timespec="minutes") if item.source_published else ""
+
+
 def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher: str) -> list[str]:
     """Legt beim Scan die Dokumente einer Meldung an (ohne Netz): Zusammenfassung/Hinweis, strukturierte Daten, Cluster."""
     source = _register(ctx, item)
@@ -51,7 +56,7 @@ def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher
     art = "hinweis" if ist_google(item.url) else "zusammenfassung"
     key = repo.dokument_hinzufuegen(
         ctx.store, story_id, url=item.url, uid=item.uid, publisher=publisher, quelle=source.name if source else item.source,
-        published_at=(item.source_published or item.published).isoformat(timespec="minutes"), language=item.language,
+        published_at=_erschienen_laut_quelle(item), language=item.language,
         rights="zitat", primaer=trusted and art != "hinweis", art=art, titel=clean_text(item.title),
         text=clean_text(item.summary), verlag_url=item.verlag_url,
     )
@@ -70,7 +75,7 @@ def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher
     for rel in item.related[:4]:
         key = repo.dokument_hinzufuegen(
             ctx.store, story_id, url=rel.url, uid=rel.uid, publisher=rel.source.removeprefix("GDELT · "), quelle=rel.source,
-            published_at=(rel.source_published or rel.published).isoformat(timespec="minutes"), language=rel.language,
+            published_at=_erschienen_laut_quelle(rel), language=rel.language,
             rights="zitat",
             art="hinweis" if ist_google(rel.url) else "zusammenfassung", titel=clean_text(rel.title),
             text=clean_text(rel.summary), verlag_url=rel.verlag_url,
@@ -150,15 +155,15 @@ def _datum_laut_seite(ctx: Kontext, docs: list[SourceDocument], sid: int) -> Non
     from ..sources import erschienen
 
     for d in docs:
-        if not d.quelle.startswith(("GDELT", "Google News")) or d.art != "volltext":
-            continue
-        zeit = erschienen(d.url)
+        if d.art != "volltext" or (d.published_at and not d.quelle.startswith(("GDELT", "Google News"))):
+            continue  # Feeds der Häuser nennen ihr Datum selbst
+        wann = erschienen(d.url)
         try:
             bisher = datetime.fromisoformat(d.published_at)
         except ValueError:
             bisher = None
-        if zeit and (bisher is None or zeit < bisher - timedelta(days=1)):
-            repo.dokument_setzen(ctx.store, sid, d.doc_key, published_at=zeit.isoformat(timespec="minutes"))
+        if wann and (bisher is None or wann < bisher - timedelta(days=1)):
+            repo.dokument_setzen(ctx.store, sid, d.doc_key, published_at=wann.isoformat(timespec="minutes"))
 
 
 ORIGINALE_SEKUNDEN = 30  # danach wird kein weiterer Treffer mehr aufgelöst (einer dauert höchstens 25 s)
@@ -183,7 +188,8 @@ def _originale_lesen(ctx: Kontext, story: dict, docs: list[SourceDocument], frem
 
 def dokumente_fuer_prompt(docs: list[SourceDocument]) -> list[dict[str, Any]]:
     return [{"doc_key": d.doc_key, "art": d.art, "publisher": d.publisher, "datum": d.published_at[:10],
-             "sprache": d.language, "titel": d.titel, "text": d.text[:DOK_ZEICHEN]} for d in docs]
+             "sprache": d.language, "titel": d.titel, "text": d.text[:DOK_ZEICHEN],
+             **({"zeitangaben": z} if (z := zeit.von(d)) else {})} for d in docs]
 
 
 def claims_ziehen(ctx: Kontext, story: dict, docs: list[SourceDocument], job_id: int | None = None

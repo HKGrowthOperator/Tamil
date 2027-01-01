@@ -10,6 +10,9 @@ kein ausgedachtes Zitat, keine Uhrzeit oder Preisangabe, die nicht belegt ist.
   Vermutung, um eine Spanne zu füllen.
 - `belege`: Zu jedem `<p>`-Absatz (ab 1 gezählt, die Quellenzeile zählt nicht) die IDs der Claims, auf denen er beruht.
   Ein Absatz ohne Claim ist nur als Einordnung erlaubt, die keine neue Tatsache behauptet.
+- Zeitangaben als Datum („am 30. Dezember“), nie „heute“, „gestern“, „morgen“ oder „am Samstag“ ohne Datum: Der Beitrag
+  wird auch später gelesen. `heute` in <story> ist der Tag des Schreibens: Was davor liegt, steht in der Vergangenheit,
+  was danach liegt, in der Zukunft. Diesen Tag selbst nennst du nicht.
 - Links im Text nur auf URLs aus <quellen>.
 - Letzter Absatz: `<p class="quelle">Quelle: …</p>` mit den Quellen aus <quellen>.
 - Bei `typ = event` gehören die Termin-Angaben zusätzlich in eigene Felder – jeweils nur, wenn ein Claim sie trägt,

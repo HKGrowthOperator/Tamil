@@ -174,7 +174,7 @@ def dokumente(store, story_id: int) -> list[SourceDocument]:
     for r in store.db.execute("SELECT * FROM source_documents WHERE story_id = ? ORDER BY id", (story_id,)):
         out.append(SourceDocument(
             doc_key=r["doc_key"], url=r["url"] or "", publisher=r["publisher"] or "", quelle=r["quelle"] or "",
-            published_at=r["published_at"] or "", retrieved_at=r["retrieved_at"] or "", language=r["language"] or "de",
+            uid=r["uid"] or "", published_at=r["published_at"] or "", retrieved_at=r["retrieved_at"] or "", language=r["language"] or "de",
             rights=r["rights"] or "unbekannt", primaer=bool(r["primaer"]), art=r["art"] or "zusammenfassung",
             titel=r["titel"] or "", text=r["text"] or "", verlag_url=r["verlag_url"] or "",
         ))

@@ -105,7 +105,8 @@ def veraltet_grund(store, s: Settings, story: dict, now: datetime) -> str:
     docs = repo.dokumente(store, story["id"])
     if any(d.quelle == "Redaktion" for d in docs):  # ein Mensch wollte diese Story ausdrücklich
         return ""
-    zeiten = [t for t in (_zeit(d.published_at) for d in docs) if t]
+    # Meldung aus dem Scan, deren Quelle kein Datum nennt: Es zählt der Tag, an dem sie auftauchte
+    zeiten = [t for t in (_zeit(d.published_at or (d.retrieved_at if d.uid else "")) for d in docs) if t]
     juengste = max(zeiten) if zeiten else _zeit(story["erstellt"])
     if juengste is None or juengste >= now - timedelta(hours=s.story_max_alter_stunden):
         return ""

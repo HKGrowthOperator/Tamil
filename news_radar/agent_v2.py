@@ -22,7 +22,7 @@ from pathlib import Path
 from pydantic import BaseModel, Field, ValidationError
 
 from . import prompts
-from .agents import Kontext, copydesk, factcheck, nachrecherche, pruefer, research, schreiben, seo
+from .agents import Kontext, copydesk, factcheck, nachrecherche, pruefer, research, schreiben, seo, zeit
 from .config import Settings
 from .store import Store
 from .workflow import jobs, orchestrator, repo
@@ -248,7 +248,7 @@ def paket_v2(store: Store, settings: Settings, *, limit: int = 10, ctx: Kontext 
             # Dieselbe Einstufung wie beim Import (factcheck.gate), je Zahl bestätigter Aussagen
             "laenge": factcheck.staffel_text(story["typ"], docs),
             "laenge_staffel": factcheck.staffel(story["typ"], docs),
-            "dokumente": [d.model_dump() for d in docs],
+            "dokumente": [{**d.model_dump(exclude={"uid"}), "zeitangaben": zeit.von(d)} for d in docs],
             "quellen": schreiben.quellen_liste(docs),
             # Stilbeispiele aus dem Altbestand passend zur Art (Nachricht, Kino, Event, Porträt, Küche)
             "stilbeispiele": [{k: b.get(k) for k in ("title", "art", "woerter", "text")}

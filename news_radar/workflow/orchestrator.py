@@ -751,7 +751,7 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
         "uid": uid, "typ": typ, "story_id": story["id"],
         "herkunft": story.get("herkunft") or "radar", "ereignis_datum": story.get("ereignis_datum") or "",
         "quelle_name": primaer.publisher if primaer else "", "quelle_url": primaer.url if primaer else "",
-        "quelle_datum": primaer.published_at if primaer else "", "quelle_sprache": primaer.language if primaer else "de",
+        "quelle_datum": primaer.published_at or primaer.retrieved_at if primaer else "", "quelle_sprache": primaer.language if primaer else "de",
         "quelle_bild": payload.get("quelle_bild", ""), "weitere_quellen": weitere,
         "relevanz": story.get("relevanz") or felder.get("relevanz") or 6,
         "begruendung": story.get("begruendung") or felder.get("begruendung", ""),

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from .. import prompts
 from ..workflow.models import Claim, FaktencheckErgebnis, SatzUrteil, SourceDocument
 from ..workflow.providers import OhneErgebnis, json_block
-from . import Kontext
+from . import Kontext, zeit
 
 _SENSIBEL_RE = re.compile(  # feste Wortformen statt Stamm + \w* („gerichtet“, „Prozession“, „total“ sind nicht sensibel)
     r"\b(?:wahl(?:en|kampf)?|partei(?:en)?|regierung|minister(?:in|ium)?|parlament|\w*gericht(?:e|s|en|shof|sverfahren)?|"
@@ -120,10 +120,12 @@ def monate_und_pm(text: str) -> set[str]:
 
 
 def zahlen_belegt(claim: Claim, docs: list[SourceDocument]) -> bool:
-    """Jede Zahl der Aussage steht in einem der gelesenen Dokumente (Titel, Text, Veröffentlichungs- und Abrufdatum). Die Aussage
+    """Jede Zahl der Aussage steht in einem der gelesenen Dokumente (Titel, Text, Veröffentlichungs- und Abrufdatum,
+    dazu die umgerechneten Zeitangaben wie „gestern“, zeit.py). Die Aussage
     schreibt der Agent selbst; ohne diese Prüfung trüge eine echte Fundstelle eine erfundene Zahl. Zahlen sind
     sprachunabhängig, die Regel gilt auch für deutsche Aussagen zu englischen oder tamilischen Quellen."""
-    gelesen = set().union(*(_ziffern_gelesen(f"{d.titel} {d.text} {d.published_at} {d.retrieved_at}")
+    gelesen = set().union(*(_ziffern_gelesen(f"{d.titel} {d.text} {d.published_at} {d.retrieved_at} "
+                                               f"{' '.join(zeit.von(d).values())}")
                              for d in docs)) if docs else set()
     return _ziffern(claim.aussage) <= gelesen
 
