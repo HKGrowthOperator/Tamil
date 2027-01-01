@@ -45,6 +45,8 @@ def quelle_name(item: sources.NewsItem) -> str:
         _, verlag = split_source_suffix(sources.clean_text(item.title))
         if verlag:
             return f"{verlag} (via Google News)"
+    if item.source.startswith("GDELT · "):  # die Nachrichtensuche ist nicht der Verlag
+        return item.source.removeprefix("GDELT · ")
     return item.source
 
 

@@ -6,6 +6,7 @@
 #   wp_json       WordPress-REST (/wp-json/wp/v2/<endpoint>)
 #   html          HTML-Seite mit CSS-Selektoren
 #   kino          Kinoprogramm-API (provider = cinestar | kinoheld | cineplexx)
+#   gdelt         GDELT DOC 2.0 (freie Nachrichtensuche, ohne Schlüssel, direkte Adressen der Verlage)
 #   newsapi/gnews Token-APIs (NEWSAPI_KEY / GNEWS_TOKEN)
 #
 # Je Quelle: kind = news|event|kino, country = DE|CH|AT, min_score (0 = vertrauenswürdig, immer prüfen),
@@ -386,6 +387,24 @@ url = "https://rss.orf.at/news.xml"
 country = "AT"
 max_items = 1
 interval_minutes = 30
+
+# ---- Freie Nachrichtensuche: liest Lokalpresse in DE/AT/CH im Volltext und nennt die echte Adresse ----
+[[source]]
+name = "GDELT"
+prioritaet = "B"
+betreiber = "The GDELT Project"
+robots = "unbekannt"
+notiz = "01.01.2027 dazu: offene Schnittstelle, Nutzung auch gewerblich frei mit Nennung und Link (gdeltproject.org/about). Höchstens 1 Anfrage je 5 s, hier 1 je 15 Min.; oft überlastet (429 = 30 Min. Pause). Findet Artikel, die Tamilen nur im Text nennen; die prüft vor der Story Haiku. Live noch nicht erprobt (kein Netz in der Entwicklung)"
+rechtlich_geprueft = ""
+type = "gdelt"
+# Gesucht wird in der englischen Übersetzung des Artikels, deshalb „tamil“ auch für deutsche Texte
+query = '(tamil OR tamils OR "sri lankan") (sourcecountry:germany OR sourcecountry:switzerland OR sourcecountry:austria)'
+min_score = 1
+max_items = 5
+interval_minutes = 15
+[source.params]
+timespan = "2d"
+artikel_je_lauf = 6  # so viele Artikel ohne Stichwort im Titel werden je Lauf gelesen, um die Fundstelle zu zeigen
 
 # ---- Token-APIs (optional) ----
 [[source]]

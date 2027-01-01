@@ -13,6 +13,7 @@ Die Länge richtet sich nach der Zahl bestätigter Claims (redaktion.md: Länge 
 from __future__ import annotations
 
 import re
+from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 
 from .. import prompts
@@ -46,8 +47,33 @@ class GateErgebnis:
     hinweise: list[str] = field(default_factory=list)
 
 
-def _verlag(doc: SourceDocument) -> str:
-    return (doc.publisher or doc.quelle or doc.url).lower().strip()
+_MEHRTEILIG = ("co.uk", "org.uk", "co.in", "com.au", "co.at", "or.at", "gv.at")
+
+
+def _merkmale(doc: SourceDocument) -> set[str]:
+    """Woran man das Haus erkennt: Name (ohne „via Google News“) und Domain der Adresse bzw. der Verlagsseite."""
+    name = re.sub(r"\s*\(via google news\)$", "", (doc.publisher or doc.quelle or "").lower().strip())
+    out = {name} if name else set()
+    for url in (doc.url, doc.verlag_url):
+        try:
+            h = (urlsplit(url or "").hostname or "").lower()
+        except ValueError:
+            continue
+        if h and h != "google.com" and not h.endswith(".google.com"):
+            teile = h.split(".")
+            out.add(".".join(teile[-3:] if ".".join(teile[-2:]) in _MEHRTEILIG else teile[-2:]))
+    return out or {doc.url or doc.doc_key}
+
+
+def verlage(docs) -> int:
+    """Zahl der verschiedenen Häuser. Derselbe Verlag zählt einmal, auch wenn ein Weg ihn „WDR“ und ein anderer
+    „wdr.de“ nennt – sonst wäre ein einziger Artikel schon seine eigene zweite Quelle (01.01.2027)."""
+    haeuser: list[set[str]] = []
+    for doc in docs:
+        m = _merkmale(doc)
+        gleich = [h for h in haeuser if h & m]
+        haeuser = [h for h in haeuser if not h & m] + [m.union(*gleich)]
+    return len(haeuser)
 
 
 def _norm(text: str) -> str:
@@ -114,7 +140,7 @@ def support(claim: Claim, docs: dict[str, SourceDocument], widerspruch_ids: set[
         return "unbestaetigt"  # Zahl der Aussage in keinem gelesenen Dokument: erfunden oder falsch übernommen
     if any(d.primaer for d in inhalt):
         return "bestaetigt"
-    if len({_verlag(d) for d in inhalt}) >= 2:
+    if verlage(inhalt) >= 2:
         return "bestaetigt"
     if inhalt:
         return "einzelquelle"
@@ -139,8 +165,7 @@ def laenge_fuer(typ: str, bestaetigt: int, verlage: int, primaer: bool = False, 
 
 def stoff(docs: list[SourceDocument]) -> tuple[int, bool, bool]:
     """(Verlage, Primärquelle mit Volltext, irgendein Volltext) – dieselbe Grundlage für Gate und Agent-Export."""
-    verlage = len({_verlag(d) for d in docs if d.art != "hinweis"})
-    return (verlage, any(d.primaer and d.art == "volltext" for d in docs), any(d.art == "volltext" for d in docs))
+    return (verlage([d for d in docs if d.art != "hinweis"]), any(d.primaer and d.art == "volltext" for d in docs), any(d.art == "volltext" for d in docs))
 
 
 STUFEN = (("unter 4", 3), ("4 bis 7", 5), ("ab 8", 8))
@@ -148,8 +173,8 @@ STUFEN = (("unter 4", 3), ("4 bis 7", 5), ("ab 8", 8))
 
 def staffel(typ: str, docs: list[SourceDocument]) -> dict[str, str]:
     """Längenregel je Zahl bestätigter Aussagen für diese Dokumente – genau das, was `gate` beim Import anwendet."""
-    verlage, primaer, volltext = stoff(docs)
-    return {stufe: laenge_fuer(typ, n, verlage, primaer, volltext) for stufe, n in STUFEN}
+    haeuser, primaer, volltext = stoff(docs)
+    return {stufe: laenge_fuer(typ, n, haeuser, primaer, volltext) for stufe, n in STUFEN}
 
 
 def staffel_text(typ: str, docs: list[SourceDocument]) -> str:
@@ -183,8 +208,8 @@ def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widerspru
         if not c.kern and c.support in ("unbestaetigt", "widerspruch"):
             hinweise.append(f"{c.id} ({c.support}) bleibt aus dem Text: {c.aussage[:100]}")
     bestaetigt = [c for c in bewertet if c.support == "bestaetigt"]
-    verlage, primaer, volltext = stoff(docs)
-    laenge = laenge_fuer(story["typ"], len(bestaetigt), verlage, primaer, volltext)
+    haeuser, primaer, volltext = stoff(docs)
+    laenge = laenge_fuer(story["typ"], len(bestaetigt), haeuser, primaer, volltext)
     if not volltext and laenge != "dossier":
         from .schreiben import LAENGEN
 

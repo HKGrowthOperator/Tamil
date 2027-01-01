@@ -163,3 +163,17 @@ def test_derselbe_artikel_ueber_zwei_wege_wird_eine_story(settings):
         orchestrator.abarbeiten(ctx)
         neu = repo.stories_seit(store)[0]
     assert neu["id"] != erste and neu["status"] == "verworfen" and "derselbe Artikel" in neu["notiz"]
+
+
+@pytest.mark.parametrize("namen,urls,anzahl", [
+    (("WDR", "wdr.de"), ("https://www1.wdr.de/a", "https://wdr.de/b"), 1),
+    (("WDR (via Google News)", "WDR"), ("https://news.google.com/rss/articles/x", "https://www1.wdr.de/a"), 1),
+    (("WDR", "Ruhr Nachrichten"), ("https://www1.wdr.de/a", "https://www.ruhrnachrichten.de/b"), 2),
+    (("BBC", "Guardian"), ("https://www.bbc.co.uk/a", "https://x.guardian.co.uk/b"), 2),
+    (("A", "B"), ("https://news.google.com/rss/articles/x", "https://news.google.com/rss/articles/y"), 2)])
+def test_derselbe_verlag_zaehlt_nur_einmal(namen, urls, anzahl):
+    from news_radar.agents import factcheck
+    from news_radar.workflow.models import SourceDocument
+
+    docs = [SourceDocument(doc_key=f"Q{n}", publisher=p, url=u) for n, (p, u) in enumerate(zip(namen, urls), 1)]
+    assert factcheck.verlage(docs) == anzahl

@@ -107,7 +107,7 @@ def bewerten(p: Pruefung, source: Source) -> float:
     punkte = 2.0
     punkte += min(p.treffer_14_tage, 30) / 6  # bis 5
     punkte += min(p.entwuerfe_db, 6)  # bis 6: was die Redaktion bisher wirklich gebraucht hat
-    if source.country or source.type == "gnews_region" or source.kind in ("event", "kino"):
+    if source.country or source.type in ("gnews_region", "gdelt") or source.kind in ("event", "kino"):
         punkte += 2  # DACH-Bezug oder Termine/Kino vor Ort
     if p.treffer_jetzt == 0:
         punkte -= 2
@@ -120,7 +120,7 @@ def bewerten(p: Pruefung, source: Source) -> float:
 
 def pruefe_quelle(source: Source, settings: Settings, store: Store | None, now: datetime) -> Pruefung:
     since = (now - timedelta(days=14)).isoformat()
-    land = source.country or ("DACH" if source.type == "gnews_region" else "")
+    land = source.country or ("DACH" if source.type in ("gnews_region", "gdelt") else "")
     p = Pruefung(name=source.name, typ=source.type, kind=source.kind, land=land, aktiv_bisher=source.enabled,
                  erreichbar=False, fehler="", sekunden=0.0, treffer_jetzt=0, treffer_14_tage=0,
                  gesehen_14_tage_db=0, entwuerfe_db=0, robots="unbekannt", paywall_hinweis=False)
