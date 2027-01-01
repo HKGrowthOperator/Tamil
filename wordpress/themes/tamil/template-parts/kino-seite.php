@@ -89,7 +89,7 @@ $tamil_gross  = $tamil_lead ? tamil_anr_imbild(
 		<section class="block" id="nach-stadt" aria-labelledby="t-nach-stadt">
 			<h2 class="block-titel" id="t-nach-stadt"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></h2>
 			<?php tamil_kino_orte_tafel( $tamil_filme, true ); ?>
-			<p class="block__notiz"><?php esc_html_e( 'Aus den Programmen der Kinos, Angaben ohne Gewähr. Fehlt ein Kino? Schreibt der Redaktion.', 'tamil' ); ?></p>
+			<p class="block__notiz"><?php esc_html_e( 'Aus den Programmen der Kinos, Angaben ohne Gewähr. Fehlt ein Kino? Schreibt der Redaktion.', 'tamil' ); ?> <a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Kino und Events je Stadt', 'tamil' ); ?></a></p>
 		</section>
 	<?php endif; ?>
 	<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>

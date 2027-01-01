@@ -327,8 +327,9 @@ function tamil_kino_termin_text( array $k ): string {
  *
  * @param array<int,array> $filme  Ergebnis von tamil_kino_filme() bzw. tamil_kino_film().
  * @param bool             $bilder Bild des Films in jeder Zeile.
+ * @param bool             $orte_zeigen Spalte „Stadt“ und Land (entfällt auf der Seite einer Stadt).
  */
-function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
+function tamil_kino_orte_tafel( array $filme, bool $bilder = false, bool $orte_zeigen = true ): void {
 	$laender = array(
 		'DE' => __( 'Deutschland', 'tamil' ),
 		'AT' => __( 'Österreich', 'tamil' ),
@@ -369,14 +370,14 @@ function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
 	uksort( $orte, static fn( $a, $b ) => $rang( $a ) <=> $rang( $b ) );
 	$ein_film = 1 === count( $filme ); // bei einem Film steht er schon im Titel; der Name je Zeile entfällt
 	$zeile    = 0;
-	echo '<div class="tafel-wrap"><table class="tafel orte' . ( $bilder ? ' tafel--bilder' : '' ) . '"><thead><tr><th scope="col">' . esc_html__( 'Stadt', 'tamil' ) . '</th><th scope="col">' . esc_html( $ein_film ? __( 'Kino und Termin', 'tamil' ) : __( 'Film, Kino und Termin', 'tamil' ) ) . '</th></tr></thead>';
+	echo '<div class="tafel-wrap"><table class="tafel orte' . ( $bilder ? ' tafel--bilder' : '' ) . '"><thead><tr>' . ( $orte_zeigen ? '<th scope="col">' . esc_html__( 'Stadt', 'tamil' ) . '</th>' : '' ) . '<th scope="col">' . esc_html( $ein_film && $orte_zeigen ? __( 'Kino und Termin', 'tamil' ) : __( 'Film, Kino und Termin', 'tamil' ) ) . '</th></tr></thead>';
 	foreach ( $orte as $land => $staedte ) {
 		ksort( $staedte, SORT_LOCALE_STRING );
-		echo '<tbody><tr class="land"><th scope="rowgroup" colspan="2">' . esc_html( $laender[ $land ] ?? $land ) . '</th></tr>';
+		echo '<tbody>' . ( $orte_zeigen ? '<tr class="land"><th scope="rowgroup" colspan="2">' . esc_html( $laender[ $land ] ?? $land ) . '</th></tr>' : '' );
 		foreach ( $staedte as $stadt => $eintraege ) {
 			foreach ( $eintraege as $i => $e ) {
 				// mehrere Kinos einer Stadt stehen unter einer Stadt-Zelle (rowspan), statt die Stadt zu wiederholen (QA-11)
-				echo '<tr>' . ( 0 === $i ? '<th scope="row" class="stadt"' . ( count( $eintraege ) > 1 ? ' rowspan="' . (int) count( $eintraege ) . '"' : '' ) . '>' . esc_html( (string) $stadt ) . '</th>' : '' ) . '<td class="was">';
+				echo '<tr>' . ( $orte_zeigen && 0 === $i ? '<th scope="row" class="stadt"' . ( count( $eintraege ) > 1 ? ' rowspan="' . (int) count( $eintraege ) . '"' : '' ) . '>' . tamil_stadt_link( (string) $stadt ) . '</th>' : '' ) . '<td class="was">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_stadt_link()
 				if ( $bilder ) {
 					// Zeigt der Film ein eigenes Bild, steht es in jeder seiner Zeilen; ein Symbolbild wechselt je Zeile (reihum
 					// aus dem Kino-Pool), damit nicht dasselbe Ersatzbild untereinander steht
@@ -391,7 +392,11 @@ function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
 					) : tamil_bild( $e['post'], array( 'sizes' => '96px' ) );
 					echo '<span class="tafel__bild rahmen r169">' . $bild . '</span><span class="tafel__text">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_bild() bzw. tamil_pool_img()
 				}
-				echo $ein_film ? '' : '<span class="film">' . esc_html( '„' . $e['film'] . '“' ) . '</span>';
+				if ( ! $orte_zeigen ) {
+					echo '<a class="film" href="' . esc_url( (string) get_permalink( $e['post'] ) ) . '">' . esc_html( '„' . $e['film'] . '“' ) . '</a>';
+				} elseif ( ! $ein_film ) {
+					echo '<span class="film">' . esc_html( '„' . $e['film'] . '“' ) . '</span>';
+				}
 				echo '<span class="unter">' . esc_html( trim( $e['kino'] . ( '' !== $e['termin'] ? ', ' . $e['termin'] : '' ), ', ' ) );
 				if ( '' !== $e['url'] ) {
 					echo '<a class="ticket" href="' . esc_url( $e['url'] ) . '" target="_blank" rel="noopener nofollow">' . esc_html__( 'Tickets und Zeiten', 'tamil' ) . '</a>';

@@ -175,9 +175,27 @@ function tamil_site_seo_beschreibung_seite( WP_Post $post ): string {
 }
 
 /**
+ * Angaben einer Seite, die weder Beitrag noch Seite noch Rubrik ist und vom Theme kommt (Stadtseiten).
+ *
+ * @return array{url?:string,beschreibung?:string,krumen?:array<int,array{name:string,url:string}>}
+ */
+function tamil_site_seo_eigene_seite(): array {
+	/**
+	 * Adresse, Beschreibung und Brotkrumen (ohne „Start“) der aktuellen Seite.
+	 *
+	 * @param array $seite Standard: leer.
+	 */
+	return (array) apply_filters( 'tamil_site_seo_eigene_seite', array() );
+}
+
+/**
  * Beschreibung der aktuellen Seite (leer, wenn es keine sinnvolle gibt).
  */
 function tamil_site_seo_beschreibung(): string {
+	$eigene = tamil_site_seo_eigene_seite();
+	if ( $eigene ) {
+		return tamil_site_seo_kuerzen( (string) ( $eigene['beschreibung'] ?? '' ) );
+	}
 	if ( is_singular() ) {
 		return tamil_site_seo_beschreibung_beitrag( (int) get_queried_object_id() );
 	}
@@ -277,7 +295,7 @@ function tamil_site_seo_url(): string {
 		$link = get_term_link( get_queried_object() );
 		return is_wp_error( $link ) ? '' : (string) $link;
 	}
-	return '';
+	return (string) ( tamil_site_seo_eigene_seite()['url'] ?? '' );
 }
 
 /**
@@ -437,6 +455,8 @@ function tamil_site_seo_krumen(): array {
 				'url'  => (string) $link,
 			);
 		}
+	} else {
+		$krumen = array_merge( $krumen, (array) ( tamil_site_seo_eigene_seite()['krumen'] ?? array() ) );
 	}
 	return count( $krumen ) > 1 ? $krumen : array();
 }
@@ -677,7 +697,7 @@ function tamil_site_seo_canonical_url(): string {
 		$link  = get_term_link( get_queried_object() );
 		$basis = is_wp_error( $link ) ? '' : (string) $link;
 	} else {
-		return '';
+		return (string) ( tamil_site_seo_eigene_seite()['url'] ?? '' );
 	}
 	$seite = max( 1, (int) get_query_var( 'paged' ) );
 	if ( '' === $basis || 1 === $seite ) {

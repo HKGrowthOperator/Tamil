@@ -28,6 +28,10 @@ Theme 4.6.0 und Plugin tamil-site 1.4.0. Für die Redaktion erklärt in `docs/ue
 - **Website ist immer deutsch.** · Befund: Ohne Sprachpaket meldete sie sich bei Google als englisch, und Adressen verloren
   ihre Umlaute. · `includes/sprache.php` setzt Deutsch und ersetzt Monate, Tage und Zahlen.
 - **Mit SQLite geprüft**, der Datenbank des Containers: alle Tests und 320 Aufrufe bei gleichzeitigem Schreiben ohne Sperre.
+- **Seiten je Stadt (`/stadt/`, `/stadt/berlin/`).** · Befund: „Tamilisches Kino Berlin“ hatte kein Ziel; die Angaben
+  lagen in einer langen Tabelle. · Entstehen von selbst aus Kinolisten, Terminen und „Ort der Meldung“, nichts zu pflegen.
+  Bei Google und in der Sitemap stehen nur Städte mit Programm; sonst bleibt die Adresse erreichbar, aber „noindex“
+  (`themes/tamil/inc/stadtseiten.php`).
 - **Redaktion:** Prüfliste, Kopieren, Schlagwort-Vorschläge, Weitersagen, Übersicht, tote Links. Nur Hinweise und
   Vorschläge; nichts ändert sich ohne Speichern.
 - **Umzug der Domain:** Liste vergeblich aufgerufener alter Adressen, mit einem Klick umgeleitet; feste Seiten, tote Links.

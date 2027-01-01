@@ -934,6 +934,17 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   .tafel .land th { padding: 16px 0 6px; border-bottom: 1px solid var(--linie-stark); }
 }
 
+/* Städte mit Programm (/stadt/ und „In anderen Städten“): Name und Zahl als eine große Trefferfläche je Zeile */
+.staedte { display: grid; margin: 0; padding: 0; list-style: none; }
+.staedte a { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--linie); text-decoration: none; }
+.staedte__name { font-size: 17px; font-weight: 650; }
+.staedte__was { font-size: 15px; color: var(--leise); text-align: right; }
+.staedte a:hover .staedte__name { color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.stadt-link, .tafel a.film { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.stadt-link:hover, .tafel a.film:hover { color: var(--rot); }
+@media (min-width: 600px) { .staedte { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } }
+@media (min-width: 1024px) { .staedte { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
 /* ---------- Kino und Termine: Fläche in Titan Red wie „Diese Woche“ ---------- */
 .woche--seite { margin-top: 32px; }
 .woche--seite .woche__titel { margin-bottom: 12px; }
