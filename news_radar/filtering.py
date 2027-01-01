@@ -183,6 +183,23 @@ def _ohne_verlag(item: NewsItem, source: Source | None) -> str:
     return f"{title} {summary}"
 
 
+# Joseph Vijay ist seit Mai 2026 Chief Minister von Tamil Nadu: Sein Name allein heißt nicht mehr Kino.
+_VIJAY_RE = re.compile(r"\bvijay\b(?!\s+(?:sethupathi|antony|deverakonda|devarakonda))", re.I)
+_LANDESPOLITIK_RE = re.compile(
+    r"\b(?:chief minister|cm|tvk|tamilaga vettri|govt|government|cabinet|ministers?|assembly|mlas?|polls?|elections?|"
+    r"governor|a?i?a?dmk|bjp|budget|scheme|regierungschef\w*|ministerpräsident\w*|regierung\w*|wahl\w*|kabinett\w*|"
+    r"partei\w*)\b", re.I)
+_FILM_RE = re.compile(
+    r"\b(?:films?|filme\w*|movies?|cinemas?|kinos?|kinostart|kollywood|box[ -]?office|trailer|teaser|audio|songs?|ott|"
+    r"jana nayagan|director|regisseur\w*|sequel|remake|album|soundtrack|stream\w*)\b", re.I)
+
+
+def landespolitik(text: str, settings: Settings) -> bool:
+    """Landespolitik um Vijay („CM Vijay announces housing scheme“) ohne ein Wort zum Film und ohne anderen Star."""
+    return bool(_VIJAY_RE.search(text) and _LANDESPOLITIK_RE.search(text) and not _FILM_RE.search(text)
+                and not any(_contains(text, t) for t in settings.kollywood if t != "vijay"))
+
+
 def _kino(item: NewsItem, settings: Settings, source: Source | None, text: str) -> bool:
     """Kino/Entertainment für die Ausland-Regel: Kategorie-Hinweise, eine Quelle mit `kollywood = true` oder ein Begriff
     aus [bezug] kollywood (Stars). Entscheidung 12.11.: guess_category allein ergab „news“ für „Rajinikanth meets Tamil
@@ -203,7 +220,8 @@ def ohne_dach_grund(item: NewsItem, settings: Settings, source: Source | None) -
     Herkunftsregion nennt und keine Tamilen („Tamil Nadu: Zugunglück mit vielen Toten“). Fremdes Kino: mehr Begriffe aus [bezug] fremdkino als aus
     [bezug] terms (Tollywood-Bilanz, die Kollywood nur nennt). Ausland: ein Ort aus [regions] ausland oder eine Region
     aus [regions] herkunft (Sri Lanka, Tamil Nadu) – außer bei Kino und Entertainment (Kategorie, Kollywood-Quelle oder
-    Star, siehe `_kino`), die als Kollywood-Meldungen gewollt sind (Fund und Entscheidung 12.11.)."""
+    Star, siehe `_kino`), die als Kollywood-Meldungen gewollt sind (Fund und Entscheidung 12.11.). Landespolitik um
+    Vijay ist kein Kino (`landespolitik`, 01.01.2027)."""
     if item.kind != "news" or item.dach_score > 0 or (source and source.country):
         return ""
     text = _ohne_verlag(item, source)
@@ -212,6 +230,8 @@ def ohne_dach_grund(item: NewsItem, settings: Settings, source: Source | None) -
     if deutschsprachig(text) and (
             _COMMUNITY_RE.search(text) or not any(_contains(text, t) for t in settings.regions.herkunft)):
         return ""
+    if landespolitik(text, settings):
+        return "ausland"
     fremd = sum(1 for t in settings.fremdkino if _contains(text, t, suffix=2))
     if fremd and fremd > sum(1 for t in settings.bezug if _contains(text, t, suffix=2)):
         return "fremdes_kino"

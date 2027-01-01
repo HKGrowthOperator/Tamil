@@ -455,3 +455,20 @@ def test_orte_in_tamilischer_schrift(settings):
     paris = NewsItem(title="பிரான்ஸில் தமிழர் பொங்கல் விழா", url="https://x/2", summary="", source="Lankasri",
                      published=NOW, language="ta")
     assert filtering.dach_score(paris, settings.regions)[0] == 0
+
+
+def test_landespolitik_um_vijay_ist_kein_kino(settings):
+    """Vijay ist seit Mai 2026 Chief Minister: Seine Landespolitik lief als „Kollywood“ durch die Ausland-Regel."""
+    def grund(titel, quelle="Google News EN · Kollywood"):
+        zaehler = Counter()
+        n = len(filtering.select([item(titel, source=quelle)], settings, set(), [], now=NOW, zaehler=zaehler))
+        return "bleibt" if n else next(iter(zaehler))
+
+    for quelle in ("Google News EN · Kollywood", "The Hindu · Tamil Nadu", "Tamil Guardian"):
+        for titel in ("Chief Minister Vijay announces new housing scheme in Chennai", "CM Vijay meets Prime Minister in Delhi",
+                      "TVK chief Vijay addresses cadre ahead of local body polls"):
+            assert grund(titel, quelle) == "ausland", titel
+    for titel in ("Vijay's Jana Nayagan crosses 500 crore at box office", "Vijay Sethupathi's new film announced",
+                  "CM Vijay meets Kollywood producers over cinema tax", "CM Vijay visits Tamil community in Germany",
+                  "Vijay Antony joins cabinet of curiosities tour", "Rajinikanth meets Chief Minister Vijay"):
+        assert grund(titel) == "bleibt", titel

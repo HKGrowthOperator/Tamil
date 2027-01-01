@@ -20,6 +20,8 @@ Maßstab:
 - 1–4 auch hier: Das Stichwort passt, das Thema nicht. Beispiele: eine andere Diaspora (kurdisch, türkisch,
   nepalesisch), Urlaub und Flüge nach Sri Lanka, Firmen mit Werken in Chennai oder Tamil Nadu, ein Sportler oder
   Student mit dem Vornamen Vijay oder Murugan, ein antiker oder buddhistischer Tempel, allgemeine Indien-Themen.
+- Der Filmstar Vijay (Joseph Vijay) ist seit Mai 2026 Chief Minister von Tamil Nadu. Landespolitik mit ihm ist keine
+  Kollywood-Meldung: 1–4, außer sie betrifft Tamilen im DACH-Raum oder die Diaspora (dann 7–8).
 
 Nennt die Überschrift nichts Tamilisches, ist die Zusammenfassung oft ein Ausschnitt aus dem Artikel („ … “ trennt den
 Anfang von der Fundstelle). Entscheide dann, ob Tamilen Thema des Artikels sind: eine Hauptperson mit tamilischen

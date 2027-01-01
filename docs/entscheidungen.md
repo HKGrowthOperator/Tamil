@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Landespolitik um Vijay ist kein Kino.** · Befund 01.01. · Joseph Vijay ist seit Mai 2026 Chief Minister von Tamil
+  Nadu. Jede Meldung „CM Vijay …“ lief über seinen Namen als Kollywood durch (am 12.11. als Restfall notiert, inzwischen
+  täglich). Ohne Filmwort, anderen Star oder DACH-Bezug fällt sie jetzt als „ausland“ heraus. Die Anweisungen für
+  Vorprüfung und Redaktion kennen sein Amt.
 - **Tamil-Schrift: „Tempel“ nur am Wortanfang, mehr Orte und Länder.** · Befund mit echten Schlagzeilen, 01.01. ·
   „மெட்சோவிக்கோவில்“ (in Mezzovico) enthält zufällig „கோவில்“ (Tempel): Ein Tötungsfall galt als Tempelmeldung. Deutschland
   und Österreich in der Schreibweise aus Sri Lanka (ஜேர்மனி, யேர்மனி, ஒஸ்திரியா) und weitere Städte zählen jetzt im
