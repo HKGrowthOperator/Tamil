@@ -2423,6 +2423,15 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .artikel::after { content: "Beitrag: " attr(data-url); display: block; margin-top: 16px; font-size: 12px; }
   body { background: #fff; }
   .woche { background: none; color: var(--tinte); }
+  /* Papier ist weiß: Wortmarke schwarz statt unsichtbar weiß; nichts drucken, was nur am Bildschirm etwas tut */
+  .kopf__logo img { filter: brightness(0); }
+  .autor__fehler, .schlagworte { display: none !important; }
+  .inhalt p { orphans: 3; widows: 3; }
+}
+
+/* Windows-Kontrastmodus: Der Browser ersetzt das Rot der Kopfzeile, die weiße Wortmarke behält ihre Fläche */
+@media (forced-colors: active) {
+  .kopf__logo { forced-color-adjust: none; background: var(--rot); padding-inline: 8px; }
 }
 
 
