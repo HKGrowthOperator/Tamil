@@ -433,14 +433,20 @@ function tamil_stadt_sitemap(): void {
 			public function get_url_list( $page_num, $object_subtype = '' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Signatur von WordPress
 				$slugs = 1 === (int) $page_num ? array_keys( tamil_staedte_aktuell() ) : array();
 				$liste = $slugs ? array_map( static fn( $s ): array => array( 'loc' => tamil_stadt_url( (string) $s ) ), array_merge( array( '' ), $slugs ) ) : array();
-				return $liste && tamil_wochenende()['programm'] ? array_merge( array( array( 'loc' => tamil_wochenende_url() ) ), $liste ) : $liste;
+				$eigen = array();
+				foreach ( 1 === (int) $page_num ? tamil_eigene_seite() : array() as $slug => $seite ) {
+					if ( $seite['index']() ) {
+						$eigen[] = array( 'loc' => tamil_eigene_url( $slug ) );
+					}
+				}
+				return array_merge( $eigen, $liste );
 			}
 
 			/**
 			 * @param string $object_subtype Nicht verwendet.
 			 */
 			public function get_max_num_pages( $object_subtype = '' ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter -- Signatur von WordPress
-				return tamil_staedte_aktuell() ? 1 : 0;
+				return tamil_staedte_aktuell() || array_filter( tamil_eigene_seite(), static fn( array $s ): bool => $s['index']() ) ? 1 : 0;
 			}
 		}
 	);

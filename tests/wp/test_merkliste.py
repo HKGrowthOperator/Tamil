@@ -12,7 +12,7 @@ def test_seite_und_knopf(wp, wp_cli, wp_sitzung):
     assert r.status_code == 200 and "<h1" in r.text and "merken.js" in r.text
     assert re.search(r"<meta name=.robots. content=.[^>]*noindex", r.text)
     assert "<title>Gemerkt" in r.text and "Zuletzt auf Tamil.de" in r.text
-    assert "merken.js" not in wp_sitzung.get(wp.url + "/?tamil_merkliste=1", timeout=60).text, "von außen wirkungslos"
+    assert "merken.js" not in wp_sitzung.get(wp.url + "/?tamil_eigene=gemerkt", timeout=60).text, "von außen wirkungslos"
     url = wp_cli("echo get_permalink( get_posts( array( 'numberposts' => 1 ) )[0] );").strip()
     seite = wp_sitzung.get(url, timeout=60).text
     daten = json.loads(html.unescape(re.search(r'data-merken="([^"]+)"', seite).group(1)))

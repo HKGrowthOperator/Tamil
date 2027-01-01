@@ -3,21 +3,10 @@
  * /wochenende/: was am kommenden (ab Freitag: am laufenden) Wochenende läuft, nach Tagen, zum Weiterschicken. Alles kommt
  * aus den Kinolisten und Terminen; es gibt nichts zu pflegen. Steht nichts im Kalender, zeigt die Seite die nächsten
  * Termine und bleibt aus dem Index.
- *
- * Keine Umschreibregel, wie bei den Stadtseiten: Der Pfad wird verglichen, eine echte Seite „wochenende“ hätte Vorrang.
+ * Adresse und Titel: inc/eigene-seiten.php.
  */
 
 defined( 'ABSPATH' ) || exit;
-
-const TAMIL_WOCHENENDE = 'wochenende';
-
-function tamil_wochenende_url(): string {
-	return home_url( '/' . TAMIL_WOCHENENDE . '/' );
-}
-
-function tamil_ist_wochenende(): bool {
-	return ( did_action( 'wp' ) || doing_action( 'wp' ) ) && '1' === (string) get_query_var( 'tamil_wochenende' );
-}
 
 /**
  * Freitag bis Sonntag ab einem Tag: von Montag bis Donnerstag das kommende Wochenende, danach nur, was davon bleibt.
@@ -102,65 +91,12 @@ function tamil_wochenende(): array {
 	return $w;
 }
 
-/* ---------- Adresse ---------- */
-
-add_filter(
-	'query_vars',
-	static function ( array $vars ): array {
-		$vars[] = 'tamil_wochenende';
-		return $vars;
-	}
-);
-
-/**
- * Von außen über ?tamil_wochenende= ist die Variable wirkungslos.
- *
- * @param array<string,mixed> $vars Zerlegte Anfrage.
- * @return array<string,mixed>
- */
-function tamil_wochenende_anfrage( array $vars ): array {
-	unset( $vars['tamil_wochenende'] );
-	$pfad = function_exists( 'tamil_site_datei_pfad' ) ? tamil_site_datei_pfad() : '';
-	return is_admin() || TAMIL_WOCHENENDE !== $pfad || get_page_by_path( TAMIL_WOCHENENDE ) ? $vars : array( 'tamil_wochenende' => '1' );
-}
-add_filter( 'request', 'tamil_wochenende_anfrage' );
-
-add_action(
-	'parse_query',
-	static function ( WP_Query $q ): void {
-		if ( $q->is_main_query() && $q->get( 'tamil_wochenende' ) ) {
-			$q->is_home = false;
-		}
-	}
-);
-add_filter( 'posts_pre_query', static fn( $posts, WP_Query $q ) => $q->is_main_query() && $q->get( 'tamil_wochenende' ) ? array() : $posts, 10, 2 );
-add_filter( 'pre_handle_404', static fn( $fertig, WP_Query $q ): bool => $fertig || (bool) $q->get( 'tamil_wochenende' ), 10, 2 );
-add_filter( 'template_include', static fn( $vorlage ) => tamil_ist_wochenende() ? TAMIL_THEME_DIR . '/template-parts/wochenende-seite.php' : $vorlage );
-add_filter( 'body_class', static fn( array $k ): array => tamil_ist_wochenende() ? array_merge( $k, array( 'wochenendseite' ) ) : $k );
-
-/* ---------- Suchmaschinen ---------- */
-
-add_filter( 'tamil_site_nicht_indexieren', static fn( $nicht ) => tamil_ist_wochenende() ? ! tamil_wochenende()['programm'] : $nicht );
-add_filter(
-	'document_title_parts',
-	static function ( array $teile ): array {
-		if ( tamil_ist_wochenende() ) {
-			$teile['title'] = __( 'Dieses Wochenende: tamilisches Kino und Events', 'tamil' );
-			unset( $teile['tagline'] );
-		}
-		return $teile;
-	}
-);
-add_filter(
-	'tamil_site_seo_eigene_seite',
-	static fn( array $seite ): array => tamil_ist_wochenende() ? array(
-		'url'          => tamil_wochenende_url(),
-		'beschreibung' => __( 'Tamilische Filme, Feste und Konzerte am Wochenende in Deutschland, Österreich und der Schweiz, nach Tagen sortiert.', 'tamil' ),
-		'krumen'       => array(
-			array(
-				'name' => __( 'Dieses Wochenende', 'tamil' ),
-				'url'  => tamil_wochenende_url(),
-			),
-		),
-	) : $seite
+tamil_eigene_seite(
+	'wochenende',
+	array(
+		'titel' => static fn(): string => __( 'Dieses Wochenende', 'tamil' ),
+		'kopf'  => static fn(): string => __( 'Dieses Wochenende: tamilisches Kino und Events', 'tamil' ),
+		'text'  => static fn(): string => __( 'Tamilische Filme, Feste und Konzerte am Wochenende in Deutschland, Österreich und der Schweiz, nach Tagen sortiert.', 'tamil' ),
+		'index' => static fn(): bool => (bool) tamil_wochenende()['programm'],
+	)
 );

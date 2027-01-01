@@ -882,6 +882,19 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .block { margin-top: 40px; }
 .block__zeile, .block__notiz { margin-top: 4px; font-size: 15px; color: var(--leise); }
 .block__notiz { margin-top: 12px; }
+/* /feste/: links der Tag, rechts Name und Satz auf derselben Grundlinie */
+.feste { padding: 0; list-style: none; }
+.fest { padding: 18px 0; border-bottom: 1px solid var(--linie); }
+.fest:last-child { border-bottom: 0; }
+.fest__tag { color: var(--leise); }
+.fest__tag strong { font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--rot); white-space: nowrap; }
+.fest__name { margin: 4px 0; font-size: 22px; line-height: 1.25; }
+@media (min-width: 768px) {
+  .fest { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: baseline; }
+  .fest__tag strong { display: block; }
+  .fest__name { margin-top: 0; }
+  .fest p { max-width: 40em; }
+}
 .leer__satz { margin-top: 8px; max-width: 40em; }
 
 /* Suchwort in Titel und Vorspann: fetter statt farbig (Titel im Bild bleibt weiß) */

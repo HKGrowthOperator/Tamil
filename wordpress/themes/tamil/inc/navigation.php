@@ -92,8 +92,8 @@ function tamil_dienste(): array {
 	$dienste = array(
 		array(
 			'label' => __( 'Dieses Wochenende', 'tamil' ),
-			'url'   => tamil_wochenende_url(),
-			'aktiv' => tamil_ist_wochenende(),
+			'url'   => tamil_eigene_url( 'wochenende' ),
+			'aktiv' => 'wochenende' === tamil_eigene_jetzt(),
 		),
 	);
 	if ( tamil_staedte_da() ) {
@@ -101,6 +101,13 @@ function tamil_dienste(): array {
 			'label' => __( 'Programm je Stadt', 'tamil' ),
 			'url'   => tamil_stadt_url(),
 			'aktiv' => (bool) tamil_stadt_seite(),
+		);
+	}
+	if ( tamil_feste() ) {
+		$dienste[] = array(
+			'label' => __( 'Tamilische Feste', 'tamil' ),
+			'url'   => tamil_eigene_url( 'feste' ),
+			'aktiv' => 'feste' === tamil_eigene_jetzt(),
 		);
 	}
 	array_push(
@@ -112,8 +119,8 @@ function tamil_dienste(): array {
 		),
 		array(
 			'label' => __( 'Gemerkte Artikel', 'tamil' ),
-			'url'   => tamil_merkliste_url(),
-			'aktiv' => tamil_ist_merkliste(),
+			'url'   => tamil_eigene_url( 'gemerkt' ),
+			'aktiv' => 'gemerkt' === tamil_eigene_jetzt(),
 		),
 		array(
 			'label' => __( 'Werben', 'tamil' ),

@@ -22,6 +22,7 @@ function tamil_customizer_felder(): array {
 		'autor_text'              => array( 'allgemein', __( 'Autorenbox: Text', 'tamil' ), 'textarea', 'Die Redaktion schreibt über die tamilische Community im deutschsprachigen Raum, auf Deutsch, mit Blick auf Deutschland, Österreich und die Schweiz.' ),
 		'telefon'                 => array( 'kontakt', __( 'Telefon', 'tamil' ), 'text', '' ),
 		'email'                   => array( 'kontakt', __( 'E-Mail', 'tamil' ), 'email', '' ),
+		'feste'                   => array( 'allgemein', __( 'Tamilische Feste ergänzen (eine Zeile je Fest: JJJJ-MM-TT | Name, z. B. 2028-01-15 | Thai Pongal)', 'tamil' ), 'textarea', '' ),
 		'whatsapp'                => array( 'kontakt', __( 'WhatsApp-Nummer (international, z. B. +49 170 …)', 'tamil' ), 'text', '' ),
 		'adresse'                 => array( 'kontakt', __( 'Anschrift (eine Zeile pro Zeile)', 'tamil' ), 'textarea', '' ),
 		'antwortzeit'             => array( 'kontakt', __( 'Antwortzeit', 'tamil' ), 'text', '' ),

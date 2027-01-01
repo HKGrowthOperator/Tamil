@@ -26,7 +26,7 @@ $tamil_zeitraum = $tamil_ein_tag ? $tamil_zeit( $tamil_tage[0], 'l, j. F' ) : sp
 		<p class="seitenkopf__zeile"><?php echo esc_html( $tamil_zeitraum . '. ' . ( $tamil_w['programm'] ? __( 'Was für Tamilen in Deutschland, Österreich und der Schweiz läuft.', 'tamil' ) : __( 'Dafür steht bei uns gerade nichts im Kalender.', 'tamil' ) ) ); ?></p>
 		<p class="aktionen">
 			<?php if ( $tamil_w['programm'] ) : ?>
-				<a class="textlink" href="<?php echo esc_url( tamil_wa_teilen( __( 'Dieses Wochenende auf Tamil.de', 'tamil' ), tamil_wochenende_url() ) ); ?>"><?php esc_html_e( 'Per WhatsApp schicken', 'tamil' ); ?></a>
+				<a class="textlink" href="<?php echo esc_url( tamil_wa_teilen( __( 'Dieses Wochenende auf Tamil.de', 'tamil' ), tamil_eigene_url( 'wochenende' ) ) ); ?>"><?php esc_html_e( 'Per WhatsApp schicken', 'tamil' ); ?></a>
 			<?php endif; ?>
 			<?php if ( tamil_staedte_da() ) : ?>
 				<a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></a>

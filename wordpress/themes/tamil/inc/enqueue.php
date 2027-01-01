@@ -59,7 +59,7 @@ function tamil_enqueue(): void {
 		);
 	}
 	// „Merken“ im Artikel und die Liste /gemerkt/ (inc/merkliste.php)
-	if ( is_singular( 'post' ) || tamil_ist_merkliste() ) {
+	if ( is_singular( 'post' ) || 'gemerkt' === tamil_eigene_jetzt() ) {
 		wp_enqueue_script(
 			'tamil-merken',
 			TAMIL_THEME_URI . '/assets/js/merken.js',

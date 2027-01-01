@@ -33,5 +33,5 @@ def test_seite_ist_nie_leer(wp):
     assert r.status_code == 200 and "<title>Dieses Wochenende" in r.text
     assert 'id="tag-' in r.text or 'id="t-danach"' in r.text or 'id="neu-titel"' in r.text
     assert ("noindex" in r.text.split("</head>")[0]) is ('id="tag-' not in r.text) or "noindex" in requests.get(wp.url + "/", timeout=60).text.split("</head>")[0]
-    assert "Dieses Wochenende" not in requests.get(wp.url + "/?tamil_wochenende=1", timeout=60).text.split("</title>")[0]
+    assert "Dieses Wochenende" not in requests.get(wp.url + "/?tamil_eigene=wochenende", timeout=60).text.split("</title>")[0]
     assert requests.get(wp.url + "/wochenende/x/", timeout=60).status_code == 404
