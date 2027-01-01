@@ -34,7 +34,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping
 from zoneinfo import ZoneInfo
@@ -44,6 +44,7 @@ from .config import Settings
 TZ = ZoneInfo("Europe/Berlin")
 log = logging.getLogger("news_radar.dienst")
 WORKER_STILL = 2700  # Sekunden ohne Lebenszeichen, nach denen der Worker als hängend gilt
+LAEUFE_TAGE = 60  # so lange bleiben die Läufe der Aufgaben in `dienst_laeufe`
 
 
 @dataclass(frozen=True)
@@ -150,6 +151,9 @@ class Dienst:
 
         if a.lauf_id is not None:
             self._db("UPDATE dienst_laeufe SET ende = ?, ergebnis = ? WHERE id = ?", (now_iso(), ergebnis, a.lauf_id))
+            if a.name == "sicherung":  # einmal am Tag aufräumen: bei einem Lauf je Minute wären es 600.000 Zeilen im Jahr
+                grenze = (datetime.now(timezone.utc) - timedelta(days=LAEUFE_TAGE)).isoformat(timespec="seconds")
+                self._db("DELETE FROM dienst_laeufe WHERE start < ?", (grenze,))
         a.lauf_id = None
 
     def _sperre(self, a: Aufgabe) -> dict | None:

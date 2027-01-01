@@ -10,7 +10,7 @@ import pytest
 from news_radar import dienst, schalter
 from news_radar.config import load_settings
 from news_radar.dienst import TZ, Aufgabe, Dienst, Regel
-from news_radar.store import Store
+from news_radar.store import Store, now_iso
 
 
 @pytest.fixture
@@ -99,3 +99,16 @@ def test_zeitplan_ansicht(settings):
     for teil in ("scan", "digest", "sicherung", "alle 3 Minuten", "täglich 08:00", "11.11.2026 10:00",
                  "fehler (Code 1)", "angehalten", "noch nicht aufgezeichnet", "Worker"):
         assert teil in html, teil
+
+
+def test_alte_laeufe_gehen_nach_der_sicherung_weg(settings):
+    with Store(settings.db_path) as store:
+        store._write("INSERT INTO dienst_laeufe (aufgabe, start, ende, ergebnis) VALUES "
+                     "('scan', '2026-01-01T09:00:00+00:00', '2026-01-01T09:00:20+00:00', 'ok')")
+        d = Dienst([], [], store=store)
+        for name, bleibt in (("scan", 2), ("sicherung", 2)):
+            a = Aufgabe(name, [], Regel(alle=3600))
+            a.lauf_id = store._write("INSERT INTO dienst_laeufe (aufgabe, start) VALUES (?, ?)", (name, now_iso())).lastrowid
+            d._lauf_ende(a, "ok")
+            assert store.db.execute("SELECT COUNT(*) FROM dienst_laeufe").fetchone()[0] == bleibt
+        assert store.db.execute("SELECT COUNT(*) FROM dienst_laeufe WHERE start < '2026-02'").fetchone()[0] == 0
