@@ -61,3 +61,16 @@ def test_beitragsliste_und_uebersicht(wp, wp_sitzung):
     ohne = re.sub(r"_wpnonce=\w+", "_wpnonce=falsch", link)
     assert wp_sitzung.get(ohne, timeout=30).status_code == 403
     assert "Was ansteht" in wp_sitzung.get(wp.url + "/wp-admin/index.php", timeout=60).text
+
+
+def test_uebersicht_meldet_liegen_gebliebene_einsendungen(wp_cli):
+    """Erst nach zwei Tagen ohne Abholung, und nur für Verwalter (Personendaten)."""
+    r = json.loads(wp_cli("""global $wpdb; $t = tamil_site_einsendung_tabelle();
+        $zahl = static fn( $wer ) => ( wp_set_current_user( $wer ) || true ) ? (int) ( array_values( array_filter( tamil_site_einsendungen_uebersicht( array() ) ) )[0]['text'] ?? 0 ) : 0;
+        $v = tamil_site_einsendung_speichern( array( 'art' => 'kontakt', 'name' => 'Erika Beispiel', 'email' => 'erika@example.test', 'einwilligung_fassung' => 'test' ) );
+        $frisch = $zahl( 1 );
+        $wpdb->update( $t, array( 'eingang_at' => gmdate( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS ) ), array( 'vorgangsnummer' => $v ) );
+        $alt = $zahl( 1 ); $ohne = $zahl( 0 );
+        $wpdb->delete( $t, array( 'vorgangsnummer' => $v ) );
+        echo wp_json_encode( array( $alt - $frisch, $ohne ) );"""))
+    assert r == [1, 0]
