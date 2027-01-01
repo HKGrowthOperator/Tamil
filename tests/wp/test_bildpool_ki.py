@@ -119,3 +119,27 @@ def test_erschoepfter_rubrik_pool_nimmt_erst_den_allgemeinen(wp_cli):
     assert len(set(aus[:n])) == n and all(d.startswith("kultur-") for d in aus[:n]), aus
     assert len(set(aus[:n + a])) == n + a and all(d.startswith("allgemein-") for d in aus[n:n + a]), aus
     assert aus[n + a] in aus[:n + a]  # erst danach wiederholt sich eines
+
+
+@pytest.mark.parametrize("titel,erlaubt", [
+    ("Tamilisches Café in Stuttgart eröffnet", ("kueche-1", "kueche-2", "kueche-3")),
+    ("Tote nach Feuer in Restaurant", ("news-8", "allgemein-3")),
+    ("Neue Regeln für das Visum nach Sri Lanka", ("news-3",)),
+    ("Bundestag berät über Asyl", ("news-1",)),
+    ("Verein wählt neuen Vorstand", ("news-8", "allgemein-3")),
+])
+def test_symbolbild_passt_zum_thema(wp_cli, titel, erlaubt):
+    """Ein Foto mit erkennbarem Ort steht nur bei einem Beitrag, der davon handelt (Gesamtprobe 1.1.2027: Rathaus von
+    Emsdetten über einem Café in Stuttgart)."""
+    for _ in range(3):
+        datei = wp_cli(f"$p = wp_insert_post( array( 'post_title' => '{titel}', 'post_content' => '<p>x</p>', 'post_status' => 'publish' ) );"
+                       " wp_set_object_terms( $p, 'news', 'category' ); echo tamil_pool_fuer( $p )['datei']; wp_delete_post( $p, true );")
+        assert datei.strip().removesuffix(".webp") in erlaubt, datei
+
+
+def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
+    r = _json(wp_cli, "$aus = array(); foreach ( array( 'Ein Abend mit Freunden', 'Ein Abend in Frankfurt' ) as $t ) { for ( $i = 0; $i < 4; $i++ ) {"
+                      " $p = wp_insert_post( array( 'post_title' => $t, 'post_status' => 'publish' ) ); wp_set_object_terms( $p, 'allgemein', 'category' ); $aus[] = array( $t, tamil_pool_passend( tamil_pool_liste( 'allgemein' ), $p, false ) ); wp_delete_post( $p, true ); } }"
+                      " echo wp_json_encode( array_map( fn( $x ) => array( $x[0], array_column( $x[1], 'datei' ) ), $aus ) );")
+    for titel, dateien in r:
+        assert dateien == (["allgemein-1.webp"] if "Frankfurt" in titel else ["allgemein-3.webp"])

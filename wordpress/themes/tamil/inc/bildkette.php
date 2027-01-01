@@ -132,7 +132,7 @@ function tamil_pool_fuer( int $post_id ): array {
 	if ( ! isset( $gewaehlt[ $post_id ] ) ) {
 		// Nachrichten nie mit KI-Bild: auch wenn die Hauptrubrik eine andere ist, der Beitrag aber in Nachrichten steht
 		$ohne_ki              = has_category( 'news', $post_id );
-		$gewaehlt[ $post_id ] = tamil_pool_seite( tamil_rubrik_slug( $post_id ), $post_id, $ohne_ki );
+		$gewaehlt[ $post_id ] = tamil_pool_seite( tamil_rubrik_slug( $post_id ), $post_id, $ohne_ki, $post_id );
 	}
 	return $gewaehlt[ $post_id ];
 }
@@ -141,14 +141,16 @@ function tamil_pool_fuer( int $post_id ): array {
  * Pool-Bild für einen Rahmen dieser Seite: bevorzugt das zur Nummer gehörende (Beitrags-ID, damit ein Beitrag auf
  * allen Seiten möglichst dasselbe Bild zeigt); ist es auf der Seite schon vergeben, das nächste freie desselben Pools.
  * Erst wenn alle vergeben sind, kommt das am seltensten gezeigte wieder. Mit $ohne_ki (und immer für Nachrichten)
- * kommen nur Bilder ohne 'ki' in Frage, auch im allgemeinen Pool.
+ * kommen nur Bilder ohne 'ki' in Frage, auch im allgemeinen Pool. Mit $post_id nur, was zum Beitrag passt
+ * (inc/bildthema.php).
  *
  * @return array{datei:string,w:int,h:int,alt:string,urheber:string,lizenz:string,lizenz_url:string,seite:string,fokus:string,ki?:bool}
  */
-function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false ): array {
+function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false, int $post_id = 0 ): array {
 	static $gezeigt = array();
 	$ohne_ki        = $ohne_ki || 'news' === $slug;
 	$liste          = $ohne_ki ? tamil_pool_ohne_ki( $slug ) : tamil_pool_liste( $slug );
+	$liste          = $post_id ? tamil_pool_passend( $liste, $post_id, $ohne_ki ) : $liste;
 	$anzahl         = count( $liste );
 	$start          = abs( $n ) % $anzahl;
 	$wahl           = $liste[ $start ];
@@ -165,6 +167,7 @@ function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false ): array 
 	// Pool der Rubrik erschöpft: erst ein freies Bild des allgemeinen Pools, bevor sich eines wiederholt (CODE-06)
 	if ( ! empty( $gezeigt[ $wahl['datei'] ] ) ) {
 		$allgemein = $ohne_ki ? tamil_pool_ohne_ki( 'allgemein' ) : tamil_pool_liste( 'allgemein' );
+		$allgemein = $post_id ? tamil_pool_passend( $allgemein, $post_id, false ) : $allgemein;
 		$anzahl    = count( $allgemein );
 		for ( $i = 0; $i < $anzahl; $i++ ) {
 			$p = $allgemein[ ( abs( $n ) + $i ) % $anzahl ];

@@ -15,6 +15,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **„Merken“ ohne Konto.** · Befund: Wer einen Artikel später lesen will, hat auf der Seite keinen Weg dafür. · Knopf neben
   „Per WhatsApp teilen“, Liste unter `/gemerkt/` (Menü „Mehr“, „Gemerkte Artikel“). Alles liegt im localStorage des Browsers wie schon
   die Stadtwahl, nichts geht an den Server; darum kein Schalter. Die Seite sagt, dass Browser die Liste löschen können.
+- **Symbolbild nach Thema, nicht nach Nummer** (`inc/bildthema.php`). · Befund der Gesamtprobe: Über „Tamilisches Café in Stuttgart
+  eröffnet“ stand das Rathaus von Emsdetten. · Fotos mit erkennbarem Ort nur bei Beiträgen, die davon handeln; Nachrichten nehmen
+  nach Überschrift ein echtes Foto zum Thema (Essen, Kino, Konzert, Tempelfest, Flughafen, Bundestag), bei ernsten Meldungen und
+  sonst ein neutrales. · Offen: mehr neutrale echte Nachrichtenfotos (bisher zwei), sobald `holen.py` Commons erreicht.
 - **Vergleich mit zehn starken Magazinen** (Auftrag Luis, auch außerhalb von News; Liste des Nachbar-Threads, geprüft an Text und
   Aufbau, nicht am Aussehen). Daraus bisher:
   - **Alter offen nennen.** · Befund: Leser kommen über die Suche auf „Sri Lanka schafft Visum ab“ von 2024 und lesen es als neu.

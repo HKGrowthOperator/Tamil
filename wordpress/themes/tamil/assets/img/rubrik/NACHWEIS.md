@@ -14,6 +14,7 @@ nachgestellte Ereignisse, Nachweis „Symbolbild: KI-generiert · Tamil.de“; P
 | `news-1.webp` | Nachrichten | Foto: Jörg Braukmann / Wikimedia Commons, zugeschnitten | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Reichstagsgeb%C3%A4ude_von_Westen.jpg |
 | `news-2.webp` | Nachrichten | Foto: Ewe vonDetten / Wikimedia Commons, zugeschnitten | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Am_Markt_01_-_Rathaus.jpg |
 | `news-3.webp` | Nachrichten | Foto: ANKAN / Wikimedia Commons, zugeschnitten | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Bandaranaike_International_Airport_(2).jpg |
+| `news-8.webp` | Nachrichten | Foto: www.Pixel.la Free Stock Photos / Wikimedia Commons, zugeschnitten | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Hands-coffee-smartphone-technology_(23698591814).jpg |
 | `entertainment-1.webp` | Entertainment | Symbolbild: KI-generiert · Tamil.de | – | `design/inhalte/bilder-lauf/pool/entertainment/konzert-publikum.jpg` |
 | `entertainment-2.webp` | Entertainment | Symbolbild: KI-generiert · Tamil.de | – | `design/inhalte/bilder-lauf/pool/entertainment/mikrofon-buehne.jpg` |
 | `entertainment-3.webp` | Entertainment | Symbolbild: KI-generiert · Tamil.de | – | `design/inhalte/bilder-lauf/pool/entertainment/mischpult.jpg` |
