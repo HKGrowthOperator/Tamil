@@ -2,8 +2,8 @@
 /**
  * Template Name: Production
  *
- * Konzertreihe von Tamil.de: Claim, Tickets, die nächsten Termine und die Konzertbeiträge (Schlagwort aus dem
- * Customizer) als Bildkarten, danach der Seiteninhalt (Service für Konzertbesucher). Listen im Seiteninhalt, die
+ * Konzertreihe von Tamil.de: Claim, Tickets und die Konzertbeiträge (Schlagwort aus dem Customizer) als
+ * Bildkarten, danach der Seiteninhalt (Service für Konzertbesucher) und die Termine der Community. Listen im Seiteninhalt, die
  * nur auf Beiträge dieser Website verlinken („Die Konzerte im Archiv“), erscheinen als Bildkarten wie alle Listen.
  * Greift automatisch für die Seite „production“.
  */
@@ -33,6 +33,10 @@ $ids    = '' !== $tag ? tamil_ids(
 	)
 ) : array();
 $ticket = tamil_opt( 'production_ticket_url' );
+// Nach dem Konzerttag führt der Knopf ins Leere: dann steht er nicht mehr da
+if ( '' !== tamil_opt( 'production_ticket_bis' ) && tamil_opt( 'production_ticket_bis' ) < current_time( 'Y-m-d' ) ) {
+	$ticket = '';
+}
 $events = function_exists( 'tamil_site_upcoming_events' ) ? array_map( 'intval', tamil_site_upcoming_events( 3, array( 'fields' => 'ids' ) )->posts ) : array();
 ?>
 <div class="innen">
@@ -45,32 +49,10 @@ $events = function_exists( 'tamil_site_upcoming_events' ) ? array_map( 'intval',
 			if ( $ticket ) :
 				?>
 				<a class="knopf" href="<?php echo esc_url( $ticket ); ?>" target="_blank" rel="noopener nofollow"><?php echo esc_html( tamil_opt( 'production_ticket_label' ) ); ?></a><?php endif; ?>
-			<a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'kontakt' ) ); ?>"><?php esc_html_e( 'Als Veranstalter anfragen', 'tamil' ); ?></a>
+			<a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'kontakt' ) . '#kooperation' ); ?>"><?php esc_html_e( 'Als Veranstalter anfragen', 'tamil' ); ?></a>
 		</p>
 		<?php tamil_signatur( 'raum' ); ?>
 	</header>
-	<?php if ( $events ) : ?>
-		<section class="block" aria-labelledby="naechste-titel">
-			<div class="block-kopf">
-				<h2 class="block-titel" id="naechste-titel"><?php esc_html_e( 'Die nächsten Termine', 'tamil' ); ?></h2>
-				<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'events' )['url'] ); ?>"><?php esc_html_e( 'Alle Termine', 'tamil' ); ?></a>
-			</div>
-			<ul class="karten karten--raster">
-				<?php
-				foreach ( $events as $tamil_id ) {
-					echo tamil_anr_zeile( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_zeile()
-						$tamil_id,
-						array(
-							'rubrik'   => false,
-							'vorspann' => true,
-							'ts'       => (int) strtotime( (string) get_post_meta( $tamil_id, 'event_datum', true ) ),
-						)
-					);
-				}
-				?>
-			</ul>
-		</section>
-	<?php endif; ?>
 	<?php if ( $ids ) : ?>
 		<section class="block" aria-labelledby="konzerte-titel">
 			<h2 class="block-titel" id="konzerte-titel"><?php esc_html_e( 'Die Konzerte', 'tamil' ); ?></h2>
@@ -90,6 +72,29 @@ $events = function_exists( 'tamil_site_upcoming_events' ) ? array_map( 'intval',
 		endif;
 	endwhile;
 	?>
+	<?php // Termine aus dem Kalender, nicht von Tamil.de veranstaltet: nach den eigenen Konzerten und unter eigenem Namen ?>
+	<?php if ( $events ) : ?>
+		<section class="block" aria-labelledby="naechste-titel">
+			<div class="block-kopf">
+				<h2 class="block-titel" id="naechste-titel"><?php esc_html_e( 'Termine der Community', 'tamil' ); ?></h2>
+				<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'events' )['url'] ); ?>"><?php esc_html_e( 'Alle Termine', 'tamil' ); ?></a>
+			</div>
+			<ul class="karten karten--raster">
+				<?php
+				foreach ( $events as $tamil_id ) {
+					echo tamil_anr_zeile( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_zeile()
+						$tamil_id,
+						array(
+							'rubrik'   => false,
+							'vorspann' => true,
+							'ts'       => (int) strtotime( (string) get_post_meta( $tamil_id, 'event_datum', true ) ),
+						)
+					);
+				}
+				?>
+			</ul>
+		</section>
+	<?php endif; ?>
 </div>
 <?php
 get_footer();
