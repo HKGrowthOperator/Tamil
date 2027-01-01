@@ -28,7 +28,6 @@
     if (wege.length < 2 || wege.length !== liste.children.length || felder.indexOf(null) > -1) return false;
     if (!felder.every(function (f) { return f.matches(".tf, .kontakt__formular"); })) return false;
     liste.classList.add("formular-wahl");
-    liste.hidden = false;
     wege.forEach(function (w) { w.classList.add("chip"); });
     var zeige = function (nr) {
       felder.forEach(function (f, i) {
@@ -44,6 +43,7 @@
     };
     var meldung = felder.findIndex(function (f) { return $(".tf-danke, .tf-meldung, .tf-fehler", f); });
     zeige(Math.max(0, ausAdresse() > -1 ? ausAdresse() : meldung));
+    liste.classList.add("ist-bereit"); // ab hier gilt hidden; vorher zeigt das Stylesheet nur das erste Formular
     wege.forEach(function (w, i) {
       w.addEventListener("click", function (e) { e.preventDefault(); history.replaceState(null, "", w.getAttribute("href")); zeige(i); });
     });
@@ -172,14 +172,13 @@
     zu && zu.addEventListener("click", function () { sticky.hidden = true; var site = $(".site"); site && site.classList.remove("has-sticky-ad"); });
   }
 
-  // Filter im Kalender (Land, Stadt): Knöpfe mit aria-pressed, erst mit Skript sichtbar; ohne Skript steht die ganze
+  // Filter im Kalender (Land, Stadt): Knöpfe mit aria-pressed, ohne Skript ausgeblendet (CSS); dann steht die ganze
   // Liste da. Monate ohne passende Termine verschwinden, die Zahl oben wird mitgezählt (aria-live).
   $$("[data-filter]").forEach(function (block) {
     var leiste = $(".filter", block); if (!leiste) return;
     var wahl = { land: "", stadt: "" };
     var zeilen = $$("li[data-land]", block);
     var zahl = $("[data-filter-zahl]", block), leer = $("[data-filter-leer]", block);
-    leiste.hidden = false;
     leiste.addEventListener("click", function (e) {
       var knopf = e.target.closest(".chip"); if (!knopf) return;
       var gruppe = knopf.closest("[data-filter-art]"); if (!gruppe) return;

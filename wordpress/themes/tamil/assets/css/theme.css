@@ -993,6 +993,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 
 /* Kommende Termine nach Monaten mit Filtern nach Land und Stadt (Knöpfe erst mit Skript sichtbar) */
 .filter { display: grid; gap: 10px; margin-top: 16px; }
+@media (scripting: none) { .filter { display: none; } } /* ohne Skript kann er nichts; mit Skript steht er von Anfang an da (kein Springen) */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   min-height: 44px; padding: 0 14px; border: 1px solid var(--leise); border-radius: var(--radius-klein);
@@ -1298,15 +1299,22 @@ a.video-load { display: inline-flex; align-items: center; text-decoration: none;
 .formular-wrap { margin-top: 16px; }
 /* Einreichen und Kontakt: Die Sprungliste wird mit Skript zur Auswahl, es steht nur das gewählte Formular da (app.js). Ohne Skript
    bleiben alle Formulare untereinander. */
-ul.formular-wahl:not([hidden]), .seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; padding: 0; list-style: none; max-width: none; }
-.kontakt__formulare > ul.formular-wahl:not([hidden]) { margin-top: 0; }
+ul.formular-wahl, .seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 24px; padding: 0; list-style: none; max-width: none; }
+.kontakt__formulare > ul.formular-wahl { margin-top: 0; }
 .inhalt .formular-wahl li + li { margin-top: 0; }
 .formular-wahl a { display: inline-flex; align-items: center; text-decoration: none; }
 .formular-wahl a[aria-current] { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
 .formular-wahl ~ [hidden] { display: none; }
+/* Bis app.js die Auswahl übernimmt, steht schon beim ersten Malen nur das erste Formular da: kein Springen beim Laden.
+   Ohne Skript greift das nicht, dann stehen alle Formulare untereinander. */
+@media (scripting: enabled) {
+  .formular-wahl:not(.ist-bereit) li:first-child a { background: var(--rot); border-color: var(--rot); color: var(--hell); font-weight: 600; }
+  .formular-wahl:not(.ist-bereit) ~ .tf ~ :is(.tf, h2, h3, h4),
+  .formular-wahl:not(.ist-bereit) ~ .kontakt__formular ~ .kontakt__formular { display: none; }
+}
 /* Maße aus dem Plugin halten „728 × 90“ und „768 px“ mit geschützten Leerzeichen zusammen; sonst darf die Zelle umbrechen */
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
-.formular-wahl:not([hidden]) ~ .kontakt__formular { margin-top: 0; }
+.kontakt__formular[hidden] + .kontakt__formular { margin-top: 0; }
 .tf, .kontakt__formular { scroll-margin-top: 16px; } /* Sprung zum Formular: Luft unter dem festen Kopf */
 /* Rechtstexte außerhalb des Echtbetriebs: Hinweis „Entwurf“ unter dem Titel */
 .seite__entwurf { margin-top: 16px; border-top-color: var(--rot); }

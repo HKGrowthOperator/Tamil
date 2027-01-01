@@ -57,3 +57,20 @@ def test_vorschau_auf_fremden_websites_und_feed(wp, wp_cli):
     html = requests.get(wp_cli(f"echo get_post_embed_url( {nr} );"), timeout=30).text
     assert "/assets/img/icon-192.png" in html and "w-logo" not in html and "wp-embed-comments" not in html.split("</style>")[-1]
     assert "<generator>" not in requests.get(wp.url + "/feed/", timeout=30).text
+
+
+def test_langsames_netz_nichts_springt(wp):
+    """Kommt das HTML stückweise an, darf Sichtbares nicht wandern (gemessen am 1.1.2027: Kino 0,24, Einreichen 0,30):
+    Die Kuppel hängt an der Unterkante ihres Bereichs und steht darum am Ende; Auswahl und Filter sind nicht erst mit
+    Skript da."""
+    for pfad in ("/", "/category/kino/", "/events/"):
+        html = requests.get(wp.url + pfad, timeout=30).text
+        for bereich in re.findall(r'<section class="woche.*?</section>\s', html, re.S):
+            kuppel = bereich.find("signatur--flaeche")
+            assert kuppel > bereich.rfind('class="titel'), pfad
+        assert '<div class="filter" hidden' not in html
+    kontakt = requests.get(wp.url + "/kontakt/", timeout=30).text
+    assert not re.search(r'<ul class="formular-wahl"[^>]* hidden', kontakt)
+    einreichen = requests.get(wp.url + "/einreichen/", timeout=30).text
+    if 'href="#tf-' in einreichen:
+        assert re.search(r'<ul class="formular-wahl">\s*<li>\s*<a class="chip" href="#tf-', einreichen)

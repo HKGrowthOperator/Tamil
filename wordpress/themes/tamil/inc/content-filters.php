@@ -382,3 +382,20 @@ function tamil_quelle_gleiche_namen( string $content ): string {
 	return is_string( $neu ) ? $neu : $content;
 }
 add_filter( 'the_content', 'tamil_quelle_gleiche_namen', 35 );
+
+/**
+ * Einreichen: Die Liste der Sprungziele zu den Formularen sieht schon vom Server aus wie die Auswahl, die app.js daraus
+ * macht. Sonst springt das Formular beim Laden, wenn aus der Aufzählung Knöpfe werden.
+ */
+function tamil_formular_wahl( string $content ): string {
+	if ( ! str_contains( $content, 'href="#tf-' ) ) {
+		return $content;
+	}
+	return (string) preg_replace_callback(
+		'~<ul(?: class="[^"]*")?>((?:\s*<li>\s*<a href="#tf-[a-z]+">[^<]+</a>\s*</li>){2,}\s*)</ul>~',
+		static fn( array $m ): string => '<ul class="formular-wahl">' . str_replace( '<a href', '<a class="chip" href', $m[1] ) . '</ul>',
+		$content,
+		1
+	);
+}
+add_filter( 'the_content', 'tamil_formular_wahl', 14 );
