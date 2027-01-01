@@ -19,10 +19,12 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 - **Nichts ist leer.** · Kino ohne Vorstellung und Events ohne Termin stehen quer über die ganze Breite. Von Januar bis
   März zeigt Events statt „Das Jahr“ einen „Rückblick“ auf zwölf Monate. Mit weniger als vier Reels zeigen Startseite und
   /reels/ alle Instagram-Einträge.
-- **Seiten beginnen an derselben linken Kante** wie alle anderen (vorher mittige 720 px). Einreichen zeigt das gewählte
-  Formular statt vier untereinander; ohne Skript bleiben alle sichtbar.
+- **Seiten beginnen an derselben linken Kante** wie alle anderen (vorher mittige 720 px). Einreichen und Kontakt
+  zeigen das gewählte Formular statt aller untereinander; ohne Skript bleiben alle sichtbar.
 - **Handy:** „Diese Woche“ wischt jede Karte einzeln (vorher leere schwarze Fläche), lange Knöpfe brechen um, der
   Aufmacher der Rubrik ist quadratisch. Unter 1100 px steht im Kopf nur die Lupe, alle Rubriken passen hinein.
+- **Reihenfolge der Plugins egal.** · Befund: War tamil-site vor tamil-radar aktiv, bekam die Rolle „radar“ das Recht
+  zum Abholen der Einsendungen nie. · Das Plugin gleicht die Rechte jetzt bei jedem Aufruf ab, nicht nur beim Upgrade.
 
 ## 26.12.2026
 
