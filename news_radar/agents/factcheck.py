@@ -22,7 +22,10 @@ from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext, zeit
 
 _SENSIBEL_RE = re.compile(  # feste Wortformen statt Stamm + \w* („gerichtet“, „Prozession“, „total“ sind nicht sensibel)
-    r"\b(?:wahl(?:en|kampf)?|partei(?:en)?|regierung|minister(?:in|ium)?|parlament|\w*gericht(?:e|s|en|shof|sverfahren)?|"
+    r"\b(?:wahl(?:en|kampf)?|partei(?:en)?|regierung|minister(?:in|ium)?|parlament|gericht|gerichts\w*|"
+    # Küche: „Gerichte“, „Reisgericht“ sind nicht sensibel, Gerichte der Justiz schon
+    r"(?:amts|land|landes|oberlandes|ober|verwaltungs|bundes|straf|arbeits|sozial|familien|(?:bundes)?verfassungs|bundesverwaltungs|bezirks|kantons|"
+    r"schwur|jugend|appellations|menschenrechts)gericht\w*|"
     r"urteil|anklage|angeklagt|prozess(?:e|beginn)?|strafprozess|polizei|festnahme|festgenommen|abschiebung(?:en)?|"
     r"abgeschoben|asyl(?:antrag|verfahren|bewerber\w*)?|krieg(?:e|s)?|bürgerkrieg|anschlag|tot|tote[nr]?|tod(?:es)?|"
     r"gestorben|verstorben|getötet|krebs|krankheit|suizid|missbrauch|minderjährig\w*|vergewaltig\w*|election|court|"
@@ -30,12 +33,39 @@ _SENSIBEL_RE = re.compile(  # feste Wortformen statt Stamm + \w* („gerichtet�
     re.I,
 )
 
+# Gewalt, Straftaten, Unglücke, Verfolgung und Gedenken, Lager und Ämter der Politik. Wortanfänge, wo Zusammensetzungen
+# üblich sind („Messerangriff“, „Hausdurchsuchung“); bewusst nicht „Streit“, nicht „Bürgermeisterin“
+# und „Stadtrat“ (Grußwort beim Tempelfest), „Brand“ allein, „Präsident“ (Verein),
+# „Mord“ als Wortteil („Mordsspaß“) und nicht „Flucht“ als Wortteil („Zuflucht“, „Fluchtweg“).
+_HEIKEL_RE = re.compile(
+    r"\b(?:genozid\w*|völkermord\w*|genocide|mullivaikk?al\w*|maa?veerar\w*|heldengedenk\w*|massaker\w*|massacre|"
+    r"kriegsverbrech\w*|kriegsopfer\w*|folter(?:n|ung|opfer\w*)?|gefoltert\w*|ltte|tamil tigers|befreiungstiger\w*|"
+    r"\w*demonstration(?:en|szug)?|demonstrier\w*|protest(?:e|en|ier\w*|marsch|zug)?|kundgebung(?:en)?|"
+    r"mord(?:e|es|fall|anklage|versuch|verdacht)?|ermordet\w*|mörder\w*|totschlag\w*|erschossen\w*|erstochen\w*|"
+    r"niedergestochen\w*|messer(?:angriff|attacke|stecher|stich)\w*|leiche[n]?|leichnam\w*|todesopfer\w*|"
+    r"schwerverletzt\w*|verletzte[nr]?|verunglückt\w*|ertrunken\w*|ertrinkt|vermisst\w*|großbrand\w*|brandstiftung\w*|"
+    r"brand (?:im|in|bei|eines|des)|schlägerei\w*|häusliche[rn]? gewalt|gewalttat\w*|gewalttät\w*|übergriff\w*|"
+    r"razzia|razzien|hausdurchsuchung\w*|durchsuchung(?:en)?|untersuchungshaft|u-haft|haftbefehl\w*|haftstrafe\w*|"
+    r"verhaftet\w*|verhaftung\w*|verurteilt\w*|angeklagte[nr]?|staatsanwalt\w*|mutmaßlich\w*|mutmasslich\w*|"
+    r"tatverdächtig\w*|betrug|betrüger\w*|betrugs\w+|veruntreu\w*|erpress\w*|menschenhandel\w*|schleuser\w*|"
+    r"drogen\w*|schutzgeld\w*|vorwürfe gegen|insolvenz\w*|flüchtling\w*|geflüchtet\w*|ausgeschafft\w*|"
+    r"ausschaffung\w*|wegweisung\w*|ausreisepflicht\w*|muss ausreisen|müssen ausreisen|rassis\w+|antisemit\w*|"
+    r"extremis\w+|terror\w*|hetze|zwangs(?:heirat|ehe)\w*|beschneidung\w*|depression(?:en)?|suizid\w*|selbstmord\w*|"
+    r"staatspräsident\w*|bundespräsident\w*|bundeskanzler\w*|bundesrat|bundesrät\w+|nationalrat|nationalrät\w+|"
+    r"ständerat|ständerät\w+|bundestag\w*|"
+    r"landtag\w*|abgeordnete\w*|dissanayake|"
+    r"afd|cdu|csu|spd|fdp|svp|fpö|övp|spö|bjp|dmk|aiadmk|tvk)\b", re.I)
+# Tamil hängt Endungen an: Wortanfänge für Mullivaikkal, Völkermord, Heldengedenktag
+_HEIKEL_TA_RE = re.compile(r"(?<![\u0b80-\u0bff])(?:முள்ளிவாய்க்கா|இனப்படுகொலை|இனவழிப்பு|மாவீரர்|படுகொலை)")
 
 
 def sensibel_treffer(text: str) -> str:
     """Erstes sensible Wort im Text (dieselbe Liste, mit der das Gate eine Story als sensibel markiert); leer = keins."""
-    m = _SENSIBEL_RE.search(text or "")
-    return m.group(0) if m else ""
+    for rx in (_SENSIBEL_RE, _HEIKEL_RE, _HEIKEL_TA_RE):
+        if m := rx.search(text or ""):
+            return m.group(0)
+    return ""
+
 
 @dataclass
 class GateErgebnis:
@@ -218,7 +248,7 @@ def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widerspru
         lo, hi = LAENGEN[laenge]
         hinweise.append(f"Kein Volltext der Quelle verfügbar – höchstens {lo}–{hi} Wörter, nichts auffüllen")
     text = f"{story.get('titel', '')} " + " ".join(c.aussage for c in bewertet)
-    sensibel = bool(_SENSIBEL_RE.search(text))
+    sensibel = bool(sensibel_treffer(text))
     if sensibel:
         hinweise.append("Sensibles Thema (Politik, Gericht, Gesundheit, Tod oder Kinder): vor der Freigabe eine "
                         "zweite Person lesen lassen")

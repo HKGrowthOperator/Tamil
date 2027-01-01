@@ -1,0 +1,31 @@
+"""Heikle Themen gehen nie ohne Mensch online: Wortliste für Gate (sensibel), Autopilot (A3) und Symbolbilder."""
+
+import pytest
+
+from news_radar.agents.factcheck import sensibel_treffer
+
+
+@pytest.mark.parametrize("text", [
+    "Mullivaikkal-Marsch in Düsseldorf", "Gedenken an den Genozid", "Völkermord an Tamilen", "Maaveerar Naal in Dortmund",
+    "முள்ளிவாய்க்காலில் நினைவேந்தல்", "Messerangriff in Hamm", "Mann in Hamm niedergestochen", "Leiche in Dortmund gefunden",
+    "Tamilen demonstrieren vor der UNO", "LTTE-Fahne gezeigt", "Familie muss ausreisen", "Mutmaßlicher Täter in U-Haft",
+    "Hausdurchsuchung bei Verein", "Betrug mit Spendengeldern", "Vorwürfe gegen Tempelvorstand", "Kind vermisst in Zürich",
+    "Junge ertrinkt im See", "Brand im Tempel Hamm", "Häusliche Gewalt: Beratung für Tamilinnen", "Rassismus an Schulen",
+    "Zwangsheirat", "Geflüchtete aus Sri Lanka", "Wegweisungen nach Sri Lanka", "Bundesrat empfängt Delegation",
+    "Nationalrätin mit tamilischen Wurzeln", "Präsident Dissanayake in Berlin",
+    "Das Landgericht entscheidet", "Er steht vor Gericht", "Beschluss des Bundesverwaltungsgerichts",
+])
+def test_heikel_wird_erkannt(text):
+    assert sensibel_treffer(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Pongal-Fest in Köln mit Tanz und Musik", "Kavadi-Prozession in Hamm", "Tempelfest mit Wagenumzug",
+    "Jana Nayagan startet im Kino", "Junge Tamilen gewinnen Pokal", "Neues Restaurant mit südindischen Gerichten",
+    "Der Präsident des Vereins begrüßte die Gäste", "Die Bürgermeisterin sprach ein Grußwort",
+    "Der Stadtrat unterstützt das Fest", "Ein Mordsspaß für Kinder", "Der Tempel ist eine Zuflucht",
+    "Brandneuer Film", "Ein Reisgericht für sechs Personen",
+    "Der Streit ums beste Biryani",
+])
+def test_harmloses_bleibt_frei(text):
+    assert sensibel_treffer(text) == ""
