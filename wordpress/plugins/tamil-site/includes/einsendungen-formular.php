@@ -689,6 +689,32 @@ function tamil_site_einsendung_nie_zwischenspeichern( bool $nie ): bool {
 add_filter( 'tamil_site_nie_zwischenspeichern', 'tamil_site_einsendung_nie_zwischenspeichern' );
 
 /**
+ * „Fehler gefunden?“ am Artikel: Adresse des Kontaktformulars, in dem der Artikel schon genannt ist. Leer, wenn es kein
+ * Formular gibt.
+ */
+function tamil_site_korrektur_url( int $post_id ): string {
+	$seite = tamil_site_funktion_an( 'einreichungen' ) ? get_page_by_path( 'kontakt' ) : null;
+	return $seite && 'publish' === $seite->post_status ? add_query_arg( 'zu', $post_id, (string) get_permalink( $seite ) ) . '#tf-kontakt' : '';
+}
+
+/**
+ * Nachricht mit dem Artikel vorbelegen, von dem jemand kommt (?zu=Nummer).
+ *
+ * @param array<string,string> $werte Vorbelegung.
+ * @param string               $art   Formular.
+ * @return array<string,string>
+ */
+function tamil_site_korrektur_vorbelegen( $werte, $art ): array {
+	$post = 'kontakt' === $art && isset( $_GET['zu'] ) ? get_post( absint( $_GET['zu'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nur Anzeige
+	if ( $post && 'post' === $post->post_type && 'publish' === $post->post_status ) {
+		/* translators: %s: Titel des Artikels */
+		$werte['nachricht'] = sprintf( __( 'Zum Artikel „%s“:', 'tamil-site' ), html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ) ) . "\n" . wp_make_link_relative( (string) get_permalink( $post ) ) . "\n\n";
+	}
+	return $werte;
+}
+add_filter( 'tamil_site_einsendung_vorbelegung', 'tamil_site_korrektur_vorbelegen', 10, 2 );
+
+/**
  * Shortcode registrieren.
  */
 function tamil_site_einsendung_shortcode_anmelden(): void {

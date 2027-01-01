@@ -156,7 +156,12 @@ while ( have_posts() ) :
 						<button type="button" class="knopf knopf-leise" data-teilen="<?php echo esc_attr( $tamil_url ); ?>" data-titel="<?php echo esc_attr( $tamil_titel ); ?>" hidden><?php esc_html_e( 'Andere App', 'tamil' ); ?></button>
 					</div>
 				</div>
-				<p class="autor"><strong><?php echo esc_html( tamil_opt( 'autor_name' ) ); ?></strong> <?php echo esc_html( tamil_opt( 'autor_text' ) ); ?></p>
+				<p class="autor"><strong><?php echo esc_html( tamil_opt( 'autor_name' ) ); ?></strong> <?php echo esc_html( tamil_opt( 'autor_text' ) ); ?>
+					<?php $tamil_korrektur = function_exists( 'tamil_site_korrektur_url' ) ? tamil_site_korrektur_url( $tamil_id ) : ''; ?>
+					<?php if ( '' !== $tamil_korrektur ) : ?>
+						<a class="autor__fehler" href="<?php echo esc_url( $tamil_korrektur ); ?>" rel="nofollow"><?php esc_html_e( 'Fehler gefunden? Schreibt uns.', 'tamil' ); ?></a>
+					<?php endif; ?>
+				</p>
 			</div>
 			<?php
 			if ( '' !== $tamil_rand ) :

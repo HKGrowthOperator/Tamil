@@ -1233,6 +1233,7 @@ a.video-load { display: inline-flex; align-items: center; text-decoration: none;
 }
 .knopf-text { padding: 0; border: 0; background: none; cursor: pointer; }
 .autor { margin-top: 24px; font-size: 15px; line-height: 1.5; color: var(--leise); }
+.autor__fehler { display: table; padding-block: 10px; color: var(--tinte); text-decoration: underline; text-underline-offset: 0.18em; }
 .autor strong { color: var(--tinte); font-weight: 600; }
 .seiten-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 24px; }
 .seiten-links a, .seiten-links > span { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }

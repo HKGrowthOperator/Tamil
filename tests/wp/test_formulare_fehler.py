@@ -89,3 +89,19 @@ def test_buchung_wiederfinden_mit_eigenen_fehlern(wp, seite_werben):
                       headers=kopf, timeout=30)
     texte = _fehler_verknuepft(r.text)
     assert "Bitte die Buchungsnummer angeben." in texte and any("E-Mail-Adresse" in t for t in texte)
+
+
+def test_fehler_gefunden_nennt_den_artikel(wp, wp_cli):
+    """Am Artikel führt „Fehler gefunden?“ ins Kontaktformular, in dem Titel und Adresse schon stehen."""
+    kopf = {"X-Tamil-Funktionen": "einreichungen"}
+    url, entwurf = wp_cli("""$n = static fn( $s ) => wp_insert_post( array( 'post_title' => 'Testfall Korrektur & Co', 'post_content' => 'x', 'post_status' => $s ) );
+        echo get_permalink( $n( 'publish' ) ), ' ', $n( 'draft' );""").split()
+    try:
+        html = requests.get(url, headers=kopf, timeout=30).text
+        ziel = re.search(r'class="autor__fehler" href="([^"]+)"', html)[1].replace("&#038;", "&")
+        assert ziel.endswith("#tf-kontakt")
+        text = re.search(r'<textarea[^>]*name="tf\[nachricht\]"[^>]*>(.*?)</textarea>', requests.get(ziel, headers=kopf, timeout=30).text, re.S)[1]
+        assert "Testfall Korrektur &amp; Co" in text and "/testfall-korrektur-co" in text
+        assert "Zum Artikel" not in requests.get(re.sub(r"zu=\d+", "zu=" + entwurf, ziel), headers=kopf, timeout=30).text
+    finally:
+        wp_cli("foreach ( get_posts( array( 'post_status' => 'any', 'numberposts' => -1, 's' => 'Testfall Korrektur' ) ) as $p ) { wp_delete_post( $p->ID, true ); }")
