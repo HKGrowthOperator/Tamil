@@ -40,7 +40,7 @@ from typing import Mapping
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
-from . import schalter
+from . import filtering, schalter
 from .store import now_iso
 from .workflow import repo
 
@@ -276,6 +276,9 @@ def _a3(store, settings, d: dict, story: dict | None) -> dict:
         texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
     if treffer:
         return _r(False, f"heikles Thema („{treffer}“) – immer von Hand")
+    # Berichte über Gedenkanlässe mit LTTE-Bezug nennen „LTTE“ oft nicht; als Termin sind sie ohnehin gesperrt (13.11.)
+    if d.get("kategorie") != "kino" and filtering.gedenkbegriff(" ".join(texte), "", settings):
+        return _r(False, "heikles Thema (Gedenkanlass mit möglichem LTTE-Bezug) – immer von Hand")
     return _r(True, "kein heikles Thema erkannt")
 
 

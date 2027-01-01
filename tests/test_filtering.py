@@ -466,7 +466,8 @@ def test_landespolitik_um_vijay_ist_kein_kino(settings):
 
     for quelle in ("Google News EN · Kollywood", "The Hindu · Tamil Nadu", "Tamil Guardian"):
         for titel in ("Chief Minister Vijay announces new housing scheme in Chennai", "CM Vijay meets Prime Minister in Delhi",
-                      "TVK chief Vijay addresses cadre ahead of local body polls"):
+                      "TVK chief Vijay addresses cadre ahead of local body polls",
+                      "Vijay demands release of 26 Tamil Nadu fishermen"):
             assert grund(titel, quelle) == "ausland", titel
     for titel in ("Vijay's Jana Nayagan crosses 500 crore at box office", "Vijay Sethupathi's new film announced",
                   "CM Vijay meets Kollywood producers over cinema tax", "CM Vijay visits Tamil community in Germany",

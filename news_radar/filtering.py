@@ -214,7 +214,7 @@ _VIJAY_RE = re.compile(r"\bvijay\b(?!\s+(?:sethupathi|antony|deverakonda|devarak
 _LANDESPOLITIK_RE = re.compile(
     r"\b(?:chief minister|cm|tvk|tamilaga vettri|govt|government|cabinet|ministers?|assembly|mlas?|polls?|elections?|"
     r"governor|a?i?a?dmk|bjp|budget|scheme|regierungschef\w*|ministerpräsident\w*|regierung\w*|wahl\w*|kabinett\w*|"
-    r"partei\w*)\b", re.I)
+    r"partei\w*|fisher(?:men|man|folk)|demands?|urges|pm modi|inaugurates|protests?)\b", re.I)
 _FILM_RE = re.compile(
     r"\b(?:films?|filme\w*|movies?|cinemas?|kinos?|kinostart|kollywood|box[ -]?office|trailer|teaser|audio|songs?|ott|"
     r"jana nayagan|director|regisseur\w*|sequel|remake|album|soundtrack|stream\w*)\b", re.I)
@@ -319,10 +319,13 @@ def gedenktermin(item: NewsItem, settings: Settings) -> bool:
     """Termin (kein Bericht), der einen Begriff aus [blocklist] termine nennt – z. B. Maaveerar-Gedenken mit
     LTTE-Bezug. Gilt für alle Terminquellen (Entscheidung Luis 13.11.2026): Kalender lassen solche Termine schon beim
     Abruf weg, `select` sortiert sie aus allen übrigen Quellen aus (Abnahme-Szenario 90)."""
-    if item.kind != "event":
-        return False
-    text = _ohne_zeichen(f"{item.title} {item.summary}")
-    museum = "museum" in _ohne_zeichen(item.title)
+    return item.kind == "event" and gedenkbegriff(item.title, item.summary, settings)
+
+
+def gedenkbegriff(titel: str, text: str, settings: Settings) -> bool:
+    """Nennt der Text einen Namen oder Anlass aus [blocklist] termine? Der Autopilot hält solche Berichte an."""
+    text = _ohne_zeichen(f"{titel} {text}")
+    museum = "museum" in _ohne_zeichen(titel)
     for begriff in (_ohne_zeichen(t) for t in settings.blocklist_termine):
         if begriff == "national heroes" and museum:
             continue  # „National Heroes Museum“ ist kein Gedenktermin

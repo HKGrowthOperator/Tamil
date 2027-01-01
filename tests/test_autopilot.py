@@ -159,6 +159,7 @@ def test_rubrik_nachrichten_geht_automatisch(store, settings):
     (dict(sensibel=True), "A3"),
     (dict(teaser="Nach dem Unfall trauert die Gemeinde."), "A3"),
     (dict(titel="Temple festival after the war in Jaffna"), "A3"),
+    (dict(titel="Gedenkfeier für Anton Balasingham in Zürich"), "A3"),
     (dict(hinweise=[KOPF, "Termin-Angaben ergänzt: Ende – bitte vor der Freigabe prüfen"]), "A2"),
     (dict(hinweise=[KOPF, "Zweite KI hat gestrichen: „Ein Satz.“"]), "A2"),
     (dict(hinweise=[]), "A1"),

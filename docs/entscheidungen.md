@@ -28,6 +28,12 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Filterprobe mit echten Überschriften vom 01.01.2027.** Gefundene Lücken: „Little Sri Lanka im Zürcher Kreis 5“ und
+  „Ein Hauch Sri Lanka in Kirchheim“ fielen als Ausland heraus, „Tempelfest“ ohne „Hindu“ zählte nichts. Jetzt gelten
+  Städte auch als Beiwort („Zürcher“, „Krefelder“, nicht in Zeitungsnamen) und rund 50 weitere Orte mit tamilischem
+  Tempel oder Verein. Die Google-Suche fragt auch nach „Sri-Lanker“, „sri-lankischer Herkunft“ und „Tempelfest“.
+- **Gedenkanlässe mit LTTE-Bezug gibt der Autopilot nie frei, auch nicht als Bericht.** Die Namensliste galt nur für
+  Termine; ein Bericht über eine Gedenkfeier, der „LTTE“ nicht nennt, wäre durchgegangen. Ein Mensch entscheidet.
 - **Kinoquelle OV Kinos (ganz Deutschland).** CinemaxX, UFA und Traumpalast fehlten: „Irandu Vaanam“ lief am 01.01. in
   zwölf deutschen Kinos, der Radar sah davon nur einen Teil. ovkinos.de nennt alle tamilischen Vorstellungen mit
   Uhrzeit auf einer Seite; robots.txt sperrt nur `/api/` und `/admin/`, beides ruft der Radar nie ab. Ungewisse
