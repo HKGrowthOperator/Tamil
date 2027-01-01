@@ -833,6 +833,19 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   }
   .neben.karten .titel, .rubrikblock .karte .titel { font-size: 20px; line-height: 1.2; }
 }
+/* Kein Loch in der letzten Reihe („Nichts ist leer“): Geht die Zahl nicht durch drei auf, stehen die ersten zwei oder
+   vier Karten größer zu zweit, der Rest zu dritt (5 = 2 + 3, 7 = 4 + 3, 8 = 2 + 6). Zwei Spalten: die erste über beide. */
+@media (min-width: 600px) and (max-width: 767px) {
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(2n+3):last-child) > :first-child { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) {
+  .karten--raster:not(:has(> [hidden])):is(:has(> :nth-child(3n+5):last-child), :has(> :nth-child(3n+7):last-child)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .karten--raster:not(:has(> [hidden])):is(:has(> :nth-child(3n+5):last-child), :has(> :nth-child(3n+7):last-child)) > * { grid-column: span 2; }
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+5):last-child) > :nth-child(-n+2),
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+7):last-child) > :nth-child(-n+4) { grid-column: span 3; }
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+5):last-child) > :nth-child(-n+2) .titel,
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+7):last-child) > :nth-child(-n+4) .titel { font-size: 22px; }
+}
 /* Tablet ab 768 px: Kartenraster in drei Spalten (3, 6, 9 und 12 Karten gehen auf), Reihen aus drei Karten nebeneinander,
    „Diese Woche“ mit je einer Karte für Kino und Termine ebenso (4.5.0; vorher blieb rechts unten ein Loch) */
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1226,6 +1239,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .rezept-zutaten label { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 9px 0; cursor: pointer; }
 .rezept-zutaten input { width: 20px; height: 20px; flex: none; margin: 3px 0 0; accent-color: var(--rot); cursor: pointer; }
 .rezept-zutaten li.ist-ab { color: var(--leise); text-decoration: line-through; }
+.rezept-zutaten li.ist-fest label > span::after { content: " (nicht umgerechnet)"; font-size: 15px; color: var(--leise); }
 .rezept-leiste { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; }
 .rezept-menge { display: flex; align-items: center; gap: 8px; }
 .rezept-menge output { min-width: 6.2em; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }

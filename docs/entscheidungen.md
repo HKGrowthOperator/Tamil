@@ -44,6 +44,8 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Rezepte zum Mitkochen** (`inc/rezept.php`, `rezept.js`). · Vorbild Milk Street: Portionen und Übersicht beim Kochen. · Zutaten abhaken (echte
   Kästchen, auch per Tastatur; vorher nur Mausklick), Mengen umrechnen nur, wo der Text „für 4 Personen“ sagt, Bildschirm anlassen auf Knopfdruck.
   Zeiten rechnen wir nicht um und sagen das. Gespeichert wird nichts.
+- **Kein Loch in der letzten Kartenreihe.** · „Nichts ist leer“: Bei 5, 7, 8 … Karten stehen die ersten zwei oder vier größer zu zweit, der Rest zu
+  dritt. Reines CSS (`.karten--raster`), gilt für Themen, Suche, Rubriken und Merkliste.
 - **Seite „Tamilische Feste“ (`/feste/`).** · „Wann ist Pongal?“ ist eine Frage, die jedes Jahr wiederkommt. · Tage ab Werk für 2027, weitere
   Jahre im Customizer (Allgemein). Ohne künftiges Fest verschwinden die Verweise, und die Redaktion wird vorher erinnert.
 - **Hausanzeige in kurzen Texten bleibt** (Vorschlag aus dem Magazin-Vergleich: unter 150 Wörtern weglassen). · F3 ist bestätigt und gilt,

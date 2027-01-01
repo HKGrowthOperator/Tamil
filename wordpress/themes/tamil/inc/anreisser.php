@@ -231,9 +231,18 @@ function tamil_zeilen( array $ids, array $opt = array() ): string {
 	if ( 1 === count( $ids ) ) { // steht ab 768 px quer über die Breite und braucht dort ein größeres Bild
 		$opt['sizes'] = $opt['sizes'] ?? '(min-width: 1024px) 690px, (min-width: 768px) 57vw, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)';
 	}
-	$html = '<ul class="karten karten--raster' . ( 1 === count( $ids ) ? ' karten--eins' : '' ) . '">';
+	$html  = '<ul class="karten karten--raster' . ( 1 === count( $ids ) ? ' karten--eins' : '' ) . '">';
+	$rest  = count( $ids ) % 3; // geht die Reihe nicht auf, stehen die ersten zwei oder vier zu zweit (theme.css, .karten--raster)
+	$gross = count( $ids ) < 5 || ! $rest ? 0 : ( 2 === $rest ? 2 : 4 );
 	foreach ( array_values( $ids ) as $i => $id ) {
-		$html .= tamil_anr_zeile( (int) $id, array_merge( $opt, array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) ) ) );
+		$html .= tamil_anr_zeile(
+			(int) $id,
+			array_merge(
+				$i < $gross ? array( 'sizes' => '(min-width: 1024px) 588px, (min-width: 768px) calc(50vw - 32px), calc(100vw - 32px)' ) : array(),
+				$opt,
+				array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) )
+			)
+		);
 	}
 	return $html . '</ul>';
 }
