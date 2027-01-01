@@ -28,6 +28,8 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Kandidaturen und Wahlen vor Ort sind heikel:** „Tamilin kandidiert für den Kantonsrat“ wäre auf dem Testsystem ohne
+  Mensch online gegangen, obwohl Politik immer von Hand läuft. Vereinswahlen bleiben frei.
 - **Autopilot (nur Testsystem, Umfang „weit“):** Der Hinweis „Neue Quelle: …“ hält nicht mehr an. Meldete ein zweites
   Haus dasselbe, während der Entwurf wartete, blieb der Beitrag liegen; gerade bei den großen Themen. Eine Absage in der
   neuen Quelle hält weiter an. Ebenso gehen Kurzmeldungen durch, in denen nur Belegtes steht.

@@ -53,7 +53,11 @@ _HEIKEL_RE = re.compile(
     r"extremis\w+|hetze|zwangs(?:heirat|ehe)\w*|beschneidung\w*|depression(?:en)?|suizid\w*|selbstmord\w*|"
     r"staatspräsident\w*|bundespräsident\w*|bundeskanzler\w*|bundesrat|bundesrät\w+|nationalrat|nationalrät\w+|"
     r"ständerat|ständerät\w+|bundestag\w*|"
-    r"landtag\w*|abgeordnete\w*|dissanayake|"
+    r"landtag\w*|abgeordnete\w*|dissanayake|kantonsr[aä]t\w*|gro(?:ss|ß)r[aä]t\w*|"
+    # Kandidaturen und Wahlen vor Ort; „zum Vorsitzenden gewählt“ im Verein bleibt frei
+    r"kandidier\w*|spitzenkandidat\w*|listenplatz|stichwahl\w*|in den (?:stadt|gemeinde|kreis|bezirks)rat gewählt|"
+    r"(?:kommunal|gemeinde|gemeinderats|stadtrats|bürgermeister|oberbürgermeister|landrats|bezirks|"
+    r"integrationsrats|ausländerbeirats|europa|präsidentschafts|parlaments|nationalrats|regierungsrats)wahl\w*|glp|"
     r"afd|cdu|csu|spd|fdp|svp|fpö|övp|spö|bjp|dmk|aiadmk|tvk)\b", re.I)
 # Dasselbe, aber auch übliche Filmhandlung: zählt nicht bei Beiträgen der Rubrik Kino („jagt einen Drogenboss“). Trifft
 # es einen Schauspieler wirklich, stehen Polizei, Gericht oder Festnahme mit im Text und greifen weiter.

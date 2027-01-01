@@ -36,3 +36,14 @@ def test_filmhandlung_ist_kein_verbrechen():
 ])
 def test_harmloses_bleibt_frei(text):
     assert sensibel_treffer(text) == ""
+
+
+def test_kandidaturen_und_wahlen_vor_ort_sind_heikel_vereinswahlen_nicht():
+    from news_radar.agents.factcheck import sensibel_treffer as treffer
+
+    for text in ("Zürcher Tamilin kandidiert für den Kantonsrat", "Tamile in den Stadtrat gewählt", "Kandidatin zur Kommunalwahl",
+                 "Neue Großrätin mit tamilischen Wurzeln", "Oberbürgermeisterwahl: Tamile tritt an"):
+        assert treffer(text), text
+    for text in ("Priya Nathan zur Vorsitzenden des Tamilvereins gewählt", "Oberbürgermeister gratuliert zum Tempelfest",
+                 "Der Stadtrat besucht die Tamilschule", "Große Auswahl an Gewürzen", "Gemeinderat vergibt Integrationspreis"):
+        assert not treffer(text), text
