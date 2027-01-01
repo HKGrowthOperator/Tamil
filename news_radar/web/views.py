@@ -18,7 +18,7 @@ from ..workflow import costs, repo
 from ..publisher import inhalt_fuer_wp, voruebergehend  # Vorschau wie veröffentlicht (Nachtrag: mit Vermerk)
 from ..render import sanitize_html
 from ..store import OPEN_STATES, PUBLISHABLE, STATUSES, TRANSITIONS, ConflictError
-from ..wordpress import TamilRadarClient, slugify
+from ..wordpress import TamilRadarClient, VonHandGeaendert, slugify
 from . import anmelden, client_ip, get_store, gleich
 from .rechte import pruefe, recht_noetig
 
@@ -737,10 +737,14 @@ def korrektur(draft_id: int):
         return zurueck
     try:
         schalter.pruefen(store, "website")  # unmittelbar vor dem Aufruf an WordPress
-        wp.update(row["uid"], korrektur_payload(row))
+        wp.update(row["uid"], {**korrektur_payload(row), "nur_unberuehrt": request.form.get("ueberschreiben") != "1"})
     except schalter.Gestoppt as exc:
         flash(_angehalten_meldung(exc.sperre, "Nichts an WordPress gesendet, online steht die alte Fassung."), "fehler")
         return zurueck
+    except VonHandGeaendert:
+        flash("Dieser Beitrag wurde direkt in WordPress geändert – nichts übertragen. Bitte beide Fassungen vergleichen; "
+              "„Trotzdem überschreiben“ ersetzt den Text auf der Website.", "fehler")
+        return redirect(url_for("ui.entwurf", draft_id=draft_id, handarbeit=1))
     except Exception as exc:  # noqa: BLE001
         log.exception("Korrektur fehlgeschlagen")
         flash(f"WordPress-Fehler: {str(exc)[:200]} – bitte den Beitrag ansehen und noch einmal übertragen.", "fehler")

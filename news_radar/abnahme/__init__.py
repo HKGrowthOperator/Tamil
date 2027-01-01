@@ -455,7 +455,8 @@ def _wp_timeout(ctx, sz: Szenario, now: datetime) -> dict:
         def request(self, method, url, timeout=None, json=None, **kw):
             uid = json["meta"]["radar_uid"]
             if uid in self.posts:
-                return Resp(409, {"data": {"status": 409, "id": self.posts[uid], "link": "https://www.tamil.de/p/"}})
+                return Resp(409, {"data": {"status": 409, "id": self.posts[uid], "beitrag_status": "publish",
+                                             "link": "https://www.tamil.de/p/"}})
             self.posts[uid] = 700 + len(self.posts)
             if self.verloren:
                 self.verloren = False

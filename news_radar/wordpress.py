@@ -112,11 +112,26 @@ class WordPress:
         return f"{base}/wp-admin/post.php?post={post['id']}&action=edit"
 
 
+class UnklareAntwort(requests.RequestException):
+    """Die Website antwortet mit „ok“, aber nicht als Plugin (Wartungsseite, Zwischenspeicher, fremde Anmeldung): ob der
+    Beitrag dort liegt, ist offen. Vorübergehend; der nächste Versuch erkennt ihn an der Kennung."""
+
+
+class VonHandGeaendert(RuntimeError):
+    """Jemand hat Titel, Text oder Teaser in WordPress geändert; nichts wurde überschrieben."""
+
+
+def _beitrag(was: str, code: int, data: dict) -> dict:
+    if not isinstance(data.get("id"), int) or data["id"] <= 0:
+        raise UnklareAntwort(f"WordPress {was} -> {code} ohne Beitrag: {str(data)[:200]}")
+    return data
+
+
 class TamilRadarClient:
     """Plugin-Pfad (tamil-radar/v1): ein Aufruf legt Beitrag, Bild, Kategorie, Schlagworte, Meta und SEO an.
 
     Dubletten erkennt das Plugin an `meta.radar_uid` (409) – `create()` liefert dann {"duplikat": True, "id", "link",
-    "edit_link"}, statt zu werfen. Alles andere ≥ 400 wirft RuntimeError wie der Core-Client.
+    "edit_link", "status", "von_hand"}, statt zu werfen. Alles andere ≥ 400 wirft RuntimeError wie der Core-Client.
     """
 
     def __init__(self, base_url: str, user: str, app_password: str, session: requests.Session | None = None):
@@ -135,7 +150,7 @@ class TamilRadarClient:
         return resp.status_code, data if isinstance(data, dict) else {"data": data}
 
     def status(self) -> dict | None:
-        """None, wenn das Plugin nicht antwortet (dann greift der Core-Client)."""
+        """None, wenn das Plugin nicht antwortet."""
         try:
             code, data = self._req("GET", "status")
         except requests.RequestException as exc:
@@ -147,21 +162,26 @@ class TamilRadarClient:
         code, data = self._req("POST", "beitrag", json=payload)
         if code == 409:
             extra = data.get("data") if isinstance(data.get("data"), dict) else {}
-            return {"duplikat": True, "id": extra.get("id"), "link": extra.get("link"), "edit_link": extra.get("edit_link")}
+            return {"duplikat": True, "id": extra.get("id"), "link": extra.get("link"), "edit_link": extra.get("edit_link"),
+                    "status": extra.get("beitrag_status"), "von_hand": bool(extra.get("von_hand"))}
         if code >= 400:
             raise RuntimeError(f"WordPress POST beitrag -> {code}: {str(data)[:300]}")
-        return data
+        return _beitrag("POST beitrag", code, data)
 
     def get(self, uid: str) -> dict | None:
         code, data = self._req("GET", f"beitrag/{quote(uid, safe='')}")
-        return data if code == 200 else None
+        return _beitrag("GET beitrag", code, data) if code == 200 else None
 
     def update(self, uid: str, payload: dict) -> dict:
+        """Mit `nur_unberuehrt` schreibt das Plugin nur, wenn niemand den Beitrag in WordPress geändert hat, sonst
+        VonHandGeaendert."""
         # uid als ein Pfadsegment: Adressen als uid („https://…/:story-12“) dürfen den Pfad nicht verändern
         code, data = self._req("PUT", f"beitrag/{quote(uid, safe='')}", json=payload)
+        if code == 409 and data.get("code") == "tamil_radar_von_hand":
+            raise VonHandGeaendert("Der Beitrag wurde in WordPress von Hand geändert")
         if code >= 400:
             raise RuntimeError(f"WordPress PUT beitrag/{uid} -> {code}: {str(data)[:300]}")
-        return data
+        return _beitrag(f"PUT beitrag/{uid}", code, data)
 
     def edit_link(self, post: dict) -> str:
         return post.get("edit_link") or f"{self.base}/wp-admin/post.php?post={post.get('id')}&action=edit"
@@ -284,8 +304,9 @@ VORGANG_RE = re.compile(r"T\d{6}-[A-HJ-NP-Z2-9]{5}")
 VZ_VORGANG_RE = re.compile(r"V\d{6}-[A-HJ-NP-Z2-9]{5}")  # Verzeichnis (F2): V + Datum + fünf Zeichen
 
 
-def make_client(base_url: str, user: str, app_password: str, session: requests.Session | None = None):
-    """Plugin-Client, wenn das Tamil.de-Plugin antwortet, sonst der Core-REST-Client.
+def make_client(base_url: str, user: str, app_password: str, session: requests.Session | None = None,
+                ohne_plugin: bool = False):
+    """Client des Plugins tamil-radar. Der Core-REST-Client nur mit `ohne_plugin` (RADAR_WP_OHNE_PLUGIN=an).
 
     Ist die Website gerade nicht erreichbar (Neustart, Wartung) oder lehnt sie die Anmeldung ab, wirft das einen ConnectionError, statt auf den Core-Weg
     auszuweichen: der legt Beiträge ohne Kennung, Bildnachweis und Termindaten an, und der nächste Lauf doppelt sie."""
@@ -300,4 +321,8 @@ def make_client(base_url: str, user: str, app_password: str, session: requests.S
         raise requests.ConnectionError(f"Website lehnt die Anmeldung ab (Status {code}) – WP_USER und WP_APP_PASSWORD prüfen")
     if client.status() is not None:
         return client
-    return WordPress(base_url, user, app_password, session)
+    if ohne_plugin:
+        return WordPress(base_url, user, app_password, session)
+    # Bis 01.01.2027 schrieb der Radar hier still über die Core-REST; war das Plugin nur kurz aus oder kam eine
+    # Wartungsseite, entstand ein Beitrag ohne Kennung und beim nächsten Lauf ein zweiter.
+    raise requests.ConnectionError(f"Plugin tamil-radar antwortet nicht (Status {code}) – in WordPress unter Plugins prüfen")

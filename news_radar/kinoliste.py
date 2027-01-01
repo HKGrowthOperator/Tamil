@@ -87,7 +87,7 @@ def veroeffentlichte_aendern(store, row: dict, fakten: dict, fingerprint: str, n
 def uebertragen(settings, store, wp=None) -> int:
     """Vorgemerkte Kinolisten auf die Website bringen; gibt die Zahl der aktualisierten Beiträge zurück."""
     from . import autopilot
-    from .publisher import korrektur_payload, make_wordpress, voruebergehend
+    from .publisher import aktualisieren, korrektur_payload, make_wordpress, voruebergehend
     from .wordpress import TamilRadarClient
     from .workflow import repo
 
@@ -111,7 +111,7 @@ def uebertragen(settings, store, wp=None) -> int:
         row = store.get_draft(draft_id)
         try:
             schalter.pruefen(store, "website")  # unmittelbar vor dem Aufruf an WordPress
-            wp.update(row["uid"], korrektur_payload(row))
+            post = aktualisieren(wp, row["uid"], korrektur_payload(row))
         except schalter.Gestoppt:
             return n
         except Exception as exc:  # noqa: BLE001 – Störung: bleibt vorgemerkt, der nächste Lauf versucht es wieder
@@ -124,7 +124,8 @@ def uebertragen(settings, store, wp=None) -> int:
             continue
         repo.aktion(store, wer="dienst", aktion=UEBERTRAGEN, draft_id=draft_id, story_id=row.get("story_id"),
                     fassung=repo.fassung_hash(row), wp_post_id=row["wp_post_id"], kanal="website", ausloeser="dienst",
-                    notiz="neue Spielorte")
+                    notiz="neue Spielorte" + ("; Text in WordPress von Hand geändert, bleibt stehen"
+                                              if post.get("handarbeit") else ""))
         store.event("kinoliste_uebertragen", id=draft_id, titel=row["titel"], wp_post_id=row["wp_post_id"])
         n += 1
     return n

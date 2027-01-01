@@ -180,6 +180,7 @@ class Settings:
     wp_url: str = ""
     wp_user: str = ""
     wp_app_password: str = ""
+    wp_ohne_plugin: bool = False  # RADAR_WP_OHNE_PLUGIN=an: Core-REST, wenn tamil-radar nicht antwortet
     wp_post_status: str = "pending"
     wp_seo_meta: str = "none"  # rankmath | yoast | none
     notify_webhook: str = ""
@@ -342,6 +343,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         wp_url=env("WP_URL", "").rstrip("/"),
         wp_user=env("WP_USER", ""),
         wp_app_password=env("WP_APP_PASSWORD", ""),
+        wp_ohne_plugin=env("RADAR_WP_OHNE_PLUGIN", "").strip().lower() == "an",
         wp_post_status=env("WP_POST_STATUS", "publish") or "publish",
         wp_seo_meta=(env("WP_SEO_META", "none") or "none").lower(),
         notify_webhook=env("NOTIFY_WEBHOOK_URL", ""),

@@ -12,6 +12,14 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende
   Antwort hält an. Die erweiterte Wortliste gilt daneben weiter und lässt sich durch ein „nein“ nicht aufheben. Entwürfe,
   die vorher geprüft wurden, bleiben beim Menschen. Gilt auch für den Agent-Modus (Feld `heikel` im Block `pruefung`).
+- **Handarbeit in WordPress bleibt stehen.** · Befund: Die selbst wachsende Kinoliste setzte einen dort verbesserten Titel
+  und Text wieder auf die Fassung des Radars. · Das Plugin merkt sich seine letzte Fassung und erkennt Änderungen; dann
+  gehen nur noch Spielzeiten und Termindaten hinaus. „Korrektur übertragen“ im Cockpit fragt vorher nach.
+- **„Veröffentlicht“ nur mit Beitrag.** · Eine Wartungsseite mit Status 200 galt als Erfolg; eine Freigabe, zu der es nur
+  einen Entwurf gab, blieb offline. Beides behoben. Ein Beitrag im WordPress-Papierkorb kommt nicht als zweiter zurück,
+  und gleichzeitige Aufrufe legen nur einen an.
+- **Ohne Antwort des Plugins wartet der Radar,** statt still über die Core-REST zu schreiben (Beitrag ohne Kennung,
+  Bildnachweis und Termin, beim nächsten Lauf doppelt). Alter Weg nur mit `RADAR_WP_OHNE_PLUGIN=an`.
 - **Sicherung außerhalb des Servers (aus, bis ein Speicher eingetragen ist).** · Befund: Datenbank und Sicherung liegen auf
   demselben Volume. · Täglich eine geprüfte Kopie in einen S3-Speicher (`SICHERUNG_S3_*`), feste Plätze statt Löschen.
 

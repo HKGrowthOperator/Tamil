@@ -102,7 +102,7 @@ class FakePlugin(publisher.TamilRadarClient):
     def create(self, payload):
         self.created.append(payload)
         if self.duplikat:
-            return {"duplikat": True, "id": 7, "link": "https://www.tamil.de/alt/", "edit_link": "https://www.tamil.de/wp-admin/post.php?post=7&action=edit"}
+            return {"duplikat": True, "id": 7, "link": "https://www.tamil.de/alt/", "edit_link": "https://www.tamil.de/wp-admin/post.php?post=7&action=edit", "status": "publish"}
         return {"id": 200 + len(self.created), "status": payload["status"], "link": f"https://www.tamil.de/{payload['slug']}/",
                 "edit_link": f"https://www.tamil.de/wp-admin/post.php?post={200 + len(self.created)}&action=edit"}
 
@@ -177,7 +177,7 @@ def test_timeout_after_successful_post_does_not_create_a_second_post(env):
                 uid = json["meta"]["radar_uid"]
                 if uid in self.posts:
                     pid = self.posts[uid]
-                    return Resp(409, {"code": "tamil_radar_duplicate", "data": {"status": 409, "id": pid,
+                    return Resp(409, {"code": "tamil_radar_duplicate", "data": {"status": 409, "id": pid, "beitrag_status": "publish",
                                                                                 "link": f"https://www.tamil.de/p{pid}/"}})
                 self.posts[uid] = 700 + len(self.posts)
                 assert json["meta"]["radar_story_id"] == 42
@@ -267,7 +267,10 @@ def test_website_weg_weicht_nicht_auf_den_core_weg_aus(env):
     for antwort in (requests.Timeout("x"), Resp(503), Resp(401), Resp(403)):
         with pytest.raises(requests.ConnectionError):
             make_client("https://www.tamil.de", "u", "p", Session(antwort))
-    assert isinstance(make_client("https://www.tamil.de", "u", "p", Session(Resp(404))), WordPress)
+    for code in (404, 200):  # Plugin aus oder eine fremde Seite statt der Antwort: nie still auf die Core-REST ausweichen
+        with pytest.raises(requests.ConnectionError, match="Plugin tamil-radar"):
+            make_client("https://www.tamil.de", "u", "p", Session(Resp(code)))
+    assert isinstance(make_client("https://www.tamil.de", "u", "p", Session(Resp(404)), ohne_plugin=True), WordPress)
 
 
 def test_abgebrochener_wordpress_entwurf_geht_nie_von_selbst_online(env):
@@ -295,3 +298,80 @@ def test_absage_nach_der_freigabe_haelt_den_termin_zurueck(env):
     assert "abgesagt" in store.get_draft(i)["fehler"]
     store._write("UPDATE drafts SET status = 'freigegeben', freigegeben_at = '2099-01-01T00:00:00+00:00' WHERE id = ?", (i,))
     assert publisher.publish_approved(settings, store, plugin)[0].status == "veroeffentlicht"  # Mensch hat neu freigegeben
+
+
+class Antworten:
+    """HTTP-Sitzung: gibt die Antworten der Reihe nach, merkt sich die Aufrufe."""
+
+    def __init__(self, *antworten):
+        self.antworten, self.aufrufe, self.headers, self.auth = list(antworten), [], {}, None
+
+    def request(self, methode, url, **k):
+        import json
+
+        self.aufrufe.append((methode, k.get("json")))
+        code, daten = self.antworten.pop(0)
+
+        class R:
+            status_code, text = code, str(daten)
+
+            def json(self):
+                if isinstance(daten, str):
+                    raise ValueError("kein JSON")
+                return json.loads(json.dumps(daten))
+        return R()
+
+
+def _plugin(*antworten):
+    from news_radar.wordpress import TamilRadarClient
+
+    http = Antworten(*antworten)
+    return TamilRadarClient("https://www.tamil.de", "u", "p", http), http
+
+
+@pytest.mark.parametrize("antwort", ["<html>Wartung</html>", {}, {"id": 0}, {"data": []}])
+def test_ok_ohne_beitrag_gilt_nicht_als_veroeffentlicht(env, antwort):
+    settings, store = env
+    did = seed(settings, store, "u1", "Unklar", "freigegeben")
+    wp, _ = _plugin((200, antwort))
+    assert [r.status for r in publisher.publish_approved(settings, store, wp)] == ["vertagt"]
+    assert store.get_draft(did)["status"] == "freigegeben" and not store.get_draft(did)["wp_post_id"]
+
+
+def _vorhanden(status, **mehr):
+    return 409, {"code": "tamil_radar_duplicate", "data": {"status": 409, "id": 7, "beitrag_status": status,
+                                                           "link": "https://www.tamil.de/x/", "edit_link": "e", **mehr}}
+
+
+def test_vorhandener_entwurf_geht_mit_der_freigabe_online(env):
+    settings, store = env
+    did = seed(settings, store, "v1", "Vorhanden", "freigegeben")
+    wp, http = _plugin(_vorhanden("draft"), (200, {"id": 7, "status": "publish", "link": "https://www.tamil.de/x/"}))
+    assert [r.status for r in publisher.publish_approved(settings, store, wp)] == ["veroeffentlicht"]
+    assert http.aufrufe[1][0] == "PUT" and http.aufrufe[1][1]["status"] == "publish" and http.aufrufe[1][1]["nur_unberuehrt"]
+    assert store.get_draft(did)["status"] == "veroeffentlicht"
+
+
+def test_handarbeit_bleibt_beim_veroeffentlichen_stehen(env):
+    settings, store = env
+    seed(settings, store, "v2", "Vorhanden", "freigegeben")
+    wp, http = _plugin(_vorhanden("draft"), (409, {"code": "tamil_radar_von_hand"}), (200, {"id": 7, "status": "publish"}))
+    assert [r.status for r in publisher.publish_approved(settings, store, wp)] == ["veroeffentlicht"]
+    assert set(http.aufrufe[2][1]) == {"meta", "status"}
+
+
+def test_beitrag_im_papierkorb_kommt_nicht_doppelt(env):
+    settings, store = env
+    did = seed(settings, store, "v3", "Weg", "freigegeben")
+    wp, http = _plugin(_vorhanden("trash"))
+    assert [r.status for r in publisher.publish_approved(settings, store, wp)] == ["fehler"]
+    assert "Papierkorb" in store.get_draft(did)["fehler"] and len(http.aufrufe) == 1
+
+
+def test_aelteres_plugin_ohne_status_wird_nachgefragt(env):
+    settings, store = env
+    seed(settings, store, "v4", "Alt", "freigegeben")
+    wp, http = _plugin((409, {"code": "tamil_radar_duplicate", "data": {"id": 7, "link": "l", "edit_link": "e"}}),
+                       (200, {"id": 7, "status": "publish"}))
+    assert [r.status for r in publisher.publish_approved(settings, store, wp)] == ["veroeffentlicht"]
+    assert [a[0] for a in http.aufrufe] == ["POST", "GET"]

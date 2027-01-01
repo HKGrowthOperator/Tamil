@@ -761,14 +761,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.pruefen:
             from .wordpress import TamilRadarClient
 
-            wp = make_wordpress(settings)
+            try:
+                wp = make_wordpress(settings)
+            except requests.RequestException as exc:
+                print(exc)
+                return 1
             if isinstance(wp, TamilRadarClient):
                 status = wp.status() or {}
                 print(f"Plugin tamil-radar {status.get('plugin')} · WordPress {status.get('wordpress')} · SEO {status.get('seo')}"
                       f" · darf veröffentlichen: {'ja' if status.get('kann_publish') else 'nein (Beiträge gehen als „ausstehend“)'}")
                 print("Kategorien: " + ", ".join(sorted(status.get("kategorien") or {})))
             else:
-                print("Plugin tamil-radar antwortet nicht – der Radar nutzt die Core-REST (ohne Meta, Termine und Kinoliste).")
+                print("Plugin tamil-radar antwortet nicht – der Radar nutzt wie eingestellt die Core-REST (ohne Meta, Termine und Kinoliste).")
             return 0
         with Store(settings.db_path) as store:
             print(pipeline.summary(publish_approved(settings, store, limit=50)))
