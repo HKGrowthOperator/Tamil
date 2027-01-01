@@ -1,0 +1,111 @@
+/**
+ * Prüfliste im Block-Editor: Kasten in der Seitenleiste und vor dem Veröffentlichen. Die Regeln stehen in
+ * includes/redaktion.php; hier wird nur der ungespeicherte Stand hingeschickt und die Antwort gezeigt.
+ */
+( function () {
+	'use strict';
+	const { createElement: el, useEffect, useState, Fragment } = wp.element;
+	const { useSelect } = wp.data;
+	const { PluginDocumentSettingPanel, PluginPrePublishPanel } = wp.editor;
+	const t = window.tamilSiteRedaktion;
+	const FELDER = [ 'standfirst', 'event_datum', 'event_ende', 'event_ort' ];
+
+	// Die Felder „Vorspann und Termin“ sind ein klassischer Kasten außerhalb des Editor-Speichers.
+	function felderLesen() {
+		const felder = {};
+		FELDER.forEach( ( name ) => {
+			const feld = document.getElementById( 'tamil-site-' + name );
+			if ( feld ) {
+				felder[ name ] = feld.value;
+			}
+		} );
+		return felder;
+	}
+
+	function useFelder() {
+		const [ felder, setzen ] = useState( felderLesen );
+		useEffect( () => {
+			const neu = ( e ) => {
+				if ( e.target && e.target.id && e.target.id.startsWith( 'tamil-site-' ) ) {
+					setzen( felderLesen() );
+				}
+			};
+			document.addEventListener( 'change', neu );
+			const spaeter = setTimeout( () => setzen( felderLesen() ), 1500 ); // der Kasten kommt nach dem Editor
+			return () => {
+				document.removeEventListener( 'change', neu );
+				clearTimeout( spaeter );
+			};
+		}, [] );
+		return felder;
+	}
+
+	function useListe() {
+		const felder = useFelder();
+		const stand = useSelect( ( select ) => {
+			const e = select( 'core/editor' );
+			return JSON.stringify( {
+				id: e.getCurrentPostId(),
+				titel: e.getEditedPostAttribute( 'title' ) || '',
+				inhalt: e.getEditedPostContent() || '',
+				kategorien: e.getEditedPostAttribute( 'categories' ) || [],
+				schlagwoerter: ( e.getEditedPostAttribute( 'tags' ) || [] ).length,
+				bild: e.getEditedPostAttribute( 'featured_media' ) || 0,
+				auszug: e.getEditedPostAttribute( 'excerpt' ) || '',
+			} );
+		}, [] );
+		const [ liste, setzen ] = useState( null );
+		const schluessel = stand + JSON.stringify( felder );
+		useEffect( () => {
+			let aktuell = true;
+			const warten = setTimeout( () => {
+				const { id, auszug, ...daten } = JSON.parse( stand );
+				if ( ! id ) {
+					return;
+				}
+				const f = Object.assign( {}, felder );
+				if ( ! ( f.standfirst || '' ).trim() ) {
+					f.standfirst = auszug;
+				}
+				wp.apiFetch( { path: '/tamil-site/v1/pruefung/' + id, method: 'POST', data: Object.assign( daten, { felder: f } ) } )
+					.then( ( r ) => aktuell && setzen( r ) )
+					.catch( () => {} ); // ohne Antwort bleibt die letzte Liste stehen
+			}, 900 );
+			return () => {
+				aktuell = false;
+				clearTimeout( warten );
+			};
+		}, [ schluessel ] );
+		return liste;
+	}
+
+	function Gruppe( { titel, punkte, rot } ) {
+		return punkte.length
+			? el( Fragment, null,
+				el( 'p', { style: { fontWeight: 600, margin: '8px 0 4px', color: rot ? '#b32d2e' : undefined } }, titel ),
+				el( 'ul', { style: { margin: '0 0 8px 18px', listStyle: 'disc' } }, punkte.map( ( p ) => el( 'li', { key: p.kurz + p.text }, p.text ) ) ) )
+			: null;
+	}
+
+	function Liste( { liste } ) {
+		if ( ! liste ) {
+			return el( 'p', null, t.laeuft );
+		}
+		if ( ! liste.length ) {
+			return el( 'p', null, t.gut );
+		}
+		return el( 'div', { className: 'tamil-pruefliste', 'aria-live': 'polite' },
+			el( Gruppe, { titel: t.fehlt, rot: true, punkte: liste.filter( ( p ) => p.art === 'fehlt' ) } ),
+			el( Gruppe, { titel: t.tipp, punkte: liste.filter( ( p ) => p.art !== 'fehlt' ) } ) );
+	}
+
+	wp.plugins.registerPlugin( 'tamil-pruefliste', {
+		icon: null,
+		render: function Pruefliste() {
+			const liste = useListe();
+			return el( Fragment, null,
+				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ) ),
+				el( PluginPrePublishPanel, { title: t.titel, initialOpen: true }, el( Liste, { liste } ) ) );
+		},
+	} );
+} )();

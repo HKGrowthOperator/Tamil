@@ -1,0 +1,450 @@
+<?php
+/**
+ * Hilfen für den Redaktionsalltag in WordPress:
+ *
+ *   Prüfliste      im Editor (Kasten rechts und vor dem Veröffentlichen) und als Spalte in der Beitragsliste: Was fehlt
+ *                  dem Beitrag noch? Sie weist nur hin und hält nichts auf.
+ *   Kopieren       „Als Entwurf kopieren“ in der Beitragsliste, für wiederkehrende Termine
+ *   Übersicht      Kasten „Tamil.de: Was ansteht“ auf der Startseite der Verwaltung
+ *
+ * Regeln stehen nur hier (tamil_site_pruefung()); der Editor fragt sie über REST mit dem ungespeicherten Stand ab.
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Angaben eines gespeicherten Beitrags für die Prüfliste.
+ *
+ * @return array{titel:string,inhalt:string,kategorien:int[],schlagwoerter:int,bild:int,felder:array<string,string>,id:int}
+ */
+function tamil_site_pruefung_angaben( WP_Post $post ): array {
+	$felder = array();
+	foreach ( array( 'standfirst', 'event_datum', 'event_ende', 'event_ort', 'bild_credit', 'bild_origin' ) as $feld ) {
+		$felder[ $feld ] = (string) get_post_meta( $post->ID, $feld, true );
+	}
+	if ( '' === trim( $felder['standfirst'] ) ) {
+		$felder['standfirst'] = $post->post_excerpt;
+	}
+	$tags = get_the_terms( $post->ID, 'post_tag' );
+	$kats = get_the_terms( $post->ID, 'category' );
+	return array(
+		'id'            => (int) $post->ID,
+		'titel'         => $post->post_title,
+		'inhalt'        => $post->post_content,
+		'kategorien'    => is_array( $kats ) ? array_map( 'intval', wp_list_pluck( $kats, 'term_id' ) ) : array(),
+		'schlagwoerter' => is_array( $tags ) ? count( $tags ) : 0,
+		'bild'          => (int) get_post_thumbnail_id( $post ),
+		'felder'        => $felder,
+	);
+}
+
+/**
+ * Was fehlt dem Beitrag? „fehlt“ sollte vor dem Erscheinen behoben sein, „tipp“ macht ihn besser.
+ *
+ * @param array<string,mixed> $a Angaben wie aus tamil_site_pruefung_angaben().
+ * @return array<int,array{art:string,kurz:string,text:string}>
+ */
+function tamil_site_pruefung( array $a ): array {
+	$liste  = array();
+	$melden = static function ( string $art, string $kurz, string $text ) use ( &$liste ): void {
+		$liste[] = array(
+			'art'  => $art,
+			'kurz' => $kurz,
+			'text' => $text,
+		);
+	};
+	$titel  = trim( wp_strip_all_tags( (string) $a['titel'] ) );
+	$felder = (array) $a['felder'];
+	$feld   = static fn( string $name ): string => trim( (string) ( $felder[ $name ] ?? '' ) );
+
+	if ( '' === $titel ) {
+		$melden( 'fehlt', __( 'Überschrift', 'tamil-site' ), __( 'Es fehlt eine Überschrift.', 'tamil-site' ) );
+	} elseif ( mb_strlen( $titel ) > 100 ) {
+		/* translators: %d: Anzahl Zeichen */
+		$melden( 'tipp', __( 'lange Überschrift', 'tamil-site' ), sprintf( __( 'Die Überschrift hat %d Zeichen. Bis etwa 100 bleibt sie in den Karten und bei Google vollständig.', 'tamil-site' ), mb_strlen( $titel ) ) );
+	}
+
+	$ohne  = (int) get_option( 'default_category' );
+	$kats  = array_map( 'intval', (array) $a['kategorien'] );
+	$echte = array_filter( $kats, static fn( int $id ): bool => ! ( $id === $ohne && in_array( (string) get_term_field( 'slug', $id, 'category' ), array( 'uncategorized', 'allgemein', 'unkategorisiert' ), true ) ) );
+	if ( ! $echte ) {
+		$melden( 'fehlt', __( 'Rubrik', 'tamil-site' ), __( 'Keine Rubrik gewählt. Ohne sie erscheint der Beitrag in keiner Rubrik der Website.', 'tamil-site' ) );
+	}
+
+	if ( '' === $feld( 'standfirst' ) ) {
+		$melden( 'tipp', __( 'Vorspann', 'tamil-site' ), __( 'Kein Vorspann. Zwei Sätze unter der Überschrift erscheinen auch bei Google und in WhatsApp-Vorschauen.', 'tamil-site' ) );
+	}
+
+	$bild = (int) $a['bild'];
+	if ( ! $bild || ! wp_attachment_is_image( $bild ) ) {
+		$melden( 'fehlt', __( 'Beitragsbild', 'tamil-site' ), __( 'Kein Beitragsbild. Die Website zeigt dann ein Symbolbild, und der Beitrag kommt nicht in den großen Aufmacher.', 'tamil-site' ) );
+	} else {
+		$breite = (int) ( wp_get_attachment_metadata( $bild )['width'] ?? 0 );
+		if ( $breite && $breite < 960 ) {
+			/* translators: %d: Breite in Pixeln */
+			$melden( 'tipp', __( 'kleines Bild', 'tamil-site' ), sprintf( __( 'Das Beitragsbild ist nur %d Pixel breit. Für den Aufmacher der Startseite braucht es 960, für Google Discover 1200.', 'tamil-site' ), $breite ) );
+		}
+		if ( '' === trim( (string) get_post_meta( $bild, '_wp_attachment_image_alt', true ) ) ) {
+			$melden( 'tipp', __( 'Alternativtext', 'tamil-site' ), __( 'Dem Beitragsbild fehlt der Alternativtext (kurz beschreiben, was zu sehen ist). Er hilft blinden Lesern und der Google-Bildersuche.', 'tamil-site' ) );
+		}
+		if ( '' === trim( (string) wp_get_attachment_caption( $bild ) ) && '' === $feld( 'bild_credit' ) && 'ki' !== $feld( 'bild_origin' ) ) {
+			$melden( 'fehlt', __( 'Bildnachweis', 'tamil-site' ), __( 'Dem Beitragsbild fehlt der Bildnachweis. Bitte in der Mediathek als Beschriftung eintragen, zum Beispiel „Foto: Name“.', 'tamil-site' ) );
+		}
+	}
+
+	$text    = wp_strip_all_tags( str_replace( '<', ' <', strip_shortcodes( (string) $a['inhalt'] ) ) );
+	$woerter = (int) preg_match_all( '/[\p{L}\p{M}\p{N}]+/u', $text );
+	if ( 0 === $woerter ) {
+		$melden( 'fehlt', __( 'Text', 'tamil-site' ), __( 'Der Beitrag hat noch keinen Text.', 'tamil-site' ) );
+	}
+	if ( 0 === (int) $a['schlagwoerter'] ) {
+		$melden( 'tipp', __( 'Schlagwörter', 'tamil-site' ), __( 'Keine Schlagwörter. Zwei bis fünf (Personen, Orte, Filme) verbinden ihn unter „Weiterlesen“ mit ähnlichen Beiträgen.', 'tamil-site' ) );
+	}
+
+	$events = get_term_by( 'slug', 'events', 'category' );
+	$datum  = $feld( 'event_datum' );
+	$ende   = $feld( 'event_ende' );
+	if ( '' === $datum && $events && in_array( (int) $events->term_id, $kats, true ) ) {
+		$melden( 'tipp', __( 'Termin', 'tamil-site' ), __( 'Rubrik Events, aber kein Beginn eingetragen. Ohne Datum steht der Beitrag nicht im Veranstaltungskalender.', 'tamil-site' ) );
+	}
+	if ( '' !== $datum && '' === $feld( 'event_ort' ) ) {
+		$melden( 'fehlt', __( 'Veranstaltungsort', 'tamil-site' ), __( 'Der Termin hat keinen Ort.', 'tamil-site' ) );
+	}
+	if ( '' !== $datum && '' !== $ende && str_replace( 'T', ' ', $ende ) < str_replace( 'T', ' ', $datum ) ) {
+		$melden( 'fehlt', __( 'Ende vor Beginn', 'tamil-site' ), __( 'Das Ende des Termins liegt vor dem Beginn.', 'tamil-site' ) );
+	}
+
+	// Verweise auf ein Testsystem oder die alte Adresse www.tamil.de/wp-content bleiben nach dem Umzug tot.
+	$host = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	if ( preg_match_all( '#(?:href|src)=["\']https?://([^/"\']+)#i', (string) $a['inhalt'], $m ) ) {
+		foreach ( array_unique( array_map( 'strtolower', (array) preg_replace( '/:\d+$/', '', $m[1] ) ) ) as $ziel ) {
+			if ( $ziel !== $host && preg_match( '/(^|\.)sslip\.io$|^localhost|^127\.0\.0\.1/', $ziel ) ) {
+				/* translators: %s: Adresse */
+				$melden( 'fehlt', __( 'Testadresse', 'tamil-site' ), sprintf( __( 'Im Text steht ein Link auf eine Testadresse (%s).', 'tamil-site' ), $ziel ) );
+			}
+		}
+	}
+	/**
+	 * Punkte der Prüfliste ergänzen oder streichen.
+	 *
+	 * @param array<int,array{art:string,kurz:string,text:string}> $liste Punkte.
+	 * @param array<string,mixed>                                  $a     Angaben des Beitrags.
+	 */
+	return (array) apply_filters( 'tamil_site_pruefung', $liste, $a );
+}
+
+/* ---- Editor ------------------------------------------------------------------------------ */
+
+/**
+ * REST: Prüfliste für den ungespeicherten Stand des Editors.
+ */
+function tamil_site_pruefung_route(): void {
+	register_rest_route(
+		'tamil-site/v1',
+		'/pruefung/(?P<id>\d+)',
+		array(
+			'methods'             => 'POST',
+			'callback'            => static function ( WP_REST_Request $r ) {
+				$post = get_post( (int) $r['id'] );
+				if ( ! $post || 'post' !== $post->post_type ) {
+					return new WP_Error( 'tamil_site_kein_beitrag', __( 'Beitrag nicht gefunden.', 'tamil-site' ), array( 'status' => 404 ) );
+				}
+				$a = tamil_site_pruefung_angaben( $post );
+				foreach ( array(
+					'titel'  => 'titel',
+					'inhalt' => 'inhalt',
+				) as $feld => $ziel ) {
+					if ( is_string( $r[ $feld ] ) ) {
+						$a[ $ziel ] = $r[ $feld ];
+					}
+				}
+				if ( is_array( $r['kategorien'] ) ) {
+					$a['kategorien'] = array_map( 'absint', $r['kategorien'] );
+				}
+				if ( null !== $r['schlagwoerter'] ) {
+					$a['schlagwoerter'] = absint( $r['schlagwoerter'] );
+				}
+				if ( null !== $r['bild'] ) {
+					$a['bild'] = absint( $r['bild'] );
+				}
+				foreach ( is_array( $r['felder'] ) ? $r['felder'] : array() as $name => $wert ) {
+					if ( isset( $a['felder'][ $name ] ) && is_string( $wert ) ) {
+						$a['felder'][ $name ] = $wert;
+					}
+				}
+				return new WP_REST_Response( tamil_site_pruefung( $a ) );
+			},
+			'permission_callback' => static fn( WP_REST_Request $r ): bool => current_user_can( 'edit_post', (int) $r['id'] ),
+		)
+	);
+}
+add_action( 'rest_api_init', 'tamil_site_pruefung_route' );
+
+function tamil_site_pruefung_editor(): void {
+	if ( 'post' !== get_current_screen()->post_type ) {
+		return;
+	}
+	$js = 'assets/redaktion.js';
+	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
+	wp_localize_script(
+		'tamil-site-redaktion',
+		'tamilSiteRedaktion',
+		array(
+			'titel'  => __( 'Prüfliste', 'tamil-site' ),
+			'gut'    => __( 'Alles da. Der Beitrag kann erscheinen.', 'tamil-site' ),
+			'fehlt'  => __( 'Fehlt noch', 'tamil-site' ),
+			'tipp'   => __( 'Noch besser mit', 'tamil-site' ),
+			'laeuft' => __( 'Wird geprüft …', 'tamil-site' ),
+		)
+	);
+}
+add_action( 'enqueue_block_editor_assets', 'tamil_site_pruefung_editor' );
+
+/* ---- Beitragsliste ----------------------------------------------------------------------- */
+
+/**
+ * Spalten „Termin“ und „Prüfliste“.
+ *
+ * @param array<string,string> $spalten Spalten.
+ * @return array<string,string>
+ */
+function tamil_site_liste_spalten( $spalten ): array {
+	$spalten                   = (array) $spalten;
+	$spalten['tamil_termin']   = __( 'Termin', 'tamil-site' );
+	$spalten['tamil_pruefung'] = __( 'Prüfliste', 'tamil-site' );
+	return $spalten;
+}
+add_filter( 'manage_post_posts_columns', 'tamil_site_liste_spalten' );
+
+function tamil_site_liste_spalte( string $spalte, int $post_id ): void {
+	if ( 'tamil_termin' === $spalte ) {
+		$datum = (string) get_post_meta( $post_id, 'event_datum', true );
+		$ts    = '' !== $datum ? date_create_immutable( $datum, wp_timezone() ) : false;
+		echo $ts ? esc_html( wp_date( strlen( $datum ) > 10 ? 'd.m.Y, H:i' : 'd.m.Y', $ts->getTimestamp() ) ) : '<span aria-hidden="true">–</span>';
+		return;
+	}
+	$post = 'tamil_pruefung' === $spalte ? get_post( $post_id ) : null;
+	if ( ! $post ) {
+		return;
+	}
+	$liste = tamil_site_pruefung( tamil_site_pruefung_angaben( $post ) );
+	$kurz  = static fn( string $art ): string => implode( ', ', wp_list_pluck( wp_list_filter( $liste, array( 'art' => $art ) ), 'kurz' ) );
+	if ( '' !== $kurz( 'fehlt' ) ) {
+		/* translators: %s: fehlende Angaben */
+		echo '<strong style="color:#b32d2e">' . esc_html( sprintf( __( 'Fehlt: %s', 'tamil-site' ), $kurz( 'fehlt' ) ) ) . '</strong><br>';
+	}
+	if ( '' !== $kurz( 'tipp' ) ) {
+		echo '<small>' . esc_html( $kurz( 'tipp' ) ) . '</small>';
+	}
+	if ( ! $liste ) {
+		esc_html_e( 'vollständig', 'tamil-site' );
+	}
+}
+add_action( 'manage_post_posts_custom_column', 'tamil_site_liste_spalte', 10, 2 );
+
+/**
+ * Platz für die Überschrift: „Autor“ ist ab Werk ausgeblendet (auf der Website steht überall die Redaktion; über
+ * „Ansicht anpassen“ kommt die Spalte zurück), und die Titelspalte behält eine Mindestbreite.
+ *
+ * @param string[]  $versteckt Ausgeblendete Spalten.
+ * @param WP_Screen $screen    Ansicht.
+ * @return string[]
+ */
+function tamil_site_liste_versteckt( $versteckt, $screen ): array {
+	return 'edit-post' === $screen->id ? array_merge( (array) $versteckt, array( 'author', 'comments' ) ) : (array) $versteckt;
+}
+add_filter( 'default_hidden_columns', 'tamil_site_liste_versteckt', 10, 2 );
+
+function tamil_site_liste_breiten(): void {
+	if ( 'edit-post' === get_current_screen()->id ) {
+		echo '<style>@media (min-width:783px){.wp-list-table .column-title{width:30%}.column-tamil_termin{width:9em}.column-tamil_pruefung{width:16%}.column-tamil_radar{width:9em}}</style>';
+	}
+}
+add_action( 'admin_head', 'tamil_site_liste_breiten' );
+
+/**
+ * Nach dem Termin sortieren können (Beiträge ohne Termin fallen dabei weg).
+ *
+ * @param array<string,mixed> $spalten Sortierbare Spalten.
+ * @return array<string,mixed>
+ */
+function tamil_site_liste_sortierbar( $spalten ): array {
+	return array_merge( (array) $spalten, array( 'tamil_termin' => array( 'tamil_termin', true ) ) );
+}
+add_filter( 'manage_edit-post_sortable_columns', 'tamil_site_liste_sortierbar' );
+
+function tamil_site_liste_sortieren( WP_Query $query ): void {
+	if ( is_admin() && $query->is_main_query() && 'tamil_termin' === $query->get( 'orderby' ) ) {
+		$query->set( 'meta_key', 'event_datum' );
+		$query->set( 'orderby', 'meta_value' );
+	}
+}
+add_action( 'pre_get_posts', 'tamil_site_liste_sortieren' );
+
+/* ---- Als Entwurf kopieren ---------------------------------------------------------------- */
+
+/**
+ * Link „Als Entwurf kopieren“ unter dem Titel.
+ *
+ * @param array<string,string> $aktionen Aktionen.
+ * @param WP_Post              $post     Beitrag.
+ * @return array<string,string>
+ */
+function tamil_site_kopieren_aktion( $aktionen, $post ): array {
+	$aktionen = (array) $aktionen;
+	if ( $post instanceof WP_Post && 'post' === $post->post_type && 'trash' !== $post->post_status && current_user_can( 'edit_post', $post->ID ) && current_user_can( 'edit_posts' ) ) {
+		$url                      = wp_nonce_url( admin_url( 'admin-post.php?action=tamil_site_kopieren&post=' . $post->ID ), 'tamil_site_kopieren_' . $post->ID );
+		$aktionen['tamil_kopier'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Als Entwurf kopieren', 'tamil-site' ) . '</a>';
+	}
+	return $aktionen;
+}
+add_filter( 'post_row_actions', 'tamil_site_kopieren_aktion', 10, 2 );
+
+/**
+ * Entwurf mit Text, Rubriken, Schlagwörtern, Bild und Angaben eines Beitrags anlegen. Beginn und Ende des Termins
+ * bleiben leer, damit kein altes Datum stehen bleibt; Kennungen des Radars und die Kinoliste gehen nicht mit.
+ *
+ * @return int|WP_Error ID des Entwurfs.
+ */
+function tamil_site_kopieren( int $post_id ) {
+	$post = get_post( $post_id );
+	if ( ! $post || 'post' !== $post->post_type ) {
+		return new WP_Error( 'tamil_site_kein_beitrag', __( 'Beitrag nicht gefunden.', 'tamil-site' ) );
+	}
+	$neu = wp_insert_post(
+		wp_slash(
+			array(
+				'post_type'     => 'post',
+				'post_status'   => 'draft',
+				/* translators: %s: Titel */
+				'post_title'    => sprintf( __( '%s (Kopie)', 'tamil-site' ), $post->post_title ),
+				'post_content'  => $post->post_content,
+				'post_excerpt'  => $post->post_excerpt,
+				'post_category' => wp_get_post_categories( $post_id ),
+				'tags_input'    => wp_get_post_tags( $post_id, array( 'fields' => 'names' ) ),
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $neu ) ) {
+		return $neu;
+	}
+	foreach ( array( '_thumbnail_id', 'standfirst', 'ort', 'event_ort', 'event_land', 'event_veranstalter', 'event_preis', 'ticket_url', 'ticket_label', 'bild_credit', 'bild_origin' ) as $feld ) {
+		$wert = get_post_meta( $post_id, $feld, true );
+		if ( '' !== (string) $wert ) {
+			update_post_meta( $neu, $feld, wp_slash( $wert ) );
+		}
+	}
+	return $neu;
+}
+
+function tamil_site_kopieren_ausfuehren(): void {
+	$id = absint( $_GET['post'] ?? 0 );
+	check_admin_referer( 'tamil_site_kopieren_' . $id );
+	if ( ! current_user_can( 'edit_post', $id ) || ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'Dafür fehlt die Berechtigung.', 'tamil-site' ), '', array( 'response' => 403 ) );
+	}
+	$neu = tamil_site_kopieren( $id );
+	if ( is_wp_error( $neu ) ) {
+		wp_die( esc_html( $neu->get_error_message() ) );
+	}
+	wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . $neu ) );
+	exit;
+}
+add_action( 'admin_post_tamil_site_kopieren', 'tamil_site_kopieren_ausfuehren' );
+
+/* ---- Übersicht auf der Startseite der Verwaltung ----------------------------------------- */
+
+function tamil_site_uebersicht_anmelden(): void {
+	if ( current_user_can( 'edit_others_posts' ) ) {
+		wp_add_dashboard_widget( 'tamil_site_uebersicht', __( 'Tamil.de: Was ansteht', 'tamil-site' ), 'tamil_site_uebersicht', null, null, 'normal', 'high' );
+	}
+}
+add_action( 'wp_dashboard_setup', 'tamil_site_uebersicht_anmelden' );
+
+/**
+ * Punkte der Übersicht: Text und Ziel. Nur, was es gerade gibt.
+ *
+ * @return array<int,array{text:string,url:string}>
+ */
+function tamil_site_uebersicht_punkte(): array {
+	$punkte  = array();
+	$zaehler = wp_count_posts();
+	$liste   = admin_url( 'edit.php' );
+	if ( (int) $zaehler->pending ) {
+		$punkte[] = array(
+			/* translators: %d: Anzahl */
+			'text' => sprintf( _n( '%d Beitrag wartet auf die Freigabe', '%d Beiträge warten auf die Freigabe', (int) $zaehler->pending, 'tamil-site' ), (int) $zaehler->pending ),
+			'url'  => add_query_arg( 'post_status', 'pending', $liste ),
+		);
+	}
+	if ( (int) $zaehler->future ) {
+		$punkte[] = array(
+			/* translators: %d: Anzahl */
+			'text' => sprintf( _n( '%d Beitrag ist geplant', '%d Beiträge sind geplant', (int) $zaehler->future, 'tamil-site' ), (int) $zaehler->future ),
+			'url'  => add_query_arg( 'post_status', 'future', $liste ),
+		);
+	}
+	// Verpasste Zeitpunkte: Der Auslöser von WordPress hängt am Besucherverkehr.
+	$verpasst = get_posts(
+		array(
+			'post_status'    => 'future',
+			'posts_per_page' => 20,
+			'fields'         => 'ids',
+			'date_query'     => array(
+				array(
+					'column' => 'post_date_gmt',
+					'before' => gmdate( 'Y-m-d H:i:s', time() - 10 * MINUTE_IN_SECONDS ),
+				),
+			),
+		)
+	);
+	if ( $verpasst ) {
+		$punkte[] = array(
+			/* translators: %d: Anzahl */
+			'text' => sprintf( _n( '%d geplanter Beitrag ist nicht erschienen, obwohl die Zeit vorbei ist', '%d geplante Beiträge sind nicht erschienen, obwohl die Zeit vorbei ist', count( $verpasst ), 'tamil-site' ), count( $verpasst ) ),
+			'url'  => add_query_arg( 'post_status', 'future', $liste ),
+		);
+	}
+	$letzte  = get_posts(
+		array(
+			'post_status'    => 'publish',
+			'posts_per_page' => 30,
+			'date_query'     => array( array( 'after' => '30 days ago' ) ),
+		)
+	);
+	$lueckig = array_filter( $letzte, static fn( WP_Post $p ): bool => (bool) wp_list_filter( tamil_site_pruefung( tamil_site_pruefung_angaben( $p ) ), array( 'art' => 'fehlt' ) ) );
+	if ( $lueckig ) {
+		$punkte[] = array(
+			/* translators: %d: Anzahl */
+			'text' => sprintf( _n( '%d neuer Beitrag hat Lücken (Spalte „Prüfliste“)', '%d neue Beiträge haben Lücken (Spalte „Prüfliste“)', count( $lueckig ), 'tamil-site' ), count( $lueckig ) ),
+			'url'  => add_query_arg( 'post_status', 'publish', $liste ),
+		);
+	}
+	$termine = count( tamil_site_upcoming_events( 200, array( 'fields' => 'ids' ) )->posts );
+	if ( ! $termine ) {
+		$punkte[] = array(
+			'text' => __( 'Im Kalender steht kein kommender Termin', 'tamil-site' ),
+			'url'  => admin_url( 'post-new.php' ),
+		);
+	}
+	/**
+	 * Punkte der Übersicht ergänzen.
+	 *
+	 * @param array<int,array{text:string,url:string}> $punkte Punkte.
+	 */
+	return (array) apply_filters( 'tamil_site_uebersicht', $punkte );
+}
+
+function tamil_site_uebersicht(): void {
+	$punkte = tamil_site_uebersicht_punkte();
+	if ( ! $punkte ) {
+		echo '<p>' . esc_html__( 'Nichts offen.', 'tamil-site' ) . '</p>';
+		return;
+	}
+	echo '<ul>';
+	foreach ( $punkte as $p ) {
+		printf( '<li><a href="%s">%s</a></li>', esc_url( $p['url'] ), esc_html( $p['text'] ) );
+	}
+	echo '</ul>';
+}

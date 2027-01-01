@@ -1,0 +1,63 @@
+"""Hilfen für die Redaktion (includes/redaktion.php): Prüfliste, Kopieren, Übersicht."""
+
+import json
+import re
+
+import pytest
+import requests
+
+LEER = ("array( 'id' => 0, 'titel' => 'Titel', 'inhalt' => 'Text', 'kategorien' => array( get_term_by( 'slug', 'events', 'category' )->term_id ),"
+        " 'schlagwoerter' => 2, 'bild' => 0, 'felder' => array( 'standfirst' => 'x' ) )")
+
+
+def _kurz(wp_cli, aenderung: str) -> dict[str, str]:
+    r = json.loads(wp_cli(f"$a = {LEER}; {aenderung} echo wp_json_encode( tamil_site_pruefung( $a ) );"))
+    return {p["kurz"]: p["art"] for p in r}
+
+
+@pytest.mark.parametrize(("aenderung", "punkt", "art"), [
+    ("$a['titel'] = ' ';", "Überschrift", "fehlt"),
+    ("$a['titel'] = str_repeat( 'ab ', 40 );", "lange Überschrift", "tipp"),
+    ("$a['kategorien'] = array();", "Rubrik", "fehlt"),
+    ("$a['inhalt'] = '<p> </p>';", "Text", "fehlt"),
+    ("$a['schlagwoerter'] = 0;", "Schlagwörter", "tipp"),
+    ("$a['felder']['standfirst'] = '';", "Vorspann", "tipp"),
+    ("", "Termin", "tipp"),
+    ("$a['felder']['event_datum'] = '2027-05-01T10:00';", "Veranstaltungsort", "fehlt"),
+    ("$a['felder'] += array( 'event_datum' => '2027-05-01T10:00', 'event_ort' => 'Köln', 'event_ende' => '2027-04-30 10:00' );", "Ende vor Beginn", "fehlt"),
+    ("$a['inhalt'] .= '<a href=\"https://tamil-web.1.2.3.4.sslip.io/x/\">x</a>';", "Testadresse", "fehlt"),
+])
+def test_pruefliste_punkte(wp_cli, aenderung, punkt, art):
+    r = _kurz(wp_cli, aenderung)
+    assert r.get(punkt) == art
+    assert r["Beitragsbild"] == "fehlt"
+
+
+def test_pruefliste_rest_nur_mit_recht(wp, wp_admin, wp_cli):
+    pid = wp_cli("echo get_posts( array( 'numberposts' => 1, 'fields' => 'ids' ) )[0];")
+    url = f"{wp.url}/wp-json/tamil-site/v1/pruefung/{pid}"
+    assert requests.post(url, json={}, timeout=30).status_code == 401
+    r = requests.post(url, json={"titel": "", "bild": 0}, auth=wp_admin, timeout=30)
+    assert r.status_code == 200 and {"Überschrift", "Beitragsbild"} <= {p["kurz"] for p in r.json()}
+
+
+def test_kopieren_ohne_datum_und_radar_kennung(wp_cli):
+    r = json.loads(wp_cli(r"""$a = wp_insert_post( wp_slash( array( 'post_title' => 'Testfall Kopie', 'post_content' => 'C:\\Pfad "x"', 'post_status' => 'publish',
+            'tags_input' => array( 'Testmarke-K' ), 'meta_input' => array( 'event_datum' => '2026-05-01 10:00', 'event_ort' => 'Halle', 'radar_uid' => 'u1' ) ) ) );
+        $b = tamil_site_kopieren( $a );
+        $p = get_post( $b );
+        $r = array( $p->post_status, $p->post_title, $p->post_content === get_post( $a )->post_content, get_post_meta( $b, 'event_datum', true ),
+            get_post_meta( $b, 'event_ort', true ), get_post_meta( $b, 'radar_uid', true ), wp_get_post_tags( $b, array( 'fields' => 'names' ) ) );
+        wp_delete_post( $a, true ); wp_delete_post( $b, true ); wp_delete_term( get_term_by( 'name', 'Testmarke-K', 'post_tag' )->term_id, 'post_tag' );
+        echo wp_json_encode( $r );"""))
+    assert r == ["draft", "Testfall Kopie (Kopie)", True, "", "Halle", "", ["Testmarke-K"]]
+
+
+def test_beitragsliste_und_uebersicht(wp, wp_sitzung):
+    liste = wp_sitzung.get(wp.url + "/wp-admin/edit.php?orderby=tamil_termin&order=desc", timeout=60).text
+    assert "Prüfliste" in liste and "Als Entwurf kopieren" in liste
+    assert "31.01.2027" in liste  # sortiert nach Termin: der späteste zuerst
+    link = re.search(r'href="([^"]+action=tamil_site_kopieren[^"]+)"', liste)[1].replace("&#038;", "&").replace("&amp;", "&")
+    ohne = re.sub(r"_wpnonce=\w+", "_wpnonce=falsch", link)
+    assert wp_sitzung.get(ohne, timeout=30).status_code == 403
+    assert "Was ansteht" in wp_sitzung.get(wp.url + "/wp-admin/index.php", timeout=60).text
