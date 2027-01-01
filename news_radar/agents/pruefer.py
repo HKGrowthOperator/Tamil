@@ -20,7 +20,7 @@ import re
 
 from .. import prompts
 from ..workflow.models import Claim, EntwurfPruefung, SatzUrteil, SourceDocument, StoryPruefung
-from ..workflow.providers import json_block
+from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext, factcheck
 
 MIN_WOERTER = 25  # weniger Haupttext nach dem Streichen: kein Beitrag mehr
@@ -66,7 +66,7 @@ def story_pruefen(ctx: Kontext, story: dict, claims: list[Claim], docs: list[Sou
     antwort = ctx.claude.call("pruefer", prompts.load_prompt("pruefer"), user, StoryPruefung,
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Prüfer ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Prüfer", antwort)
     return antwort.daten
 
 
@@ -86,7 +86,7 @@ def entwurf_pruefen(ctx: Kontext, story: dict, felder: dict, claims: list[Claim]
     antwort = ctx.claude.call("pruefer", prompts.load_prompt("pruefer"), user, EntwurfPruefung,
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Prüfer ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Prüfer", antwort)
     return list(antwort.daten.saetze)
 
 

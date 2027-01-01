@@ -19,7 +19,7 @@ from ..config import Source
 from ..sources import NewsItem, clean_text
 from ..workflow import repo
 from ..workflow.models import Claim, RechercheErgebnis, SourceDocument, validate_refs
-from ..workflow.providers import json_block
+from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext
 
 log = logging.getLogger(__name__)
@@ -165,7 +165,7 @@ def claims_ziehen(ctx: Kontext, story: dict, docs: list[SourceDocument], job_id:
     antwort = ctx.claude.call("recherche", prompts.load_prompt("recherche"), user, RechercheErgebnis,
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Recherche ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Recherche", antwort)
     claims, verworfen = validate_refs(antwort.daten.claims, {d.doc_key for d in docs})
     widersprueche = [w.model_dump() for w in antwort.daten.widersprueche]
     return claims, widersprueche, list(antwort.daten.fehlende_angaben), verworfen

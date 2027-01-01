@@ -124,3 +124,29 @@ def test_angefangenes_vor_neuem_und_neues_vor_altem(settings):
         text = jobs.einreihen(store, b, "schreiben", prio=20)
         eilig = jobs.einreihen(store, b, "recherche", prio=30, key="x")
         assert [jobs.naechster(store)["id"] for _ in range(3)] == [eilig, text, alt]
+
+
+def _eine_story(settings, store, client):
+    ctx = _ctx(settings, store, client)
+    orchestrator.scan(ctx, [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")])
+    for _ in range(4):
+        orchestrator.abarbeiten(ctx)
+        _weiter(store)
+    return store.db.execute("SELECT id FROM stories").fetchone()[0]
+
+
+def test_ablehnung_wird_nicht_dreimal_bezahlt(settings):
+    client = FakeAnthropic(ablehnen=("text",))
+    with Store(settings.db_path) as store:
+        sid = _eine_story(settings, store, client)
+        story = repo.story(store, sid)
+    assert client.rollen().count("text") == 1
+    assert story["status"] == "verworfen" and "lehnt das Thema ab" in story["notiz"]
+
+
+def test_abgeschnittene_antwort_bekommt_beim_zweiten_versuch_mehr_platz(settings):
+    client = FakeAnthropic(abschneiden=("text",))
+    with Store(settings.db_path) as store:
+        _eine_story(settings, store, client)
+    grenzen = [r["kwargs"]["max_tokens"] for r in client.requests if r["rolle"] == "text"]
+    assert grenzen == [16000, 32000, 32000]

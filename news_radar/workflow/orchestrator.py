@@ -32,7 +32,7 @@ from ..store import OPEN_STATES, Store, now_iso
 from ..wordpress import slugify
 from ..writer import split_source_suffix
 from . import costs, funde, jobs, repo, stoerung, zustand
-from .providers import Claude, budget_fuer, usage_protokollieren
+from .providers import Claude, OhneErgebnis, budget_fuer, usage_protokollieren
 
 log = logging.getLogger(__name__)
 
@@ -175,6 +175,16 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         for item in grau:
             funde.merken(store, item, "grauzone")
         grau = []
+    if platz and ctx.claude is not None:
+        # Nur über „Sri Lanka“, „Diaspora“ oder einen Vornamen durchgekommen: erst Haiku, dann Story (01.01.2027).
+        # Ohne Modell (Agent-Modus) entscheidet wie bisher, wer schreibt.
+        unklar = [i for i in picked if not getattr(i, "signal", None) and not filtering.eindeutig(i, s)]
+        if unklar:
+            ids = {i.uid for i in unklar}
+            picked = [i for i in picked if i.uid not in ids]
+            for item in unklar[relevance.BUENDEL * 2:]:
+                funde.merken(store, item, "grauzone")
+            grau = unklar[:relevance.BUENDEL * 2] + [i for i in grau if i.uid not in ids]
     stats["grauzone"] = len(grau)
     if grau:
         aus_grauzone, beurteilt = relevance.pruefen(ctx, grau)
@@ -863,6 +873,17 @@ SCHRITTE: dict[str, Handler] = {
 
 # ---- Job-Runner ---------------------------------------------------------------------------------
 
+def _job_fehler(ctx: Kontext, job: dict, exc: Exception) -> str:
+    """Fehler eines Schritts: Wiederholung mit Pause, nach drei Versuchen steht die Story auf „Fehler“."""
+    store = ctx.store
+    log.error("Job %s (%s) fehlgeschlagen", job["id"], job["schritt"], exc_info=exc)
+    status = jobs.fehlgeschlagen(store, job["id"], f"{type(exc).__name__}: {exc}", worker=job.get("worker"))
+    if status == "tot" and job["story_id"]:
+        repo.story_setzen(store, job["story_id"], status="fehler", notiz=f"{job['schritt']}: {exc}"[:500])
+        store.event("fehler", story=job["story_id"], schritt=job["schritt"], fehler=str(exc)[:300])
+    return status
+
+
 def job_ausfuehren(ctx: Kontext, job: dict) -> str:
     store = ctx.store
     story_jetzt = repo.story(store, job["story_id"]) if job.get("story_id") else None
@@ -913,13 +934,16 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
     except stoerung.ApiStoerung as exc:  # Konto oder Anbieter: der Job wartet mit, ohne einen Versuch zu verlieren
         jobs.api_pause(store, job["id"], str(exc), exc.bis, worker=job.get("worker"))
         return "api_pause"
+    except OhneErgebnis as exc:
+        if exc.status != "abgelehnt" or not story_jetzt:
+            return _job_fehler(ctx, job, exc)
+        # Auch das Ersatzmodell lehnt ab: dieselbe Anfrage noch zweimal zu bezahlen ändert daran nichts
+        _verwerfen(ctx, story_jetzt, f"KI lehnt das Thema ab ({job['schritt']}) – {exc}")
+        store._write("UPDATE workflow_jobs SET status = 'fertig', fehler = ?, aktualisiert = ? WHERE id = ?",
+                     (str(exc)[:500], now_iso(), job["id"]))
+        return "abgelehnt"
     except Exception as exc:  # noqa: BLE001 – ein Fehler betrifft nur diesen Job
-        log.exception("Job %s (%s) fehlgeschlagen", job["id"], job["schritt"])
-        status = jobs.fehlgeschlagen(store, job["id"], f"{type(exc).__name__}: {exc}", worker=job.get("worker"))
-        if status == "tot" and job["story_id"]:
-            repo.story_setzen(store, job["story_id"], status="fehler", notiz=f"{job['schritt']}: {exc}"[:500])
-            store.event("fehler", story=job["story_id"], schritt=job["schritt"], fehler=str(exc)[:300])
-        return status
+        return _job_fehler(ctx, job, exc)
     if not jobs.erledigt(store, job["id"], worker=job.get("worker")):
         # Deadline überschritten und neu vergeben: der andere Worker übernimmt, hier keine Folgeschritte
         log.warning("Job %s gehört nicht mehr %s – Ergebnis verworfen", job["id"], job.get("worker"))

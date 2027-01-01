@@ -12,6 +12,7 @@
 <section class="karte"><h2>Kosten und Qualität je Beitrag</h2>
   {% if messung.entwuerfe %}
   <p><b>{{ messung.bestanden }} von {{ messung.entwuerfe }}</b> Entwürfen bestehen alle Inhaltsregeln des Autopiloten (A1–A5).{% if messung.je_entwurf_usd %} Bei {{ messung.tageslimit }} Entwürfen am Tag sind das rund <b>${{ '%.2f'|format(messung.monat_bei_tageslimit_usd) }}</b> im Monat, die Grenze liegt bei ${{ '%.2f'|format(messung.budget_monat_usd) }}{{ '.' if messung.budget_reicht else ' und reicht dafür nicht.' }}{% endif %}</p>
+  {% if messung.dauer.anzahl %}<p>Vom Fund zum fertigen Entwurf: in der Mitte <b>{{ '%.1f'|format(messung.dauer.median_min)|replace('.', ',') }} Minuten</b>, {{ messung.dauer.im_ziel }} von {{ messung.dauer.anzahl }} in höchstens {{ messung.dauer.ziel_min }} Minuten.{% if messung.dauer.rollen_s %} <span class="leise">Je Schritt: {% for k, v in messung.dauer.rollen_s.items() %}{{ k }} {{ v|round|int }} s{{ ', ' if not loop.last }}{% endfor %}.</span>{% endif %}</p>{% endif %}
   {% if messung.nicht_bestanden %}<table class="voll kompakt"><tr><th>Entwurf</th><th>Warum er beim Menschen bleibt</th></tr>
   {% for e in messung.nicht_bestanden|reverse %}<tr><td><a href="/entwurf/{{ e.id }}">{{ e.titel }}</a></td><td class="leise">{{ e.gruende|join('; ') }}</td></tr>{% endfor %}</table>{% endif %}
   {% else %}<p class="leise">Noch keine Entwürfe in diesem Zeitraum.</p>{% endif %}

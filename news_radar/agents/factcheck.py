@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from .. import prompts
 from ..workflow.models import Claim, FaktencheckErgebnis, SatzUrteil, SourceDocument
-from ..workflow.providers import json_block
+from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext
 
 _SENSIBEL_RE = re.compile(  # feste Wortformen statt Stamm + \w* („gerichtet“, „Prozession“, „total“ sind nicht sensibel)
@@ -210,7 +210,7 @@ def text_pruefen(ctx: Kontext, story: dict, entwurf: dict, claims: list[Claim], 
     antwort = ctx.claude.call("faktencheck", prompts.load_prompt("faktencheck"), user, FaktencheckErgebnis,
                               story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Faktencheck ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Faktencheck", antwort)
     return list(antwort.daten.saetze)
 
 

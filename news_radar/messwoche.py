@@ -45,11 +45,40 @@ def bericht(store, settings, tage: int = 7, jetzt: datetime | None = None) -> di
         "bestanden_anteil": round(bestanden / len(ids), 2) if ids else None,
         "regeln": {k: regeln[k] for k in INHALT if regeln[k]}, "nicht_bestanden": offen[-20:],
         "status": dict(status), "verworfen": dict(verworfen.most_common(8)),
+        "dauer": dauer(store, seit),
         "gesamt_usd": kosten["gesamt_usd"], "je_entwurf_usd": je,
         "monat_bei_tageslimit_usd": monat, "tageslimit": settings.entwuerfe_tag,
         "budget_monat_usd": settings.budget_monat_usd,
         "budget_reicht": None if monat is None else monat <= settings.budget_monat_usd,
     }
+
+
+ZIEL_MIN = 5  # vom Fund zum fertigen Entwurf
+
+
+def _median(werte: list[float]) -> float | None:
+    werte = sorted(werte)
+    n = len(werte)
+    return None if not n else round((werte[(n - 1) // 2] + werte[n // 2]) / 2, 1)
+
+
+def dauer(store, seit: str) -> dict:
+    """Wie schnell wird aus einem Fund ein Entwurf? Minuten vom Anlegen der Story (Scan) bis zum Entwurf, und wie viel
+    davon auf die einzelnen Rollen entfällt. Ohne Kino (Vorlage) und Nachträge (Agent-Modus)."""
+    minuten = [max(0.0, (datetime.fromisoformat(r[1]) - datetime.fromisoformat(r[0])).total_seconds() / 60)
+               for r in store.db.execute(
+                   "SELECT s.erstellt, MIN(d.created_at) FROM drafts d JOIN stories s ON s.id = d.story_id "
+                   "WHERE s.typ NOT IN ('kino', 'dossier') AND s.herkunft != 'nachtrag' AND s.erstellt >= ? GROUP BY s.id "
+                   "HAVING EXISTS (SELECT 1 FROM agent_usage u WHERE u.story_id = s.id AND u.provider = 'anthropic')",
+                   (seit,))]
+    rollen: dict[str, list[float]] = {}
+    for rolle, ms in store.db.execute("SELECT rolle, latenz_ms FROM agent_usage WHERE ts >= ? AND status = 'ok' "
+                                      "AND latenz_ms > 0 AND provider = 'anthropic'", (seit,)):
+        rollen.setdefault(rolle, []).append(ms / 1000)
+    return {"anzahl": len(minuten), "median_min": _median(minuten),
+            "laengste_min": round(max(minuten), 1) if minuten else None, "ziel_min": ZIEL_MIN,
+            "im_ziel": sum(1 for m in minuten if m <= ZIEL_MIN),
+            "rollen_s": dict(sorted(((k, _median(v)) for k, v in rollen.items()), key=lambda x: -x[1]))}
 
 
 def text(m: dict) -> list[str]:
@@ -63,4 +92,9 @@ def text(m: dict) -> list[str]:
         z.append(f"  {m['je_entwurf_usd']:.3f} $ je Entwurf, bei {m['tageslimit']} am Tag rund "
                  f"{m['monat_bei_tageslimit_usd']:.2f} $ im Monat (Grenze {m['budget_monat_usd']:.2f} $"
                  + (")" if m["budget_reicht"] else ", reicht nicht)"))
+    d = m.get("dauer") or {}
+    if d.get("anzahl"):
+        z.append(f"  vom Fund zum Entwurf: Mitte {d['median_min']:.1f} Min., längste {d['laengste_min']:.1f} Min., "
+                 f"{d['im_ziel']} von {d['anzahl']} in höchstens {d['ziel_min']} Min.; "
+                 + ", ".join(f"{k} {v:.0f} s" for k, v in list(d["rollen_s"].items())[:5]))
     return z

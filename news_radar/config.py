@@ -151,6 +151,7 @@ class Settings:
     categories: list[Category]
     regions: Regions = field(default_factory=Regions)
     bezug: list[str] = field(default_factory=list)  # Begriffe mit Bezug zur tamilischen Community ([bezug] terms)
+    bezug_stark: list[str] = field(default_factory=list)  # eindeutiger Bezug: ohne Rückfrage bei „signal“ ([bezug] stark)
     fremdkino: list[str] = field(default_factory=list)  # anderes indisches Kino (Telugu, Bollywood) ([bezug] fremdkino)
     kollywood: list[str] = field(default_factory=list)  # Kollywood und Stars ([bezug] kollywood): Kino für die Ausland-Regel
     blocklist_termine: list[str] = field(default_factory=list)  # Termine, die nie automatisch zur Story werden
@@ -202,7 +203,7 @@ class Settings:
     budget_tag_usd: float = 5.0
     budget_monat_usd: float = 150.0
     budget_warnung: float = 0.8
-    parallel_jobs: int = 2
+    parallel_jobs: int = 3  # Storys zugleich: drei frische Funde stehen nicht hintereinander an
     entwuerfe_tag: int = 5  # Pilot: höchstens so viele neue bezahlte Storys je Tag
     nachtrag_entwuerfe_tag: int = 60  # Rückblick: höchstens so viele Nachtrag-Entwürfe je Tag (eigene Grenze)
     bild_reihenfolge: tuple[str, ...] = BILD_REIHENFOLGE
@@ -313,6 +314,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         categories=categories,
         regions=regions,
         bezug=[t.lower() for t in raw.get("bezug", {}).get("terms", [])],
+        bezug_stark=[t.lower() for t in raw.get("bezug", {}).get("stark", [])],
         fremdkino=[t.lower() for t in raw.get("bezug", {}).get("fremdkino", [])],
         kollywood=[t.lower() for t in raw.get("bezug", {}).get("kollywood", [])],
         verlage_allein=(list(raw.get("verlage", {}).get("allein", []))
@@ -357,7 +359,7 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         budget_tag_usd=_float("RADAR_BUDGET_TAG_USD", 5.0),
         budget_monat_usd=_float("RADAR_BUDGET_MONAT_USD", 150.0),
         budget_warnung=_float("RADAR_BUDGET_WARNUNG", 0.8),
-        parallel_jobs=max(1, _int("RADAR_PARALLEL_JOBS", 2)),
+        parallel_jobs=max(1, _int("RADAR_PARALLEL_JOBS", 3)),
         entwuerfe_tag=_int("RADAR_ENTWUERFE_TAG", 5),
         nachtrag_entwuerfe_tag=_int("RADAR_NACHTRAG_TAG", 60),
         bild_reihenfolge=_reihenfolge(env("BILD_REIHENFOLGE", "")),

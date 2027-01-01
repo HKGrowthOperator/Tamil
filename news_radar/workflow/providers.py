@@ -33,6 +33,7 @@ EFFORT = {"signal": "low", "cluster": "low", "lektorat": "low", "seo": "low", "r
 MAX_TOKENS = {"signal": 4000, "cluster": 2000, "lektorat": 4000, "seo": 3000, "recherche": 12000,
               "faktencheck": 12000, "text": 16000, "dossier": 32000, "eingang": 3000, "pruefer": 16000,
               "verzeichnis": 1000}
+MAX_TOKENS_WIEDERHOLUNG = 32000
 OHNE_FALLBACK = ("claude-haiku",)  # für Haiku gibt es keinen serverseitigen Fallback
 
 
@@ -49,6 +50,14 @@ class Antwort:
     @property
     def ok(self) -> bool:
         return self.status == "ok"
+
+
+class OhneErgebnis(RuntimeError):
+    """Die Rolle hat keine brauchbare Antwort bekommen (Antwort.status: abgelehnt, abgeschnitten, ungueltig)."""
+
+    def __init__(self, rolle: str, antwort: Antwort):
+        super().__init__(f"{rolle} ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        self.status = antwort.status
 
 
 @dataclass
@@ -162,6 +171,10 @@ class Claude:
             raise stoerung.ApiStoerung(pause["art"], pause["text"], pause["bis"])
         modell = modell or self.settings.modell_fuer(rolle)
         max_tokens = max_tokens or MAX_TOKENS.get(rolle, 8000)
+        if job_id is not None and self.store.db.execute(
+                "SELECT 1 FROM agent_usage WHERE job_id = ? AND rolle = ? AND status = 'abgeschnitten'",
+                (job_id, rolle)).fetchone():
+            max_tokens = min(max_tokens * 2, MAX_TOKENS_WIEDERHOLUNG)  # dieselbe Grenze schnitte wieder ab
         version = prompt_version(system)
         if schema is not None:  # z. B. v1-Writer mit Kategorie-Enum
             schema = {**schema, "description": f"rolle:{rolle}"}

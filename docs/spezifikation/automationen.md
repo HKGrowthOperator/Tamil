@@ -21,7 +21,7 @@ werden nach einem Neustart nicht nachgeholt.
 | Aufgabe | Befehl | Takt | Timeout | Kanäle | Zweck | Stand |
 |---|---|---|---|---|---|---|
 | `web` (Langläufer) | gunicorn, 2 Worker × 4 Threads, Port `$PORT` (3000) | dauernd, Neustart mit Backoff bis 60 s | 120 s je Anfrage | – | Cockpit und API | live |
-| `worker` (Langläufer) | `worker` | dauernd, `RADAR_PARALLEL_JOBS` (2) Threads, 5 s Pause bei leerer Schlange | Deadline je Job | `redaktion` (je Job) | Jobs abarbeiten; ohne Schlüssel nur `gate`, `bild`, `kino` | live (nur bei `RADAR_WORKFLOW=v2`; Wert zu prüfen) |
+| `worker` (Langläufer) | `worker` | dauernd, `RADAR_PARALLEL_JOBS` (3) Threads, 5 s Pause bei leerer Schlange | Deadline je Job | `redaktion` (je Job) | Jobs abarbeiten; ohne Schlüssel nur `gate`, `bild`, `kino` | live (nur bei `RADAR_WORKFLOW=v2`; Wert zu prüfen) |
 | `scan` | `run` | alle 3 Min. | 300 s | `redaktion`, `website` | Quellen scannen, Storys und Jobs; freigegebene Beiträge nach WordPress | live |
 | `digest` | `digest` | täglich 08:00 | 300 s | `alles` | Tageszusammenfassung an den Webhook | gebaut (Webhook zu prüfen) |
 | `sicherung` | `sicherung erstellen --ziel /app/data/backup` | täglich 03:00 | 1800 s | keine (läuft auch im Stopp) | Datenbank und Bilder sichern, 14 Tage | live |

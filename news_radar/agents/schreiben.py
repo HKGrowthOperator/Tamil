@@ -13,7 +13,7 @@ from .. import stilbeispiele as stilbeispiele_mod
 from ..config import Settings
 from ..writer import SCHEMA_RULES, STYLE_GUIDE, STYLE_FILE
 from ..workflow.models import Claim, SourceDocument, TextErgebnis
-from ..workflow.providers import json_block
+from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext
 
 # Wörter im Haupttext je Längenregel (redaktion.md: Länge nach Stofflage)
@@ -100,7 +100,7 @@ def schreiben(ctx: Kontext, story: dict, claims: list[Claim], docs: list[SourceD
     antwort = ctx.claude.call(rolle, system_prompt(ctx.settings, typ_hint, story.get("kategorie") or ""),
                               "\n\n".join(teile), TextErgebnis, story_id=story["id"], job_id=job_id)
     if not antwort.ok:
-        raise RuntimeError(f"Text ohne Ergebnis: {antwort.status} {antwort.hinweis}")
+        raise OhneErgebnis("Text", antwort)
     ergebnis: TextErgebnis = antwort.daten
     erlaubt = {q["url"] for q in quellen_liste(docs)} | {d.url for d in docs if d.url}
     return ergebnis.model_copy(update={"inhalt_html": links_bereinigen(ergebnis.inhalt_html, erlaubt),
