@@ -346,6 +346,9 @@ def schritt_recherche(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         if not repo.story_setzen(ctx.store, story["id"], nur_offen=True, status="recherche"):
             return []  # inzwischen fertig oder verworfen
     docs = research.belege_sammeln(ctx, story)
+    alt = funde.veraltet_grund(ctx.store, ctx.settings, repo.story(ctx.store, story["id"]), ctx.uhr())
+    if alt:  # erst die gelesene Seite verrät das wahre Datum (Treffer der Suchdienste)
+        return _verwerfen(ctx, story, alt)
     vorbei = termin_vorbei(ctx, story, docs)
     if vorbei:  # vor jedem bezahlten Aufruf: ein vergangener Termin wird kein Beitrag
         repo.story_setzen(ctx.store, story["id"], status="verworfen", notiz=f"Termin vom {vorbei} liegt zurück")

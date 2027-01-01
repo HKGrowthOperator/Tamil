@@ -152,7 +152,7 @@ def dokument_hinzufuegen(store, story_id: int, *, url: str = "", uid: str = "", 
 def dokument_setzen(store, story_id: int, doc_key: str, **felder) -> bool:
     """Felder eines Dokuments setzen. Eine neue `url` (Originalartikel statt Google-Link) nur, wenn sie an der Story noch
     nicht hängt; sonst bleibt alles, wie es ist (False)."""
-    erlaubt = {"text", "art", "rights", "primaer", "publisher", "titel", "url"}
+    erlaubt = {"text", "art", "rights", "primaer", "publisher", "titel", "url", "published_at"}
     data = {k: v for k, v in felder.items() if k in erlaubt}
     if "text" in data:
         data["text_sha256"] = hashlib.sha256(data["text"].encode("utf-8")).hexdigest() if data["text"] else ""

@@ -869,6 +869,30 @@ def fetch_all(settings: Settings, store=None) -> list[NewsItem]:
     return items
 
 
+_DATUM_RES = (
+    re.compile(r"""<meta[^>]{0,200}(?:article:published_time|datePublished|date\.issued)["'][^>]{0,200}content=["']([^"']{10,40})""", re.I),
+    re.compile(r"""<meta[^>]{0,200}content=["']([^"']{10,40})["'][^>]{0,200}(?:article:published_time|datePublished)""", re.I),
+    re.compile(r'"datePublished"\s*:\s*"([^"]{10,40})"'))
+_ERSCHIENEN: dict[str, datetime] = {}  # Adresse → Erscheinungsdatum laut Seite, gefüllt beim Lesen des Artikels
+
+
+def artikel_datum(seite: str) -> datetime | None:
+    """Wann der Artikel laut eigener Angabe der Seite erschienen ist (Meta-Angabe vor JSON-LD)."""
+    for muster in _DATUM_RES:
+        m = muster.search(seite)
+        if m:
+            try:
+                zeit = datetime.fromisoformat(m.group(1).strip().replace("Z", "+00:00"))
+            except ValueError:
+                continue
+            return (zeit if zeit.tzinfo else zeit.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
+    return None
+
+
+def erschienen(url: str) -> datetime | None:
+    return _ERSCHIENEN.get(url)
+
+
 def fetch_article_text(url: str, limit: int = 6000) -> str:
     """Absätze der Originalseite als Faktenbasis (nur zur Recherche, nicht zur Übernahme)."""
     if "news.google.com" in url:
@@ -877,6 +901,11 @@ def fetch_article_text(url: str, limit: int = 6000) -> str:
         page = net.safe_get_text(url, timeout=8, max_bytes=3_000_000)
     except (requests.RequestException, ValueError):  # Netz, gesperrte Adresse, Größe, Content-Type
         return ""
+    zeit = artikel_datum(page)
+    if zeit:
+        if len(_ERSCHIENEN) > 2000:
+            _ERSCHIENEN.clear()
+        _ERSCHIENEN[url] = zeit
     return extract_paragraphs(page, limit)
 
 

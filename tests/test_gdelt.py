@@ -82,3 +82,34 @@ def test_unbekannte_seite_aus_gdelt_ist_allein_kein_beleg(quelle, tmp_path):
             repo.dokument_hinzufuegen(store, sid, url=url, quelle="GDELT · x.example", publisher=name, art="zusammenfassung", text="x")
             primaer[name] = research.belege_sammeln(ctx, repo.story(store, sid))[0].primaer
         assert primaer == {"unbekannt": False, "register": True}
+
+
+@pytest.mark.parametrize("seite,tag", [
+    ('<meta property="article:published_time" content="2019-05-02T10:00:00+02:00">', "2019-05-02"),
+    ('<meta content="2026-12-30" name="datePublished">', "2026-12-30"),
+    ('<script type="application/ld+json">{"datePublished": "2024-01-05T08:00:00Z"}</script>', "2024-01-05"),
+    ('<meta property="article:published_time" content="gestern um acht">', None), ("<p>x</p>", None)])
+def test_erscheinungsdatum_der_seite(seite, tag):
+    zeit = sources.artikel_datum(seite)
+    assert (zeit.date().isoformat() if zeit else None) == tag
+
+
+def test_alter_artikel_aus_der_suche_wird_vor_dem_ersten_bezahlten_aufruf_verworfen(quelle, tmp_path, monkeypatch):
+    from news_radar.store import Store
+    from news_radar.workflow import jobs, orchestrator, repo
+    from news_radar.workflow.fake import FakeAnthropic
+
+    s, _ = quelle
+    s.data_dir = tmp_path
+    seite = ('<meta property="article:published_time" content="2019-05-02T10:00:00+02:00"><article>'
+             + "<p>Die tamilische Schule in Konz feiert ihr Jubiläum mit vielen Gästen aus der Region.</p>" * 20 + "</article>")
+    monkeypatch.setattr(sources.net, "safe_get_text", lambda u, **kw: seite)
+    client = FakeAnthropic()
+    with Store(s.db_path) as store:
+        sid = repo.story_anlegen(store, typ="news", titel="Tamilische Schule in Konz feiert")
+        repo.dokument_hinzufuegen(store, sid, url="https://b.de/alt", quelle="GDELT", publisher="b.de", text="x",
+                                  art="zusammenfassung", published_at=datetime.now(timezone.utc).isoformat(timespec="minutes"))
+        jobs.einreihen(store, sid, "recherche")
+        orchestrator.abarbeiten(orchestrator.kontext(s, store, client=client, suche=lambda q: []))
+        story = repo.story(store, sid)
+    assert story["status"] == "verworfen" and "Veraltet" in story["notiz"] and client.requests == []

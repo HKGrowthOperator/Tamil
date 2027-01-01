@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
+from datetime import datetime, timedelta
 from typing import Any
 
 from .. import filtering, prompts, schalter
@@ -120,6 +122,7 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
             allein = not doc.quelle.startswith("GDELT") or nachrecherche._ist_primaer(doc.url, nachrecherche._primaer_hosts(ctx))
             repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=allein)
     _originale_lesen(ctx, story, repo.dokumente(ctx.store, sid))
+    _datum_laut_seite(ctx, repo.dokumente(ctx.store, sid), sid)
     docs = repo.dokumente(ctx.store, sid)
     verlage = {d.publisher for d in docs if d.art in ("volltext", "zusammenfassung") and d.publisher}
     if story["typ"] in ("news", "dossier") and len(verlage) < 2 and ctx.settings.recherche_google_news:
@@ -141,6 +144,26 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
     return docs
 
 
+def _datum_laut_seite(ctx: Kontext, docs: list[SourceDocument], sid: int) -> None:
+    """Suchdienste nennen, wann sie eine Seite gesehen haben, nicht wann sie erschien: Ein Artikel von 2019 stünde sonst
+    als Neuigkeit von heute da. Für ihre Treffer gilt das Datum der Seite, wenn es älter ist."""
+    from ..sources import erschienen
+
+    for d in docs:
+        if not d.quelle.startswith(("GDELT", "Google News")) or d.art != "volltext":
+            continue
+        zeit = erschienen(d.url)
+        try:
+            bisher = datetime.fromisoformat(d.published_at)
+        except ValueError:
+            bisher = None
+        if zeit and (bisher is None or zeit < bisher - timedelta(days=1)):
+            repo.dokument_setzen(ctx.store, sid, d.doc_key, published_at=zeit.isoformat(timespec="minutes"))
+
+
+ORIGINALE_SEKUNDEN = 30  # danach wird kein weiterer Treffer mehr aufgelöst (einer dauert höchstens 25 s)
+
+
 def _originale_lesen(ctx: Kontext, story: dict, docs: list[SourceDocument], fremd: bool = False) -> None:
     """Treffer von Google News durch den Artikel beim Verlag ersetzen (verlag.py). `fremd`: Suchtreffer zu einer zweiten
     Quelle – der Artikel muss zur Story passen."""
@@ -151,7 +174,10 @@ def _originale_lesen(ctx: Kontext, story: dict, docs: list[SourceDocument], frem
         return
     hosts, paywall = nachrecherche._primaer_hosts(ctx), nachrecherche._paywall_hosts(ctx)
     pruefen = nachrecherche.passt_zur_story(story, repo.dokumente(ctx.store, story["id"])) if fremd else None
+    ende = time.monotonic() + ORIGINALE_SEKUNDEN
     for d in offen[:3]:
+        if time.monotonic() > ende:
+            break  # langsame Verlagsseiten sollen den Beitrag nicht minutenlang aufhalten; der Rest bleibt Hinweis
         verlag.aufloesen(ctx, story["id"], d, hosts, paywall, pruefen)
 
 

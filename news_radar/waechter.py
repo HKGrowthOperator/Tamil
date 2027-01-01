@@ -15,6 +15,7 @@ Stufen: stillstand (es entstehen oder erscheinen keine Beiträge; wird täglich 
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -86,7 +87,7 @@ def pruefen(store, settings: Settings, jetzt: datetime | None = None) -> list[Pr
                                "Im Cockpit unter Schalter wieder einschalten, wenn der Grund erledigt ist."))
     else:
         out += _scan(store, settings, jetzt, vor) + _redaktion(store, settings, jetzt, vor)
-    out += _budget(store, settings) + _website(store, settings, vor) + _betrieb(store, settings, jetzt, vor)
+    out += _budget(store, settings) + _website(store, settings, vor) + _absagen(store, jetzt) + _betrieb(store, settings, jetzt, vor)
     return sorted(out, key=lambda p: p.stufe != "stillstand")
 
 
@@ -205,6 +206,26 @@ def _website(store, settings: Settings, vor) -> list[Problem]:
         out.append(Problem("website_fehler", "warnung", f"{fehler} {'Beitrag' if fehler == 1 else 'Beiträge'} nicht übertragen",
                            f"Letzte Fehlermeldung: {text[:160]}", "Im Cockpit im Feed unter „Fehler“ erneut freigeben."))
     return out
+
+
+_ABSAGE_RE = re.compile(r"\b(?:abgesagt\w*|absage|entfällt|fällt aus|verschoben\w*|verlegt|cancel+ed|postponed|called off)\b|"
+                        r"ரத்து|ஒத்திவை", re.I)
+
+
+def _absagen(store, jetzt: datetime) -> list[Problem]:
+    """Ein veröffentlichter Termin steht bevor, und eine spätere Quelle derselben Story spricht von Absage oder
+    Verschiebung. Erledigt, sobald jemand den Beitrag danach bearbeitet oder zurückzieht."""
+    out = []
+    for r in store.db.execute(
+            "SELECT d.id, d.titel, d.event_datum, q.titel qt, q.auszug qa, q.publisher, q.url FROM drafts d "
+            "JOIN source_documents q ON q.story_id = d.story_id AND q.retrieved_at > d.updated_at "
+            "WHERE d.status IN ('freigegeben', 'in_wordpress', 'veroeffentlicht') AND d.event_datum >= ? ORDER BY q.id",
+            (jetzt.date().isoformat(),)):
+        if _ABSAGE_RE.search(f"{r['qt'] or ''} {r['qa'] or ''}") and not _ABSAGE_RE.search(r["titel"] or ""):
+            out.append(Problem(f"absage_{r['id']}", "warnung", f"Termin vielleicht abgesagt oder verschoben: {r['titel'][:80]}",
+                               f"Neue Quelle {r['publisher'] or ''}: „{(r['qt'] or '')[:120]}“ {r['url'] or ''}",
+                               f"Beitrag prüfen und ändern oder zurückziehen: Cockpit, Entwurf {r['id']}."))
+    return list({p.id: p for p in out}.values())
 
 
 def _betrieb(store, settings: Settings, jetzt: datetime, vor) -> list[Problem]:

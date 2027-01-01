@@ -212,3 +212,19 @@ def test_cockpit_und_gesund_zeigen_den_stillstand(env):
     login(client)
     assert "der Schlüssel fehlt" in client.get("/").get_data(as_text=True)
     assert "Stillstand" in client.get("/bereit").get_data(as_text=True)
+
+
+def test_absage_eines_veroeffentlichten_termins(env):
+    s, store = env
+    sid = repo.story_anlegen(store, typ="event", titel="Pongal in Hamm", status="fertig")
+    did = store.insert_draft(dict(uid="u", typ="event", story_id=sid, titel="Pongal in Hamm", teaser="", inhalt_html="",
+                                  kategorie="events", event_datum=(JETZT + timedelta(days=5)).date().isoformat()))
+    store._write("UPDATE drafts SET status = 'veroeffentlicht', updated_at = ? WHERE id = ?", (iso(days=1), did))
+    repo.dokument_hinzufuegen(store, sid, url="https://q.de/1", titel="Pongal in Hamm: Programm steht")
+    assert ids(s, store) == []
+    repo.dokument_hinzufuegen(store, sid, url="https://q.de/2", publisher="WA", titel="Pongal-Fest in Hamm abgesagt")
+    p = waechter.pruefen(store, s, JETZT)
+    assert [x.id for x in p] == [f"absage_{did}"] and "WA" in p[0].text
+    store._write("UPDATE drafts SET updated_at = ? WHERE id = ?",  # ein Mensch hat den Beitrag danach geändert
+                 ((JETZT + timedelta(minutes=5)).isoformat(timespec="seconds"), did))
+    assert ids(s, store) == []
