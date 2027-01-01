@@ -107,7 +107,7 @@ function tamil_site_pruefung( array $a ): array {
 
 	$bild = (int) $a['bild'];
 	if ( ! $bild || ! wp_attachment_is_image( $bild ) ) {
-		$melden( 'fehlt', __( 'Beitragsbild', 'tamil-site' ), __( 'Kein Beitragsbild. Die Website zeigt dann ein Symbolbild, und der Beitrag kommt nicht in den großen Aufmacher.', 'tamil-site' ) );
+		$melden( 'fehlt', __( 'Beitragsbild', 'tamil-site' ), __( 'Kein Beitragsbild. Die Website zeigt dann nur ein Symbolbild oder eine Grafik. Mit eigenem Foto steht der Beitrag weiter oben.', 'tamil-site' ) );
 	} else {
 		$breite = (int) ( wp_get_attachment_metadata( $bild )['width'] ?? 0 );
 		if ( $breite && $breite < 960 ) {

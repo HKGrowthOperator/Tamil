@@ -106,6 +106,7 @@ while ( have_posts() ) :
 				<?php /* translators: %s: Monat und Jahr */ ?>
 				<p class="artikel__vorbei"><strong><?php echo esc_html( sprintf( __( 'Dieser Beitrag ist von %s.', 'tamil' ), get_the_date( 'F Y', $tamil_id ) ) ); ?></strong> <?php esc_html_e( 'Manches kann sich seitdem geändert haben.', 'tamil' ); ?></p>
 			<?php endif; ?>
+			<?php echo tamil_film_hinweis( $tamil_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_film_hinweis() ?>
 		</header>
 
 		<?php if ( '' !== $tamil_bild ) : ?>

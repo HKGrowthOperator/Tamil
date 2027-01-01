@@ -7,6 +7,7 @@ wird nur, was ihr speichert.
 |---|---|---|
 | Überblick | Startseite der Verwaltung, „Tamil.de: Was ansteht“ | Freigaben, geplante und nicht erschienene Beiträge, Lücken, tote Links, liegen gebliebene Einsendungen, bezahlte Werbebuchungen, Störungen bei Instagram und Sicherung, neue WordPress-Version |
 | An Feste denken | Ebenfalls dort | Drei Wochen vor Thai Pongal, Puthandu, Deepavali und anderen Festen erscheint eine Erinnerung, solange es noch keinen Beitrag dazu gibt. Die Tage stehen für Leser unter `/feste/`. 2027 ist hinterlegt; spätere Jahre im Customizer unter Tamil.de → Allgemein eintragen |
+| Nachricht, Kritik und Kinoliste zu einem Film | Den Filmtitel in der Überschrift in „…“ setzen | Die Beiträge verweisen von selbst aufeinander: wo der Film läuft, unsere Wertung, gleiche Filme unter „Weiterlesen“ |
 | Monat planen | Beiträge → Kalender | Erschienene, geplante und vorbereitete Beiträge und die Termine je Tag; „+“ legt einen Entwurf für den Tag an |
 | Bestimmen, was oben steht | Beiträge → Startseite, oder in der Beitragsliste „Auf die Startseite“ | Fünf Plätze im Aufmacher und drei Top-Meldungen zum Auswählen, jeder mit Ablaufdatum. Was auf „automatisch“ steht, füllt die Website selbst. Ein geplanter Beitrag rückt mit dem Erscheinen auf seinen Platz |
 | Artikel mit Gerüst beginnen | Im Editor „+“ → Vorlagen → Tamil.de | Ankündigung, Rückblick mit Fotos, Interview, Rezept, Termin-Kasten und Zitat. Was in [eckigen Klammern] steht, ersetzen; vergessene Klammern meldet die Prüfliste |

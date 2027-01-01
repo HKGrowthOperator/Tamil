@@ -22,6 +22,7 @@ require_once TAMIL_THEME_DIR . '/inc/bausteine.php';
 require_once TAMIL_THEME_DIR . '/inc/signatur.php';
 require_once TAMIL_THEME_DIR . '/inc/bildkette.php';
 require_once TAMIL_THEME_DIR . '/inc/filmbilder.php';
+require_once TAMIL_THEME_DIR . '/inc/filme.php';
 require_once TAMIL_THEME_DIR . '/inc/anreisser.php';
 require_once TAMIL_THEME_DIR . '/inc/instagram.php';
 require_once TAMIL_THEME_DIR . '/inc/navigation.php';

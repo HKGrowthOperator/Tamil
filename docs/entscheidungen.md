@@ -7,6 +7,11 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue fertig.“
 
+- **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
+  Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
+  Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread
+- **Ohne Termin im Kalender** zeigen Startseite und Events das nächste Fest der kommenden zwei Monate statt nur der Bitte um
+  Termine. „Uncategorized“ gilt nicht als Rubrik und steht nirgends. · Website-Thread
 - **Feste im Kalender:** `/feste.ics` zum Abonnieren (ganze Tage, zeigen niemanden als beschäftigt), im Kalender der Redaktion
   stehen sie im Kopf des Tages, die Suche führt direkt zu den Seiten Feste und Wochenende. · Website-Thread
 - **Handy-Leiste wiederholt die Anzeige im Text nicht:** Wirbt der Platz im Text für den WhatsApp-Kanal, zeigt die Leiste den
