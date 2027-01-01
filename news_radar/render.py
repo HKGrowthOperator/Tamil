@@ -80,7 +80,10 @@ def render_kino_liste(fakten: dict) -> str:
     parts.append("</ul>")
     woche = (fakten or {}).get("woche")
     if woche:
-        parts.append(f'<p class="hinweis">Stand: Kinowoche {html.escape(str(woche))}. Angaben ohne Gewähr, bitte beim Kino prüfen.</p>')
+        from .kino_providers import kinowoche_text
+
+        zeit = kinowoche_text(str(woche)) or html.escape(str(woche))
+        parts.append(f'<p class="hinweis">Stand: Kinowoche {zeit}. Angaben ohne Gewähr, bitte beim Kino prüfen.</p>')
     return "\n".join(parts)
 
 

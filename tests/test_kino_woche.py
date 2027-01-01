@@ -20,12 +20,18 @@ def test_text_nennt_die_woche_statt_diese_woche():
     k = lambda s, l: {"kino": "Kino", "stadt": s, "land": l}  # noqa: E731,E741
     t = kino_text({"film": "Jailer 2", "woche": "2027-W01", "kinos": [k("Mainz", "DE"), k("Wien", "AT"), k("Bern", "CH")]})
     assert t["titel"].startswith("„Jailer 2“ im Kino: 3 Spielorte in Österreich, der Schweiz und Deutschland") and len(t["titel"]) <= 90
-    assert "läuft vom 7. bis 13. Januar in Bern, Mainz, Wien." in t["teaser"]
+    assert "läuft vom 7. bis 13. Januar in Bern, Mainz und Wien." in t["teaser"]
     assert "in der Kinowoche vom 7. bis 13. Januar in 3 Kinos" in t["inhalt_html"]
     eins = kino_text({"film": "Jailer 2", "kinos": [k("Mainz", "DE")]})
-    assert eins["titel"] == "„Jailer 2“ im Kino: 1 Spielort in Deutschland" and "läuft in 1 Kino in Deutschland" in eins["meta_beschreibung"]
+    assert eins["titel"] == "„Jailer 2“ im Kino: 1 Spielort in Deutschland" and "läuft in einem Kino in Deutschland" in eins["meta_beschreibung"]
     for text in (t, eins):
         assert not any(w in "|".join(map(str, text.values())) for w in ("diese Woche", "dieser Kinowoche", "ausverkauft", "  "))
+
+
+def test_liste_nennt_die_woche_lesbar():
+    from news_radar.render import render_kino_liste
+
+    assert "Stand: Kinowoche 7. bis 13. Januar. " in render_kino_liste({"woche": "2027-W01", "kinos": [{"kino": "Kino", "stadt": "Mainz"}]})
 
 
 def test_naechste_woche_erst_kurz_vorher():

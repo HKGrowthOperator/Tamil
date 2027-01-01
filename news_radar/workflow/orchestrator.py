@@ -860,6 +860,10 @@ def schritt_bild(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     return []
 
 
+def _aufzaehlung(teile: list[str]) -> str:
+    return ", ".join(teile[:-1]) + " und " + teile[-1] if teile[1:] else "".join(teile)
+
+
 def kino_text(fakten: dict) -> dict:
     """Textvorlage für ein Kinoprogramm – ohne Sprachmodell. Die Kinoliste hängt render.py automatisch an."""
     film = fakten.get("film") or "Der Film"
@@ -868,10 +872,11 @@ def kino_text(fakten: dict) -> dict:
     laender = sorted({k.get("land") for k in kinos if k.get("land")})
     n = len(kinos)
     mehr = len(staedte) - 5
-    orte = ", ".join(staedte[:5]) + (f" und {mehr} weiteren Städten" if mehr > 1 else " und einer weiteren Stadt" if mehr == 1 else "")
+    genannt = staedte[:5] + ([f"{mehr} weiteren Städten"] if mehr > 1 else ["einer weiteren Stadt"] if mehr == 1 else [])
+    orte = _aufzaehlung(genannt)
     land_text = {"DE": "Deutschland", "AT": "Österreich", "CH": "der Schweiz"}
     namen = [land_text.get(x, x) for x in laender]
-    laender_text = (", ".join(namen[:-1]) + " und " if namen[1:] else "") + (namen[-1] if namen else "im DACH-Raum")
+    laender_text = _aufzaehlung(namen) or "im DACH-Raum"
     im_land = f"in {laender_text}" if namen else laender_text
     # Die Woche mit Datum: Die Liste der nächsten Kinowoche erscheint vor deren Beginn, „diese Woche“ wäre falsch
     woche = kino_providers.kinowoche_text(str(fakten.get("woche") or ""))
@@ -883,7 +888,7 @@ def kino_text(fakten: dict) -> dict:
     teaser = f"Tamilisches Kino auf der großen Leinwand: „{film}“ läuft {zeit}{f'in {orte}' if orte else im_land}."[:220]
     absaetze = [
         f"Gute Nachricht für alle, die tamilisches Kino lieber im Saal als auf dem Handy sehen: „{film}“ läuft "
-        f"{f'in der Kinowoche {zeit}' if woche else ''}in {n} {'Kino' if n == 1 else 'Kinos'} {im_land}.",
+        f"{f'in der Kinowoche {zeit}' if woche else ''}in {'einem Kino' if n == 1 else f'{n} Kinos'} {im_land}.",
         f"Gezeigt wird der Film {f'in {orte}' if orte else im_land}. Die Spielorte und Termine stehen unten. Wer sicher "
         "einen Platz haben möchte, reserviert am besten direkt beim Kino.",
         "Die Termine stammen aus den Programmen der Kinos und werden aktualisiert, sobald neue Vorstellungen dazukommen.",
@@ -892,7 +897,7 @@ def kino_text(fakten: dict) -> dict:
     return {
         "titel": titel, "teaser": teaser, "inhalt_html": html_text, "kategorie": "kino", "typ": "kino_termine",
         "schlagworte": ["Kino", film, *staedte[:3]][:6], "seo_titel": f"„{film}“ im Kino – Termine"[:60],
-        "meta_beschreibung": (f"„{film}“ läuft in {n} {'Kino' if n == 1 else 'Kinos'} {im_land}: Spielorte und Termine {zeit}auf "
+        "meta_beschreibung": (f"„{film}“ läuft in {'einem Kino' if n == 1 else f'{n} Kinos'} {im_land}: Spielorte und Termine {zeit}auf "
                               "Tamil.de, mit Links zu den Kinos.")[:155],
         "bild_alt": "Kinosaal mit roten Sitzen", "bild_thema": "kino-saal", "bild_prompt": "", "bild_suchbegriff": "cinema hall",
         "event_datum": "", "event_ort": "", "ticket_url": "", "relevanz": 9, "dach_bezug": True,
