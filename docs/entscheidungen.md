@@ -3,6 +3,16 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 1.1.2027 (Nachtschicht)
+
+Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue fertig.“
+
+- **Die Redaktion bestimmt die Startseite (Beiträge → Startseite).** · Befund: Wer nicht Administrator ist, konnte nur mit
+  „oben halten“ einen Aufmacher setzen; der Customizer verlangt eine Beitrags-ID, und die Top-Meldungen ließen sich gar nicht
+  wählen. · Fünf Plätze im Aufmacher, drei Top-Meldungen, jeder „automatisch“ oder gesetzt, immer mit Ablauf (ohne Datum
+  sieben Tage, `TAMIL_SITE_START_TAGE`). Gesetzte Plätze gehen Customizer und markierten Beiträgen vor. Lücken füllen sich wie
+  bisher, kein Beitrag steht doppelt. Recht: `edit_others_posts`. Gestaltung und automatische Auswahl bleiben, wie sie waren.
+
 ## 1.1.2027 (Nachmittag)
 
 Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in

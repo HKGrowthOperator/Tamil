@@ -40,6 +40,7 @@ function tamil_site_anleitung_text( string $text ): string {
 	$seiten = array(
 		'Startseite der Verwaltung'                      => 'index.php',
 		'Beiträge → Kalender'                            => 'edit.php?page=tamil-kalender',
+		'Beiträge → Startseite'                          => 'edit.php?page=tamil-startseite',
 		'Beiträge → Weitersagen'                         => 'edit.php?page=tamil-weitersagen',
 		'Beiträge → Wochenüberblick'                     => 'edit.php?page=tamil-woche',
 		'Beiträge → Lesezahlen'                          => tamil_site_funktion_an( 'lesezahlen' ) ? 'edit.php?page=tamil-lesezahlen' : '',

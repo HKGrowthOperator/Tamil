@@ -44,6 +44,7 @@ require_once TAMIL_SITE_DIR . 'includes/verweise.php';
 require_once TAMIL_SITE_DIR . 'includes/weitersagen.php';
 require_once TAMIL_SITE_DIR . 'includes/wochenueberblick.php';
 require_once TAMIL_SITE_DIR . 'includes/kalender.php';
+require_once TAMIL_SITE_DIR . 'includes/startseite.php';
 require_once TAMIL_SITE_DIR . 'includes/leistung.php';
 require_once TAMIL_SITE_DIR . 'includes/consent.php';
 require_once TAMIL_SITE_DIR . 'includes/instagram.php';

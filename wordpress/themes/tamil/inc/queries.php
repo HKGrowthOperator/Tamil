@@ -222,20 +222,70 @@ function tamil_vorbei_ans_ende( array $ids ): array {
 }
 
 /**
+ * Gesetzte Beiträge auf ihren Plätzen lassen und die Lücken der Reihe nach füllen. Reicht der Nachschub nicht, rücken
+ * die übrigen auf (keine leeren Plätze).
+ *
+ * @param array<int,int> $fest  Platz => Beitrag.
+ * @param int[]          $rest  Nachschub, das Erste zuerst.
+ * @param int            $zahl  Zahl der Plätze.
+ * @return int[]
+ */
+function tamil_plaetze_fuellen( array $fest, array $rest, int $zahl ): array {
+	$rest = array_values( $rest );
+	$aus  = array();
+	for ( $i = 0; $i < $zahl; $i++ ) {
+		$aus[] = (int) ( $fest[ $i ] ?? array_shift( $rest ) );
+	}
+	return array_values( array_filter( $aus ) );
+}
+
+/**
+ * Das erste Foto, das groß genug für ein großes Feld ist, nach vorn; ein kleines Logo-Bild rückt nach hinten.
+ *
+ * @param int[] $ids Beiträge.
+ * @return int[]
+ */
+function tamil_grosses_foto_vorn( array $ids ): array {
+	foreach ( $ids as $id ) {
+		if ( tamil_hero_tauglich( (int) $id ) ) {
+			return array_merge( array( (int) $id ), array_values( array_diff( $ids, array( $id ) ) ) );
+		}
+	}
+	return array_values( $ids );
+}
+
+/**
+ * Reihenfolge der Top-Meldungen und der Reihe darunter: die ersten drei stehen im Raster, davon die erste im großen Feld.
+ *
+ * @param array<string,mixed> $a Ergebnis von tamil_start_auswahl().
+ * @return int[]
+ */
+function tamil_start_top( array $a ): array {
+	$pool = array_map( 'intval', array_merge( $a['neben'], $a['meldungen'] ) );
+	return empty( $a['top_fest'] ) ? tamil_grosses_foto_vorn( $pool ) : $pool;
+}
+
+/**
  * Startseite klar2 (seit 4.1.0): Hero mit bis zu fünf Beiträgen (der Aufmacher vorn), Top-Meldungen (ein großes
  * Stück in „neben“[0], zwei mittlere in „neben“[1..2]), die nummerierte Liste „Neueste“ (liste), drei Meldungen, Rubrikkacheln, „Diese Woche“ (zwei Kino-Beiträge
  * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
  * höchstens aber bis zum Ablauf des Covers (frist).
  *
- * @return array{lead:int,frist:int,hero:int[],neben:int[],liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
+ * @return array{lead:int,frist:int,hero:int[],neben:int[],top_fest:bool,liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
  */
 function tamil_start_auswahl(): array {
 	$cached = get_transient( tamil_start_schluessel() );
 	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
 		return $cached;
 	}
-	$used     = array();
-	$mit_bild = tamil_vorbei_ans_ende( tamil_ids_mit_bild( array( 'posts_per_page' => 60 ) ) );
+	$used = array();
+
+	// Von der Redaktion gesetzte Plätze (Plugin tamil-site, Beiträge → Startseite): Platz => Beitrag. Sie gehen allem
+	// vor; die übrigen Plätze füllen sich von selbst. Im Hero braucht auch ein gesetzter Beitrag ein zeigbares Bild.
+	$fest      = (array) apply_filters( 'tamil_start_gesetzt', array() );
+	$fest_hero = array_filter( array_map( 'intval', (array) ( $fest['hero'] ?? array() ) ), 'tamil_bild_zeigbar' );
+	$fest_top  = array_diff( array_map( 'intval', (array) ( $fest['top'] ?? array() ) ), $fest_hero );
+	$mit_bild  = tamil_vorbei_ans_ende( tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array_merge( $fest_hero, $fest_top ) ) );
 
 	// Aufmacher: im Customizer gesetzt und noch gültig (tamil_cover_manuell()), sonst neuester markierter Beitrag mit
 	// Bild aus den letzten sieben Tagen, sonst neuester mit Foto (kein beschnittenes Band), sonst neuester mit Bild.
@@ -260,19 +310,23 @@ function tamil_start_auswahl(): array {
 		$lead  = $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_ids( array( 'posts_per_page' => 1 ) )[0] ?? 0 ) );
 		$frist = 0;
 	}
-	$used[] = $lead;
+	if ( isset( $fest_hero[0] ) ) {
+		$lead  = $fest_hero[0];
+		$frist = 0;
+	}
+	$fest_hero = array( 0 => (int) $lead ) + array_diff( $fest_hero, array( (int) $lead ) );
+	$fest_top  = array_diff( $fest_top, $fest_hero );
+	$fristen   = array_filter( array( $frist, (int) ( $fest['frist'] ?? 0 ) ) );
+	$frist     = $fristen ? min( $fristen ) : 0;
+	$used      = array_merge( array( $lead ), $fest_top );
 
 	// Hero: der Aufmacher vorn (er steht dort immer, auch wenn sein Bild kein eigenes Foto ist: ein gesetztes Cover
 	// gilt), dahinter die neuesten Beiträge mit eigenem Foto. Was im Hero steht, erscheint darunter nicht noch einmal.
-	$hero = $lead ? array( (int) $lead ) : array();
-	foreach ( $mit_bild as $id ) {
-		if ( count( $hero ) >= TAMIL_HERO_ANZAHL ) {
-			break;
-		}
-		if ( ! in_array( (int) $id, $hero, true ) && tamil_hero_tauglich( (int) $id ) ) {
-			$hero[] = (int) $id;
-		}
-	}
+	$hero = $lead ? tamil_plaetze_fuellen(
+		$fest_hero,
+		array_filter( $mit_bild, static fn( $id ) => ! in_array( (int) $id, $fest_hero, true ) && tamil_hero_tauglich( (int) $id ) ),
+		TAMIL_HERO_ANZAHL
+	) : array();
 	$used = array_merge( $used, $hero );
 
 	// Diese Woche zuerst (nur Aktuelles, tamil_woche_auswahl()): Filme und Termine stehen dort und nicht noch einmal
@@ -282,7 +336,8 @@ function tamil_start_auswahl(): array {
 
 	// Nebenstücke: vier mit Bild; Meldungen: drei Bildkarten 16:9 (so hoch wie der Aufmacher daneben), mit Bild
 	// bevorzugt, sonst die neuesten. Was hier nicht steht, rückt in die Rubrikblöcke.
-	$neben     = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, 4 );
+	$neben     = array_diff( $mit_bild, $used );
+	$neben     = $fest_top ? tamil_plaetze_fuellen( $fest_top, isset( $fest_top[0] ) ? $neben : tamil_grosses_foto_vorn( $neben ), 4 ) : array_slice( array_values( $neben ), 0, 4 );
 	$used      = array_merge( $used, $neben );
 	$meldungen = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, TAMIL_START_MELDUNGEN );
 	if ( count( $meldungen ) < TAMIL_START_MELDUNGEN ) {
@@ -346,6 +401,7 @@ function tamil_start_auswahl(): array {
 		'frist'     => (int) $frist,
 		'hero'      => $hero,
 		'neben'     => $neben,
+		'top_fest'  => (bool) $fest_top,
 		'liste'     => $liste,
 		'meldungen' => $meldungen,
 		'kacheln'   => tamil_kacheln_auswahl(),

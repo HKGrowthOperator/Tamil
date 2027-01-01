@@ -24,6 +24,7 @@ if ( defined( 'FQDB' ) && is_dir( dirname( (string) FQDB ) . '/sicherung' ) ) {
 }
 delete_option( 'tamil_site_adressen' );
 delete_option( 'tamil_site_funktionen' );
+delete_option( 'tamil_site_startseite' );
 delete_option( 'tamil_site_datenversion' );
 delete_option( 'tamil_site_seo' );
 delete_option( 'tamil_site_zustimmung' );

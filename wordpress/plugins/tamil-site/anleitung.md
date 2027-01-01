@@ -7,6 +7,7 @@ wird nur, was ihr speichert.
 |---|---|---|
 | Überblick | Startseite der Verwaltung, „Tamil.de: Was ansteht“ | Freigaben, geplante und nicht erschienene Beiträge, Lücken, tote Links, liegen gebliebene Einsendungen, bezahlte Werbebuchungen, Störungen bei Instagram und Sicherung, neue WordPress-Version |
 | Monat planen | Beiträge → Kalender | Erschienene, geplante und vorbereitete Beiträge und die Termine je Tag; „+“ legt einen Entwurf für den Tag an |
+| Bestimmen, was oben steht | Beiträge → Startseite, oder in der Beitragsliste „Auf die Startseite“ | Fünf Plätze im Aufmacher und drei Top-Meldungen zum Auswählen, jeder mit Ablaufdatum. Was auf „automatisch“ steht, füllt die Website selbst. Ein geplanter Beitrag rückt mit dem Erscheinen auf seinen Platz |
 | Artikel mit Gerüst beginnen | Im Editor „+“ → Vorlagen → Tamil.de | Ankündigung, Rückblick mit Fotos, Interview, Rezept, Termin-Kasten und Zitat. Was in [eckigen Klammern] steht, ersetzen; vergessene Klammern meldet die Prüfliste |
 | Beitrag prüfen | Im Editor rechts „Prüfliste“, in der Beitragsliste als Spalte | Was fehlt (Bild, Bildnachweis, Rubrik …), was den Beitrag besser macht, ob es die Nachricht schon gibt, ob Bilder im Text kaputt sind oder von fremden Websites kommen |
 | Bildausschnitt | Im Editor rechts „Bildausschnitt“: ins Beitragsbild klicken | Der gewählte Punkt (etwa ein Gesicht) bleibt in jeder Karte und im Bild zum Weitersagen zu sehen; gilt sofort |
