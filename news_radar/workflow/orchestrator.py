@@ -24,7 +24,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
 from .. import filtering, images, notify, schalter, sources, termine
-from ..agents import (Kontext, cluster, copydesk, factcheck, media, nachrecherche, pruefer, relevance, research,
+from ..agents import (Kontext, cluster, copydesk, dubletten, factcheck, media, nachrecherche, pruefer, relevance, research,
                       schreiben, seo)
 from ..config import Settings
 from ..pipeline import Result, category_label, quelle_name, refresh_kino, stale_event_date
@@ -330,9 +330,43 @@ def schritt_recherche(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         return []
     claims, widersprueche, fehlend, verworfen = research.claims_ziehen(ctx, story, docs, job["id"])
     repo.claims_setzen(ctx.store, story["id"], claims)
+    doppelt = dubletten.gleiche_story(ctx, story, [c for c in claims if c.quellen], job["id"])
+    if doppelt:  # vor Text und Prüfungen: die Belege gehen an die Story, die es schon gibt
+        return _zusammenlegen(ctx, story, docs, *doppelt)
     hinweise = [f"Recherche: Claim verworfen – {v}" for v in verworfen]
     return [("gate", _weiter(job["payload"], widersprueche=widersprueche, fehlend=fehlend,
                              hinweise=job["payload"].get("hinweise", []) + hinweise))]
+
+
+def _zusammenlegen(ctx: Kontext, story: dict, docs: list, andere: dict, grund: str) -> list[tuple[str, dict]]:
+    """Die Dokumente einer Dublette an die ältere Story hängen und die Dublette schließen (Status „verworfen“ mit
+    Verweis; gelöscht wird nichts)."""
+    store = ctx.store
+    neu = []
+    for d in docs:
+        if repo.dokument_hinzufuegen(store, andere["id"], url=d.url, publisher=d.publisher, quelle=d.quelle,
+                                     published_at=d.published_at, language=d.language, rights=d.rights,
+                                     primaer=d.primaer, art=d.art, titel=d.titel, text=d.text):
+            neu.append(d)
+    text = f"Doppelt: gleiche Geschichte wie Story {andere['id']} „{(andere.get('titel') or '')[:120]}“ – {grund}"
+    _verwerfen(ctx, story, text)
+    store.event("story_zusammengelegt", story=story["id"], ziel=andere["id"], titel=story["titel"], grund=grund[:300])
+    namen = ", ".join(dict.fromkeys(d.publisher or d.quelle for d in neu if d.url and not d.url.endswith("#daten")))
+    if namen and not neu_starten(store, andere["id"], f"Neue Quelle: {namen}"):
+        offen = _offener_entwurf(store, andere["id"])
+        if offen:
+            _quellen_am_entwurf(store, offen, neu)
+    return []
+
+
+def _quellen_am_entwurf(store: Store, entwurf: dict, docs: list) -> None:
+    """Neue Quellen an einem wartenden Entwurf vermerken (Hinweis und Quellenliste)."""
+    neu = [d for d in docs if d.url and not d.url.endswith("#daten")]
+    store.update_draft(
+        entwurf["id"], nur_status=OPEN_STATES,
+        hinweise=entwurf["hinweise"] + [f"Neue Quelle: {d.publisher or d.quelle} – {d.url}" for d in neu],
+        weitere_quellen=entwurf["weitere_quellen"] + [
+            {"name": d.publisher or d.quelle, "url": d.url, "titel": d.titel or ""} for d in neu])
 
 
 def schritt_gate(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:

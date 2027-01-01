@@ -94,13 +94,16 @@ def bezahlte_storys_heute(store, seit_iso: str) -> int:
 
 
 def story_zu(store, *, url: str = "", uid: str = "", schluessel: str = "") -> int | None:
-    """Story, zu der diese URL, UID oder dieser Schlüssel schon gehört."""
+    """Story, zu der diese URL, UID oder dieser Schlüssel schon gehört; lebende und fertige vor verworfenen (eine
+    zusammengelegte Dublette trägt dieselben Adressen wie ihr Ziel)."""
     if uid:
-        row = store.db.execute("SELECT story_id FROM source_documents WHERE uid = ? LIMIT 1", (uid,)).fetchone()
+        row = store.db.execute("SELECT d.story_id FROM source_documents d JOIN stories s ON s.id = d.story_id WHERE d.uid = ? "
+                               "ORDER BY s.status = 'verworfen', d.id LIMIT 1", (uid,)).fetchone()
         if row:
             return row[0]
     if url:
-        row = store.db.execute("SELECT story_id FROM source_documents WHERE url_norm = ? LIMIT 1",
+        row = store.db.execute("SELECT d.story_id FROM source_documents d JOIN stories s ON s.id = d.story_id WHERE d.url_norm = ? "
+                               "ORDER BY s.status = 'verworfen', d.id LIMIT 1",
                                (normalize_url(url),)).fetchone()
         if row:
             return row[0]
