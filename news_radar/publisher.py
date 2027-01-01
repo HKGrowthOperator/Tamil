@@ -149,10 +149,19 @@ def inhalt_fuer_wp(row: dict, jetzt: datetime | None = None) -> str:
     return inhalt
 
 
+def _schlagworte(row: dict) -> list:
+    return [s for s in (row.get("schlagworte") or []) if str(s).strip()]
+
+
+def _seo(row: dict) -> dict:
+    return {"title": row.get("seo_titel") or row["titel"],
+            "description": row.get("meta_beschreibung") or row.get("teaser") or "",
+            "focus": (_schlagworte(row) or [""])[0]}
+
+
 def plugin_payload(row: dict, settings: Settings, status: str, jetzt: datetime | None = None) -> dict:
     """Nachtrag: `datum` = Ereignisdatum (12 Uhr Ortszeit), damit WordPress den Beitrag am Tag des Ereignisses
     einsortiert; dazu der Vermerk am Ende. Normale Entwürfe bleiben unverändert."""
-    schlagworte = [s for s in (row.get("schlagworte") or []) if str(s).strip()]
     payload = {
         "titel": row["titel"],
         "inhalt": inhalt_fuer_wp(row, jetzt),
@@ -160,17 +169,27 @@ def plugin_payload(row: dict, settings: Settings, status: str, jetzt: datetime |
         "status": status,
         "slug": slugify(row["titel"]),
         "kategorie": row.get("kategorie") or "news",
-        "schlagworte": schlagworte,
+        "schlagworte": _schlagworte(row),
         "meta": radar_meta(row),
-        "seo": {
-            "title": row.get("seo_titel") or row["titel"],
-            "description": row.get("meta_beschreibung") or row.get("teaser") or "",
-            "focus": schlagworte[0] if schlagworte else "",
-        },
+        "seo": _seo(row),
         "bild": bild_payload(row, settings),
     }
     if ist_nachtrag(row):
         payload["datum"] = f"{str(row['ereignis_datum'])[:10]} 12:00:00"
+    return payload
+
+
+KORREKTUR_META = ("event_datum", "event_ort", "ort", "ticket_url", *TERMIN_FAKTEN)
+
+
+def korrektur_payload(row: dict, jetzt: datetime | None = None) -> dict:
+    """Änderung an einem schon veröffentlichten Beitrag (PUT beitrag/{uid}): Texte, Rubrik, Schlagworte, SEO und bei
+    Terminen die Termindaten (geleerte Felder leert auch die Website). Status, Adresse, Datum und Bild bleiben."""
+    payload = {"titel": row["titel"], "inhalt": inhalt_fuer_wp(row, jetzt), "teaser": row.get("teaser") or "",
+               "kategorie": row.get("kategorie") or "news", "schlagworte": _schlagworte(row), "seo": _seo(row)}
+    if row.get("typ") == "event":
+        meta = radar_meta(row)
+        payload["meta"] = {key: meta.get(key, "") for key in KORREKTUR_META}
     return payload
 
 

@@ -238,7 +238,7 @@ def _absagen(store, jetzt: datetime) -> list[Problem]:
         if _ABSAGE_RE.search(f"{r['qt'] or ''} {r['qa'] or ''}") and not _ABSAGE_RE.search(r["titel"] or ""):
             out.append(Problem(f"absage_{r['id']}", "warnung", f"Termin vielleicht abgesagt oder verschoben: {r['titel'][:80]}",
                                f"Neue Quelle {r['publisher'] or ''}: „{(r['qt'] or '')[:120]}“ {r['url'] or ''}",
-                               f"Beitrag prüfen und ändern oder zurückziehen: Cockpit, Entwurf {r['id']}."))
+                               f"Im Cockpit Entwurf {r['id']} ändern und „Korrektur übertragen“ wählen, oder zurückziehen."))
     return list({p.id: p for p in out}.values())
 
 

@@ -261,8 +261,20 @@ def entwurf_speichern(draft_id: int):
             pass
     store.event("bearbeitet", id=draft_id, von=_user())
     _protokoll("gespeichert", row, fassung=repo.fassung_hash(store.get_draft(draft_id)))
-    flash("Gespeichert.", "ok")
+    if row["status"] == "veroeffentlicht" and row.get("wp_post_id"):
+        flash("Gespeichert. Auf der Website steht noch die alte Fassung, bis jemand „Korrektur übertragen“ wählt.", "ok")
+    else:
+        flash("Gespeichert.", "ok")
     return redirect(url_for("ui.entwurf", draft_id=draft_id))
+
+
+def _korrektur_offen(store, row: dict) -> bool:
+    """Gespeichert, aber noch nicht auf der Website: die Fassung weicht von der zuletzt übertragenen ab."""
+    if row["status"] != "veroeffentlicht":
+        return False
+    gesendet = [a["fassung_hash"] for a in repo.aktionen(store, row["id"])
+                if a["aktion"] in ("veroeffentlicht", "korrigiert") and a["fassung_hash"]]
+    return bool(gesendet) and gesendet[-1] != repo.fassung_hash(row)
 
 
 @ui.get("/entwurf/<int:draft_id>")
@@ -285,6 +297,7 @@ def entwurf(draft_id: int):
                            lizenz_herkuenfte=lizenz.FORMULAR_HERKUNFT, lizenz_kuerzel=lizenz.FORMULAR_KUERZEL,
                            lizenz_namen=lizenz.NAMEN, lizenz_name=lizenz.lizenz_name, cc_versionen=lizenz.CC_VERSIONEN,
                            ki_freigegeben=settings.bild_ki_freigabe,
+                           korrektur_offen=_korrektur_offen(store, row),
                            preview=inhalt_fuer_wp(row), bildthemen=themen,
                            ki_bereit=bool(settings.gemini_key) and settings.bild_ki_freigabe,
                            bild_thema=row.get("bild_thema") or prompts.thema_fuer(row["kategorie"], row["titel"]))
@@ -700,6 +713,48 @@ def autopilot_anhalten(draft_id: int):
     store.event("aktion", id=draft_id, aktion="autopilot_angehalten", status="zurueckgestellt", von=_user())
     flash("Autopilot für diesen Entwurf angehalten – zurückgestellt, die Freigabe bleibt bei Ihnen.", "ok")
     return redirect(ziel)
+
+
+@ui.post("/entwurf/<int:draft_id>/korrektur")
+@recht_noetig("veroeffentlichen")
+def korrektur(draft_id: int):
+    """Gespeicherte Änderungen eines veröffentlichten Beitrags auf die Website übertragen (PUT beitrag/{uid}), nur den
+    Stand, den die Seite gezeigt hat; Stopp-Schalter „website“ unmittelbar davor, Protokoll mit Fassung danach."""
+    from ..publisher import korrektur_payload
+
+    store = get_store()
+    row = _draft_or_404(draft_id)
+    zurueck = redirect(url_for("ui.entwurf", draft_id=draft_id))
+    if row["status"] != "veroeffentlicht" or not row.get("wp_post_id"):
+        flash("Korrigieren geht nur bei veröffentlichten Beiträgen.", "fehler")
+        return zurueck
+    stand = _stand(request.form.get("stand"))
+    if stand is None or row.get("stand") != stand:
+        flash(VERALTET if stand is None else GEAENDERT, "fehler")
+        return zurueck
+    try:
+        wp = _wordpress()
+    except requests.RequestException:
+        flash("Die Website ist gerade nicht erreichbar – nichts geändert. Bitte gleich noch einmal versuchen.", "fehler")
+        return zurueck
+    if not isinstance(wp, TamilRadarClient):
+        flash("Korrigieren braucht das Plugin tamil-radar in WordPress – nichts geändert.", "fehler")
+        return zurueck
+    try:
+        schalter.pruefen(store, "website")  # unmittelbar vor dem Aufruf an WordPress
+        wp.update(row["uid"], korrektur_payload(row))
+    except schalter.Gestoppt as exc:
+        flash(_angehalten_meldung(exc.sperre, "Nichts an WordPress gesendet, online steht die alte Fassung."), "fehler")
+        return zurueck
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Korrektur fehlgeschlagen")
+        flash(f"WordPress-Fehler: {str(exc)[:200]} – bitte den Beitrag ansehen und noch einmal übertragen.", "fehler")
+        return zurueck
+    _protokoll("korrigiert", row, fassung=repo.fassung_hash(row), kanal="website", wp_post_id=row["wp_post_id"],
+               notiz="gespeicherte Änderungen übertragen, ohne Bild")
+    store.event("korrigiert", id=draft_id, titel=row["titel"], wp_post_id=row["wp_post_id"], von=_user())
+    flash("Die Korrektur ist online.", "ok")
+    return zurueck
 
 
 @ui.post("/entwurf/<int:draft_id>/zurueckziehen")

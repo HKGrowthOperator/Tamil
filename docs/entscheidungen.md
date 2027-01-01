@@ -97,6 +97,8 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
   Beitrag nicht, wartet er auf einen Menschen.
 - **Quelle ändert einen Termin unter derselben Adresse** (neuer Tag, abgesagt): Der Radar vergleicht bei jedem Scan,
   meldet es und hält den Entwurf an. Den Beitrag ändert er nicht selbst. Andere Uhrzeit am selben Tag erkennt er nicht.
+- **Erschienene Beiträge korrigieren:** Im Cockpit speichern und „Korrektur übertragen“ wählen. Übertragen werden Text,
+  Rubrik, SEO und Termindaten; Adresse, Datum und Bild bleiben. Handänderungen in WordPress werden dabei überschrieben.
 - **Bericht nach dem Fest ist eine eigene Story,** auch bei gleicher Überschrift wie die Ankündigung.
 - **Abgelaufener Website-Zugang:** Freigegebenes wartet, statt einzeln als „Fehler“ zu enden; der Wächter meldet es.
 - **Wochenblick, aus:** `RADAR_WOCHENBLICK=an` legt donnerstags eine Terminübersicht aus den veröffentlichten Beiträgen
