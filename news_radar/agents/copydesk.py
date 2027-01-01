@@ -70,16 +70,39 @@ def _text(html_text: str) -> str:
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html_text or "")).strip()
 
 
+_ZITAT_RE = re.compile(r"„[^„“”]{1,300}[“”]|»[^»«]{1,300}«")
+
+
 def _ngramme(text: str, n: int = 8) -> set[tuple[str, ...]]:
     w = re.findall(r"[\wäöüß]+", text.lower())
     return {tuple(w[i:i + n]) for i in range(len(w) - n + 1)}
 
 
+def _ohne_zitate(text: str) -> list[str]:
+    """Der eigene Text des Beitrags in Stücken: Ein gekennzeichnetes Zitat muss wörtlich sein und zählt nicht als Nähe."""
+    return _ZITAT_RE.split(text)
+
+
 def naehe(entwurf_text: str, quelle: str) -> float:
-    a = _ngramme(entwurf_text)
+    a = {g for teil in _ohne_zitate(entwurf_text) for g in _ngramme(teil)}
     if not a:
         return 0.0
     return len(a & _ngramme(quelle)) / len(a)
+
+
+def nahe_saetze(html_text: str, docs: list[SourceDocument], hoechstens: int = 8) -> list[str]:
+    """Sätze des Haupttexts, die zum großen Teil wörtlich aus einer Quelle stammen, die deutlichsten zuerst. Das
+    Lektorat sieht die Quellen nicht; ohne diese Liste wüsste es nicht, welche Stellen es umformulieren soll."""
+    from .pruefer import saetze_des_entwurfs
+
+    quellen = [_ngramme(d.text) for d in docs if d.art in ("volltext", "zusammenfassung") and d.text]
+    treffer = []
+    for satz in saetze_des_entwurfs({"inhalt_html": html_text}):
+        eigen = {g for teil in _ohne_zitate(satz) for g in _ngramme(teil)}
+        anteil = max((len(eigen & q) / len(eigen) for q in quellen), default=0.0) if eigen else 0.0
+        if anteil >= 0.3:
+            treffer.append((anteil, satz))
+    return [s for _, s in sorted(treffer, key=lambda x: -x[0])[:hoechstens]]
 
 
 def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laenge: str,

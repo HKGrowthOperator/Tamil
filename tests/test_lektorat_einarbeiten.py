@@ -147,6 +147,33 @@ def test_lektorat_bekommt_die_befunde_der_regeln(settings):
     assert any("zu nah am Quelltext" in b for b in block(user, "befunde"))
 
 
+def _anders(satz):
+    w = satz.split()
+    return " ".join(x + (" auch" if i % 4 == 3 and i < len(w) - 1 else "") for i, x in enumerate(w))
+
+
+def test_lektorat_erfaehrt_welche_saetze_woertlich_sind_und_formuliert_sie_um(settings):
+    """„92 % gleiche Wortfolgen“ allein hilft nicht: Das Lektorat sieht die Quelle nicht, der Hinweis blieb stehen und
+    hielt jeden solchen Beitrag an."""
+    def umformulieren(user, system, req):
+        saetze = [b.split("„", 1)[1][:-1] for b in block(user, "befunde") if b.startswith("Wörtlich aus der Quelle")]
+        assert saetze
+        return {"hinweise": [h(s, ersatz=_anders(s)).model_dump() for s in saetze]}
+
+    d, _, _ = lauf(settings, lektorat=umformulieren)
+    assert any(x.startswith("Lektorat eingearbeitet: ") for x in d["hinweise"])
+    assert not any("zu nah am Quelltext" in x for x in d["hinweise"])
+
+
+def test_gekennzeichnetes_zitat_zaehlt_nicht_als_naehe():
+    zitat = "Wir freuen uns sehr über jeden einzelnen Gast, der an diesem Tag zu uns nach Hamm kommt"
+    quelle = f"Der Vorsitzende sagte: {zitat}. Danach begann das Programm."
+    assert copydesk.naehe(f"Der Verein lädt ein. „{zitat}“, sagt der Vorsitzende.", quelle) == 0
+    assert copydesk.naehe(f"{zitat}.", quelle) > 0.9
+    doc = SourceDocument(doc_key="Q1", url=URL, publisher="x", quelle="x", art="volltext", titel="t", text=quelle)
+    assert copydesk.nahe_saetze(f"<p>{zitat}. Der Eintritt zum Fest ist für alle Kinder unter zwölf Jahren frei.</p>", [doc]) == [f"{zitat}."]
+
+
 def test_hinweise_zur_alten_fassung_verschwinden_nach_der_ueberarbeitung(settings):
     """Nach der Überarbeitung durch die zweite KI lief das Lektorat erneut und hängte seine Hinweise an die alten an."""
     def erster(user, system, req):

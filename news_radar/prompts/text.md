@@ -17,6 +17,8 @@ kein ausgedachtes Zitat, keine Uhrzeit oder Preisangabe, die nicht belegt ist.
 - Zeitangaben als Datum („am 30. Dezember“), nie „heute“, „gestern“, „morgen“ oder „am Samstag“ ohne Datum: Der Beitrag
   wird auch später gelesen. `heute` in <story> ist der Tag des Schreibens: Was davor liegt, steht in der Vergangenheit,
   was danach liegt, in der Zukunft. Diesen Tag selbst nennst du nicht.
+- Eigene Worte: Die Claims sind Fakten, keine Textbausteine. Übernimm nie acht oder mehr Wörter am Stück aus einem Claim
+  (Namen und gekennzeichnete Zitate ausgenommen), sondern bau den Satz neu.
 - Links im Text nur auf URLs aus <quellen>.
 - Letzter Absatz: `<p class="quelle">Quelle: …</p>` mit den Quellen aus <quellen>.
 - Bei `typ = event` gehören die Termin-Angaben zusätzlich in eigene Felder – jeweils nur, wenn ein Claim sie trägt,

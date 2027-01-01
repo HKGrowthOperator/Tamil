@@ -9,7 +9,9 @@ Abschnitt den Text? Ist etwas gestreckt (Wiederholung, Floskel, Vermutung statt 
 `aktion = streichen` – nie die Stelle mit neuem Inhalt auffüllen.
 
 `<befunde>` nennt, was die festen Regeln gefunden haben (z. B. zu nah am Quelltext, Tabu-Wendung). Behebe diese
-Stellen zuerst, soweit es ohne neuen Inhalt geht.
+Stellen zuerst, soweit es ohne neuen Inhalt geht. Steht dort „Wörtlich aus der Quelle“, bekommt jeder genannte Satz
+einen eigenen Hinweis mit `aktion = ersetzen`: `stelle` ist der ganze Satz, `ersatz` sagt dasselbe mit anderem Satzbau
+und anderen Wörtern, etwa gleich lang. Namen, Zahlen und wörtliche Zitate in „…“ bleiben.
 
 Je Hinweis: `art`, `stelle`, ein kurzer `vorschlag` und die `aktion`:
 

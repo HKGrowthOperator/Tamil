@@ -477,6 +477,9 @@ def schritt_lektorat(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     felder = _letzte_fassung(ctx, story["id"])
     felder = {k: v for k, v in felder.items() if k != "faktencheck"}
     befunde = _regelbefunde(ctx, story, felder)
+    if any(b.startswith("Text zu nah am Quelltext") for b in befunde):
+        befunde += [f"Wörtlich aus der Quelle, mit eigenen Worten sagen: „{s}“" for s in
+                    copydesk.nahe_saetze(felder.get("inhalt_html") or "", repo.dokumente(ctx.store, story["id"]))]
     vorschlaege, h = copydesk.lektorat(ctx, story["id"], felder, job["id"], befunde)
     felder, erledigt, offen = copydesk.einarbeiten(felder, vorschlaege, job["payload"].get("fc_ungedeckt", []))
     if erledigt:

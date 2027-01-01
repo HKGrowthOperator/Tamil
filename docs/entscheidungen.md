@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Zu nah an der Quelle: Das Lektorat formuliert um.** · Befund beim Durchlauf, 01.01. · Der Hinweis „Text zu nah am
+  Quelltext“ nannte keine Sätze und blieb stehen; der Beitrag wartete auf einen Menschen. Jetzt bekommt das Lektorat die
+  wörtlichen Sätze genannt und ersetzt sie (gleiche Zahlen, danach Prüfung der zweiten KI). Gekennzeichnete Zitate
+  zählen nicht mehr als Nähe. Die Grenze von 12 % bleibt.
 - **Aufgegebene Jobs starten nach drei Stunden einmal von selbst neu.** · Die drei Versuche liegen in 36 Minuten; eine
   längere Störung kostete bisher einen fast fertigen Beitrag, bis jemand im Cockpit auf „Erneut“ klickte.
 - **Nur der Teaser nicht gedeckt:** Der Radar ersetzt ihn durch Sätze, die die zweite KI als gedeckt beurteilt hat. ·
