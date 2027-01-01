@@ -14,6 +14,7 @@ from collections import Counter
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from difflib import SequenceMatcher
+from functools import lru_cache
 
 from . import dates
 from .config import Regions, Settings, Source
@@ -49,17 +50,40 @@ def score_item(item: NewsItem, keywords: dict[str, int]) -> int:
     return score
 
 
+_EINWOHNER = {"Zürich": "Zürcher", "Basel": "Basler", "München": "Münche?ner", "Bremen": "Bremer", "Dresden": "Dresd(?:e?)ner",
+              "Hannover": "Hannoveraner|Hannoversche[rns]?", "Münster": "Münsteraner", "Olten": "Oltner", "Schaffhausen": "Schaffhauser",
+              "St. Gallen": r"St\. ?Galler", "Braunschweig": "Braunschweiger", "Saarbrücken": "Saarbrücker",
+              "Hamm": ""}  # „Hammer“ ist meist das Werkzeug
+_ZEITUNG = (r"(?:Allgemeine|[\w-]*[Zz]eitung|[\w-]*[Aa]nzeiger|[\w-]*[Pp]ost|Nachrichten|Rundschau|Kurier|[\w-]*[Bb]latt|Merkur|"
+            r"Express|Presse|Woche|Neueste|Oberländer|Landbote|Volks\w*|Kreiszeitung)\b")
+
+
+@lru_cache(maxsize=512)
+def _einwohner_re(stadt: str) -> re.Pattern | None:
+    """„Zürcher Kreis 5“, „Krefelder Tamilen“: Stadt als Beiwort vor einem Hauptwort, aber kein Zeitungsname."""
+    form = _EINWOHNER.get(stadt)
+    if form is None:
+        form = re.escape(stadt[:-2] + "er" if stadt.endswith("ingen") else stadt + ("r" if stadt.endswith("e") else "er"))
+    return re.compile(rf"(?<!\w)(?:{form})\s+(?!{_ZEITUNG})[„»«\"]?[A-ZÄÖÜ]") if form else None
+
+
+def _nennt_stadt(text: str, stadt: str, regions: Regions) -> bool:
+    exakt = stadt in regions.exakt
+    if any(_contains(text, n, exakt) for n in [stadt, *regions.aliases.get(stadt, [])]):
+        return True
+    beiwort = _einwohner_re(stadt)
+    return bool(beiwort and beiwort.search(text))
+
+
 def dach_score(item: NewsItem, regions: Regions) -> tuple[int, str]:
     """(Punkte, Ort): Stadt im Titel 3, im Text 1, Land 1. Ort = erste Stadt im Titel, sonst im Text, sonst Land."""
     title, body = item.title, item.summary
     score, ort, body_ort, land_ort = 0, "", "", ""
     for stadt, land in regions.staedte.items():
-        names = [stadt] + regions.aliases.get(stadt, [])
-        exact = stadt in regions.exakt
-        if any(_contains(title, n, exact) for n in names):
+        if _nennt_stadt(title, stadt, regions):
             score += 3
             ort = ort or stadt
-        elif any(_contains(body, n, exact) for n in names):
+        elif _nennt_stadt(body, stadt, regions):
             score += 1
             body_ort = body_ort or stadt
     for term, land in regions.laender.items():
@@ -95,7 +119,7 @@ _NEIN_RE = re.compile(r"\b(?:nicht|kein\w*|ohne|not|no)\b", re.I)
 def _titel_angaben(titel: str, regions: Regions) -> tuple[set, set, set]:
     """Orte, Tage und Jahre, die ein Titel nennt."""
     orte = {stadt for stadt in {**regions.staedte, **regions.suchorte}
-            if any(_contains(titel, n, stadt in regions.exakt) for n in [stadt, *regions.aliases.get(stadt, [])])}
+            if _nennt_stadt(titel, stadt, regions)}
     tage = {(int(t), int(m) if m else _MONATE.index(name.lower()) + 1) for t, m, name in _TITEL_TAG_RE.findall(titel)}
     return orte, tage, set(re.findall(r"\b20\d\d\b", titel))
 

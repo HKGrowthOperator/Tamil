@@ -478,3 +478,31 @@ def test_stadt_aus_der_ortsangabe_statt_nur_schweiz(settings):
     fest = item("Tamil Sportfest", "Sa 16.01. · Halle, Uzwil (CH)", source="Eventfrog CH", kind="event")
     fest.facts = {"event_datum": (NOW + timedelta(days=9)).date().isoformat(), "event_ort": "Halle, Uzwil (CH)"}
     assert [i.ort for i in filtering.select([fest], settings, set(), [], now=NOW)] == ["Uzwil"]
+
+
+def test_stadt_als_beiwort_ist_dach_aber_kein_zeitungsname(settings):
+    """„Little Sri Lanka im Zürcher Kreis 5“ fiel als Ausland heraus: Nur „Zürich“ zählte, nicht „Zürcher“."""
+    def punkte(titel):
+        return filtering.dach_score(item(titel), settings.regions)
+    for titel, ort in (("Little Sri Lanka im Zürcher Kreis 5 von Neubauten bedroht", "Zürich"), ("Krefelder Tamilen suchen Tempel", "Krefeld"),
+                       ("Münchner Tamil Sangam lädt ein", "München"), ("St. Galler Tempel geweiht", "St. Gallen"),
+                       ("Reutlinger Tamilschule feiert", "Reutlingen"), ("Karlsruher Verein hilft Sri Lanka", "Karlsruhe")):
+        assert punkte(titel) == (3, ort), titel
+    for titel in ("Wahl in Sri Lanka - Frankfurter Allgemeine Zeitung", "Sri Lanka: Neue Zürcher Zeitung", "Chennai: Berliner Morgenpost",
+                  "Colombo - Kölner Stadt-Anzeiger", "Jaffna - Salzburger Nachrichten", "Hammer Tempel in Chennai", "ein Hamburger mit Kottu"):
+        assert punkte(titel)[0] == 0, titel
+    bleibt = item("Little Sri Lanka im Zürcher Kreis 5 von Neubauten bedroht", source="Google News DACH")
+    assert filtering.select([bleibt], settings, set(), [], now=NOW)
+    assert filtering.titel_widerspruch("Kölner Tamilen feiern Pongal", "Bonner Tamilen feiern Pongal", settings.regions)
+    assert not filtering.titel_widerspruch("Kölner Tamilen feiern Pongal", "Tamilen in Köln feiern Pongal", settings.regions)
+
+
+def test_tempelfest_ohne_das_wort_hindu_kommt_an(settings):
+    assert filtering.select([item("Barfuß durch Hamm: Tausende beim Tempelfest", source="Google News DACH")], settings, set(), [], now=NOW)
+
+
+def test_orte_mit_tamilischem_tempel_sind_kein_ausland(settings):
+    """Echte Überschriften des Teckboten (Tempel in Kirchheim unter Teck)."""
+    for titel in ("Farben, Klänge und Spezialitäten: Ein Hauch Sri Lanka in Kirchheim", "Hinduistisches Tempelfest in Kirchheim",
+                  "Mit bunten Gewändern wurde in Kirchheim einer hinduistischen Göttin gehuldigt"):
+        assert filtering.select([item(titel, source="Google News DACH")], settings, set(), [], now=NOW), titel

@@ -38,7 +38,7 @@ vorrang_je_lauf = 3  # davon für die Abfragen ohne Ortsangabe: alle 15 Minuten 
 # prüft danach der Filter).
 ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisches)',
             '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
-            '(Hindutempel OR "Hindu-Tempel" OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
+            '(Hindutempel OR "Hindu-Tempel" OR "hinduistischer Tempel" OR "hinduistischen Tempel" OR Tempelfest OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
             # Viele Artikel über Tamilen nennen nur das Land: „Bevölkerung sri-lankischer Herkunft“ (SEM-Studie, 28.11.2026)
             '("Sri-Lanker" OR "Sri-Lankerin" OR "Sri Lanker" OR "sri-lankischer Herkunft" OR "Wurzeln in Sri Lanka" OR "aus Sri Lanka stammende" OR ("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft OR Koch OR Bevölkerung))',
             '(Tamil (Film OR Kino OR Schule OR Unterricht OR Verein OR Fest OR Konzert) OR Kollywood OR "Tamil Eelam" OR "Ganesha-Tempel" OR Deepavali OR Thaipongal)']
@@ -915,7 +915,18 @@ dach_hinweise = ["deutsch", "german", "österreich", "oesterreich", "austria", "
                  "ludwigsburg", "esslingen", "sindelfingen", "böblingen", "waiblingen", "schorndorf", "tübingen", "göppingen", "aalen", "konstanz", "offenburg", "villingen", "erfurt", "jena", "magdeburg", "chemnitz", "potsdam", "rostock", "cottbus", "flensburg", "neumünster",
                  "niedersachsen", "thüringen", "rheinland-pfalz", "saarland", "schleswig-holstein", "brandenburg", "ruhrgebiet",
                  "aarau", "wettingen", "emmenbrücke", "kloten", "dübendorf", "uster", "dietikon", "glattbrugg", "rapperswil", "frauenfeld", "kreuzlingen", "davos", "chur", "köniz", "ostermundigen", "bellinzona", "lugano", "locarno", "tessin", "ticino", "waadt", "wallis",
-                 "dornbirn", "bregenz", "vorarlberg", "villach", "steiermark", "kärnten", "tirol"]
+                 "dornbirn", "bregenz", "vorarlberg", "villach", "steiermark", "kärnten", "tirol",
+                 # 01.01.2027: Orte mit tamilischem Tempel oder Verein („Ein Hauch Sri Lanka in Kirchheim“ fiel als Ausland
+                 # heraus). Nicht dabei, weil mehrdeutig: Singen, Baden, Kamen, Zug, Brig, Wil, Root, Worms
+                 "kirchheim", "bad friedrichshall", "gottmadingen", "sulzbach", "heidenrod", "nettetal", "viersen",
+                 "ravensburg", "friedrichshafen", "lörrach", "weil am rhein", "lippstadt", "soest", "bergkamen",
+                 "castrop-rauxel", "dinslaken", "euskirchen", "siegburg", "odenthal", "meschede", "arnsberg",
+                 "schwerte", "herford", "detmold", "nordhorn", "rüsselsheim", "bad homburg", "speyer",
+                 "neunkirchen", "trimbach", "opfikon", "dürnten", "balerna", "mezzovico", "interlaken", "visp",
+                 "sursee", "kriens", "gossau", "lenzburg", "zofingen", "bülach", "schlieren", "regensdorf",
+                 "wädenswil", "horgen", "pratteln", "liestal", "münchenstein", "bümpliz", "herisau", "le locle",
+                 "la chaux-de-fonds", "martigny", "payerne", "nyon", "morges", "gerlafingen", "grenchen", "spiez",
+                 "wiener neustadt"]
 # Wie dach_hinweise, aber nur als ganzes Wort: „sion“ als Wortanfang träfe „Sionist“ und „Sionkowski“.
 dach_hinweise_wort = ["sion", "wels", "steyr"]
 
@@ -970,6 +981,7 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "srilankisch" = 2
 "sri lankisch" = 2
 "wagenfest" = 3
+"tempelfest" = 3
 "uentrop" = 2
 "kottu" = 3
 "hinduistisch" = 2
