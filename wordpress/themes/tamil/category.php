@@ -1,8 +1,9 @@
 <?php
 /**
  * Rubrik in klar2: Seitenkopf mit Name und Beschreibung; auf Seite 1 der neueste Beitrag mit eigenem Bild (sonst der
- * neueste) als Aufmacher (4:3, Titel im Bild) und daneben „Neu in der Rubrik“: die nächsten drei als Stapel von
- * Bildkarten 16:9 (wie „Weitere Meldungen“ der Startseite); dann alle weiteren als Kartenraster mit Vorspann (seit 3.7.0
+ * neueste) als Aufmacher (4:3, Titel im Bild) und daneben die nächsten zwei als Stapel; die Zeile „Neu in der Rubrik“
+ * steht über beiden, Ober- und Unterkanten der Bilder liegen auf einer Linie. So bleiben von zwölf Beiträgen neun für
+ * das Raster mit drei Spalten (seit 4.5.0, vorher blieb eine Lücke); dann alle weiteren als Kartenraster mit Vorspann (seit 3.7.0
  * jede Meldung als Karte), Seitennavigation und die übrigen Rubriken als Kacheln. Die Rubrik „Kino“ zeigt auf Seite 1
  * vorn das Kinoprogramm (template-parts/kino-seite.php).
  */
@@ -38,7 +39,7 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 	$tamil_mit_bild = array_values( array_filter( $tamil_ids, 'tamil_bild_zeigbar' ) );
 	$tamil_lead     = (int) ( $tamil_mit_bild[0] ?? $tamil_ids[0] );
 	$tamil_rest     = array_values( array_diff( $tamil_ids, array( $tamil_lead ) ) );
-	$tamil_seite    = array_slice( $tamil_rest, 0, TAMIL_START_MELDUNGEN );
+	$tamil_seite    = array_slice( $tamil_rest, 0, 2 );
 	$tamil_ids      = array_values( array_diff( $tamil_rest, $tamil_seite ) );
 }
 ?>
@@ -53,14 +54,15 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 	</header>
 
 	<?php if ( $tamil_lead ) : ?>
-		<div class="buehne">
+		<section class="buehne buehne--<?php echo count( $tamil_seite ); ?>" aria-labelledby="t-neu">
+			<h2 class="block-titel" id="t-neu"><?php esc_html_e( 'Neu in der Rubrik', 'tamil' ); ?></h2>
 			<?php
 			echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
 				$tamil_lead,
 				array(
 					'klasse'   => 'aufmacher aufmacher--rubrik',
 					'rahmen'   => 'r43',
-					'ebene'    => 'h2',
+					'ebene'    => 'h3',
 					'vorspann' => true,
 					'eager'    => true,
 					'sizes'    => '(min-width: 1024px) 780px, (min-width: 600px) calc(100vw - 48px), 100vw',
@@ -68,8 +70,7 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 			);
 			?>
 			<?php if ( $tamil_seite ) : ?>
-				<section class="meldungen buehne__seite" aria-labelledby="t-neu">
-					<h2 class="block-titel" id="t-neu"><?php esc_html_e( 'Neu in der Rubrik', 'tamil' ); ?></h2>
+				<div class="buehne__seite">
 					<ul class="karten karten--reihe">
 						<?php
 						foreach ( $tamil_seite as $tamil_id ) {
@@ -84,9 +85,9 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 						}
 						?>
 					</ul>
-				</section>
+				</div>
 			<?php endif; ?>
-		</div>
+		</section>
 		<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>
 	<?php endif; ?>
 

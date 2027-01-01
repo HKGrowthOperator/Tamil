@@ -6,7 +6,7 @@
 defined( 'ABSPATH' ) || exit;
 
 get_header();
-$tamil_neu = tamil_ids( array( 'posts_per_page' => 5 ) );
+$tamil_neu = tamil_ids( array( 'posts_per_page' => 6 ) );
 ?>
 <div class="innen">
 	<header class="seitenkopf seitenkopf--raum">

@@ -58,6 +58,14 @@ $tamil_masse = static function ( string $platz, array $f ): string {
 
 	<div class="kontakt">
 		<div class="kontakt__formulare">
+			<?php if ( $tamil_formulare ) : ?>
+				<?php // Auswahl der Formulare: erst mit Skript sichtbar (app.js), dann steht nur das gewählte da; ohne Skript alle drei ?>
+				<ul class="formular-wahl" data-formular-wahl hidden>
+					<?php foreach ( $tamil_bloecke as [ $tamil_anker, $tamil_titel ] ) : ?>
+						<li><a class="chip" href="#<?php echo esc_attr( $tamil_anker ); ?>"><?php echo esc_html( $tamil_titel ); ?></a></li>
+					<?php endforeach; ?>
+				</ul>
+			<?php endif; ?>
 			<?php foreach ( $tamil_bloecke as $tamil_art => [ $tamil_anker, $tamil_titel, $tamil_satz, $tamil_eigen ] ) : ?>
 				<?php
 				if ( ! $tamil_formulare && '' === $tamil_eigen && 'kooperation' === $tamil_art ) {
