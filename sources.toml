@@ -533,6 +533,25 @@ max_items = 2
 interval_minutes = 180
 selectors = { item = "article.event-card", title = "h3", link = "h3 a::attr(href)", date = ".card-meta .pill", ort = "p.muted" }
 
+[[source]]
+name = "Tamils.co · Termine Schweiz"
+prioritaet = "B"
+betreiber = "Tamils.co (Beta, Betreiber nicht genannt)"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Ergänzt 01.01.2027: gleiche Seite wie Deutschland, am 01.01. ein Termin (Thai Pongal 16.01.); Österreich hat dort keine Seite. Ort immer gegenprüfen; kein Impressum"
+rechtlich_geprueft = ""
+type = "html"
+url = "https://tamils.co/countries/10-switzerland"
+language = "en"
+kind = "event"
+country = "CH"
+min_score = 0
+max_items = 2
+interval_minutes = 180
+selectors = { item = "article.event-card", title = "h3", link = "h3 a::attr(href)", date = ".card-meta .pill", ort = "p.muted" }
+
 # Rückblick-Recherche 12.11.2026 (live geprüft: erreichbar, robots erlaubt, keine Anmeldung, Termine mit Datum und Ort)
 [[source]]
 name = "München Tamil Sangam · Termine"
@@ -589,6 +608,25 @@ min_score = 0
 max_items = 2
 interval_minutes = 360
 params = { listen = ["/sitemap.xml"], link_muster = ["/event/", "/ch/event/", "/at/event/"], laender = ["DE", "AT", "CH"], max_abrufe = 25, ohne_jsonld = true }
+
+[[source]]
+name = "TamilSwiss · Termine"
+prioritaet = "B"
+betreiber = "TamilSwiss.com, Bern"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Gefunden 01.01.2027 (tamilswiss.com, nicht tamilswiss.ch): Terminkalender der Tamilen in der Schweiz, Adressen in der Sitemap, je Termin Datum und volle Anschrift. robots.txt erlaubt Terminseiten und Sitemap, sperrt /api und .php; die Nutzungsbedingungen verbieten das Lesen nicht (Abschnitt 8 meint eingestellte Inhalte). Texte und Bilder gehören den Einsendern, deshalb nur Fakten. Die Nachrichten dort stammen von SwissNews7 und Swiss Tamil Info, nicht noch einmal lesen. Aufbau nur als Text gesehen; meldet der Wächter „liefert nichts mehr“, Seite ansehen."
+rechtlich_geprueft = ""
+type = "jsonld_events"
+url = "https://tamilswiss.com"
+language = "de"
+kind = "event"
+country = "CH"
+min_score = 0
+max_items = 2
+interval_minutes = 360
+params = { listen = ["/sitemap.xml"], link_muster = ["/event/"], laender = ["CH"], land = "CH", max_abrufe = 25, ohne_jsonld = true }
 
 [[source]]
 name = "Sri Meenadchi Ambal Tempel Backnang · Termine"
@@ -952,7 +990,7 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 [blocklist]
 # Veranstalter, deren Termine nie automatisch zur Story werden (ganzes Wort; Entscheidung Luis 13.11.2026: STCC,
 # Redewettbewerbe „Pechu Potti“ über Vizha)
-veranstalter = ["STCC"]
+veranstalter = ["STCC", "Swiss Tamil Coordinating Committee", "Swiss Tamil Coordination Committee", "சுவிஸ் தமிழர் ஒருங்கிணைப்புக் குழு", "சுவிஸ் தமிழர் ஒருங்கிணைப்புக்குழு"]
 terms = ["horoskop", "casino", "betting", "wetten", "porn", "obituary", "todesanzeige", "sponsored", "anzeige:"]
 # Termine (kind = event) mit diesen Begriffen werden nie automatisch zur Story: Gedenken mit LTTE-Bezug
 termine = ["maaveerar", "maveerar", "mahaveerar", "mahaaveerar", "mavirar", "maavirar", "மாவீரர்", "heroes day",

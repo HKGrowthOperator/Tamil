@@ -70,3 +70,26 @@ def test_nur_mit_schalter(quelle):
     settings, source, _ = quelle
     source.params = {k: v for k, v in source.params.items() if k != "ohne_jsonld"}
     assert sources.fetch_jsonld_events(source, settings, now=JETZT) == []
+
+
+def test_tamilswiss_schweizer_anschrift_und_gesperrter_veranstalter(monkeypatch):
+    settings = load_settings()
+    source = next(s for s in settings.alle_quellen if s.name == "TamilSwiss · Termine")
+    basis = "https://tamilswiss.com"
+    seiten = {
+        "/event/2027-ag-6a06": _seite("கெட்டி மேளம் 2027", ["Wedding", "AG", "Saturday, January 30, 2027", "11:00",
+                                      "Zentrum Bärenmatte, Turnhalleweg 1, 5034 Suhr, AG, Switzerland", "kettimelam"]),
+        "/event/fest-zh-4586": _seite("Puthandum Puthunimirvum 2027", [
+            "Saturday, January 9, 2027", "15:00", "Stadthalle Dietikon, Fondlistrasse 15, 8953 Dietikon, ZH, Switzerland",
+            "சுவிஸ் தமிழர் ஒருங்கிணைப்புக் குழு"])}
+    sitemap = "".join(f"<loc>{basis}{p}</loc>" for p in ["/directory/5", *seiten])
+
+    def get(url, **_kw):
+        pfad = url.removeprefix(basis)
+        return net.Fetched(url=url, status=200, content_type="text/html",
+                           content=(sitemap if pfad == "/sitemap.xml" else seiten[pfad]).encode())
+
+    monkeypatch.setattr(sources, "_get", get)
+    items = sources.fetch_jsonld_events(source, settings, now=JETZT)
+    assert [i.title for i in items] == ["கெட்டி மேளம் 2027"]
+    assert items[0].ort == "Suhr" and items[0].facts["event_datum"] == "2027-01-30" and items[0].facts["event_zeit"] == "11:00"

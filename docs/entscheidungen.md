@@ -28,6 +28,13 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Zwei Terminquellen für die Schweiz: tamilswiss.com und Tamils.co Schweiz.** · Eigene Suche, 01.01. · Nur Fakten,
+  keine Texte und Bilder. Die Sperre für den Veranstalter STCC (Entscheidung 13.11.) kennt jetzt auch den
+  ausgeschriebenen Namen auf Englisch und Tamil; dort stand er nur so. Für Österreich fand sich keine lesbare
+  Terminseite: Vienna Tamil Sangam ist nur auf Facebook und YouTube, Tamils.co und Vizha haben keine Seite für AT.
+- **Autopilot-Umfang `weit` (nur Testsystem) hält bei zwei Hinweisen nicht mehr an.** · Wahl der Umsetzung, nicht von
+  Luis · „Nebenangabe steht in keinem Dokument, nicht übernommen“ und „kein Volltext, höchstens …“. In beiden Fällen ist
+  die Angabe schon weggelassen. tamil.de bleibt immer `eng`.
 - **Datenbank: jede Anweisung unter einem Lock.** · Fund 01.01. · Ein Test scheiterte nur manchmal. Ursache: Mehrere
   Threads teilten sich eine SQLite-Verbindung, gelesen wurde ohne Lock. Dabei fiel ein Artikel still aus oder eine
   Abfrage lieferte nichts. `store.Verbindung` führt jetzt jede Anweisung samt Lesen der Zeilen unter dem Lock aus.

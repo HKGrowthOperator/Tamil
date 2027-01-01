@@ -601,7 +601,7 @@ _PLZ_ORT_RE = {laenge: re.compile(rf"(?<![\d.-])(\d{{{laenge}}}){_ORT_TEIL}") fo
 _TITEL_ANHANG_RE = re.compile(r"\s*(?:[|·]\s*[^|·]{2,40}|[–—-]\s*Event in [A-Z]\w+.*)$")
 
 
-def text_termin(seite: str, url: str, now: datetime) -> dict | None:
+def text_termin(seite: str, url: str, now: datetime, land: str = "") -> dict | None:
     """Terminseite ohne JSON-LD: Titel (h1, sonst og:title), erstes Datum mit Jahr und Anschrift aus dem sichtbaren
     Text, in der Form eines JSON-LD-Events. None, wenn Datum oder Postleitzahl (fünf Stellen in DE,
     vier in AT und CH) mit Ort fehlen: lieber kein Termin als ein falscher."""
@@ -628,7 +628,7 @@ def text_termin(seite: str, url: str, now: datetime) -> dict | None:
 
     jahr = next((m for m in re.finditer(r"(?<!\d)20\d\d(?!\d)", text) if parse_de_termin(um(m, 0), now)[0]), None)
     pfad = urlsplit(url).path.lower()
-    land = "CH" if pfad.startswith("/ch/") else "AT" if pfad.startswith("/at/") else "DE"
+    land = land or ("CH" if pfad.startswith("/ch/") else "AT" if pfad.startswith("/at/") else "DE")
     ort = next((m for m in _PLZ_ORT_RE[5 if land == "DE" else 4].finditer(text)
                 if jahr is None or m.start() != jahr.start()), None)  # „2027 Halle …“ ist keine Postleitzahl
     if jahr is None or ort is None:
@@ -663,7 +663,7 @@ def jsonld_termin(text: str, url: str, source: Source, settings: Settings, now: 
     laender = {str(x).upper() for x in source.params.get("laender", ["DE", "AT", "CH"])}
     events = [d for d in _jsonld(text) if any(t.endswith("Event") or t == "Festival" for t in _typen(d))]
     if not events and source.params.get("ohne_jsonld"):
-        events = [e for e in [text_termin(text, url, now.astimezone(TZ))] if e]
+        events = [e for e in [text_termin(text, url, now.astimezone(TZ), source.params.get("land", ""))] if e]
     if not events:
         return None
     # mehrere Event-Objekte (z. B. ähnliche Termine): das mit der URL der Seite, sonst das erste
