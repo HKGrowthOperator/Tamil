@@ -218,9 +218,22 @@ def _wortlaut(claim: Claim, docs: dict[str, SourceDocument]) -> Claim:
 def _mit_eigener_stelle(claim: Claim, doc: SourceDocument) -> bool:
     """Ein weiteres Haus schreibt dasselbe mit eigenen Worten: Es zählt mit einem eigenen wörtlichen Stück, das von
     der Aussage handelt."""
-    return any(f.quelle == doc.doc_key and _handelt_davon(claim, f.stelle)
+    return any(f.quelle == doc.doc_key and _handelt_davon(claim, f.stelle, _nur_stelle(claim, doc).text)
                and fundstelle_belegt(claim.model_copy(update={"fundstelle": f.stelle}), doc)
                for f in claim.weitere_fundstellen)
+
+
+def _nur_stelle(claim: Claim, doc: SourceDocument) -> SourceDocument:
+    """Das Dokument eines weiteren Hauses, gekürzt auf die Sätze mit seinen Stücken. Die Zahlen der Aussage müssen dort
+    stehen: „Der Eintritt kostet 15 Euro. Los geht es am 12. Januar.“ stützt nicht „Der Eintritt kostet 12 Euro“."""
+    if fundstelle_belegt(claim, doc):
+        return doc
+    stuecke = [_norm(f.stelle) for f in claim.weitere_fundstellen if f.quelle == doc.doc_key]
+    # Nach einer Ziffer endet kein Satz („am 12. Januar“)
+    saetze = [z for z in re.split(r"(?<=[^\d\s][.!?])\s+|\n+", doc.text or "") if z.strip()]
+    passend = [z for z in saetze if any(st in _norm(z) for st in stuecke)]
+    return doc.model_copy(update={"titel": "", "text": "\n".join([*passend, *(f.stelle for f in claim.weitere_fundstellen
+                                                                            if f.quelle == doc.doc_key)])})
 
 
 # Wörter, die in fast jeder Meldung stehen: Sie zeigen nicht, dass zwei Sätze von derselben Sache handeln
@@ -233,24 +246,48 @@ _ALLERWELT = {w[:5] for w in (
     "this have been were their").split()} | {w[:5] for w in dates.MONTHS}
 
 
-_VERNEINT_RE = re.compile(r"\b(?:nicht|kein\w*|nie|abgesagt|abgelehnt|lehnt\w*|fiel\w* aus|fällt aus|entfällt|verschoben|"
+_VERNEINT_RE = re.compile(r"\b(?:nicht|kein\w*|nie|niemand\w*|abgesagt|abgelehnt|lehnt\w*|fiel\w* aus|fällt aus|entfällt|verschoben|"
                           r"not|never|cancel\w*|reject\w*)\b", re.I)
+
+
+# Das Stück ist deutsch (sonst darf es weniger Wörter mit der deutschen Aussage teilen)
+_DEUTSCHES_STUECK_RE = re.compile(r"\b(?:der|die|das|den|dem|ein|eine[mnrs]?|und|im|am|zum|zur|für|mit|auf|von|ist|wird|"
+                                  r"werden|wurden?|kamen?|nach|bei|aus)\b|[äöüß]", re.I)
 
 
 def _tragende(text: str) -> set[str]:
     orte = {m.group(1).lower()[:5] for m in re.finditer(r"\b(?:in|aus|bei|nach|im|at)\s+([A-ZÄÖÜ]\w+)", text or "")}
-    worte = {w[:5] for w in re.findall(r"[^\W\d_]{4,}", _norm(text))}
-    return worte - _ALLERWELT - orte
+    worte = {w for w in re.findall(r"[^\W\d_]{4,}", _norm(text)) if w[:5] not in _ALLERWELT | orte}
+    return {re.sub(r"^ge(?=\w{5})", "", w)[:5] for w in worte}  # „gefeiert“ und „feierte“ sind dasselbe Wort
 
 
-def _handelt_davon(claim: Claim, stelle: str) -> bool:
-    """Teilt das Stück ein tragendes Wort oder eine Zahl mit der Aussage oder ihrer ersten Fundstelle? „Es gab Reis und
-    Curry“ belegt nicht, dass die Stadt die Halle kündigt. Ein Ort allein reicht nicht; bei Zeitangaben zählen auch
-    Monat und Wochentag."""
+# Was hinter einer Zahl steht: „500 Gäste“ und „Rund 500 Besucher“ meinen dasselbe, „500 Euro“ nicht
+_EINHEIT = [re.compile(r, re.I) for r in (
+    r"euro|eur\b|€|franken|chf|fr\.", r"prozent|%", r"uhr|h\b", r"(?:ge)?jahr\w*|years?\b", r"(?:kilo)?meter|km\b",
+    r"(?:\w+ )?(?:\w*gäste|\w*besucher\w*|menschen|gläubige\w*|\w*pilger\w*|personen|leute|\w*teilnehme\w*|zuschau\w*|mitglieder\w*|\w*schüler\w*|"
+    r"\w*kinder\w*|people|guests|visitors|participants|members)")]
+
+
+def _mengen(text: str) -> set[tuple[str, int]]:
+    """Zahlen mit erkennbarer Einheit: „500 Gäste“ → {("500", 5)}."""
+    return {(str(int(m.group(1))), i) for m in re.finditer(r"(\d+)(?:[.,]\d{2})?\s*(?=(\S.{0,40}))", tausender(text))
+            for i, r in enumerate(_EINHEIT) if r.match(m.group(2))}
+
+
+def _handelt_davon(claim: Claim, stelle: str, satz: str) -> bool:
+    """Handelt das Stück von derselben Sache? Es braucht zwei gemeinsame tragende Wörter (oder alle, wenn die Aussage nur
+    eines hat); eine gemeinsame Zahl zählt wie ein Wort, dieselbe Menge („500 Gäste“, „500 Besucher“) genügt. „Der
+    Kulturverein feierte“ belegt nicht, dass der Kulturverein eine Schule eröffnet. Ein Ort allein reicht nicht; bei
+    Zeitangaben zählen auch Monat, Wochentag und Uhrzeit. Fremdsprachige Stücke teilen oft nur den Namen, dort
+    genügt ein Wort. Verglichen werden die ganzen Sätze (`satz`), in denen das Stück steht."""
     aussage = f"{claim.aussage}. {claim.fundstelle}"
     if bool(_VERNEINT_RE.search(stelle)) != bool(_VERNEINT_RE.search(aussage)):
         return False  # „fiel aus“ stützt nicht „fand statt“
-    if _tragende(aussage) & _tragende(stelle) or _ziffern(claim.aussage) & _ziffern_gelesen(stelle):
+    worte, zahlen = _tragende(aussage) & _tragende(satz), _ziffern(claim.aussage) & _ziffern_gelesen(stelle)
+    if _mengen(claim.aussage) & _mengen(stelle):
+        return True
+    noetig = min(2, len(_tragende(claim.aussage))) if _DEUTSCHES_STUECK_RE.search(stelle) else 1
+    if len(worte) + min(1, len(zahlen)) >= max(1, noetig) and (worte or noetig < 2):
         return True
     zeiten = rf"\b(?:{dates.MONTH_RE}|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|sonnabend)\w*"
     return claim.art == "wann" and bool({m.lower()[:4] for m in re.findall(zeiten, _norm(aussage))}
@@ -266,8 +303,9 @@ def fundstelle_belegt(claim: Claim, doc: SourceDocument) -> bool:
     return stelle in _norm(f"{doc.titel}. {doc.text}") or stelle in _norm(doc.text) or stelle in _norm(doc.titel)
 
 
+# „20 000“ mit gewöhnlichem Leerzeichen nur bei glatten Tausendern, sonst würde „Halle 4 500 Gäste“ zu 4500
 # Tausender als eine Zahl: 4.500 · 4,500 · 4'500 (Schweiz) · 4 500 mit festem Leerzeichen · 1,00,000 (Indien)
-TAUSENDER_RE = re.compile(r"(?<![\d.,:])(?:\d{1,3}(?:[.,'’\u00a0\u202f\u2009]\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?!\d)")
+TAUSENDER_RE = re.compile(r"(?<![\d.,:])(?:\d{1,3}(?:[.,'’\u00a0\u202f\u2009]\d{3})+|\d{1,2}(?:,\d{2})+,\d{3}|\d{1,3} 000)(?!\d)")
 
 
 def tausender(text: str) -> str:
@@ -357,6 +395,17 @@ def zahlen_belegt(claim: Claim, docs: list[SourceDocument]) -> bool:
     return _ziffern(claim.aussage) <= gelesen
 
 
+_DATUM_JAHR_RE = re.compile(rf"(\b\d{{1,2}}\.\s?(?:\d{{1,2}}\.|(?:{dates.MONTH_RE})))\s?20\d\d\b", re.I)
+
+
+def _ohne_jahr(claim: Claim, doc: SourceDocument) -> Claim:
+    """Zeitungen schreiben „am 10. April“ ohne Jahr. Nennt das Haus gar kein Jahr, genügen Tag und Monat; das Jahr muss
+    weiter in einer der Quellen stehen (`support`). „2019 gegründet“ bleibt unverändert."""
+    if re.search(r"\b20\d\d\b", f"{doc.titel} {doc.text}"):
+        return claim
+    return claim.model_copy(update={"aussage": _DATUM_JAHR_RE.sub(r"\1", claim.aussage)})
+
+
 def support(claim: Claim, docs: dict[str, SourceDocument], widerspruch_ids: set[str]) -> str:
     if claim.id in widerspruch_ids:
         return "widerspruch"
@@ -370,7 +419,7 @@ def support(claim: Claim, docs: dict[str, SourceDocument], widerspruch_ids: set[
     if any(d.primaer for d in inhalt):
         return "bestaetigt"
     # Jedes Haus muss die Zahlen der Aussage selbst nennen: „Viele Gäste kamen“ stützt „500 Gäste“ nicht
-    if verlage([d for d in inhalt if zahlen_belegt(claim, [d])]) >= 2:
+    if verlage([d for d in inhalt if zahlen_belegt(_ohne_jahr(claim, d), [_nur_stelle(claim, d)])]) >= 2:
         return "bestaetigt"
     if inhalt:
         return "einzelquelle"
