@@ -12,7 +12,7 @@ MONTHS = {
     "januar": 1, "jan": 1, "februar": 2, "feb": 2, "märz": 3, "maerz": 3, "mär": 3, "mar": 3, "april": 4, "apr": 4,
     "mai": 5, "juni": 6, "jun": 6, "juli": 7, "jul": 7, "august": 8, "aug": 8, "september": 9, "sep": 9, "sept": 9,
     "oktober": 10, "okt": 10, "oct": 10, "november": 11, "nov": 11, "dezember": 12, "dez": 12, "dec": 12,
-    "january": 1, "february": 2, "march": 3, "june": 6, "july": 7, "october": 10, "december": 12,
+    "january": 1, "february": 2, "march": 3, "may": 5, "june": 6, "july": 7, "october": 10, "december": 12,
     # Österreich, Romandie und Tessin
     "jänner": 1, "jän": 1, "feber": 2,
     "janvier": 1, "février": 2, "fevrier": 2, "mars": 3, "avril": 4, "juin": 6, "juillet": 7, "août": 8, "aout": 8,
@@ -24,7 +24,9 @@ MONTHS = {
     "ஆகஸ்ட்": 8, "ஓகஸ்ட்": 8, "ஆகஸ்டு": 8, "செப்டம்பர்": 9, "ஒக்டோபர்": 10, "அக்டோபர்": 10, "நவம்பர்": 11,
     "டிசம்பர்": 12,
 }
-MONTH_RE = "(?:" + "|".join(sorted(MONTHS, key=len, reverse=True)) + ")(?![a-zäöüß])"  # „2 Augen“ ist kein August
+# „2 Augen“ ist kein August; „20 may attend“ ist kein Mai (der englische Monat steht immer groß)
+MONTH_RE = ("(?:" + "|".join("(?-i:May|MAY)" if m == "may" else m for m in sorted(MONTHS, key=len, reverse=True))
+            + ")(?![a-zäöüß])")
 # „18:30“, „18.30 Uhr“, „18 Uhr“, „18h“, „18h30“; kein Teil eines Datums („02.01.2027“)
 _TIME_RE = re.compile(r"(?<![\d.])(\d{1,2})(?:[:.](\d{2})(?![\d.]*\d)(?:\s*uhr)?|\s*h\s?(\d{2})(?!\d)|\s*(?:uhr|h)\b)", re.I)
 _BEGINN_RE = re.compile(r"\b(?:beginn|start|anfang|begin|show)\w*\W{0,3}(?:(?:um|ab|at)\s+)?$", re.I)
@@ -82,10 +84,10 @@ def _ampm_zeit(ap: re.Match, davor: str) -> tuple[int, int] | None:
 _ISO_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?")
 _NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})(?:\.(\d{1,2})\.(?=\d)|/(\d{1,2})/(?=20\d\d))(\d{4}|\d{2})(?!\d)")
 _NUMERIC_NOYEAR_RE = re.compile(r"(?<!\d)(\d{1,2})\.(\d{1,2})\.(?!\d)")
-_DAY_MONTH_RE = re.compile(rf"(?<!\d)(\d{{1,2}})\.?\s*({MONTH_RE})\.?\s*(\d{{4}})?", re.I)
+_DAY_MONTH_RE = re.compile(rf"(?<!\d)(\d{{1,2}})(?:\.|st\b|nd\b|rd\b|th\b|er\b)?\s*(?:of\s+)?({MONTH_RE})\.?,?\s*(\d{{4}})?", re.I)
 # „Nov 7“, aber weder „Mai 2027“ noch eine Uhrzeit hinter dem Monat („16. Januar 18 Uhr“, „18h30“, „18:30“)
 _MONTH_DAY_RE = re.compile(rf"\b({MONTH_RE})\.?\s+(\d{{1,2}})(?!\d|[:.]\d|\s*(?:uhr|h\d{{0,2}}|[ap]\.?m)\b)"
-                           rf"(?:\s*,?\s*(\d{{4}}))?", re.I)
+                           rf"(?:st\b|nd\b|rd\b|th\b)?(?:\s*,?\s*(\d{{4}}))?", re.I)
 # Erster Tag einer Spanne direkt vor dem gefundenen Datum: „16./17. Januar“, „16.–18. April“, „16. bis 18.04.2027“
 _SPANNE_TAG_RE = re.compile(r"(?<![\d.:])(\d{1,2})\.?\s*(?:/|–|—|-|\+|&|bis|und|au)\s*$", re.I)
 _MORGEN_RE = re.compile(r"(?<!guten )(?<!am )(?<!jeden )(?<!frühen )\bmorgen\b", re.I)
@@ -97,6 +99,31 @@ def _erster_tag(davor: str, tag: int) -> int | None:
     if not m or _NUMMERN_WORT_RE.search(davor[:m.start()]):  # „Halle 4 – 17. Januar“: die Nummer gehört zur Halle
         return None
     return int(m.group(1)) if 1 <= int(m.group(1)) < tag else None
+
+
+_STRICH = r"\s*(?:–|—|-|/|\+|&|\b(?:bis|und|to|au|al)\b)\s*(?:[^\W\d]{2,10}\.?,?\s+)??"
+_TM = rf"\d{{1,2}}\.(?:\d{{1,2}}\.|\s*{MONTH_RE}\.?)"
+_MT = rf"\b{MONTH_RE}\.?\s+\d{{1,2}}(?:st|nd|rd|th)?"
+_JAHR_AM_ENDE_RE = re.compile(rf"(?<![\d.])(?:({_TM})({_STRICH}{_TM}\s*)|({_MT})({_STRICH}{_MT},?\s*))(20\d\d)(?!\d)", re.I)
+_MONAT_SPANNE_RE = re.compile(rf"\b({MONTH_RE}\.?)\s+(\d{{1,2}})(?:st|nd|rd|th)?\s*[–—-]\s*(\d{{1,2}})(?:st|nd|rd|th)?,?\s*(20\d\d)(?!\d)", re.I)
+
+
+def _monat(teil: str) -> int:
+    m = re.search(MONTH_RE, teil, re.I)
+    return MONTHS[m.group(0).lower()] if m else int(teil.split(".")[1])
+
+
+def _jahr_ergaenzen(text: str) -> str:
+    """Steht das Jahr nur am Ende einer Spanne, gilt es auch für ihren Anfang: „16.01. – 17.01.2027“, „30. Dezember bis
+    2. Januar 2028“ (dann das Jahr davor), „January 16 – 18, 2027“."""
+    def einsetzen(m: re.Match) -> str:
+        anfang, rest = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
+        ende = re.search(_TM if m.group(1) else _MT, rest, re.I)
+        jahr = int(m.group(5)) - (_monat(anfang) > _monat(ende.group(0)))
+        return f"{anfang}{'' if re.search(r'[.]$', anfang) and anfang[-2].isdigit() else ' '}{jahr}{rest}{m.group(5)}"
+
+    text = _MONAT_SPANNE_RE.sub(r"\1 \2, \4 – \1 \3, \4", text)
+    return _JAHR_AM_ENDE_RE.sub(einsetzen, text)
 
 
 def _ohne_daten(text: str) -> str:
@@ -134,7 +161,10 @@ def _year_for(month: int, day: int, now: date) -> int:
         return year
     if candidate < now - timedelta(days=60):
         return year + 1
-    return year
+    try:  # Anfang Januar liegt „30. Dezember“ hinter uns, nicht elf Monate vor uns
+        return year - 1 if date(year - 1, month, day) >= now - timedelta(days=60) else year
+    except ValueError:
+        return year
 
 
 def parse_de_datetime(text: str, now: datetime | None = None) -> datetime | None:
@@ -148,7 +178,7 @@ def parse_de_termin(text: str, now: datetime | None = None) -> tuple[datetime | 
         return None, False
     now = now or datetime.now(TZ)
     today = now.date()
-    t = text.strip()
+    t = _jahr_ergaenzen(text.strip())
     low = t.lower()
     day = month = year = None
 
@@ -247,6 +277,7 @@ def alle_daten(text: str, now: datetime | None = None) -> list[date]:
     """Alle Kalenderdaten in einem Text (ISO, 7.11.2026, 7.11., 7. November 2026, Nov 7) – ohne heute/morgen."""
     if not text:
         return []
+    text = _jahr_ergaenzen(text)
     today = (now or datetime.now(TZ)).date()
     gefunden: set[date] = set()
 

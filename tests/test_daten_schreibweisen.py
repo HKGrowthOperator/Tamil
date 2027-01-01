@@ -133,3 +133,28 @@ def test_gleiche_zahl_in_anderer_schreibweise(aussage, quelle):
     ("1.200 Gäste", "Saal 1, 200 Gäste")])
 def test_andere_zahl_bleibt_unbelegt(aussage, quelle):
     assert _zahl_gedeckt(aussage, quelle) == (False, False)
+
+
+@pytest.mark.parametrize("text, beginn, ende", [
+    ("16th January 2027 6:30pm", "2027-01-16T18:30", None), ("16th of January 2028", "2028-01-16T00:00", None),
+    ("January 16th, 2028", "2028-01-16T00:00", None), ("2nd May 2027, 5 pm", "2027-05-02T17:00", None),
+    ("May 2, 2027", "2027-05-02T00:00", None), ("1er mai 2027", "2027-05-01T00:00", None),
+    # Jahr nur am Ende der Spanne: gilt auch für den Anfang
+    ("16.01. - 17.01.2027", "2027-01-16T00:00", "2027-01-17"), ("Fr 16.04. - So 18.04.2027", "2027-04-16T00:00", "2027-04-18"),
+    ("30.12. – 02.01.2028", "2027-12-30T00:00", "2028-01-02"), ("30. April bis 2. Mai 2028", "2028-04-30T00:00", "2028-05-02"),
+    ("January 16 - 18, 2028", "2028-01-16T00:00", "2028-01-18"), ("January 30 - February 2, 2028", "2028-01-30T00:00", "2028-02-02"),
+    # Anfang Januar: der Bericht vom Vortag meint das alte Jahr
+    ("Das Fest am 30. Dezember war gut besucht", "2026-12-30T00:00", None), ("am 20. Februar", "2027-02-20T00:00", None)])
+def test_ordnungszahl_spanne_und_jahreswechsel(text, beginn, ende):
+    from news_radar.dates import TZ, parse_de_datetime
+
+    jetzt = datetime(2027, 1, 1, 17, tzinfo=TZ)
+    assert parse_de_datetime(text, jetzt).isoformat()[:16] == beginn
+    letzter = letzter_tag(text, jetzt)
+    assert (letzter.isoformat() if letzter else None) == ende
+
+
+def test_englisches_may_nur_als_monat():
+    from news_radar.dates import parse_de_datetime
+
+    assert parse_de_datetime("up to 20 may attend", JETZT) is None and parse_de_datetime("You may 10 times", JETZT) is None
