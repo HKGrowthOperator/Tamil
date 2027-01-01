@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from flask import Blueprint, abort, g, jsonify, request
 
-from .. import bereit, messwoche, schalter
+from .. import bereit, messwoche, schalter, waechter
 from ..workflow import funde, jobs, repo
 from . import get_store, gleich
 
@@ -197,6 +197,7 @@ def bericht():
         "laeufe": store.recent_runs(20),
         "gestoppt": [{"kanal": z["kanal"], "seit": z["seit"]} for z in schalter.aktive(store)],
         "social": _social_stand(store, seit),
+        "waechter": waechter.offene(store),
         "bereit": _bereit(store),
     })
 

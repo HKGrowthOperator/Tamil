@@ -202,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     so.add_argument("--trocken", action="store_true", help="Trockenmodus erzwingen, auch mit RADAR_SOCIAL_LIVE")
     ap = sub.add_parser("autopilot", help="Autopilot: lauf (Selbst-Freigabe nach A1–A7) | status")
     ap.add_argument("aktion", choices=("lauf", "status"))
+    wa = sub.add_parser("waechter", help="Wächter: lauf (Stillstand erkennen und melden) | status (nur anzeigen)")
+    wa.add_argument("aktion", choices=("lauf", "status"), nargs="?", default="status")
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
     be.add_argument("--json", action="store_true", help="als JSON ausgeben")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
@@ -547,6 +549,16 @@ def main(argv: list[str] | None = None) -> int:
         for z in p["zeilen"]:
             print(f"  {'ja  ' if z['gefunden'] else 'nein'} {z['eintrag'][:120]}" + (f"  ({z['wo']})" if z["wo"] else ""))
         print(f"{p['gefunden']} von {p['gesamt']} gefunden")
+        return 0
+
+    if args.cmd == "waechter":
+        from . import waechter
+
+        with Store(settings.db_path) as store:
+            if args.aktion == "lauf":
+                print(" · ".join(f"{k} {v}" for k, v in waechter.lauf(store, settings).items()))
+            else:
+                print(waechter.text(waechter.pruefen(store, settings)))
         return 0
 
     if args.cmd == "autopilot":

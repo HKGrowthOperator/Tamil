@@ -313,8 +313,19 @@ V18 = [
         erstellt TEXT NOT NULL, aktualisiert TEXT NOT NULL)""",
     "CREATE INDEX IF NOT EXISTS funde_status ON funde(status, veroeffentlicht)",
 ]
+# V19: Zustand des Betriebs (Störung der Modell-API, Lebenszeichen des Workers) und Meldungen des Wächters. Nur additiv.
+V19 = [
+    "CREATE TABLE IF NOT EXISTS zustand (schluessel TEXT PRIMARY KEY, wert TEXT NOT NULL, gesetzt TEXT NOT NULL)",
+    """CREATE TABLE IF NOT EXISTS waechter_meldungen (
+        id TEXT PRIMARY KEY,                    -- Kennung des Problems (waechter.py), je Problem eine Zeile
+        stufe TEXT NOT NULL,                    -- stillstand | warnung
+        titel TEXT NOT NULL, text TEXT NOT NULL, handgriff TEXT NOT NULL DEFAULT '',
+        seit TEXT NOT NULL, zuletzt TEXT NOT NULL,
+        gemeldet TEXT,                          -- letzte zugestellte Nachricht an den Webhook
+        behoben TEXT)""",
+]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
-                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18}
+                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18, 19: V19}
 LATEST = max(MIGRATIONS)
 
 

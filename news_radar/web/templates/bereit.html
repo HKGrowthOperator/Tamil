@@ -4,6 +4,14 @@
 <header class="topline">
   <div><h1>Bereitschaft</h1><p class="unter">Je Automation: läuft, bereit, aber aus (Funktions- oder Stopp-Schalter) oder es fehlt etwas. Genannt werden nur Namen von Variablen, Freigaben und Toren, nie ihre Werte. Dieselbe Liste: <code>python -m news_radar bereit</code>.</p></div>
 </header>
+{% for p in probleme() %}
+<section class="karte">
+  <div class="meta">{% if p.stufe == 'stillstand' %}<span class="badge status s-fehler">Stillstand</span>{% else %}<span class="badge hinweis">Hinweis</span>{% endif %} <span class="leise">seit {{ fmt_dt(p.seit) }}</span></div>
+  <h2>{{ p.titel }}</h2>
+  <p>{{ p.text }}</p>
+  {% if p.handgriff %}<p>Nächster Schritt: {{ p.handgriff }}</p>{% endif %}
+</section>
+{% endfor %}
 <p class="leise">{{ zahl['läuft'] }} laufen · {{ zahl['bereit_aus'] }} bereit, aber aus · {{ zahl['fehlt'] }} mit Fehlendem</p>
 {% for e in eintraege %}
 <section class="karte">

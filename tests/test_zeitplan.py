@@ -28,7 +28,7 @@ def t(tag, stunde, minute=0):
 
 def test_plan_ist_die_eine_quelle_fuer_dienst_und_ansicht(settings):
     plan = dienst.plan(settings, env={})
-    assert [e.name for e in plan] == ["scan", "digest", "sicherung"]
+    assert [e.name for e in plan] == ["scan", "digest", "sicherung", "waechter"]
     assert [e.name for e in dienst.plan(settings, env={"GEMINI_API_KEY": "x"})][-1] == "bildpool"
     d = dienst.aufbauen(settings, 3000)
     assert [(a.name, a.befehl[3:], a.regel, a.kanaele) for a in d.aufgaben] == \

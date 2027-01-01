@@ -74,7 +74,7 @@ def test_build_service_from_settings(monkeypatch, tmp_path):
     ohne = dienst.aufbauen(load_settings(), 3000)
     assert [l.name for l in ohne.langlaeufer] == ["web", "worker"]  # ohne Schlüssel nur Kino, Gate, Bild
     assert "0.0.0.0:3000" in ohne.langlaeufer[0].befehl
-    assert [a.name for a in ohne.aufgaben] == ["scan", "digest", "sicherung"]
+    assert [a.name for a in ohne.aufgaben] == ["scan", "digest", "sicherung", "waechter"]
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test")
     monkeypatch.setenv("GEMINI_API_KEY", "g-test")
     mit = dienst.aufbauen(load_settings(), 3000)

@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 from .. import schalter
 from ..config import Settings
 from ..store import now_iso
-from . import costs
+from . import costs, stoerung
 
 log = logging.getLogger(__name__)
 
@@ -154,8 +154,12 @@ class Claude:
         kanal: str = "redaktion",
     ) -> Antwort:
         """Ruft Claude mit strukturiertem Output auf. BudgetErschoepft, wenn das Budget den Aufruf nicht trägt;
-        API-Fehler werden protokolliert und weitergereicht (der Job-Runner entscheidet über Wiederholung). `kanal` ist
+        API-Fehler werden protokolliert und weitergereicht (der Job-Runner entscheidet über Wiederholung); Fehler des
+        Kontos oder des Anbieters als ApiStoerung, danach pausieren alle Aufrufe gemeinsam (stoerung.py). `kanal` ist
         der Stopp-Schalter, der unmittelbar vor dem Aufruf geprüft wird (Redaktion; der Eingang hat seinen eigenen)."""
+        pause = stoerung.pausiert(self.store)
+        if pause:  # kein Aufruf, solange die gemeinsame Pause läuft
+            raise stoerung.ApiStoerung(pause["art"], pause["text"], pause["bis"])
         modell = modell or self.settings.modell_fuer(rolle)
         max_tokens = max_tokens or MAX_TOKENS.get(rolle, 8000)
         version = prompt_version(system)
@@ -199,7 +203,16 @@ class Claude:
                 usage_protokollieren(self.store, rolle=rolle, modell_angefragt=modell, version=version, status="fehler",
                                      story_id=story_id, job_id=job_id, latenz_ms=int((time.monotonic() - t0) * 1000),
                                      fehler=f"{type(exc).__name__}: {exc}")
-                raise
+                art = stoerung.einordnen(exc)
+                if art == "ueberlast" and job_id is not None and self.store.db.execute(
+                        "SELECT COUNT(*) FROM agent_usage WHERE job_id = ? AND status = 'fehler'",
+                        (job_id,)).fetchone()[0] > stoerung.MAX_UEBERLAST_JE_JOB:
+                    art = ""  # nur diese Anfrage scheitert immer wieder: der Fehler zählt dem Job
+                if not art:
+                    raise
+                s = stoerung.melden(self.store, art, f"{type(exc).__name__}: {exc}")
+                raise stoerung.ApiStoerung(art, s["text"], s["bis"]) from exc
+            stoerung.behoben(self.store)
             latenz = int((time.monotonic() - t0) * 1000)
             modell_ist = getattr(response, "model", "") or modell
             abr = costs.abrechnen_usage(getattr(response, "usage", None), modell_ist)

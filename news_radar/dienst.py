@@ -10,6 +10,7 @@ Zeitplan (Europe/Berlin; jeweils als eigener Prozess mit Timeout, nie doppelt):
   digest    `digest` täglich 08:00          (news-radar-digest.timer)
   sicherung `sicherung erstellen` 03:00     (Backup-Cron) – nach $RADAR_DATA_DIR/backup
   bildpool  montags 04:30, nur mit GEMINI_API_KEY (news-radar-bildpool.timer)
+  waechter  `waechter lauf` alle 10 Minuten (Stillstand erkennen und melden)
   eingang   `eingang lauf` alle 3 Minuten, nur mit WordPress und RADAR_EINGANG=an (Einsendungen F1); `eingang loeschen` täglich 03:30
   verzeichnis `verzeichnis lauf` alle 3 Minuten, nur mit WordPress und RADAR_VERZEICHNIS=an (F2); `verzeichnis loeschen` 03:40
   autopilot `autopilot lauf` alle 3 Minuten, nur mit RADAR_AUTOPILOT=an (Festlegung Autopilot)
@@ -41,6 +42,7 @@ from .config import Settings
 
 TZ = ZoneInfo("Europe/Berlin")
 log = logging.getLogger("news_radar.dienst")
+WORKER_STILL = 2700  # Sekunden ohne Lebenszeichen, nach denen der Worker als hängend gilt
 
 
 @dataclass(frozen=True)
@@ -126,6 +128,7 @@ class Dienst:
     uhr: Callable[[], datetime] = field(default=lambda: datetime.now(TZ))
     env: dict[str, str] | None = None
     stop: bool = False
+    naechste_pulspruefung: float = 0.0
     store: Any = None  # Radar-Datenbank: Läufe aufzeichnen, Schalter prüfen (ohne: wie bisher)
 
     def _starten(self, befehl: list[str]) -> subprocess.Popen:
@@ -159,9 +162,29 @@ class Dienst:
             log.warning("Schalter nicht lesbar (%s) – %s läuft", exc, a.name)
             return None
 
+    def _worker_haengt(self, l: Langlaeufer, mono: float) -> bool:
+        """Der Prozess lebt, aber ein Worker-Thread hat seit WORKER_STILL Sekunden keinen Job mehr angefasst (die
+        längste Job-Frist liegt bei 25 Minuten). Geprüft wird einmal je Minute."""
+        if l.name != "worker" or self.store is None or mono - l.gestartet < WORKER_STILL or mono < self.naechste_pulspruefung:
+            return False
+        self.naechste_pulspruefung = mono + 60
+        from .workflow import zustand
+
+        try:
+            alter = zustand.puls_alter(self.store)
+        except sqlite3.Error as exc:
+            log.warning("Lebenszeichen des Workers nicht lesbar: %s", exc)
+            return False
+        return alter is not None and alter > WORKER_STILL
+
     def schritt(self) -> None:
         mono = time.monotonic()
         for l in self.langlaeufer:
+            if l.proc is not None and l.proc.poll() is None and self._worker_haengt(l, mono):
+                log.error("worker ohne Lebenszeichen seit über %s Minuten – wird neu gestartet", WORKER_STILL // 60)
+                self.store.event("worker_neustart", grund="ohne Lebenszeichen")
+                l.proc.kill()
+                l.proc.wait()
             if l.proc is not None and l.proc.poll() is not None:
                 lief = mono - l.gestartet
                 l.fehlstarts = 0 if lief > 600 else l.fehlstarts + 1
@@ -271,6 +294,9 @@ def plan(settings: Settings, env: Mapping[str, str] | None = None) -> list[PlanE
         PlanEintrag("sicherung", ("sicherung", "erstellen", "--ziel", str(settings.data_dir / "backup")),
                     Regel(um=(3, 0)), 1800, (), "Datenbank und Bilder sichern (lokal, läuft auch im Stopp)"),
     ]
+    # Wächter: meldet Stillstand und Störungen, läuft auch im Stopp (sonst bliebe ein vergessener Schalter unbemerkt)
+    eintraege.append(PlanEintrag("waechter", ("waechter", "lauf"), Regel(alle=600), 120, (),
+                                 "Stillstand und Störungen erkennen, einmal je Problem melden, Entwarnung geben"))
     # Eingang (F1): Abholen bei der Website. Funktionsschalter RADAR_EINGANG (Standard aus, im Echtbetrieb aus bis
     # Auftragsverarbeitung und Rechtstexte vorliegen); ohne Funktion dort antwortet die Website 503
     if settings.wordpress_enabled and env.get("RADAR_EINGANG", "").strip().lower() in ("an", "1", "ja"):

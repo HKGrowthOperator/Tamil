@@ -1,0 +1,126 @@
+"""Störung der Modell-API (workflow/stoerung.py): Konto- und Anbieterfehler kosten keine Story."""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from news_radar.config import load_settings
+from news_radar.store import Store
+from news_radar.workflow import jobs, orchestrator, repo, stoerung
+from news_radar.workflow.fake import FakeAnthropic
+from test_redaktion import ARTIKEL, meldung
+
+
+class ApiFehler(Exception):
+    def __init__(self, text, status=None):
+        super().__init__(text)
+        self.status_code = status
+
+
+class APIConnectionError(Exception):
+    pass
+
+
+class APITimeoutError(APIConnectionError):
+    pass
+
+
+GUTHABEN = ApiFehler("Your credit balance is too low to access the Anthropic API.", 400)
+
+
+@pytest.fixture
+def settings(tmp_path, monkeypatch):
+    for var in ("WP_URL", "WP_USER", "WP_APP_PASSWORD", "NOTIFY_WEBHOOK_URL", "UNSPLASH_ACCESS_KEY", "PEXELS_API_KEY",
+                "GEMINI_API_KEY", "BILD_POOL_DIR"):
+        monkeypatch.setenv(var, "")
+    s = load_settings()
+    s.data_dir = tmp_path
+    return s
+
+
+def _ctx(settings, store, client):
+    return orchestrator.kontext(settings, store, client=client, fetch_text=lambda u: ARTIKEL, suche=lambda q: [])
+
+
+def _weiter(store):
+    """Pause abgelaufen."""
+    alt = (datetime.now(timezone.utc) - timedelta(seconds=1)).isoformat(timespec="seconds")
+    store._write("UPDATE workflow_jobs SET naechster_versuch = ? WHERE status = 'offen'", (alt,))
+    s = stoerung.stand(store)
+    if s:
+        import json
+
+        store._write("UPDATE zustand SET wert = ? WHERE schluessel = ?", (json.dumps({**s, "bis": alt}), stoerung.SCHLUESSEL))
+
+
+@pytest.mark.parametrize("exc,art", [
+    (ApiFehler("invalid x-api-key", 401), "zugang"), (ApiFehler("billing", 402), "zugang"), (GUTHABEN, "zugang"),
+    (ApiFehler("You have reached your specified API usage limits", 400), "zugang"), (ApiFehler("model: x", 404), "zugang"),
+    (ApiFehler("rate", 429), "ueberlast"), (ApiFehler("overloaded", 529), "ueberlast"), (APIConnectionError("weg"), "ueberlast"),
+    (APITimeoutError("zu langsam"), ""), (ApiFehler("max_tokens: zu groß", 400), ""), (ValueError("x"), "")])
+def test_einordnen(exc, art):
+    assert stoerung.einordnen(exc) == art
+
+
+def test_leeres_guthaben_verliert_keine_story_und_geht_danach_weiter(settings):
+    items = [meldung(t, "Tamilen feiern", source=f"Blatt {i}") for i, t in enumerate(
+        ["Tamilisches Lichterfest im Tempel Hamm", "Tamilische Schule in Köln feiert Jubiläum"])]
+    with Store(settings.db_path) as store:
+        kaputt = FakeAnthropic(fehler={"recherche": GUTHABEN})
+        ctx = _ctx(settings, store, kaputt)
+        orchestrator.scan(ctx, items)
+        for _ in range(5):  # weit mehr als die drei Versuche eines Jobs
+            orchestrator.abarbeiten(ctx)
+            _weiter(store)
+        assert len(kaputt.requests) == 5  # je Pause genau ein Versuch, nicht einer je Story
+        assert jobs.zaehlen(store)["tot"] == 0 and jobs.zaehlen(store)["offen"] == 2
+        assert stoerung.stand(store)["art"] == "zugang" and stoerung.stand(store)["zahl"] == 5
+        stats = orchestrator.abarbeiten(_ctx(settings, store, FakeAnthropic()))
+        assert stats["fertig"] == 16 and stoerung.stand(store) is None
+        assert len(store.list_drafts("neu")) == 2
+
+
+def test_waehrend_der_pause_geht_kein_aufruf_hinaus_kino_laeuft_weiter(settings):
+    with Store(settings.db_path) as store:
+        stoerung.melden(store, "ueberlast", "529")
+        fake = FakeAnthropic()
+        ctx = _ctx(settings, store, fake)
+        kino = meldung("„Jailer 2“ (Tamil) läuft in 1 Kino", "CineStar", source="CineStar", kind="kino",
+                       url="https://cinestar.de/jailer", uid_override="kino:jailer2-w46", facts={
+                           "film": "Jailer 2", "woche": "2026-W46", "kinos": [
+                               {"kino": "CineStar Mainz", "stadt": "Mainz", "land": "DE", "termine": [], "url": "u"}]})
+        orchestrator.scan(ctx, [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern"), kino])
+        orchestrator.abarbeiten(ctx)
+        assert fake.requests == [] and [d["typ"] for d in store.list_drafts("neu")] == ["kino_termine"]
+        with pytest.raises(stoerung.ApiStoerung):
+            ctx.claude.call("seo", "s", "u", orchestrator.seo.SeoErgebnis)
+
+
+def test_pausen_werden_laenger_und_zwei_worker_zaehlen_einmal(settings):
+    with Store(settings.db_path) as store:
+        t = datetime(2027, 1, 1, 12, tzinfo=timezone.utc)
+        a = stoerung.melden(store, "ueberlast", "529", t)
+        assert stoerung.melden(store, "ueberlast", "529", t + timedelta(seconds=5)) == a
+        b = stoerung.melden(store, "ueberlast", "529", t + timedelta(seconds=61))
+        assert b["zahl"] == 2 and b["seit"] == a["seit"] and b["bis"].endswith("12:03:01+00:00")
+
+
+def test_anfrage_die_immer_scheitert_endet_trotzdem(settings):
+    with Store(settings.db_path) as store:
+        ctx = _ctx(settings, store, FakeAnthropic(fehler={"recherche": ApiFehler("internal", 500)}))
+        orchestrator.scan(ctx, [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")])
+        for _ in range(stoerung.MAX_UEBERLAST_JE_JOB + 3):
+            orchestrator.abarbeiten(ctx)
+            _weiter(store)
+        assert jobs.zaehlen(store)["tot"] == 1
+
+
+def test_angefangenes_vor_neuem_und_neues_vor_altem(settings):
+    with Store(settings.db_path) as store:
+        a, b = (repo.story_anlegen(store, typ="news", titel=t) for t in ("alt", "neu"))
+        alt = jobs.einreihen(store, a, "recherche", prio=20)
+        neu = jobs.einreihen(store, b, "recherche", prio=20)
+        assert jobs.naechster(store)["id"] == neu
+        text = jobs.einreihen(store, b, "schreiben", prio=20)
+        eilig = jobs.einreihen(store, b, "recherche", prio=30, key="x")
+        assert [jobs.naechster(store)["id"] for _ in range(3)] == [eilig, text, alt]

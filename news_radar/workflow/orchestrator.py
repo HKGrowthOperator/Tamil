@@ -31,7 +31,7 @@ from ..pipeline import Result, category_label, quelle_name, refresh_kino, stale_
 from ..store import OPEN_STATES, Store, now_iso
 from ..wordpress import slugify
 from ..writer import split_source_suffix
-from . import costs, funde, jobs, repo
+from . import costs, funde, jobs, repo, stoerung, zustand
 from .providers import Claude, budget_fuer, usage_protokollieren
 
 log = logging.getLogger(__name__)
@@ -868,6 +868,9 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
         jobs.wartet_budget(store, job["id"], str(exc))
         store.event("budget", story=job["story_id"], schritt=job["schritt"], grund=str(exc))
         return "wartet_budget"
+    except stoerung.ApiStoerung as exc:  # Konto oder Anbieter: der Job wartet mit, ohne einen Versuch zu verlieren
+        jobs.api_pause(store, job["id"], str(exc), exc.bis, worker=job.get("worker"))
+        return "api_pause"
     except Exception as exc:  # noqa: BLE001 – ein Fehler betrifft nur diesen Job
         log.exception("Job %s (%s) fehlgeschlagen", job["id"], job["schritt"])
         status = jobs.fehlgeschlagen(store, job["id"], f"{type(exc).__name__}: {exc}", worker=job.get("worker"))
@@ -886,7 +889,8 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
     return "fertig"
 
 
-def abarbeiten(ctx: Kontext, *, bis: float | None = None, max_jobs: int | None = None, worker: str = "worker") -> Counter:
+def abarbeiten(ctx: Kontext, *, bis: float | None = None, max_jobs: int | None = None, worker: str = "worker",
+               puls: Callable[[], None] | None = None) -> Counter:
     """Jobs nacheinander abarbeiten, bis die Schlange leer ist, die Zeit (monotonic) abläuft oder max_jobs erreicht ist."""
     stats: Counter = Counter()
     jobs.aufraeumen(ctx.store)
@@ -894,7 +898,10 @@ def abarbeiten(ctx: Kontext, *, bis: float | None = None, max_jobs: int | None =
     nachrecherche_anstossen(ctx)
     nur = None if ctx.claude is not None else OHNE_MODELL
     while (bis is None or time.monotonic() < bis) and (max_jobs is None or sum(stats.values()) < max_jobs):
-        job = jobs.naechster(ctx.store, worker, schritte=nur)
+        if puls:
+            puls()
+        # Störung der Modell-API: nur Schritte ohne Modell, bis die gemeinsame Pause vorbei ist
+        job = jobs.naechster(ctx.store, worker, schritte=nur or (OHNE_MODELL if stoerung.pausiert(ctx.store) else None))
         if job is None:
             break
         stats[job_ausfuehren(ctx, job)] += 1
@@ -942,14 +949,16 @@ def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = Fa
         with Store(settings.db_path) as store:
             ctx = kontext(settings, store, client=client_factory() if client_factory else None, **(kontext_kw or {}))
             while not stop.is_set():
-                stats = abarbeiten(ctx, max_jobs=20, worker=f"worker-{nr}")
+                stats = abarbeiten(ctx, max_jobs=20, worker=f"worker-{nr}", puls=lambda: zustand.puls(store, nr))
                 with lock:
                     gesamt.update(stats)
-                if not stats or set(stats) <= {"wartet_budget", "verloren"}:  # nichts geschafft: kurz ruhen
+                if not stats or set(stats) <= {"wartet_budget", "verloren", "api_pause"}:  # nichts geschafft: kurz ruhen
                     if einmal:
                         return
                     stop.wait(pause)
 
+    with Store(settings.db_path) as store:
+        zustand.puls_loeschen(store)  # Lebenszeichen eines früheren Workers zählen nicht
     threads = [threading.Thread(target=lauf, args=(n,), name=f"radar-worker-{n}", daemon=True) for n in range(parallel)]
     for t in threads:
         t.start()

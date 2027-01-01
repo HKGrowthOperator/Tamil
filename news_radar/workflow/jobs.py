@@ -1,7 +1,8 @@
 """Warteschlange der Arbeitsschritte (workflow_jobs) in der Radar-Datenbank.
 
 - einreihen: idempotent über idempotenz_key (derselbe Schritt derselben Story landet nur einmal in der Schlange)
-- naechster: atomarer Claim (UPDATE … WHERE status = 'offen'), höchste Priorität zuerst
+- naechster: atomarer Claim (UPDATE … WHERE status = 'offen'), höchste Priorität zuerst, darin Angefangenes
+  vor Neuem und Neues vor Altem
 - fehlgeschlagen: Wiederholung nach 1, 5, 30 Minuten; nach 3 Versuchen „tot“ (Dead Letter, im Cockpit „Erneut“)
 - budget: Jobs, die am Budget scheitern, warten („wartet_budget“) und gehen am nächsten Budget-Tag wieder los
 - aufraeumen: Jobs, deren Deadline abgelaufen ist (Worker abgestürzt), kommen zurück in die Schlange
@@ -75,7 +76,9 @@ def _job(row) -> dict:
 
 
 def naechster(store, worker: str = "worker", schritte: tuple[str, ...] | None = None) -> dict | None:
-    """Reserviert den dringendsten fälligen Job für diesen Worker (oder None). Hält der Schalter „redaktion“ (oder
+    """Reserviert den dringendsten fälligen Job für diesen Worker (oder None): höchste Priorität zuerst, darin erst
+    angefangene Storys zu Ende (sonst warten alle auf die Recherche aller), dann die neueste Meldung – ein frischer Fund
+    steht nicht hinter dem Rückstau der letzten Tage an. Hält der Schalter „redaktion“ (oder
     „alles“) an, wird kein Job übernommen."""
     if schalter.gestoppt(store, "redaktion"):
         return None
@@ -88,7 +91,7 @@ def naechster(store, worker: str = "worker", schritte: tuple[str, ...] | None = 
         for _ in range(5):  # bei Gleichzeitigkeit nächsten Kandidaten versuchen
             row = store.db.execute(
                 "SELECT id, schritt FROM workflow_jobs WHERE status = 'offen' AND naechster_versuch <= ?" + filt +
-                " ORDER BY prio DESC, id LIMIT 1", (_iso(now), *params),
+                " ORDER BY prio DESC, schritt = 'recherche', CASE WHEN schritt = 'recherche' THEN -id ELSE id END LIMIT 1", (_iso(now), *params),
             ).fetchone()
             if row is None:
                 return None
@@ -143,6 +146,16 @@ def angehalten(store, job_id: int, grund: str, worker: str | None = None) -> boo
     cur = store._write(
         f"UPDATE workflow_jobs SET status = 'offen', versuche = MAX(0, versuche - 1), fehler = ?, naechster_versuch = ?, "
         f"aktualisiert = ? WHERE id = ?{filt}", (grund[:300], now, now, job_id, *extra))
+    return cur.rowcount == 1
+
+
+def api_pause(store, job_id: int, grund: str, bis: str, worker: str | None = None) -> bool:
+    """Störung der Modell-API (stoerung.py): Job zurück in die Schlange bis zum Ende der Pause, der Versuch zählt nicht."""
+    filt, extra = _besitz(worker)
+    now = _now()
+    cur = store._write(
+        f"UPDATE workflow_jobs SET status = 'offen', versuche = MAX(0, versuche - 1), fehler = ?, naechster_versuch = ?, "
+        f"aktualisiert = ? WHERE id = ?{filt}", (grund[:500], bis or _iso(now), _iso(now), job_id, *extra))
     return cur.rowcount == 1
 
 
