@@ -100,6 +100,7 @@ def test_feed_keeps_real_date_for_event_sources():
 def test_fetch_html_with_selectors(monkeypatch, settings):
     monkeypatch.setattr(sources.requests, "get", lambda url, **kw: FakeResponse(FIX / "eventfrog_search.html"))
     src = next(s for s in settings.sources if s.name == "Eventfrog CH")
+    src.params = {k: v for k, v in src.params.items() if k != "ohne_kino"}  # Filme gehen sonst an die Kinoquelle
     items = sources.fetch_html(src, settings)
     assert len(items) == 2
     first = items[0]

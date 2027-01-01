@@ -183,6 +183,8 @@ def _ohne_verlag(item: NewsItem, source: Source | None) -> str:
     return f"{title} {summary}"
 
 
+_STADT_KLAMMER_RE = re.compile(r",\s*([^,()\d]{2,40}?)\s*\((?:CH|DE|AT)\)\s*$")
+
 # Joseph Vijay ist seit Mai 2026 Chief Minister von Tamil Nadu: Sein Name allein heißt nicht mehr Kino.
 _VIJAY_RE = re.compile(r"\bvijay\b(?!\s+(?:sethupathi|antony|deverakonda|devarakonda))", re.I)
 _LANDESPOLITIK_RE = re.compile(
@@ -386,7 +388,10 @@ def select(
             zaehler["ausland"] += 1
             continue  # Termin im Ausland, auch wenn die Quelle aus DACH berichtet
         if source and source.country and not item.ort and not ausland:
-            item.ort = {"DE": "Deutschland", "CH": "Schweiz", "AT": "Österreich"}.get(source.country, source.country)
+            # „Kino Claudia, Kloten (CH)“: die Stadt steht da, auch wenn sie nicht in [regions.staedte] ist
+            stadt = _STADT_KLAMMER_RE.search(str((item.facts or {}).get("event_ort") or ""))
+            item.ort = stadt.group(1).strip() if stadt else {"DE": "Deutschland", "CH": "Schweiz", "AT": "Österreich"}.get(
+                source.country, source.country)
             item.dach_score = max(item.dach_score, 1)
         if source and source.bezug_noetig and not hat_bezug(item, settings):
             zaehler["ohne_bezug"] += 1  # allgemeine Meldung der Quelle ohne tamilischen Bezug (Entscheidung 09.11.)

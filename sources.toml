@@ -206,7 +206,7 @@ min_score = 1  # Suche ist unscharf: nur Treffer mit tamilischem Stichwort
 max_items = 3
 interval_minutes = 120
 # Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
-params = { suche = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
+params = { suche = true, ohne_kino = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -296,6 +296,22 @@ type = "kino"
 provider = "cineplexx"
 interval_minutes = 60
 max_items = 3
+
+[[source]]
+name = "Eventfrog CH · Kino"
+prioritaet = "A"
+betreiber = "Eventfrog AG"
+robots = "erlaubt"
+bild_nutzen = false
+notiz = "an seit 01.01.2027: tamilische Filme laufen in der Schweiz in gemieteten Sälen (Kloten, Burgdorf, Uzwil) und stehen nur im Ticketportal; dieselbe Trefferliste wie „Eventfrog CH“, das die Filme auslässt; Plakate sind Verleihmaterial"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "eventfrog"
+url = "https://eventfrog.ch/de/events.html?searchTerm=tamil"
+country = "CH"
+interval_minutes = 120
+max_items = 3
+selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location", monat = ".event-list__events__tile__content__date__month", tag = ".event-list__events__tile__content__date__day" }
 
 # ---- Diaspora-Medien (Stichwortfilter DACH) ----
 [[source]]

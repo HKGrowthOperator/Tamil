@@ -25,7 +25,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Callable
 
-from .. import filtering, images, notify, schalter, sources, termin_abgleich, termine
+from .. import filtering, images, kino_providers, notify, schalter, sources, termin_abgleich, termine
 from ..agents import (Kontext, cluster, copydesk, dubletten, factcheck, fundstelle, media, nachrecherche, pruefer,
                       relevance, research, schreiben, seo)
 from ..config import Settings
@@ -169,6 +169,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     gespeichert = funde.offene(store)
     # gespeicherte Funde belegen keine Plätze je Quelle und werden nicht bei jedem Scan neu zugeordnet
     seen = store.seen_uids() | gespeichert.keys()
+    items = kino_providers.gleiche_schreibweise(items, [r[0] for r in store.db.execute(
+        "SELECT titel FROM stories WHERE typ = 'kino' AND status != 'verworfen' AND erstellt >= ? ORDER BY id",
+        ((now - timedelta(days=45)).isoformat(timespec="seconds"),))])
     stats: Counter = Counter(gesammelt=len(items))
     stats["termin_geaendert"] = termin_abgleich.abgleichen(store, items, now)
     items = termin_abgleich.ohne_absagen(items)

@@ -472,3 +472,9 @@ def test_landespolitik_um_vijay_ist_kein_kino(settings):
                   "CM Vijay meets Kollywood producers over cinema tax", "CM Vijay visits Tamil community in Germany",
                   "Vijay Antony joins cabinet of curiosities tour", "Rajinikanth meets Chief Minister Vijay"):
         assert grund(titel) == "bleibt", titel
+
+
+def test_stadt_aus_der_ortsangabe_statt_nur_schweiz(settings):
+    fest = item("Tamil Sportfest", "Sa 16.01. · Halle, Uzwil (CH)", source="Eventfrog CH", kind="event")
+    fest.facts = {"event_datum": (NOW + timedelta(days=9)).date().isoformat(), "event_ort": "Halle, Uzwil (CH)"}
+    assert [i.ort for i in filtering.select([fest], settings, set(), [], now=NOW)] == ["Uzwil"]

@@ -28,6 +28,11 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Tamilische Filme in Schweizer Kinos kommen in die Kinoliste.** · Befund 01.01. · In der Schweiz mieten Veranstalter
+  einen Saal (Kloten, Burgdorf, Uzwil) und verkaufen über Eventfrog. Der Radar machte daraus höchstens einzelne Termine
+  ohne Kinoliste. Neue Quelle „Eventfrog CH · Kino“ liest dieselbe Trefferliste, die Terminquelle lässt die Filme aus.
+  Die Titel tippen Veranstalter selbst: „Jeiler 2“ und „Irrandu Vaanam“ werden an die bekannte Schreibweise angeglichen,
+  sonst gäbe es zwei Beiträge zum selben Film. Ein Konzert im Kinosaal bleibt ein Termin.
 - **Wiederherstellen klappt jetzt so, wie es in der Anleitung steht.** · Befund 01.01. · Der Befehl suchte im Container
   neben `data/` statt in `data/backup` und nahm den Stand nur als `--datum`. Im Notfall wäre nichts zurückgekommen.
   Fehlt der Stand, nennt er jetzt die vorhandenen.

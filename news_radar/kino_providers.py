@@ -1,4 +1,4 @@
-"""Kino-Programme (CineStar, kinoheld, Cineplexx AT) → tamilische Vorstellungen → ein Item je Film und Kinowoche.
+"""Kino-Programme (CineStar, kinoheld, Cineplexx AT, Eventfrog CH) → tamilische Vorstellungen → ein Item je Film und Kinowoche.
 
 Die APIs sind inoffiziell; jede Anbindung ist hinter `Show` gekapselt, damit Formatänderungen lokal bleiben.
 Echte Antworten liegen als Fixtures in tests/fixtures/.
@@ -12,6 +12,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
+from difflib import SequenceMatcher
 from zoneinfo import ZoneInfo
 
 import requests
@@ -294,7 +295,89 @@ def fetch_html_kino(source: Source, settings: Settings, http=None, now: datetime
     return shows
 
 
-PROVIDERS = {"cinestar": fetch_cinestar, "kinoheld": fetch_kinoheld, "cineplexx": fetch_cineplexx,
+# ---- Eventfrog: in der Schweiz vermieten Kinos den Saal, die Vorstellung steht als Event im Ticketportal --------
+
+_TAMIL_WORT_RE = re.compile(rf"(?<!\w){_TAMIL}", re.I)
+_KINO_WORT_RE = re.compile(r"\b(?:kinos?|kinosaal|cin[eé]mas?|cinem\w+|path[eé]|filmtheater|lichtspiele?)\b", re.I)
+_KEIN_FILM_RE = re.compile(r"comedy|kabarett|konzert|concert|live\b|party|festival|vizha|pongal|deepavali|diwali|tanz|dance|"
+                           r"lesung|workshop|gottesdienst|gala\b", re.I)
+# Alles ab hier gehört nicht mehr zum Filmtitel: „ - “, Klammer, Schrägstrich, Sprache, Kino, „2nd Week“
+_TITEL_ENDE_RE = re.compile(r"\s+[-–—|:]+\s*|\s*[(\[/|]|(?<!\w)(?:tamil\w*|kino\w*|cin[eé]ma\w*|path[eé]|ome?u|"
+                            r"\d(?:st|nd|rd|th)\s+week|\d+\.\s*woche)\b", re.I)
+_TITEL_ANFANG_RE = re.compile(rf"^\W*(?:{_TAMIL}\W*)?(?:(?:film|movie|kino|cinema)\b\W*)?", re.I)
+_ORT_LAND_RE = re.compile(r"\s*\((CH|DE|AT|LI)\)\s*$")
+
+
+def film_aus_titel(titel: str) -> str:
+    """„IRANDU VAANAM Tamil/e“, „JAILER 2  - (Tamil - Kino Claudia - Kloten)“ → „Irandu Vaanam“, „Jailer 2“. Die Titel
+    tippen die Veranstalter selbst. Leer, wenn kein Filmtitel übrig bleibt."""
+    rest = (titel or "")[_TITEL_ANFANG_RE.match(titel or "").end():]
+    m = _TITEL_ENDE_RE.search(rest)
+    film = clean_film_title(rest[:m.start()] if m else rest)
+    return film if len(re.findall(r"[^\W\d_]", film)) >= 2 else ""
+
+
+def ticketportal_vorstellung(titel: str, link: str, ort: str) -> tuple[str, str, str] | None:
+    """(Film, Kino, Stadt), wenn der Eintrag des Ticketportals eine tamilische Filmvorstellung ist, sonst None: Dann
+    bleibt er ein Termin. Im Zweifel None – ein Konzert im Kinosaal ist kein Film."""
+    if not _TAMIL_WORT_RE.search(titel) or _KEIN_FILM_RE.search(titel):
+        return None
+    if not re.search(r"/(?:kino|cinema)/", link) and not _KINO_WORT_RE.search(f"{titel} {ort}"):
+        return None
+    if any(s in _SPRACHEN and not s.startswith(("tamil", "engl", "deutsch")) for s in re.findall(r"[a-zäöü]+", titel.lower())):
+        return None  # „(Telugu, Tamil)“: welche Fassung läuft, ist offen
+    film = film_aus_titel(titel)
+    haus, _, stadt = _ORT_LAND_RE.sub("", ort or "").rpartition(",")
+    return (film, haus.strip() or stadt.strip(), stadt.strip()) if film and stadt.strip() else None
+
+
+def _zeitraum(monat: str, tag: str, now: datetime) -> tuple[date | None, date | None]:
+    """Eventgruppe ohne Uhrzeiten: „Okt - Okt“ und „16 - 19“ → erster und letzter Tag."""
+    from .dates import parse_de_termin
+
+    monate, tage = re.findall(r"[^\W\d_]+", monat or ""), re.findall(r"\d{1,2}", tag or "")
+    if not monate or not tage:
+        return None, None
+    von, bis = (parse_de_termin(f"{t}. {m}", now)[0] for t, m in ((tage[0], monate[0]), (tage[-1], monate[-1])))
+    if not von or not bis:
+        return None, None
+    if bis < von:  # Zeitraum läuft schon: der Anfang wurde ins nächste Jahr gelegt
+        von = now
+    return von.date(), bis.date()
+
+
+def fetch_eventfrog(source: Source, settings: Settings, http=None, now: datetime | None = None) -> list[Show]:
+    """Filmvorstellungen aus der Trefferliste von Eventfrog. Die übrigen Treffer nimmt die Terminquelle
+    (`params.ohne_kino`), so steht nichts doppelt im Radar."""
+    from urllib.parse import urljoin
+
+    from bs4 import BeautifulSoup
+
+    from . import sources as quellen
+    from .dates import parse_de_termin
+
+    sel, now = source.selectors, now or datetime.now(TZ)
+    soup = BeautifulSoup(quellen._get(source.url).text, "html.parser")
+    knoten, shows = soup.select(sel["item"]), []
+    if not knoten:  # Seite umgebaut: Fehler statt [], sonst fielen alle Spielorte der Quelle still weg
+        raise ValueError(f"Selektor {sel['item']!r} findet keinen Eintrag auf {source.url}")
+    for node in knoten:
+        link = node.get("href") or ""
+        v = ticketportal_vorstellung(quellen._select_text(node, sel["title"]), link, quellen._select_text(node, sel["ort"]))
+        if not v:
+            continue
+        termin, hat_zeit = parse_de_termin(quellen._select_text(node, sel["date"]), now)
+        von = bis = None
+        if not (termin and hat_zeit):
+            von, bis = _zeitraum(quellen._select_text(node, sel["monat"]), quellen._select_text(node, sel["tag"]), now)
+            if not von:
+                continue
+        shows.append(Show(v[0], v[1], v[2], source.country or "CH", start=termin if hat_zeit else None, von=von, bis=bis,
+                          url=urljoin(source.url, link), provider="eventfrog"))
+    return shows
+
+
+PROVIDERS = {"eventfrog": fetch_eventfrog, "cinestar": fetch_cinestar, "kinoheld": fetch_kinoheld, "cineplexx": fetch_cineplexx,
              "html": fetch_html_kino}
 
 
@@ -362,7 +445,7 @@ def aggregate_shows(shows: list[Show], now: datetime | None = None, quelle: str 
         items.append(NewsItem(
             title=title, url=kinos[0].get("url") or "https://www.tamil.de/kino/", summary=summary[:1200],
             source="Kinoprogramm", published=now, language="de", kind="kino", category_hint="kino",
-            facts=facts, fingerprint=_fingerprint(kinos), uid_override="kino:" + hashlib.sha1(f"{key}:{year}W{week}".encode()).hexdigest(),
+            facts=facts, fingerprint=_fingerprint(kinos), uid_override=kino_uid(key, f"{year}W{week}"),
         ))
     return items
 
@@ -388,6 +471,46 @@ def merge_kino_items(items: list[NewsItem]) -> list[NewsItem]:
         base.title = f"„{base.facts['film']}“ (Tamil) läuft in {n} {'Kino' if n == 1 else 'Kinos'}: " + ", ".join(cities[:6]) + (" …" if len(cities) > 6 else "")
         base.summary = "; ".join(f"{k['kino']} ({k['stadt']})" for k in base.facts["kinos"])[:1200]
     return others + list(merged.values())
+
+
+_FILM_IM_TITEL_RE = re.compile(r"^„(.+?)“ \(Tamil\)")
+_ROEMISCH = {"i", "ii", "iii", "iv", "v"}
+
+
+def _gleicher_film(a: str, b: str) -> bool:
+    """Derselbe Titel mit Tippfehler („Jeiler 2“ = „Jailer 2“, „Irrandu Vaanam“ = „Irandu Vaanam“). Teil 1 und Teil 2
+    bleiben verschieden, kurze Titel müssen genau stimmen."""
+    a, b = film_key(a), film_key(b)
+    if a == b:
+        return True
+    teile = [[w for w in x.split("-") if w.isdigit() or w in _ROEMISCH] for x in (a, b)]
+    return min(len(a), len(b)) >= 7 and teile[0] == teile[1] and SequenceMatcher(None, a, b).ratio() >= 0.87
+
+
+def gleiche_schreibweise(items: list[NewsItem], bekannt: list[str]) -> list[NewsItem]:
+    """Kinotitel an die Schreibweise angleichen, unter der es den Film schon gibt (`bekannt`: Titel der Kino-Storys),
+    sonst an die mit den meisten Kinos in diesem Scan. Ein Tippfehler eines Veranstalters ergäbe sonst einen zweiten
+    Beitrag zum selben Film."""
+    kino = sorted((i for i in items if i.kind == "kino" and i.facts.get("film")), key=lambda i: -len(i.facts["kinos"]))
+    namen = [m.group(1) for m in (_FILM_IM_TITEL_RE.match(t or "") for t in bekannt) if m]
+    geaendert = False
+    for it in kino:
+        film = it.facts["film"]
+        if any(film_key(film) == film_key(n) for n in namen):
+            continue
+        richtig = next((n for n in namen if _gleicher_film(film, n)), None)
+        if richtig is None:
+            namen.append(film)
+            continue
+        it.facts["film"], geaendert = richtig, True
+        it.title = it.title.replace(f"„{film}“", f"„{richtig}“", 1)
+        it.uid_override = kino_uid(film_key(richtig), it.facts["woche"].replace("-W0", "-W").replace("-W", "W"))
+    return merge_kino_items(items) if geaendert else items
+
+
+def kino_uid(key: str, woche: str) -> str:
+    """Kennung eines Kino-Beitrags: Film und Kinowoche („2027W1“)."""
+    return "kino:" + hashlib.sha1(f"{key}:{woche}".encode()).hexdigest()
 
 
 def _wochen_ende(woche: str) -> str:

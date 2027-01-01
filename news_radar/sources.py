@@ -898,6 +898,7 @@ def _html_seite(source: Source, adresse: str, now: datetime) -> list[NewsItem]:
     from bs4 import BeautifulSoup  # nur hier gebraucht
 
     from .dates import parse_de_datetime
+    from .kino_providers import ticketportal_vorstellung
 
     soup = BeautifulSoup(_get(adresse).text, "html.parser")
     if source.params.get("json_pattern"):
@@ -914,6 +915,8 @@ def _html_seite(source: Source, adresse: str, now: datetime) -> list[NewsItem]:
         if nur and not any(t in title.lower() for t in nur):
             continue
         date_txt = _select_text(node, sel.get("date", ""))
+        if source.params.get("ohne_kino") and ticketportal_vorstellung(title, link, _select_text(node, sel.get("ort", ""))):
+            continue  # Filmvorstellung: kommt über die Kinoquelle desselben Portals in die Kinoliste
         # params.ort: fester Ort für Seiten eines einzigen Hauses (Tempel), die ihn je Termin nicht nennen
         ort = _select_text(node, sel.get("ort", "")) or str(source.params.get("ort", ""))
         when = parse_de_datetime(date_txt, now.astimezone()) if date_txt else None
