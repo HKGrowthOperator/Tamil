@@ -95,6 +95,11 @@ function tamil_site_tote_vorschlag( string $pfad ): string {
 	if ( '' === $kurz ) {
 		return '';
 	}
+	// WordPress hängt bei doppelten Titeln „-2“ an: erst genau so suchen, dann ohne die Zahl
+	$ohne = (string) preg_replace( '/-\d{1,3}$/', '', $kurz );
+	if ( $ohne !== $kurz && '' !== $ohne && ! get_page_by_path( $kurz, OBJECT, array( 'post', 'page' ) ) ) {
+		$kurz = $ohne;
+	}
 	$treffer = get_posts(
 		array(
 			'name'        => sanitize_title( $kurz ),
@@ -113,7 +118,8 @@ function tamil_site_tote_vorschlag( string $pfad ): string {
 	if ( tamil_site_suche_bereit() ) {
 		$woerter = tamil_site_suche_woerter( str_replace( array( '-', '_' ), ' ', $kurz ) );
 		$ids     = count( $woerter ) > 1 || mb_strlen( (string) ( $woerter[0][0] ?? '' ) ) > 5 ? tamil_site_suche_ids( $woerter ) : array();
-		if ( $ids ) {
+		// Ein einzelnes Wort irgendwo im Text sagt zu wenig, dann muss es im Titel stehen
+		if ( $ids && ( count( $woerter ) > 1 || str_contains( sanitize_title( get_the_title( $ids[0] ) ), sanitize_title( $kurz ) ) ) ) {
 			return tamil_site_normalize_path( (string) get_permalink( $ids[0] ) );
 		}
 	}

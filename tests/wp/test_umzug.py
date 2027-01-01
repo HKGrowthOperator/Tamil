@@ -97,3 +97,13 @@ def test_seite_und_knopf(wp, wp_cli, wp_sitzung, sicher):
     r = wp_sitzung.post(wp.url + "/wp-admin/admin-post.php", data={**daten, "_wpnonce": nonce}, timeout=60)
     assert "/alt-qz/ wird jetzt weitergeleitet" in r.text
     assert wp.get("/alt-qz/", allow_redirects=False).status_code == 301
+
+
+def test_vorschlag_ohne_zaehler_und_ohne_zufallstreffer(wp_cli):
+    pid = wp_cli("echo wp_insert_post( array( 'post_title' => 'Testfall Qxzaehler Fest', 'post_name' => 'testfall-qxzaehler-fest', 'post_content' => 'Hier war etwas qxkaputtes.', 'post_status' => 'publish' ) );")
+    try:
+        assert wp_cli("echo tamil_site_tote_vorschlag( '/testfall-qxzaehler-fest-2/' );") == "/testfall-qxzaehler-fest/"
+        assert wp_cli("echo tamil_site_tote_vorschlag( '/qxkaputtes-17/' );") == ""
+        assert wp_cli("echo tamil_site_tote_vorschlag( '/qxzaehler/' );") == "/testfall-qxzaehler-fest/"
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true );")
