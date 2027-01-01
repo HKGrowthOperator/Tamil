@@ -154,3 +154,39 @@ def test_korrektur_aendert_text_und_termin_nicht_adresse_bild_status(client):
     assert post["status"] == "publish" and post["link"] == neu["link"] and post["featured_media"]
     meta = post["meta"]
     assert meta["event_datum"].startswith("2030-01-12") and not meta.get("ticket_url")
+
+
+def test_kinoliste_waechst_auf_der_website_an_derselben_adresse(tmp_path, monkeypatch, client):
+    """Ganzer Weg: Liste mit einem Kino online, am Abend kommen zwei Kinos dazu, die Seite zeigt alle drei."""
+    from datetime import datetime, timedelta
+
+    from news_radar import kino_providers as kp
+    from news_radar import kinoliste, pipeline
+    from news_radar.workflow import repo
+    from news_radar.workflow.orchestrator import kino_text
+
+    c, created = client
+    monkeypatch.setenv("RADAR_AUTOPILOT", "an")
+    settings = load_settings()
+    settings.data_dir, settings.wp_url, settings.wp_user, settings.wp_app_password = tmp_path, URL, USER, PW
+    film = f"Probefilm {uuid.uuid4().hex[:6]}"
+
+    def liste(*orte):
+        wann = datetime.now(kp.TZ).replace(hour=20, minute=0, second=0, microsecond=0) + timedelta(days=1)
+        return kp.aggregate_shows([kp.Show(film, f"Kino {o}", o, "DE", start=wann) for o in orte], quelle="kinoheld")[0]
+
+    alt, neu = liste("Mainz"), liste("Mainz", "Bremen", "Essen")
+    row = {"uid": alt.uid, "typ": "kino_termine", "kategorie": "kino", "fakten": alt.facts, "fingerprint": alt.fingerprint,
+           "quelle_name": "Kinoprogramme", "quelle_url": "https://example.test/k", "relevanz": 8, "hinweise": [],
+           "original_json": {}, **kino_text(alt.facts)}
+    online = c.create(publisher.plugin_payload(row, settings, "publish"))
+    created.append(online["id"])
+    with Store(settings.db_path) as store:
+        did = store.insert_draft(row)
+        store._write("UPDATE drafts SET status = 'veroeffentlicht', wp_post_id = ? WHERE id = ?", (online["id"], did))
+        repo.aktion(store, wer="dienst", aktion="veroeffentlicht", draft_id=did, fassung=repo.fassung_hash(store.get_draft(did)))
+        assert pipeline.refresh_kino([neu], store, {neu.uid})
+        assert kinoliste.uebertragen(settings, store, c) == 1 and kinoliste.uebertragen(settings, store, c) == 0
+    seite = requests.get(online["link"], timeout=30)
+    assert seite.status_code == 200 and "3 Spielorte" in seite.text
+    assert all(f"Kino {o}" in seite.text for o in ("Mainz", "Bremen", "Essen"))
