@@ -86,3 +86,33 @@ function tamil_site_login_geschafft(): void {
 	}
 }
 add_action( 'wp_login', 'tamil_site_login_geschafft' );
+
+/**
+ * Neue WordPress-Version in „Was ansteht“. Im Container kommt WordPress aus dem Abbild: Ein Update in der Verwaltung
+ * wäre beim nächsten Start wieder weg, deshalb steht dort der Weg über den Neubau.
+ *
+ * @param array<int,array{text:string,url:string}> $punkte Punkte.
+ * @return array<int,array{text:string,url:string}>
+ */
+function tamil_site_wordpress_veraltet( $punkte ): array {
+	$stand = get_site_transient( 'update_core' );
+	$neu   = '';
+	foreach ( is_object( $stand ) && is_array( $stand->updates ?? null ) ? $stand->updates : array() as $u ) {
+		if ( 'upgrade' === ( $u->response ?? '' ) && version_compare( (string) ( $u->current ?? '' ), '' !== $neu ? $neu : get_bloginfo( 'version' ), '>' ) ) {
+			$neu = (string) $u->current;
+		}
+	}
+	if ( '' === $neu || ! current_user_can( 'manage_options' ) ) {
+		return $punkte;
+	}
+	$punkte[] = array(
+		'text' => is_dir( '/opt/tamil' )
+			/* translators: 1: neue Version, 2: jetzige Version */
+			? sprintf( __( 'WordPress %1$s ist erschienen (hier läuft %2$s). In Coolify „tamil-web“ neu bauen: Redeploy ohne Cache.', 'tamil-site' ), $neu, get_bloginfo( 'version' ) )
+			/* translators: 1: neue Version, 2: jetzige Version */
+			: sprintf( __( 'WordPress %1$s ist erschienen (hier läuft %2$s).', 'tamil-site' ), $neu, get_bloginfo( 'version' ) ),
+		'url'  => admin_url( 'update-core.php' ),
+	);
+	return $punkte;
+}
+add_filter( 'tamil_site_uebersicht', 'tamil_site_wordpress_veraltet' );

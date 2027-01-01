@@ -25,3 +25,11 @@ def test_sperre_nach_zehn_versuchen_nur_fuer_diesen_anschluss(wp_cli):
         $_SERVER['REMOTE_ADDR'] = '93.184.216.34'; tamil_site_login_geschafft();
         require_once ABSPATH . 'wp-admin/includes/user.php'; wp_delete_user( $id ); echo wp_json_encode( $r );"""))
     assert r == ["ok", "incorrect_password", "tamil_zu_viele_versuche", "ok", "ok"]
+
+
+def test_neue_wordpress_version_steht_in_der_uebersicht(wp_cli):
+    r = wp_cli("""wp_set_current_user( get_users( array( 'role' => 'administrator', 'number' => 1 ) )[0]->ID );
+        $mit = static function ( string $v ): string { add_filter( 'pre_site_transient_update_core', $f = static fn() => (object) array( 'updates' => array( (object) array( 'response' => 'upgrade', 'current' => $v ) ) ) );
+            $t = implode( '|', array_column( tamil_site_wordpress_veraltet( array() ), 'text' ) ); remove_filter( 'pre_site_transient_update_core', $f ); return $t; };
+        echo $mit( '99.1' ), '#', $mit( '1.0' );""")
+    assert "WordPress 99.1 ist erschienen" in r and r.endswith("#")
