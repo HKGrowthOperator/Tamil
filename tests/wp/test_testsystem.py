@@ -199,7 +199,19 @@ INHALTE = ROOT / "wordpress" / "docker" / "inhalte" / "instagram-2026-12"
 EINSPIELEN = ("SELECT ID, post_type, post_status, post_name, post_modified FROM {$wpdb->posts} WHERE post_type IN ('post','tamil_ig','attachment') ORDER BY ID")
 
 
-def test_instagram_inhalte_einmal_eingespielt_und_vom_abruf_uebernommen(wp, wp_cli, testsystem):
+@pytest.fixture
+def ohne_eingespielte_artikel(wp_cli):
+    """Liegen die fünf Artikel schon in der Datenbank, legte der Helfer nichts an: für den Test unter anderer Adresse
+    und ohne Kennzeichen parken, danach genau so zurück."""
+    tausch = ("global $wpdb; foreach ( $wpdb->get_results( $wpdb->prepare( \"SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %%s\", '%s' ) ) as $z ) {"
+              " $wpdb->update( $wpdb->posts, array( 'post_name' => %s ), array( 'ID' => $z->post_id ) );"
+              " $wpdb->update( $wpdb->postmeta, array( 'meta_key' => '%s' ), array( 'post_id' => $z->post_id, 'meta_key' => '%s' ) ); clean_post_cache( (int) $z->post_id ); }")
+    wp_cli(tausch % ("_tamil_c_inhalt", "'geparkt-' . $z->meta_value", "_tamil_test_geparkt", "_tamil_c_inhalt"))
+    yield
+    wp_cli(tausch % ("_tamil_test_geparkt", "$z->meta_value", "_tamil_c_inhalt", "_tamil_test_geparkt"))
+
+
+def test_instagram_inhalte_einmal_eingespielt_und_vom_abruf_uebernommen(wp, wp_cli, ohne_eingespielte_artikel, testsystem):
     """Artikel und Einträge vom 26.12.2026: einmal, mit Quellen und Nachweis; ein zweiter Lauf auch ohne Merker legt nichts
     doppelt an, Entferntes bleibt entfernt; kommt der Meta-Zugang, übernimmt der Abruf die Einträge statt sie zu doppeln."""
     daten = json.loads((INHALTE / "inhalte.json").read_text(encoding="utf-8"))
