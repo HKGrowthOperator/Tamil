@@ -16,7 +16,7 @@ import re
 from urllib.parse import urlsplit
 from dataclasses import dataclass, field
 
-from .. import prompts
+from .. import dates, prompts
 from ..workflow.models import Claim, FaktencheckErgebnis, SatzUrteil, SourceDocument
 from ..workflow.providers import OhneErgebnis, json_block
 from . import Kontext, zeit
@@ -128,12 +128,8 @@ def _ziffern(text: str) -> set[str]:
     return {str(int(z)) for z in re.findall(r"\d+", text or "")}
 
 
-_MONATSNAME = [("januar", "january", "jan"), ("februar", "february", "feb"), ("märz", "maerz", "march", "mar"),
-               ("april", "apr"), ("mai", "may"), ("juni", "june", "jun"), ("juli", "july", "jul"), ("august", "aug"),
-               ("september", "sept", "sep"), ("oktober", "october", "okt", "oct"), ("november", "nov"),
-               ("dezember", "december", "dez", "dec")]
-_MONAT_RE = re.compile(r"\b(" + "|".join(n for namen in _MONATSNAME for n in namen) + r")\b\.?", re.I)
-_PM_RE = re.compile(r"\b(\d{1,2})(?:[:.]\d{2})?\s*(?:pm|p\.\s?m\.)", re.I)
+_MONAT_RE = re.compile(rf"(?<!\w)({dates.MONTH_RE})\.?", re.I)
+_PM_RE = re.compile(r"\b(\d{1,2})(?:[:.]\d{2})?\s*(?:pm\b|p\.\s?m\.|(?:uhr\s+)?(?:abends|nachmittags)\b)", re.I)
 
 
 def _ziffern_gelesen(text: str) -> set[str]:
@@ -145,8 +141,7 @@ def _ziffern_gelesen(text: str) -> set[str]:
 def monate_und_pm(text: str) -> set[str]:
     out: set[str] = set()
     for m in _MONAT_RE.finditer(text or ""):
-        name = m.group(1).lower()
-        out |= {str(nr) for nr, namen in enumerate(_MONATSNAME, 1) if name in namen}
+        out.add(str(dates.MONTHS[m.group(1).lower()]))
     for m in _PM_RE.finditer(text or ""):
         if 1 <= int(m.group(1)) <= 11:
             out.add(str(int(m.group(1)) + 12))

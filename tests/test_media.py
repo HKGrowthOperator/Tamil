@@ -165,3 +165,18 @@ def test_kaputtes_stockfoto_haelt_die_story_nicht_an(ctx, monkeypatch, daten):
     _pexels(monkeypatch, ctx, daten)
     bild, versucht = media.besorgen(ctx, STORY, FELDER, "s1", kategorie_label="Community")
     assert bild.image.origin == "karte" and "stock" in versucht
+
+
+def test_alt_text_des_pressebilds_behauptet_keinen_inhalt(ctx, monkeypatch):
+    from news_radar import lizenz, net
+
+    class Got:
+        content = _png()
+
+    monkeypatch.setattr(net, "safe_get", lambda url, **kw: Got())
+    mit = Source(name="STM", type="rss", bild_nutzen=True, betreiber="STM", vertrag="Mail")
+    # ohne SEO-Aufruf (Budget) stand bisher der Titel als Alt-Text da, den die Lizenzprüfung ablehnt
+    bild, _ = media.besorgen(ctx, STORY, {**FELDER, "bild_alt": FELDER["titel"]}, "s1", kategorie_label="Community",
+                             quelle=mit, quelle_bild="https://stm.example/bild.jpg")
+    assert bild.felder["alt"] == "Pressebild zum Thema: Tempelfest in Hamm"
+    assert lizenz.alt_fehler(bild.felder["alt"], FELDER["titel"]) == ""

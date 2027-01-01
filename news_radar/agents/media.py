@@ -228,8 +228,8 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
         elif stufe == "karte":
             bild = karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or "")
         if bild is not None:
-            if stufe in ("archiv", "stock", "pool") and not bild.felder.get("alt"):
-                bild.felder["alt"] = lizenz.alt_fuer_symbolfoto(felder.get("titel") or kategorie_label)
+            if stufe != "karte" and not bild.felder.get("alt"):
+                bild.felder["alt"] = lizenz.alt_fuer_bild(stufe, felder.get("titel") or kategorie_label)
             return bild, versucht
         versucht.append(stufe)
     return karte(felder.get("titel") or "", kategorie_label, slug, felder.get("kategorie") or ""), versucht

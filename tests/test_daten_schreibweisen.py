@@ -88,3 +88,12 @@ def test_laufendes_tempelfest_ist_nicht_vorbei(tmp_path):
     assert stale_event_date(item, "", load_settings(), now=JETZT) == ""
     item.facts["event_ende"] = ""
     assert stale_event_date(item, "", load_settings(), now=JETZT) == "2026-12-22"
+
+
+@pytest.mark.parametrize("quelle,zahl", [("16 janvier", "1"), ("16. Jänner", "1"), ("16 maggio", "5"),
+                                          ("தை 16 ஜனவரி", "1"), ("um 7 Uhr abends", "19"), ("7 pm", "19"),
+                                          ("November 21", "11")])
+def test_zahl_der_deutschen_aussage_gilt_als_belegt(quelle, zahl):
+    from news_radar.agents.factcheck import monate_und_pm
+
+    assert zahl in monate_und_pm(quelle)
