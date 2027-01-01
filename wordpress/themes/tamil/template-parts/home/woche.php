@@ -58,7 +58,7 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 					if ( ! $tamil_filme ) {
 						echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 							__( 'Kinoprogramm', 'tamil' ),
-							__( 'Für diese Woche kennen wir keine tamilische Vorstellung. Kinostarts, Kritiken und frühere Spielorte stehen in der Rubrik Kino.', 'tamil' ),
+							__( 'Diese Woche läuft nach unserem Stand kein tamilischer Film. Kinostarts, Kritiken und frühere Spielorte stehen in der Rubrik Kino.', 'tamil' ),
 							$tamil_kino['url'],
 							'kino'
 						);

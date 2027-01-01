@@ -43,7 +43,7 @@ $tamil_wege    = array(
 		</ul>
 		<?php get_template_part( 'template-parts/pagination' ); ?>
 	<?php else : ?>
-		<p class="block__notiz"><?php esc_html_e( 'Hier gibt es noch nichts.', 'tamil' ); ?></p>
+		<p class="block__notiz"><?php esc_html_e( 'Noch keine Videos hier. Neues seht ihr zuerst auf Instagram.', 'tamil' ); ?></p>
 	<?php endif; ?>
 	<p class="block__notiz ig-hinweis"><?php esc_html_e( 'Videos laden erst nach eurem Klick von Instagram; dabei gehen Daten an Instagram.', 'tamil' ); ?></p>
 </div>

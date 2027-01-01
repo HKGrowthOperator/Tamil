@@ -2,7 +2,7 @@
 /**
  * Template Name: Tamil TV
  *
- * Tamil TV ist pausiert: ohne Sender im Customizer ein ruhiger Zustand „Tamil TV kommt“ mit Symbolbild aus dem
+ * Tamil TV ist pausiert: ohne Sender im Customizer ein ruhiger Zustand „Tamil TV läuft gerade nicht“ mit Symbolbild aus dem
  * Rubrik-Pool und Wegen zu Kino und Entertainment. Der alte Seiteninhalt (Player-Reste, Bildschirmfotos, „Share on“)
  * wird nicht gezeigt. Stehen Sender im Customizer (Name | HLS-Adresse), erscheinen die Player; der Stream startet erst
  * nach Klick (Datenschutz). Die Seite steht nicht im Rubrikband und nicht unter „Mehr“.
@@ -60,8 +60,8 @@ foreach ( (array) preg_split( '/\r\n|\r|\n/', tamil_opt( 'tv_sender' ) ) as $tam
 	<?php else : ?>
 		<section class="tv-pause" aria-labelledby="tv-titel">
 			<div class="tv-pause__text">
-				<h1 class="seitenkopf__titel" id="tv-titel"><?php esc_html_e( 'Tamil TV kommt', 'tamil' ); ?></h1>
-				<p class="seitenkopf__zeile"><?php esc_html_e( 'Wir richten die Sender gerade neu ein. Sobald sie laufen, könnt ihr hier tamilisches Fernsehen im Browser schauen; der Stream startet erst nach eurem Klick.', 'tamil' ); ?></p>
+				<h1 class="seitenkopf__titel" id="tv-titel"><?php esc_html_e( 'Tamil TV läuft gerade nicht', 'tamil' ); ?></h1>
+				<p class="seitenkopf__zeile"><?php esc_html_e( 'Sobald die Sender wieder laufen, könnt ihr hier tamilisches Fernsehen schauen.', 'tamil' ); ?></p>
 				<p class="aktionen">
 					<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'kino' )['url'] ); ?>"><?php esc_html_e( 'Bis dahin: tamilisches Kino', 'tamil' ); ?></a>
 					<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'entertainment' )['url'] ); ?>"><?php esc_html_e( 'Entertainment', 'tamil' ); ?></a>

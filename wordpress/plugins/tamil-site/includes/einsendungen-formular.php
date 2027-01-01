@@ -453,7 +453,7 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 	}
 	if ( tamil_site_einsendung_links_zaehlen( $freitext ) > TAMIL_SITE_EINSENDUNG_MAX_LINKS && ! isset( $fehler[ $erstes ] ) ) {
 		/* translators: %d: Anzahl */
-		$fehler[ $erstes ] = sprintf( __( 'Bitte höchstens %d Links im Text.', 'tamil-site' ), TAMIL_SITE_EINSENDUNG_MAX_LINKS );
+		$fehler[ $erstes ] = sprintf( __( 'Bitte nicht mehr als %d Links im Text.', 'tamil-site' ), TAMIL_SITE_EINSENDUNG_MAX_LINKS );
 	}
 	return array(
 		'werte'  => $werte,
@@ -491,7 +491,7 @@ function tamil_site_einsendung_bild_annehmen( array $datei, bool $hochgeladen = 
 		return $falsch;
 	}
 	if ( $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > TAMIL_SITE_EINSENDUNG_BILD_PIXEL ) {
-		return new WP_Error( 'bild', __( 'Das Bild hat zu viele Pixel (höchstens 16 Megapixel).', 'tamil-site' ) );
+		return new WP_Error( 'bild', __( 'Das Bild ist zu groß (höchstens 16 Megapixel). Ein Bildschirmfoto davon reicht meist.', 'tamil-site' ) );
 	}
 	if ( ! function_exists( 'imagecreatefromjpeg' ) ) {
 		return new WP_Error( 'bild', __( 'Bilder können derzeit nicht angenommen werden.', 'tamil-site' ) );
@@ -601,17 +601,17 @@ function tamil_site_einsendung_annehmen( string $art ) {
 	$gepr  = tamil_site_einsendung_werte_pruefen( $art, (array) $roh );
 
 	if ( ! wp_verify_nonce( $nonce, 'tamil_einsendung_' . $art ) || 'ungueltig' === tamil_site_einsendung_zeit_pruefen( $zeit ) ) {
-		return array_merge( $gepr, array( 'meldung' => __( 'Das Formular ist abgelaufen. Bitte prüft eure Angaben und sendet es noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $gepr, array( 'meldung' => __( 'Das Formular war zu lange offen. Eure Angaben sind noch da: Bitte prüft sie und sendet sie noch einmal ab.', 'tamil-site' ) ) );
 	}
 	if ( '' !== $falle ) {
 		return array_merge( $leer, array( 'meldung' => $nicht ) );
 	}
 	if ( 'schnell' === tamil_site_einsendung_zeit_pruefen( $zeit ) ) {
-		return array_merge( $gepr, array( 'meldung' => $nicht . ' ' . __( 'Sie kam schneller, als ein Mensch tippen kann. Bitte sendet sie noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $gepr, array( 'meldung' => $nicht . ' ' . __( 'Das ging sehr schnell. Bitte sendet das Formular noch einmal ab.', 'tamil-site' ) ) );
 	}
 	// Die Vorprüfung spart die Bildverarbeitung; verbindlich ist die Zählung nach dem Einfügen (tamil_site_einsendung_speichern).
 	$ip_hash  = tamil_site_einsendung_ip_hash( tamil_site_einsendung_client_ip() );
-	$zu_viele = $nicht . ' ' . __( 'Von eurem Anschluss kamen in der letzten Stunde zu viele Einsendungen. Bitte versucht es später noch einmal.', 'tamil-site' );
+	$zu_viele = $nicht . ' ' . __( 'Gerade kamen sehr viele Einsendungen von eurem Internetanschluss. Bitte versucht es in einer Stunde noch einmal.', 'tamil-site' );
 	if ( tamil_site_einsendung_drossel_zaehler( $ip_hash ) >= TAMIL_SITE_EINSENDUNG_JE_STUNDE ) {
 		return array_merge( $gepr, array( 'meldung' => $zu_viele ) );
 	}
@@ -770,6 +770,18 @@ function tamil_site_einsendung_danke( string $art ): string {
 }
 
 /**
+ * Was nach dem Absenden passiert; nur, was die Redaktion wirklich tut (nicht jede Einsendung bekommt eine Antwort).
+ */
+function tamil_site_einsendung_danke_satz( string $art ): string {
+	if ( 'event' === $art ) {
+		return __( 'Danke, euer Termin ist angekommen. Die Redaktion prüft ihn. Nach der Freigabe steht er im Kalender.', 'tamil-site' );
+	}
+	return 'beitrag' === $art
+		? __( 'Danke, euer Vorschlag ist angekommen. Die Redaktion sieht ihn sich an.', 'tamil-site' )
+		: __( 'Danke, eure Nachricht ist angekommen. Die Redaktion meldet sich, wenn eine Antwort nötig ist.', 'tamil-site' );
+}
+
+/**
  * Gibt das Formular einer Art aus.
  */
 function tamil_site_einsendung_formular( string $art ): void {
@@ -780,8 +792,8 @@ function tamil_site_einsendung_formular( string $art ): void {
 		?>
 		<div class="tf tf-<?php echo esc_attr( $art ); ?>" id="<?php echo esc_attr( $id ); ?>">
 			<div class="tf-danke" role="status">
-				<p><?php esc_html_e( 'Danke, die Redaktion meldet sich.', 'tamil-site' ); ?></p>
-				<p><?php esc_html_e( 'Eure Vorgangsnummer:', 'tamil-site' ); ?> <strong class="tf-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
+				<p><?php echo esc_html( tamil_site_einsendung_danke_satz( $art ) ); ?></p>
+				<p><?php esc_html_e( 'Eure Nummer für Rückfragen:', 'tamil-site' ); ?> <strong class="tf-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
 				<p><a href="<?php echo esc_url( $neu . '#' . $id ); ?>"><?php esc_html_e( 'Noch etwas einsenden', 'tamil-site' ); ?></a></p>
 			</div>
 		</div>

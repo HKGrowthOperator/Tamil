@@ -329,10 +329,10 @@ function tamil_folgen_icons( string $ort = '' ): void {
 	if ( ! $links ) {
 		return;
 	}
-	printf( '<ul class="folgen%s" aria-label="%s">', '' !== $ort ? ' ' . esc_attr( $ort ) : '', esc_attr__( 'tamil.de folgen', 'tamil' ) );
+	printf( '<ul class="folgen%s" aria-label="%s">', '' !== $ort ? ' ' . esc_attr( $ort ) : '', esc_attr__( 'Tamil.de folgen', 'tamil' ) );
 	foreach ( $links as $link ) {
 		/* translators: %s: Name des Netzwerks, z. B. Instagram */
-		$name = sprintf( __( 'tamil.de auf %s', 'tamil' ), 'whatsapp' === $link['icon'] ? 'WhatsApp' : $link['name'] );
+		$name = sprintf( __( 'Tamil.de auf %s', 'tamil' ), 'whatsapp' === $link['icon'] ? 'WhatsApp' : $link['name'] );
 		printf(
 			'<li><a href="%1$s" target="_blank" rel="noopener" aria-label="%2$s" title="%2$s" data-netz="%3$s">%4$s</a></li>',
 			esc_url( $link['url'] ),

@@ -177,7 +177,7 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 	$nicht  = __( 'Die Einsendung wurde nicht angenommen.', 'tamil-site' );
 	$zstand = tamil_site_vz_zeit_pruefen( $zeit );
 	if ( ! wp_verify_nonce( $nonce, 'tamil_vz_' . $typ ) || 'ungueltig' === $zstand ) {
-		return array_merge( $basis, array( 'meldung' => __( 'Das Formular ist abgelaufen. Bitte prüft eure Angaben und sendet es noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $basis, array( 'meldung' => __( 'Das Formular war zu lange offen. Eure Angaben sind noch da: Bitte prüft sie und sendet sie noch einmal ab.', 'tamil-site' ) ) );
 	}
 	if ( '' !== $falle ) {
 		return array(
@@ -188,11 +188,11 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 		);
 	}
 	if ( 'schnell' === $zstand ) {
-		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Sie kam schneller, als ein Mensch tippen kann. Bitte sendet sie noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Das ging sehr schnell. Bitte sendet das Formular noch einmal ab.', 'tamil-site' ) ) );
 	}
 	$ip_hash = tamil_site_vz_ip_hash( tamil_site_vz_client_ip() );
 	if ( tamil_site_vz_drossel_zaehler( $ip_hash ) >= TAMIL_SITE_VZ_JE_STUNDE ) {
-		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Von eurem Anschluss kamen in der letzten Stunde zu viele Einsendungen. Bitte versucht es später noch einmal.', 'tamil-site' ) ) );
+		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Gerade kamen sehr viele Einsendungen von eurem Internetanschluss. Bitte versucht es in einer Stunde noch einmal.', 'tamil-site' ) ) );
 	}
 
 	$fehler = $gepr['fehler'];
@@ -316,7 +316,7 @@ function tamil_site_vz_formular( string $typ, int $eintrag_id = 0 ): string {
 		<div class="vz-formular" id="vz-formular">
 			<div class="vz-danke" role="status">
 				<p><?php esc_html_e( 'Danke. Die Redaktion prüft eure Einsendung, bevor etwas im Verzeichnis erscheint.', 'tamil-site' ); ?></p>
-				<p><?php esc_html_e( 'Eure Vorgangsnummer:', 'tamil-site' ); ?> <strong class="vz-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
+				<p><?php esc_html_e( 'Eure Nummer für Rückfragen:', 'tamil-site' ); ?> <strong class="vz-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
 			</div>
 		</div>
 		<?php
@@ -453,7 +453,7 @@ function tamil_site_vz_formular_feld( string $key, array $feld, string $wert, st
 		<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $feld['label'] ); ?><?php echo $pflicht ? ' <span class="vz-pflicht">' . esc_html__( '(Pflicht)', 'tamil-site' ) . '</span>' : ''; ?></label>
 		<?php if ( in_array( $feld['typ'], array( 'art', 'land', 'region' ), true ) ) : ?>
 		<select id="<?php echo esc_attr( $fid ); ?>" name="<?php echo esc_attr( $name ); ?>"<?php echo $extra; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- oben escaped ?>>
-			<option value=""><?php esc_html_e( 'bitte wählen', 'tamil-site' ); ?></option>
+			<option value=""><?php esc_html_e( 'Bitte wählen', 'tamil-site' ); ?></option>
 			<?php if ( 'region' === $feld['typ'] ) : ?>
 				<?php foreach ( tamil_site_vz_regionen() as $land => $regionen ) : ?>
 				<optgroup label="<?php echo esc_attr( tamil_site_vz_laender()[ $land ] ); ?>">

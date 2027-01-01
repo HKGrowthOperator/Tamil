@@ -32,7 +32,7 @@ function tamil_site_eigenanzeigen(): array {
 	return array(
 		''               => __( '– keine –', 'tamil-site' ),
 		'production'     => __( 'Tamil.de Production: Live mit dir!', 'tamil-site' ),
-		'event'          => __( 'Event melden: Dein Fest im Kalender', 'tamil-site' ),
+		'event'          => __( 'Termin einreichen: Euer Fest im Kalender', 'tamil-site' ),
 		'werben'         => __( 'Werben auf Tamil.de', 'tamil-site' ),
 		'whatsapp'       => __( 'WhatsApp-Kanal', 'tamil-site' ),
 		'whatsapp-klein' => __( 'WhatsApp-Kanal, kurz (für 320×50)', 'tamil-site' ),
@@ -178,9 +178,9 @@ function tamil_site_eigenanzeige_vorlagen(): array {
 		),
 		'event'          => array(
 			'url'   => '' !== $einr ? $einr : $kontakt . '#event-einreichen',
-			'titel' => __( 'Dein Fest im Kalender.', 'tamil-site' ),
-			'satz'  => __( 'Tempelfest, Konzert, Turnier: kostenlos melden, die Redaktion trägt es ein.', 'tamil-site' ),
-			'link'  => __( 'Termin melden', 'tamil-site' ),
+			'titel' => __( 'Euer Fest im Kalender.', 'tamil-site' ),
+			'satz'  => __( 'Tempelfest, Konzert, Turnier: kostenlos einreichen, die Redaktion prüft und trägt es ein.', 'tamil-site' ),
+			'link'  => __( 'Termin einreichen', 'tamil-site' ),
 			'neu'   => false,
 			'bild'  => 'event',
 		),

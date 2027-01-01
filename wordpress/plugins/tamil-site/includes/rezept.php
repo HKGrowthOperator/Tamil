@@ -19,9 +19,10 @@ function tamil_site_rezept_text( DOMNode $knoten ): string {
 /**
  * Zutaten, Schritte und Menge aus dem Inhalt.
  *
+ * @param bool $mehrere Auch Beiträge mit mehreren Rezepten lesen (für die Marke auf der Karte; Google bekommt nur eines).
  * @return array{zutaten:string[],schritte:string[],menge:string}|null
  */
-function tamil_site_rezept_lesen( string $html ): ?array {
+function tamil_site_rezept_lesen( string $html, bool $mehrere = false ): ?array {
 	if ( false === stripos( $html, 'zutaten' ) || false === stripos( $html, 'zubereitung' ) || ! class_exists( 'DOMDocument' ) ) {
 		return null;
 	}
@@ -57,11 +58,21 @@ function tamil_site_rezept_lesen( string $html ): ?array {
 			$aus['schritte'][] = $text;
 		}
 	}
-	if ( 1 !== $zahl || count( $aus['zutaten'] ) < 2 || ! $aus['schritte'] ) {
+	if ( ! $zahl || ( $zahl > 1 && ! $mehrere ) || count( $aus['zutaten'] ) < 2 || ! $aus['schritte'] ) {
 		return null;
 	}
 	$aus['menge'] = preg_match( '/\bfür\s+(?:etwa\s+|ca\.\s*)?(\d+(?:\s*(?:–|-|bis)\s*\d+)?\s+(?:Personen|Portionen))\b/iu', wp_strip_all_tags( $html ), $m ) ? $m[1] : '';
 	return $aus;
+}
+
+/**
+ * Steht im Beitrag ein vollständiges Rezept mit Zutaten und Zubereitung?
+ */
+function tamil_site_ist_rezept( int $post_id ): bool {
+	static $gelesen      = array();
+	$stand               = $post_id . '|' . get_post_field( 'post_modified_gmt', $post_id );
+	$gelesen[ $stand ] ??= (bool) tamil_site_rezept_lesen( (string) get_post_field( 'post_content', $post_id ), true );
+	return $gelesen[ $stand ];
 }
 
 /**

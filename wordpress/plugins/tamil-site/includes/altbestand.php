@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string}> Adresse => Texte.
+ * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[]}> Adresse => Texte.
  */
 function tamil_site_altbestand_texte(): array {
 	return (array) json_decode( (string) file_get_contents( TAMIL_SITE_DIR . 'daten/altbestand.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- eigene Datei
@@ -92,6 +92,10 @@ function tamil_site_altbestand_einspielen(): void {
 		}
 		$inhalt = isset( $t['zwischen'] ) ? tamil_site_altbestand_gliedern( $post->post_content, $t['zwischen'] ) : $post->post_content;
 		$inhalt = isset( $t['weg'] ) ? tamil_site_altbestand_doppelt_weg( $inhalt, $t['weg'] ) : $inhalt;
+		if ( isset( $t['anhang'] ) && ! str_contains( $inhalt, '/' . $t['anhang'][0] . '/' ) ) {
+			$ziel    = get_page_by_path( $t['anhang'][0], OBJECT, 'post' );
+			$inhalt .= $ziel ? sprintf( "\n\n<p>%s <a href=\"%s\">%s</a></p>", esc_html( $t['anhang'][1] ), esc_url( (string) wp_make_link_relative( get_permalink( $ziel ) ) ), esc_html( $t['anhang'][2] ) ) : '';
+		}
 		if ( $inhalt !== $post->post_content ) {
 			$neu['post_content'] = $inhalt;
 		}

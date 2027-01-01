@@ -43,7 +43,7 @@ function tamil_rubriken_standard(): array {
 		'kueche'        => array(
 			'label'        => 'Küche',
 			'tamil'        => 'சமையல்',
-			'beschreibung' => 'Rezepte aus Jaffna, Chennai und der Diaspora, mit Zutatenliste und Anleitung Schritt für Schritt.',
+			'beschreibung' => 'Gerichte und Rezepte aus Jaffna, Chennai und der Diaspora: was auf den Tisch kommt und woher es stammt.',
 			'chips'        => array(),
 		),
 		'kino'          => array(

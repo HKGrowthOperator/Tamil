@@ -26,7 +26,7 @@ function tamil_customizer_felder(): array {
 		'adresse'                 => array( 'kontakt', __( 'Anschrift (eine Zeile pro Zeile)', 'tamil' ), 'textarea', '' ),
 		'antwortzeit'             => array( 'kontakt', __( 'Antwortzeit', 'tamil' ), 'text', 'Wir antworten in der Regel innerhalb von zwei Werktagen.' ),
 		'kontakt_formular'        => array( 'kontakt', __( 'Kontaktformular (Shortcode eines Formular-Plugins)', 'tamil' ), 'text', '' ),
-		'event_formular'          => array( 'kontakt', __( 'Formular „Event einreichen“ (Shortcode)', 'tamil' ), 'text', '' ),
+		'event_formular'          => array( 'kontakt', __( 'Formular „Termin einreichen“ (Shortcode)', 'tamil' ), 'text', '' ),
 		'social_whatsapp'         => array( 'social', __( 'WhatsApp-Kanal', 'tamil' ), 'url', 'https://whatsapp.com/channel/0029VaFIN43KWEKo3BGoE13t' ),
 		'social_instagram'        => array( 'social', __( 'Instagram', 'tamil' ), 'url', 'https://www.instagram.com/tamil_de/' ),
 		'social_facebook'         => array( 'social', __( 'Facebook', 'tamil' ), 'url', '' ),

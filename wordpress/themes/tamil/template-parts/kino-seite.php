@@ -69,7 +69,7 @@ $tamil_gross = $tamil_lead ? tamil_anr_imbild(
 					if ( ! $tamil_filme ) {
 						echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 							__( 'Kino melden', 'tamil' ),
-							__( 'Für diese Woche kennen wir keine tamilische Vorstellung. Kennt ihr eine? Schickt sie der Redaktion.', 'tamil' ),
+							__( 'Diese Woche läuft nach unserem Stand kein tamilischer Film. Wisst ihr von einem? Schreibt der Redaktion.', 'tamil' ),
 							tamil_seiten_url( 'kontakt' ),
 							'kino'
 						);

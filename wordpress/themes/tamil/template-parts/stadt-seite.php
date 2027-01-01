@@ -117,7 +117,7 @@ if ( ! $tamil_eine ) {
 			<?php endforeach; ?>
 		</section>
 	<?php elseif ( ! $tamil_eine ) : ?>
-		<section class="block"><p class="leer__satz"><?php esc_html_e( 'Gerade kennen wir keine tamilische Vorstellung und keinen Termin. Kennt ihr etwas? Schickt es der Redaktion.', 'tamil' ); ?></p></section>
+		<section class="block"><p class="leer__satz"><?php esc_html_e( 'Gerade kennen wir hier keinen tamilischen Film und keinen Termin. Kennt ihr etwas? Schickt es der Redaktion.', 'tamil' ); ?></p></section>
 	<?php endif; ?>
 
 	<?php

@@ -283,10 +283,10 @@ def test_formular_pflicht_und_spamschutz(wp, wp_cli, seite):
     falle = absenden(wp_cli, seite, felder, falle="http://spam.example.test")
     assert falle.status_code == 200 and "nicht angenommen" in falle.text
     schnell = absenden(wp_cli, seite, felder, zeit=wp_cli("echo tamil_site_vz_zeitstempel();"))
-    assert schnell.status_code == 200 and "schneller" in schnell.text
+    assert schnell.status_code == 200 and "sehr schnell" in schnell.text
     gefaelscht = absenden(wp_cli, seite, felder, zeit="1700000000.aaaaaaaaaaaaaaaaaaaa")
-    assert gefaelscht.status_code == 200 and "abgelaufen" in gefaelscht.text
-    assert "abgelaufen" in absenden(wp_cli, seite, felder, nonce="falsch").text
+    assert gefaelscht.status_code == 200 and "zu lange offen" in gefaelscht.text
+    assert "zu lange offen" in absenden(wp_cli, seite, felder, nonce="falsch").text
     ohne = absenden(wp_cli, seite, felder, einwilligung=False)
     assert "Ohne Einwilligung" in ohne.text
     assert "Text der Einwilligung hat sich geändert" in absenden(wp_cli, seite, felder, fassung="alt").text
@@ -303,7 +303,7 @@ def test_formular_pflicht_und_spamschutz(wp, wp_cli, seite):
            " 'eingang_at' => gmdate( 'Y-m-d H:i:s' ), 'einsender_name' => 'x', 'einsender_email' => 'x@example.test', 'berechtigung' => 'hinweis',"
            " 'felder' => '{}', 'anmerkung' => '', 'pruefung' => '{}', 'entscheidung' => '{}', 'ip_hash' => tamil_site_vz_ip_hash( '127.0.0.1' ) ) ); }")
     gedrosselt = absenden(wp_cli, seite, felder)
-    assert gedrosselt.status_code == 200 and "zu viele Einsendungen" in gedrosselt.text
+    assert gedrosselt.status_code == 200 and "sehr viele Einsendungen" in gedrosselt.text
     wp_cli("global $wpdb; $wpdb->query( \"DELETE FROM \" . tamil_site_vz_tabelle() . \" WHERE vorgangsnummer LIKE 'VTEST-%'\" );")
 
 

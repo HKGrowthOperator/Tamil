@@ -36,7 +36,7 @@ $tamil_erlaubt   = array(
 	'br' => array(),
 );
 $tamil_bloecke   = array(
-	'kontakt'     => array( 'kontaktformular', __( 'Nachricht an die Redaktion', 'tamil' ), __( 'Fragen, Hinweise, Korrekturen oder ein Thema für die Redaktion. Wir antworten so schnell wie möglich.', 'tamil' ), tamil_opt( 'kontakt_formular' ) ),
+	'kontakt'     => array( 'kontaktformular', __( 'Nachricht an die Redaktion', 'tamil' ), __( 'Fragen, Hinweise, Korrekturen oder ein Thema für die Redaktion.', 'tamil' ), tamil_opt( 'kontakt_formular' ) ),
 	'event'       => array( 'event-einreichen', __( 'Termin einreichen', 'tamil' ), __( 'Kostenlos für Vereine, Tempel, Schulen und Veranstalter. Die Redaktion prüft jede Einreichung; freigegebene Termine erscheinen im Kalender.', 'tamil' ), tamil_opt( 'event_formular' ) ),
 	'kooperation' => array( 'kooperation', __( 'Kooperation', 'tamil' ), __( 'Für Vereine, Veranstalter und Unternehmen, die mit Tamil.de zusammenarbeiten möchten.', 'tamil' ), '' ),
 );

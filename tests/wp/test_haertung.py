@@ -58,7 +58,7 @@ def test_verzeichnis_drossel_je_ipv6_64(wp_cli):
     adressen = [f"{netz}::{i}" for i in range(1, 7)] + [f"{anderes}::1"]
     aus = _json(wp_cli, _VZ_SENDEN.replace("{{ADRESSEN}}", json.dumps(adressen)).replace("{{LAUF}}", secrets.token_hex(3)))
     assert aus[:5] == ["angenommen"] * 5, aus
-    assert "zu viele Einsendungen" in aus[5], aus
+    assert "sehr viele Einsendungen" in aus[5], aus
     assert aus[6] == "angenommen", "anderer Anschluss bleibt frei"
 
 

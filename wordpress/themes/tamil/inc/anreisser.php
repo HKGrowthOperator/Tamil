@@ -36,6 +36,10 @@ function tamil_meta( int $post_id, array $opt = array() ): string {
 	$kritik = function_exists( 'tamil_site_kritik' ) ? tamil_site_kritik( $post_id ) : null;
 	/* translators: %s: „7,5 von 10“ */
 	$vorn = $kritik ? sprintf( __( 'Kritik: %s', 'tamil' ), $kritik['satz'] ) : ( $kat ? $kat->name : '' );
+	// „Rezept“ nur, wo wirklich Zutaten und Zubereitung stehen; die übrigen Beiträge der Küche erzählen von Gerichten
+	if ( ! $kritik && has_category( 'kueche', $post_id ) && function_exists( 'tamil_site_ist_rezept' ) && tamil_site_ist_rezept( $post_id ) ) {
+		$vorn = __( 'Rezept', 'tamil' );
+	}
 	return sprintf(
 		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',
 		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',

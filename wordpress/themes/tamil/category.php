@@ -111,8 +111,8 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 	<?php if ( ! $tamil_lead && ! $tamil_ids ) : ?>
 		<section class="block leer">
 			<?php /* translators: %s: Rubrik */ ?>
-			<h2 class="block-titel"><?php echo esc_html( sprintf( __( 'Hier entsteht die Rubrik %s', 'tamil' ), $tamil_rubrik['label'] ) ); ?></h2>
-			<p class="leer__satz"><?php esc_html_e( 'Noch keine Beiträge. Ihr habt ein Thema, ein Turnier oder ein Fest? Meldet es der Redaktion.', 'tamil' ); ?></p>
+			<h2 class="block-titel"><?php echo esc_html( sprintf( __( '%s: Hier fehlt noch eure Geschichte', 'tamil' ), $tamil_rubrik['label'] ) ); ?></h2>
+			<p class="leer__satz"><?php esc_html_e( 'Ihr habt ein Thema, ein Turnier oder ein Fest? Erzählt der Redaktion davon.', 'tamil' ); ?></p>
 			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'kontakt' ) ); ?>"><?php esc_html_e( 'Thema vorschlagen', 'tamil' ); ?></a></p>
 		</section>
 	<?php endif; ?>

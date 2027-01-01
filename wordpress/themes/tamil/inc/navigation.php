@@ -17,7 +17,7 @@ function tamil_nav_items(): array {
 	if ( ! empty( $locations['haupt'] ) ) {
 		foreach ( (array) wp_get_nav_menu_items( $locations['haupt'] ) as $item ) {
 			if ( (int) $item->menu_item_parent || tamil_ist_tv_link( (string) $item->url ) ) {
-				continue; // Tamil TV ist pausiert (Seite „Tamil TV kommt“) und steht nicht im Band
+				continue; // Tamil TV ist pausiert (Seite „Tamil TV läuft gerade nicht“) und steht nicht im Band
 			}
 			$slug = '';
 			if ( 'taxonomy' === $item->type && 'category' === $item->object ) {

@@ -35,7 +35,7 @@ define( 'TAMIL_SITE_VZ_BESCHREIBUNG_MAX', 600 );
  */
 function tamil_site_vz_arten(): array {
 	return array(
-		'business'      => __( 'Business', 'tamil-site' ),
+		'business'      => __( 'Unternehmen', 'tamil-site' ),
 		'dienstleister' => __( 'Dienstleister', 'tamil-site' ),
 		'verein'        => __( 'Verein', 'tamil-site' ),
 		'tempel'        => __( 'Tempel', 'tamil-site' ),
