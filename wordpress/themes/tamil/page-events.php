@@ -131,6 +131,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 			<?php if ( $tamil_kommend && function_exists( 'tamil_site_ics' ) ) : ?>
 				<a class="textlink" href="<?php echo esc_url( (string) preg_replace( '#^https?:#', 'webcal:', home_url( '/termine.ics' ) ), array( 'webcal' ) ); ?>"><?php esc_html_e( 'Kalender abonnieren', 'tamil' ); ?></a>
 			<?php endif; ?>
+			<a class="textlink" href="<?php echo esc_url( tamil_wochenende_url() ); ?>"><?php esc_html_e( 'Dieses Wochenende', 'tamil' ); ?></a>
 			<?php if ( $tamil_staedte ) : ?>
 				<a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></a>
 			<?php endif; ?>

@@ -29,6 +29,8 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
     frisch Aktualisiertem (`tamil_beitrag_alt()`).
   - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
     „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
+  - **Seite „Dieses Wochenende“** (`/wochenende/`, `inc/wochenende.php`): Freitag bis Sonntag aus Terminen und Kinolisten, feste Adresse zum
+    Weiterschicken. Leer zeigt sie die nächsten Termine und ist `noindex`.
   - **Namen und Reihen.** · Felder „Text von“ und „Reihe“. Eingetragen nur, was im Text belegt ist (fünf Personen, eine Reihe).
     Ohne Eintrag bleibt es bei der Redaktion, Anmeldenamen bleiben verborgen (`includes/verfasser.php`).
   - **Vorspänne für den Altbestand.** · Befund: 59 Beiträge zeigten auf Karten den abgeschnittenen Textanfang. · Neue Vorspänne nur

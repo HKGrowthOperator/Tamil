@@ -89,7 +89,13 @@ function tamil_nav_aktiv( string $url ): bool {
  * @return array<int,array{label:string,url:string,aktiv:bool}>
  */
 function tamil_dienste(): array {
-	$dienste = array();
+	$dienste = array(
+		array(
+			'label' => __( 'Dieses Wochenende', 'tamil' ),
+			'url'   => tamil_wochenende_url(),
+			'aktiv' => tamil_ist_wochenende(),
+		),
+	);
 	if ( tamil_staedte_da() ) {
 		$dienste[] = array(
 			'label' => __( 'Programm je Stadt', 'tamil' ),

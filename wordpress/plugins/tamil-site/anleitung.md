@@ -23,6 +23,7 @@ wird nur, was ihr speichert.
 | Kinoliste | Im Beitrag unter dem Text, „Vorspann und Termin“ → „Kinoliste“ | Je Spielort eine Zeile `Stadt \| Kino \| Termine \| Link`; Tabelle im Artikel, Rubrik Kino und Startseite entstehen daraus |
 | Guter alter Text, den neue Leser sehen sollen | Im Beitrag unter dem Text, Haken bei „Archiv“ | Nach einem Jahr erscheint er auf der Startseite unter „Aus dem Archiv“; ab vier solchen Texten gibt es den Block, jede Woche wechselt er |
 | Text von jemandem außerhalb der Redaktion | Im Beitrag unter dem Text, „Text von“ | Der Name steht neben der Lesezeit und bei Google; weitere Texte derselben Person stehen unter „Weiterlesen“ vorn |
+| Was läuft am Wochenende? | Nichts zu tun | `/wochenende/` zeigt Termine und Kino von Freitag bis Sonntag, mit Knopf für WhatsApp; die Adresse bleibt immer gleich |
 | Mehrteilige Reihe | Im Beitrag unter dem Text, „Reihe“ bei allen Teilen gleich | Unter jedem Teil steht die Liste aller Teile |
 | Filmkritik | Im Beitrag unter dem Text, „Filmkritik“: Wertung von 0 bis 10 und ein Wort | Steht auf der Karte, oben im Artikel, auf der Kinoseite und bei Google. „Pluspunkte:“ und „Minuspunkte:“ am Anfang mit Zeilen ab „+“ und „–“ werden zu zwei Listen |
 | Alter Beitrag, der noch stimmt | Im Beitrag unter dem Text, Haken bei „Zeitlos“ | Der Hinweis „Dieser Beitrag ist von …“ (nach einem Jahr) entfällt |
