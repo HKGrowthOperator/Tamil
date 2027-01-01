@@ -267,13 +267,16 @@ def _a2(d: dict, weit: bool = False) -> dict:
 
 
 def _urteil_heikel(store, d: dict) -> dict:
-    """Urteil der zweiten KI aus der letzten Prüfung, ob das Thema heikel ist; fehlt es, gilt es als offen."""
+    """Urteil der zweiten KI, ob das Thema heikel ist; fehlt es in der letzten Prüfung, gilt es als offen. Über alle
+    Prüfrunden zählt die strengste Antwort: „unklar“ wird durch eine Überarbeitung des Textes nicht zu „nein“."""
     pruefungen = [v for v in repo.fassungen(store, story_id=d["story_id"]) if v["rolle"] == "pruefung"] \
         if d.get("story_id") else []
-    inhalt = pruefungen[-1]["inhalt"] if pruefungen else None
-    if not isinstance(inhalt, dict):
-        return {}
-    return inhalt["pruefung"] if isinstance(inhalt.get("pruefung"), dict) else inhalt  # Agent-Modus: im Block
+    urteile = [i["pruefung"] if isinstance(i.get("pruefung"), dict) else i  # Agent-Modus: im Block
+               for i in (v["inhalt"] for v in pruefungen) if isinstance(i, dict)]
+    for stufe in ("ja", "unklar"):
+        if strenger := next((u for u in urteile if u.get("heikel") == stufe), None):
+            return strenger
+    return urteile[-1] if urteile and isinstance(pruefungen[-1]["inhalt"], dict) else {}
 
 
 def _a3(store, settings, d: dict, story: dict | None, weit: bool = False) -> dict:

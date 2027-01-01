@@ -69,3 +69,12 @@ def test_nachfrage_zu_vergessenen_saetzen_behaelt_das_strengere_urteil(monkeypat
 def test_hinweis_nur_bei_ja_oder_unklar():
     assert orchestrator.heikel_hinweis("nein", "egal") == []
     assert orchestrator.heikel_hinweis("ja", "")[0].startswith("Sensibles Thema (laut zweiter KI)")
+
+
+@pytest.mark.parametrize("frueher", ["unklar", "ja"])
+def test_strengste_antwort_aller_pruefrunden_gilt(store, settings, frueher):  # noqa: F811
+    """Nach „unklar“ wurde der Text überarbeitet, die zweite Prüfung sagte „nein“: Das Thema ist dasselbe geblieben."""
+    did = entwurf(store, heikel=frueher)
+    sid = store.get_draft(did)["story_id"]
+    repo.fassung_speichern(store, sid, "pruefung", {"heikel": "nein", "heikel_grund": ""}, von="test")
+    assert not a3(store, settings, did)["ok"]
