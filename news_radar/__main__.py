@@ -205,6 +205,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("aktion", choices=("lauf", "status"))
     wb = sub.add_parser("wochenblick", help="Terminübersicht der Woche aus veröffentlichten Beiträgen: lauf | vorschau")
     wb.add_argument("aktion", choices=("lauf", "vorschau"))
+    an = sub.add_parser("anlaesse", help="Festlisten (Pongal, Thaipusam, Puthandu, Deepavali) aus veröffentlichten Terminen: lauf | vorschau")
+    an.add_argument("aktion", choices=("lauf", "vorschau"))
     wa = sub.add_parser("waechter", help="Wächter: lauf (Stillstand erkennen und melden) | status (nur anzeigen)")
     wa.add_argument("aktion", choices=("lauf", "status"), nargs="?", default="status")
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
@@ -631,6 +633,25 @@ def main(argv: list[str] | None = None) -> int:
                 print("Wochenblick ist aus (Funktionsschalter RADAR_WOCHENBLICK) – nichts zu tun.")
             else:
                 print(" · ".join(f"{k} {v}" for k, v in wochenblick.lauf(orchestrator.kontext(settings, store)).items()))
+        return 0
+
+    if args.cmd == "anlaesse":
+        from datetime import datetime
+
+        from . import anlaesse, wochenblick
+        from .workflow import orchestrator
+
+        with Store(settings.db_path) as store:
+            heute = datetime.now(wochenblick.TZ).date()
+            if args.aktion == "vorschau":
+                for a in anlaesse.faellig(heute):
+                    print(f"{a.name}: {len(anlaesse.sammeln(store, a, heute))} Termine\n"
+                          + anlaesse.text(a, anlaesse.sammeln(store, a, heute))["inhalt_html"])
+            elif not wochenblick.ist_an():
+                print("Festlisten sind aus (Funktionsschalter RADAR_WOCHENBLICK) – nichts zu tun.")
+            else:
+                print(" · ".join(f"{k}: {v}" for k, v in anlaesse.lauf(orchestrator.kontext(settings, store)).items())
+                      or "kein Fest in Sicht")
         return 0
 
     if args.cmd == "dossier":

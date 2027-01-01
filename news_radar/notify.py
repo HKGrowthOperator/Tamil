@@ -53,6 +53,10 @@ def digest(settings: Settings, store: Store, env=None) -> str:
     lines.append(f"Alle Entwürfe: {settings.web_url}/")
     lines += _redaktion_v2(settings, store)
     lines += _autopilot(settings, store, env)
+    from . import anlaesse, wochenblick
+
+    if wochenblick.ist_an(env):
+        lines += anlaesse.hinweise(store)
     text = "\n".join(lines)
     _post(settings, text)
     return text
