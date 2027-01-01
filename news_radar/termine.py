@@ -51,7 +51,7 @@ STAEDTE = {
 SCHREIBWEISEN = {"zurich": "Zürich", "zuerich": "Zürich", "munich": "München", "muenchen": "München",
                  "cologne": "Köln", "koeln": "Köln", "duesseldorf": "Düsseldorf", "nuremberg": "Nürnberg",
                  "nuernberg": "Nürnberg", "vienna": "Wien", "geneva": "Genf", "genève": "Genf", "geneve": "Genf",
-                 "biel/bienne": "Biel", "st.gallen": "St. Gallen", "sankt gallen": "St. Gallen",
+                 "biel/bienne": "Biel", "hanover": "Hannover", "brunswick": "Braunschweig", "st.gallen": "St. Gallen", "sankt gallen": "St. Gallen",
                  "frankfurt a. m.": "Frankfurt am Main", "frankfurt a.m.": "Frankfurt am Main"}
 LAND_NAMEN = {"deutschland": "DE", "germany": "DE", "österreich": "AT", "oesterreich": "AT", "austria": "AT",
               "schweiz": "CH", "switzerland": "CH", "suisse": "CH", "svizzera": "CH"}

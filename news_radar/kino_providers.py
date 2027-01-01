@@ -468,7 +468,55 @@ def fetch_megaplex(source: Source, settings: Settings, http=None, now: datetime 
     return shows
 
 
-PROVIDERS = {"megaplex": fetch_megaplex, "eventfrog": fetch_eventfrog, "cinestar": fetch_cinestar, "kinoheld": fetch_kinoheld, "cineplexx": fetch_cineplexx,
+_OV_ZEIT_RE = re.compile(r"\b\d{1,2}:\d{2}\b")
+
+
+def fetch_ovkinos(source: Source, settings: Settings, http=None, now: datetime | None = None) -> list[Show]:
+    """Sprachseite von ovkinos.de: Film (Link /…/film/…), darunter je Kino (Link /kino/…, daneben die Stadt, teils
+    englisch) die Vorstellungen (Links /api/go?url=<Buchungsseite>). Nur diese eine Seite wird geladen, die
+    Buchungslinks nie. Verlinkt wird das Kino selbst. „Audio unconfirmed“ zählt nicht: Sprache ungewiss."""
+    from urllib.parse import parse_qs, urljoin, urlsplit
+
+    from bs4 import BeautifulSoup, NavigableString
+
+    from . import sources as quellen
+    from .dates import parse_de_termin
+    from .termine import stadt_land
+
+    soup = BeautifulSoup(quellen._get(source.url).text, "html.parser")
+    titel = " ".join(x.get_text(" ") for x in soup.find_all(["title", "h1"]))
+    if not re.search(r"\btamil", titel, re.I) or not soup.select_one('a[href*="/kino/"], a[href*="/film/"]'):
+        raise ValueError("Seite nicht wiedererkannt: kein tamilisches Kinoprogramm")
+    shows, film, kino, stadt, kino_url = [], "", "", "", ""
+    for el in soup.body.descendants if soup.body else []:
+        if isinstance(el, NavigableString):
+            if kino and not stadt and not el.find_parent("a"):  # erster Text neben dem Kino
+                text = " ".join(el.split()).strip(" ·,|()–-")
+                if re.search(r"[^\W\d_]{2}", text) and not re.search(r"\d", text):  # nicht „27 screenings“
+                    stadt = stadt_land(text)[0] or text
+            continue
+        if el.name != "a":
+            continue
+        pfad, text = urlsplit(urljoin(source.url, el.get("href") or "")), " ".join(el.get_text(" ").split())
+        if "/film/" in pfad.path:
+            if el.find_parent(["h1", "h2", "h3", "h4"]) or el.find(["h2", "h3", "h4"]):
+                film, kino, stadt = clean_film_title(text), "", ""
+        elif re.match(r"^(?:/[a-z]{2})?/kino/", pfad.path):
+            if text:
+                kino, stadt, kino_url = text, "", pfad.geturl()
+        elif pfad.path == "/api/go" and film and kino and stadt and not re.search(r"unconfirmed|unbestätigt", text, re.I):
+            start, hat_zeit = parse_de_termin(text, now)
+            if not start or not hat_zeit or not _OV_ZEIT_RE.search(text):
+                continue
+            ziel = urlsplit((parse_qs(pfad.query).get("url") or [""])[0])
+            url = f"https://{ziel.hostname}/" if ziel.scheme in ("http", "https") and ziel.hostname else kino_url
+            shows.append(Show(film, kino, stadt, source.country or "DE", start=start, url=url, provider="ovkinos"))
+    if not shows and soup.select_one('a[href*="/api/go"]'):
+        raise ValueError("Vorstellungen da, aber keine lesbar: Aufbau der Seite geändert")
+    return shows
+
+
+PROVIDERS = {"ovkinos": fetch_ovkinos, "megaplex": fetch_megaplex, "eventfrog": fetch_eventfrog, "cinestar": fetch_cinestar, "kinoheld": fetch_kinoheld, "cineplexx": fetch_cineplexx,
              "html": fetch_html_kino}
 
 
@@ -541,6 +589,34 @@ def aggregate_shows(shows: list[Show], now: datetime | None = None, quelle: str 
     return items
 
 
+# Sammelseiten: Meldet das Kino selbst (oder seine Kette) denselben Film, gilt dessen Angabe. Reihenfolge = Rang.
+NACHRANGIG = ("OV Kinos · Tamil (DE)", "dein-dein · Tamil Films in Germany")
+_KINO_FUELL = {"kino", "kinos", "cinema", "filmtheater", "filmpalast", "am", "im", "in", "der", "die", "das", "und", "gmbh"}
+
+
+def _haus(k: dict) -> tuple[frozenset[str], frozenset[str]]:
+    def woerter(text: str) -> frozenset[str]:
+        return frozenset(film_key(text).split("-")) - {""}
+    stadt = woerter(str(k.get("stadt") or ""))
+    return woerter(str(k.get("kino") or "")) - _KINO_FUELL, stadt
+
+
+def _gleiches_haus(a: dict, b: dict) -> bool:
+    """„Babylon“ = „Babylon Mitte“ (Berlin), „CinemaxX Berlin“ = „CinemaxX Potsdamer Platz“ (Berlin)."""
+    (na, sa), (nb, sb) = _haus(a), _haus(b)
+    if not (na - sa) & (nb - sb):  # ein gemeinsames Wort, das nicht nur die Stadt ist
+        return False
+    return (na | sa) <= (nb | sb) or (nb | sb) <= (na | sa)
+
+
+def ohne_doppelte_haeuser(kinos: list[dict]) -> list[dict]:
+    """Sammelseiten nennen ein Kino oft etwas anders als das Kino selbst. Ein Haus einer Sammelseite fällt weg, wenn eine
+    bessere Quelle es schon nennt. Zwei Häuser derselben Quelle bleiben immer beide."""
+    def rang(k: dict) -> int:
+        return NACHRANGIG.index(k["quelle"]) + 1 if k.get("quelle") in NACHRANGIG else 0
+    return [k for k in kinos if not rang(k) or not any(rang(b) < rang(k) and _gleiches_haus(k, b) for b in kinos)]
+
+
 def merge_kino_items(items: list[NewsItem]) -> list[NewsItem]:
     """Derselbe Film in derselben Woche aus mehreren Anbietern → ein Item mit allen Spielorten."""
     merged: dict[str, NewsItem] = {}
@@ -555,7 +631,7 @@ def merge_kino_items(items: list[NewsItem]) -> list[NewsItem]:
         base = merged[it.uid]
         known = {(k["kino"], k["stadt"]) for k in base.facts["kinos"]}
         base.facts["kinos"] += [k for k in it.facts["kinos"] if (k["kino"], k["stadt"]) not in known]
-        base.facts["kinos"].sort(key=lambda k: (k["stadt"], k["kino"]))
+        base.facts["kinos"] = sorted(ohne_doppelte_haeuser(base.facts["kinos"]), key=lambda k: (k["stadt"], k["kino"]))
         base.fingerprint = _fingerprint(base.facts["kinos"])
         cities = sorted({k["stadt"] for k in base.facts["kinos"] if k["stadt"]})
         n = len(base.facts["kinos"])
@@ -659,7 +735,7 @@ def vereinige_fakten(alt: dict, item: NewsItem, now: datetime | None = None) -> 
     bleiben = [k for k in (_noch_aktuell(k, now, aktiv, bis) for k in bleiben) if k]
     if not bleiben:
         return neu, fingerprint
-    kinos = sorted((neu.get("kinos") or []) + bleiben, key=lambda k: (k.get("stadt") or "", k.get("kino") or ""))
+    kinos = sorted(ohne_doppelte_haeuser((neu.get("kinos") or []) + bleiben), key=lambda k: (k.get("stadt") or "", k.get("kino") or ""))
     return {**neu, "kinos": kinos}, _fingerprint(kinos)
 
 

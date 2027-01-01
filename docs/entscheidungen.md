@@ -28,6 +28,11 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Kinoquelle OV Kinos (ganz Deutschland).** CinemaxX, UFA und Traumpalast fehlten: „Irandu Vaanam“ lief am 01.01. in
+  zwölf deutschen Kinos, der Radar sah davon nur einen Teil. ovkinos.de nennt alle tamilischen Vorstellungen mit
+  Uhrzeit auf einer Seite; robots.txt sperrt nur `/api/` und `/admin/`, beides ruft der Radar nie ab. Ungewisse
+  Sprachangaben („Audio unconfirmed“) zählen nicht. Sammelseiten (OV Kinos, dein-dein) nennen Häuser oft etwas anders
+  („Babylon Mitte“): Meldet das Kino selbst den Film, zählt das Haus einmal und dessen Angabe gilt.
 - **Veröffentlichte Kinolisten wachsen weiter.** Bisher blieb ein Beitrag nach der Veröffentlichung stehen, obwohl die
   Kinos ihre Vorstellungen nach und nach melden und der Text Aktualisierungen verspricht. Jetzt speichert der Radar neue
   Spielorte auch dort, zieht Titel und Text der Vorlage mit (Zahl, Städte; nur solange kein Mensch sie geändert hat) und

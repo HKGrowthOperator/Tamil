@@ -298,6 +298,21 @@ interval_minutes = 60
 max_items = 3
 
 [[source]]
+name = "OV Kinos · Tamil (DE)"
+prioritaet = "A"
+betreiber = "ovkinos.de"
+robots = "erlaubt"
+bild_nutzen = false
+notiz = "an seit 01.01.2027: nennt alle tamilischen Vorstellungen in Deutschland je Kino und Uhrzeit, auch CinemaxX, UFA und Traumpalast, die der Radar sonst nicht sieht; robots.txt sperrt nur /api/ und /admin/, der Radar lädt allein diese eine Seite; Angaben des Kinos selbst gehen vor"
+rechtlich_geprueft = ""
+type = "kino"
+provider = "ovkinos"
+url = "https://ovkinos.de/sprache/ta"
+country = "DE"
+interval_minutes = 360
+max_items = 5
+
+[[source]]
 name = "Hollywood Megaplex AT"
 prioritaet = "A"
 betreiber = "Hollywood Megaplex"

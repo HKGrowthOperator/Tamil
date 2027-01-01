@@ -67,7 +67,7 @@ in Essen und Hamm): inhaltlich sehr gut, aber die Nutzungsbedingungen verbieten 
 Zustimmung. Nicht eingebaut. Nächster Schritt: Luis oder KBS fragt den Betreiber nach einer Erlaubnis oder Partnerschaft.
 
 **01.01.2027, neue Quellen:** myThirai (DE, AT, CH), TamilSwiss, Tamils.co Schweiz,
-„Eventfrog CH · Kino“ und Hollywood Megaplex (Österreich). Alle fünf sind an, aber
+„Eventfrog CH · Kino“, Hollywood Megaplex (Österreich) und OV Kinos (Deutschland). Alle sechs sind an, aber
 gegen die echten Seiten noch nicht erprobt. Nach dem Redeploy einen Tag später unter Cockpit → **Quellen** nachsehen, ob
 dort Treffer stehen; bleibt eine stumm, meldet es der Wächter.
 
