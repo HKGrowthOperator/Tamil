@@ -17,6 +17,10 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … Mache alles richtig.“
 
+- **Zweite Quelle, zweite Gegenprüfung.** Das Stück des zweiten Hauses muss zwei tragende Wörter mit der Aussage teilen oder
+  dieselbe Menge nennen („500 Gäste“, „Rund 500 Besucher“), und die Zahlen müssen im Satz dieses Stücks stehen, nicht irgendwo
+  im Artikel (Preis 15 Euro, Beginn am 12. Januar stützt nicht „12 Euro“). Ein Datum ohne Jahr genügt, wenn das Haus kein
+  anderes Jahr nennt. Folge: Ganz anders formulierte Sätze zählen manchmal nicht, das ist gewollt vorsichtig.
 - **Zwei Quellen mit eigenen Worten (wichtigster Fund der Nacht).** Eine Aussage trug nur eine wörtliche Fundstelle, und
   jede Quelle zählte nur, wenn genau diese Worte auch in ihr standen. Zwei Zeitungen schreiben nie gleich, also waren
   „zwei unabhängige Quellen“ nur bei Agenturtext erreichbar. Das traf Meldungen aus Google News, der freien Suche

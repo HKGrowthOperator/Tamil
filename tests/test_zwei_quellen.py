@@ -74,6 +74,37 @@ def test_keine_unabhaengige_zweite_quelle(aussage, stelle, zweite, docs):
     assert _gate(_claim(aussage, stelle, (("Q2", zweite),)), docs).claims[0].support == "einzelquelle"
 
 
+@pytest.mark.parametrize("aussage,stelle,zweite,text", [
+    ("Der Eintritt kostet 12 Euro.", "Der Eintritt kostet 12 Euro", "Der Eintritt kostet 15 Euro",
+     "Der Eintritt kostet 15 Euro. Los geht es am 12. Januar."),
+    ("Zum Fest kamen 500 Gäste.", "Zum Fest kamen 500 Gäste", "Die Miete beträgt 500 Euro im Monat",
+     "Die Miete beträgt 500 Euro im Monat, sagt der Vermieter."),
+    ("Der Kulturverein eröffnet eine Sprachschule.", "Der Kulturverein eröffnet im März eine Sprachschule",
+     "Der Kulturverein feierte ausgelassen bis spät", "Der Kulturverein feierte ausgelassen bis spät in die Nacht, es gab Musik."),
+])
+def test_gleicher_name_oder_gleiche_zahl_ist_nicht_dieselbe_sache(aussage, stelle, zweite, text):
+    """Gegenprüfung 02.01.2027, zweite Runde: ein gemeinsames Wort oder eine Zahl an anderer Stelle genügte."""
+    docs = [_doc("Q1", "waz", f"{stelle}, schreibt der Verein."), _doc("Q2", "wdr", text)]
+    assert not _gate(_claim(aussage, stelle, (("Q2", zweite),)), docs).ok
+
+
+def test_dieselbe_menge_mit_anderem_wort_zaehlt():
+    docs = [_doc("Q1", "waz", "Zum Fest kamen 500 Gäste aus der Region."), _doc("Q2", "wdr", "Rund 500 Besucher waren in der Halle.")]
+    assert _gate(_claim("Zum Fest kamen 500 Gäste.", "Zum Fest kamen 500 Gäste", (("Q2", "Rund 500 Besucher waren"),)), docs).ok
+
+
+def test_datum_ohne_jahr_beim_zweiten_haus_genuegt_ein_anderes_jahr_nicht():
+    aussage, eins = "Priya Ragu tritt am 10. April 2027 in Berlin auf.", "Priya Ragu live am 10.04.2027 in Berlin"
+    for text, ok in (("Die Sängerin Priya Ragu kommt am 10. April nach Berlin", True),
+                     ("Die Sängerin Priya Ragu kam am 10. April 2025 nach Berlin", False)):
+        docs = [_doc("Q1", "waz", f"{eins}."), _doc("Q2", "wdr", f"{text}.")]
+        assert _gate(_claim(aussage, eins, (("Q2", text),)), docs).ok is ok, text
+
+
+def test_glatte_tausender_mit_leerzeichen():
+    assert factcheck.tausender("20 000 Gläubige, Halle 4 500 Gäste") == "20000 Gläubige, Halle 4 500 Gäste"
+
+
 def test_eigene_worte_zaehlen_weiter():
     c = _claim("Der Kulturverein feierte am Samstag in Hamm.", "feierte der Kulturverein in Hamm",
                (("Q2", "In Hamm hat der Kulturverein am Samstag gefeiert"),))
