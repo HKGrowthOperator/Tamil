@@ -68,3 +68,48 @@ def test_weitere_fundstellen_bleiben_gespeichert(tmp_path):
     store = Store(tmp_path / "r.sqlite")
     repo.claims_setzen(store, 1, [_claim()])
     assert repo.claims(store, 1)[0].weitere_fundstellen == [Fundstelle(quelle="Q2", stelle="Der Rat stimmte dem Ausbau zu")]
+
+
+def test_ganze_kette_zwei_zeitungen_werden_ein_beitrag(tmp_path, monkeypatch):
+    """Scan bis Entwurf: zweimal dieselbe Nachricht, jede Zeitung in eigenen Worten."""
+    from test_redaktion import meldung
+
+    from news_radar.config import load_settings
+    from news_radar.workflow import orchestrator
+    from news_radar.workflow.fake import FakeAnthropic
+
+    for var in ("WP_URL", "WP_USER", "WP_APP_PASSWORD", "NOTIFY_WEBHOOK_URL", "UNSPLASH_ACCESS_KEY", "PEXELS_API_KEY",
+                "GEMINI_API_KEY", "BILD_POOL_DIR"):
+        monkeypatch.setenv(var, "")
+    s = load_settings()
+    s.data_dir = tmp_path
+    wa, wdr = "https://www.wa.de/hamm/tempel", "https://www1.wdr.de/nachrichten/tempel-hamm"
+    texte = {wa: WA + " Im Tempel treffen sich jedes Jahr Tamilinnen und Tamilen aus ganz Deutschland zum Fest im Sommer. " * 2,
+             wdr: WDR + " Viele Familien aus Sri Lanka kommen regelmäßig zum Beten in das Gebäude im Gewerbegebiet. " * 2}
+
+    def recherche(user, system, req):
+        keys = {"wa": "", "wdr": ""}
+        from news_radar.workflow.fake import block
+        for d in block(user, "dokumente"):
+            if d.get("art") == "volltext":
+                keys["wdr" if "Grünes Licht" in d["text"] else "wa"] = d["doc_key"]
+        a, b = keys["wa"], keys["wdr"]
+
+        def c(nr, art, aussage, stelle, zweite):
+            return {"id": f"C{nr}", "aussage": aussage, "art": art, "kern": True, "quellen": [a, b], "sicherheit": 0.9,
+                    "fundstelle": stelle, "weitere_fundstellen": [{"quelle": b, "stelle": zweite}], "support": "offen"}
+        return {"claims": [
+            c(1, "was", "Der tamilische Tempel in Hamm darf ausbauen, das hat die Stadt genehmigt.", "den Ausbau des Sri-Kamadchi-Ampal-Tempels genehmigt",
+              "Der Rat stimmte dem Ausbau zu"),
+            c(2, "wann", "Die Arbeiten am Tempel in Hamm beginnen im März.", "Die Arbeiten beginnen im März", "Baustart ist im März"),
+        ], "widersprueche": [], "fehlende_angaben": []}
+
+    fake = FakeAnthropic({"recherche": recherche})
+    with Store(s.db_path) as store:
+        ctx = orchestrator.kontext(s, store, client=fake, fetch_text=lambda u: texte.get(u, ""), suche=lambda q: [])
+        orchestrator.scan(ctx, [meldung("Tamilischer Tempel in Hamm darf ausbauen", "Tamilen in Hamm", url=wa, source="WA"),
+                                meldung("Tamilischer Tempel in Hamm darf größer bauen", "Tamilen in Hamm", url=wdr, source="WDR")])
+        orchestrator.abarbeiten(ctx)
+        stories = store.db.execute("SELECT status, notiz FROM stories").fetchall()
+        assert len(store.list_drafts("neu")) == 1, [tuple(r) for r in stories]
+        assert fake.rollen().count("recherche") == 1
