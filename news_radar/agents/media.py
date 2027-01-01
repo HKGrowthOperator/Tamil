@@ -15,8 +15,9 @@ from __future__ import annotations
 import io
 import json
 import logging
+from collections import Counter
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import requests
@@ -58,6 +59,10 @@ def karte(titel: str, kategorie_label: str, slug: str, kategorie: str = "") -> B
     return _aus_datensatz(img, lizenz.datensatz(img, titel=titel))
 
 
+def _archiv_beleg(eintrag: dict) -> str:
+    return f"Archiv data/archiv/archiv.json: {eintrag.get('datei')}"
+
+
 def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
     ordner = ctx.settings.data_dir / "archiv"
     index = ordner / "archiv.json"
@@ -69,7 +74,9 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
         log.warning("archiv.json unlesbar")
         return None
     heute = date.today().isoformat()
-    for e in eintraege:
+    genutzt = Counter(r[0] for r in ctx.store.db.execute("SELECT beleg FROM assets WHERE herkunft = 'archiv'"))
+    # Erst Bilder zum Thema, dann zur Rubrik; darin das am seltensten genutzte (sonst trüge jeder Beitrag das erste)
+    for e in sorted(eintraege, key=lambda e: (thema not in (e.get("themen") or []), genutzt[_archiv_beleg(e)])):
         themen = set(e.get("themen") or []) | set(e.get("rubriken") or [])
         if thema not in themen and kategorie not in themen:
             continue
@@ -86,7 +93,7 @@ def _archiv(ctx: Kontext, thema: str, kategorie: str, slug: str) -> Bild | None:
                     e["lizenz"], lizenz.umfang_fuer(kuerzel, wunsch) if kuerzel else "", data.credit, e.get("ablauf", ""),
                     felder={"urheber": e.get("urheber") or "", "lizenz_kuerzel": kuerzel,
                             "lizenz_url": e.get("lizenz_url") or lizenz.lizenz_url(kuerzel),
-                            "bearbeitung": "zugeschnitten", "beleg": f"Archiv data/archiv/archiv.json: {e.get('datei')}",
+                            "bearbeitung": "zugeschnitten", "beleg": _archiv_beleg(e),
                             "geprueft_von": "dienst", "geprueft_am": now_iso(), **lizenz.masse_felder(data)})
     return None
 
@@ -124,11 +131,14 @@ def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
 
 def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
     s = ctx.settings
+    seit = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat(timespec="seconds")
+    benutzt = {r[0] for r in ctx.store.db.execute(
+        "SELECT quelle_url FROM assets WHERE herkunft = 'stock' AND erstellt >= ?", (seit,)) if r[0]}
     for fn, key, plattform in ((images.from_unsplash, s.unsplash_key, "Unsplash"), (images.from_pexels, s.pexels_key, "Pexels")):
         if not key:
             continue
         try:
-            img = fn(suchbegriff, key, slug)
+            img = fn(suchbegriff, key, slug, benutzt)
         except requests.RequestException as exc:
             log.info("Stockfoto (%s) fehlgeschlagen: %s", plattform, exc)
             continue

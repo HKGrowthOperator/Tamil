@@ -813,7 +813,9 @@ def test_migration_6_mit_bestehenden_entwuerfen(settings, monkeypatch):
     monkeypatch.setattr(schema, "MIGRATIONS", alt)
     with Store(settings.db_path) as store:
         assert store.db.execute("PRAGMA user_version").fetchone()[0] == 5
+        store.db.execute("ALTER TABLE source_documents ADD COLUMN verlag_url TEXT")  # kennt das alte Schema noch nicht (V20)
         sid, did = story_mit_entwurf(store)
+        store.db.execute("ALTER TABLE source_documents DROP COLUMN verlag_url")
         store.set_status(did, "zurueckstellen")
     monkeypatch.undo()
     with Store(settings.db_path) as store:

@@ -97,3 +97,36 @@ def test_ki_image_at_most_once_per_story_with_budget_and_cost(ctx):
     ctx.budget = costs.Budget(ctx.store, 0.0, 150)
     leer, _ = media.besorgen(ctx, {"id": 2, "typ": "news"}, {**FELDER, "bild_thema": "kino-saal"}, "s2", kategorie_label="x")
     assert leer.image.origin == "karte"
+
+
+def test_archiv_wechselt_die_bilder_und_thema_geht_vor_rubrik(ctx):
+    ordner = ctx.settings.data_dir / "archiv"
+    ordner.mkdir()
+    eintraege = []
+    for n, themen in enumerate((["community"], ["tempelfest"], ["tempelfest"])):
+        (ordner / f"{n}.jpg").write_bytes(_png((n * 60, 10, 90)))
+        eintraege.append({"datei": f"{n}.jpg", "themen": themen, "rechteinhaber": "K", "lizenz": "L"})
+    (ordner / "archiv.json").write_text(json.dumps(eintraege))
+    genommen = []
+    for lauf in range(4):
+        bild, _ = media.besorgen(ctx, STORY, FELDER, f"s{lauf}", kategorie_label="Community")
+        media.speichern(ctx, bild, f"s{lauf}", 1)
+        genommen.append(bild.felder["beleg"].rsplit(" ", 1)[1])
+    assert genommen == ["1.jpg", "2.jpg", "1.jpg", "2.jpg"]
+
+
+def test_stockfoto_nicht_zweimal_dasselbe(monkeypatch):
+    from news_radar import images
+
+    fotos = [{"url": f"https://pexels.com/{n}", "photographer": "P", "src": {"large2x": f"https://i/{n}.jpg"},
+              "width": 1600, "height": 900} for n in (1, 2)]
+
+    class Antwort:
+        raise_for_status = staticmethod(lambda: None)
+        json = staticmethod(lambda: {"photos": fotos})
+
+    monkeypatch.setattr(images.requests, "get", lambda *a, **kw: Antwort())
+    monkeypatch.setattr(images, "_download", lambda url: b"x")
+    assert images.from_pexels("tempel", "k", "s").quelle_url.endswith("/1")
+    assert images.from_pexels("tempel", "k", "s", {"https://pexels.com/1"}).quelle_url.endswith("/2")
+    assert images.from_pexels("tempel", "k", "s", {"https://pexels.com/1", "https://pexels.com/2"}).quelle_url.endswith("/1")
