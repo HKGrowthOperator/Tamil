@@ -120,6 +120,13 @@ def kandidaten(item: NewsItem, storys: list[tuple[dict, Merkmale]], frueher: lis
     return _beste(m, storys), _beste(m, frueher)
 
 
+def termin_kandidaten(item: NewsItem, termine: list[tuple[dict, Merkmale]], settings: Settings) -> list[dict]:
+    """Kommende Termine, die diese Nachricht ankündigen könnte: derselbe Ort und mindestens ein weiteres Merkmal. Der Ort
+    allein reicht nicht, in Hamm oder Zürich steht immer ein Termin an."""
+    m = merkmale(f"{meldungstext(item)} {item.ort}", settings)
+    return _beste(m, [(t, x) for t, x in termine if m.orte & x.orte], schwelle=SCHWELLE + 1)
+
+
 def gleicher_artikel(store, story: dict, docs: list) -> dict | None:
     """Ältere Story, an der der Artikel dieser Story (erstes Dokument, gelesen) schon hängt – ohne Modell."""
     if story["typ"] != "news" or story.get("herkunft") == "nachtrag" or not docs or docs[0].art != "volltext" or \

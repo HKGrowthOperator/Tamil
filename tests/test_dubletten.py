@@ -159,3 +159,25 @@ def test_gleiche_story_wartet_auf_budget_statt_die_dublette_durchzulassen(settin
         assert dubletten.entscheiden(ctx, paar) == []  # Scan: weiter ohne
         with pytest.raises(BudgetErschoepft):
             dubletten.entscheiden(ctx, paar, warten=True)
+
+
+@pytest.mark.parametrize("titel, tage, alter, gefragt", [
+    ("Hindu-Tempel Hamm lädt zum Erntedank ein", 30, 40, True),  # Termin längst angelegt, ganz andere Überschrift
+    ("Hindu-Tempel Hamm lädt zum Erntedank ein", -1, 5, False),  # schon vorbei: Bericht, kein Hinweis auf den Termin
+    ("Tamilische Bäckerei eröffnet in Hamm", 30, 40, False),  # nur der Ort gleich: kein bezahlter Vergleich
+    ("Tempel in Zürich lädt zum Erntedank ein", 30, 40, False),
+])
+def test_ankuendigung_in_der_zeitung_findet_den_termin(settings, titel, tage, alter, gefragt):
+    """Der Kalender kennt das Fest schon; die Zeitung kündigt es Wochen später an. Das ist kein zweiter Beitrag."""
+    tag = (datetime.now(timezone.utc) + timedelta(days=tage)).date().isoformat()
+    client = FakeAnthropic({"cluster": alles_gleich})
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="event", titel="Thai Pongal 2027 – Erntedank im Tempel", ort="Hamm",
+                                 status="fertig", schluessel=f"event:{tag}:hamm:erntedank-pongal-tempel")
+        repo.dokument_hinzufuegen(store, sid, url="https://verein.example/pongal", titel="Thai Pongal", text="Pongal")
+        store._write("UPDATE stories SET erstellt = ? WHERE id = ?",
+                     ((datetime.now(timezone.utc) - timedelta(days=alter)).isoformat(timespec="seconds"), sid))
+        z = cluster.zuordnen(_ctx(settings, store, client), [meldung(titel, "", "https://wa.example/1")])[0]
+    assert (client.rollen() == ["cluster"]) is gefragt and z.story_id == (sid if gefragt else None)
+    if gefragt:
+        assert f"Termin am {tag}" in client.requests[0]["user"]

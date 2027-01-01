@@ -28,6 +28,10 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Ankündigung in der Zeitung und Eintrag im Kalender sind ein Beitrag.** · Radar, 01.01. · Nennt eine Nachricht einen
+  Ort mit kommendem Termin und ein weiteres gemeinsames Merkmal, entscheidet das Cluster-Modell, ob sie diesen Termin
+  ankündigt; dann wird sie zur weiteren Quelle. Umgekehrt (Termin nach Nachricht) bleibt der Termin eigen, weil der
+  Kalender der Website ihn braucht. Berichte nach dem Fest bleiben eigene Beiträge.
 - **Fotos von Tempeln, Vereinen und Veranstaltern von selbst.** · Radar, 01.01. · Die automatische Bildkette nimmt das
   Teilbild einer Belegseite, wenn deren Host im Bildquellen-Register steht (Stufe `register`, Soll laut Spezifikation
   Bilder 2, Lücke L7). Alle Prüfungen des Agent-Wegs gelten (Agentur, Logo, Host, Größe), dazu robots.txt, nie heikle

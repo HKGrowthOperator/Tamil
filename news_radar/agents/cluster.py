@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from difflib import SequenceMatcher
 
 from .. import filtering
@@ -293,6 +294,15 @@ def _vergleichbar(s: dict) -> bool:
         s["status"] != "verworfen" or nachrecherche.mangels_beleg(s))
 
 
+def _kommende_termine(store) -> list[dict]:
+    """Termin-Storys ab heute, gleich wie alt: Kalender nennen ein Fest oft Monate vorher, die Zeitung erst kurz davor."""
+    heute = date.today().isoformat()
+    rows = store.db.execute(
+        "SELECT * FROM stories WHERE typ = 'event' AND status NOT IN ('verworfen', 'fehler') AND schluessel >= ? "
+        "AND schluessel < 'event;' ORDER BY schluessel LIMIT 500", (f"event:{heute}",)).fetchall()
+    return [dict(r) for r in rows]
+
+
 def _modell_entscheiden(ctx: Kontext, grenzfaelle: list[tuple[int, NewsItem, dict]], ergebnis: list[Zuordnung],
                         bestehend: list[dict]) -> None:
     """Haiku über alle unklaren Paare eines Scans: ähnliche Titel (Grenzfälle) und Nachrichten mit gemeinsamen Merkmalen
@@ -306,13 +316,17 @@ def _modell_entscheiden(ctx: Kontext, grenzfaelle: list[tuple[int, NewsItem, dic
         storys = [s for s in bestehend if _vergleichbar(s)]
         texte = dubletten.storytexte(ctx.store, storys)
         mit_merkmalen = [(s, dubletten.merkmale(texte[s["id"]], ctx.settings)) for s in storys]
+        termine = _kommende_termine(ctx.store)
+        anfang = dubletten.storytexte(ctx.store, termine)
+        texte.update({t["id"]: f"Termin am {t['schluessel'][6:16]}: {anfang[t['id']]}" for t in termine})
+        termin_merkmale = [(t, dubletten.merkmale(texte[t["id"]], ctx.settings)) for t in termine]
         schon = {(idx, story["id"]) for idx, _, story in grenzfaelle}
         frueher: list[tuple[int, dubletten.Merkmale]] = []
         for idx in offen:
             item = ergebnis[idx].item
             text = dubletten.meldungstext(item)
             alte, neue = dubletten.kandidaten(item, mit_merkmalen, frueher, ctx.settings)
-            for s in alte:
+            for s in alte + dubletten.termin_kandidaten(item, termin_merkmale, ctx.settings):
                 if (idx, s["id"]) not in schon:
                     faelle.append((idx, s))
                     paare.append({"neu": text, "bestehend": texte[s["id"]]})
