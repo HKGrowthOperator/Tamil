@@ -12,6 +12,7 @@ oder vorgeschlagen; veröffentlicht und geändert wird nur, was die Redaktion sp
 | Entwurf zeigen | Im Editor rechts „Entwurf per Link zeigen“ → „Link erstellen“ | Link zum Verschicken: Der Empfänger liest den Entwurf ohne WordPress-Zugang. Gilt sieben Tage, lässt sich sperren, führt nach dem Erscheinen zum Artikel |
 | Fotos hochladen | wie immer | Der genaue Aufnahmeort (Handyfotos) wird automatisch aus der Datei gelöscht. Steht der Fotograf in der Datei, trägt WordPress „Foto: Name“ als Beschriftung ein; bitte prüfen |
 | Schlagwörter | Im Editor unter der Prüfliste zum Anklicken; für alte Beiträge: Beiträge → Schlagwörter ergänzen | Vorgeschlagen werden nur vorhandene Schlagwörter, die im Text stehen |
+| Ältere Beiträge verlinken | Im Editor unter der Prüfliste, „In den Text setzen“ | Bis zu drei passende Beiträge, die noch nicht verlinkt sind; der Klick setzt „Mehr dazu: …“ hinter den passenden Absatz. Vergangene Termine und alte Kinolisten werden nicht vorgeschlagen |
 | Termin im Text | Im Editor in der Prüfliste (Rubrik Events ohne Beginn) | Steht das Datum im Text, trägt ein Klick es als Beginn ein |
 | Termin fällt aus | Im Beitrag unter dem Text, „Stand“ auf „Abgesagt“ oder „Verschoben“ | Steht dann im Artikel, im Kalender, in abonnierten Handy-Kalendern und bei Google; Tickets und Startseite entfallen |
 | Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |

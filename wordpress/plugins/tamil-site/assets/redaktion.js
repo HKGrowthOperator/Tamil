@@ -170,6 +170,54 @@
 			: null;
 	}
 
+	// Ältere Beiträge zum Thema (includes/verweise.php): ein Klick setzt „Mehr dazu: …“ hinter den passenden Absatz
+	function Verweise() {
+		const { id, titel, inhalt, tags } = useSelect( ( select ) => {
+			const e = select( 'core/editor' );
+			return {
+				id: e.getCurrentPostId(),
+				titel: e.getEditedPostAttribute( 'title' ) || '',
+				inhalt: e.getEditedPostContent() || '',
+				tags: e.getEditedPostAttribute( 'tags' ) || [],
+			};
+		}, [] );
+		const [ liste, setzen ] = useState( [] );
+		const schluessel = JSON.stringify( [ id, titel, inhalt, tags ] );
+		useEffect( () => {
+			let aktuell = true;
+			const warten = setTimeout( () => {
+				if ( id && inhalt ) {
+					wp.apiFetch( { path: '/tamil-site/v1/verweise/' + id, method: 'POST', data: { titel, inhalt, tags } } )
+						.then( ( r ) => aktuell && setzen( r ) )
+						.catch( () => {} );
+				}
+			}, 1500 );
+			return () => {
+				aktuell = false;
+				clearTimeout( warten );
+			};
+		}, [ schluessel ] );
+		const einsetzen = ( v ) => {
+			const lesen = wp.data.select( 'core/block-editor' );
+			const bloecke = lesen.getBlocks();
+			const glatt = ( b ) => wp.blocks.getBlockContent( b ).toLowerCase().replace( /ß/g, 'ss' ).normalize( 'NFD' ).replace( /[\u0300-\u036f]/g, '' ).replace( /([aou])e/g, '$1' );
+			let stelle = bloecke.findIndex( ( b ) => b.name === 'core/paragraph' && glatt( b ).includes( v.wort ) );
+			stelle = stelle < 0 ? bloecke.length - 1 : stelle;
+			const a = document.createElement( 'a' );
+			a.href = v.url;
+			a.textContent = v.titel;
+			const block = wp.blocks.createBlock( 'core/paragraph', { content: t.verweisVor + ' ' + a.outerHTML } );
+			wp.data.dispatch( 'core/block-editor' ).insertBlock( block, stelle + 1 ); // wählt den neuen Absatz aus, der Editor rollt hin
+		};
+		return liste.length
+			? el( 'div', { className: 'tamil-verweise' },
+				el( 'p', { style: { margin: '12px 0 4px' } }, t.verweis ),
+				el( 'ul', { style: { margin: 0 } }, liste.map( ( v ) => el( 'li', { key: v.id, style: { margin: '0 0 8px' } },
+					el( 'a', { href: v.url, target: '_blank', rel: 'noopener' }, v.titel ), ' (' + v.datum + ') ',
+					el( wp.components.Button, { variant: 'secondary', size: 'small', onClick: () => einsetzen( v ), 'aria-label': t.verweisSetzen + ': ' + v.titel }, t.verweisSetzen ) ) ) ) )
+			: null;
+	}
+
 	// Bildausschnitt: der Punkt, der in jeder Karte zu sehen bleibt (includes/bildausschnitt.php). Gespeichert wird gleich
 	// am Bild, nicht erst mit dem Beitrag: Er gilt überall, wo dieses Bild steht.
 	function Ausschnitt() {
@@ -242,7 +290,7 @@
 			} ), [] );
 			const weiter = el( 'p', null, t.weiterText, ' ', el( 'a', { href: t.weiterUrl + id, target: '_blank', rel: 'noopener' }, t.weiterLink ) );
 			return el( Fragment, null,
-				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ), el( Schlagwoerter ) ),
+				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ), el( Schlagwoerter ), el( Verweise ) ),
 				el( Ausschnitt ),
 				[ 'draft', 'pending', 'future' ].includes( status ) ? el( Entwurf, { id } ) : null,
 				status === 'publish' || status === 'future' ? el( PluginDocumentSettingPanel, { name: 'tamil-weitersagen', title: t.weiter }, weiter ) : null,

@@ -40,6 +40,7 @@ require_once TAMIL_SITE_DIR . 'includes/medien.php';
 require_once TAMIL_SITE_DIR . 'includes/vorschau-link.php';
 require_once TAMIL_SITE_DIR . 'includes/kinoliste.php';
 require_once TAMIL_SITE_DIR . 'includes/schlagwoerter.php';
+require_once TAMIL_SITE_DIR . 'includes/verweise.php';
 require_once TAMIL_SITE_DIR . 'includes/weitersagen.php';
 require_once TAMIL_SITE_DIR . 'includes/wochenueberblick.php';
 require_once TAMIL_SITE_DIR . 'includes/kalender.php';
