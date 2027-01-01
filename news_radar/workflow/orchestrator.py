@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import json
 import logging
+import secrets
+import signal
 import threading
 import time
 import hashlib
@@ -144,11 +146,7 @@ def scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         return _scan(ctx, items)
     except schalter.Gestoppt:
         log.info("Scan angehalten (Schalter)")
-        ctx.store.http_cache_vergessen(sources.CONDITIONAL.changed)
         return {"angehalten": 1}
-    except Exception:
-        ctx.store.http_cache_vergessen(sources.CONDITIONAL.changed)  # sonst meldet der Feed beim nächsten Mal „nichts Neues“
-        raise
 
 
 def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
@@ -165,7 +163,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     now = ctx.uhr()
     aussortiert_alt = funde.aussortieren(store, s, now, lambda story, docs: termin_vorbei(ctx, story, docs))
     funde.abgleichen(store, s, now)
-    items = items if items is not None else sources.fetch_all(s, store)
+    geholt = items is None
+    if geholt:
+        items = sources.fetch_all(s, store, stand_merken=False)
     gespeichert = funde.offene(store)
     # gespeicherte Funde belegen keine Plätze je Quelle und werden nicht bei jedem Scan neu zugeordnet
     seen = store.seen_uids() | gespeichert.keys()
@@ -177,8 +177,6 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     aussortiert: Counter = Counter()
     gekuerzt: set[str] = set()
     picked = filtering.select(items, s, seen, [], now=now, zaehler=aussortiert, gekuerzt=gekuerzt)
-    # Mehr Neues als `max_items`: Der Rest folgt beim nächsten Scan, dafür darf der Feed nicht mit 304 antworten
-    store.http_cache_vergessen(q.url for q in s.sources if q.name in gekuerzt and q.type == "rss")
     bezahlt = repo.bezahlte_storys_heute(store, costs.tag_start(now).astimezone(timezone.utc).isoformat(timespec="seconds"))
     platz = bezahlt < s.entwuerfe_tag
     grau = relevance.grauzone(items, s, seen, {i.uid for i in picked}, now)
@@ -287,6 +285,11 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
             bezahlt += 1
         store.mark(item.uid, item.title, item.url, item.source, "story")
         stats["storys"] += 1
+    # Erst jetzt gilt der Stand der Feeds als gelesen: Nach einem Abbruch (Fehler, Schalter, Redeploy) oder wenn
+    # `max_items` etwas übrig ließ, darf der Feed beim nächsten Scan nicht mit 304 („nichts Neues“) antworten
+    rest = {q.url for q in s.sources if q.name in gekuerzt}
+    if geholt:
+        store.http_cache_save({url: stand for url, stand in sources.CONDITIONAL.changed.items() if url not in rest})
     return dict(stats)
 
 
@@ -969,14 +972,10 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
         return "abgelehnt"
     except Exception as exc:  # noqa: BLE001 – ein Fehler betrifft nur diesen Job
         return _job_fehler(ctx, job, exc)
-    if not jobs.erledigt(store, job["id"], worker=job.get("worker")):
+    if not jobs.abschliessen(store, job, naechste or []):
         # Deadline überschritten und neu vergeben: der andere Worker übernimmt, hier keine Folgeschritte
         log.warning("Job %s gehört nicht mehr %s – Ergebnis verworfen", job["id"], job.get("worker"))
         return "verloren"
-    for schritt, payload in naechste:
-        runde = payload.get("runde", 1)
-        jobs.einreihen(store, job["story_id"], schritt, prio=job["prio"],
-                       key=f"{job['story_id']}:{schritt}:{runde}:{job['id']}", payload=payload)
     return "fertig"
 
 
@@ -1030,7 +1029,9 @@ def nachrecherche_anstossen(ctx: Kontext) -> int:
 def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = False, pause: float = 5.0,
            stop: threading.Event | None = None, client_factory: Callable[[], Any] | None = None,
            kontext_kw: dict | None = None) -> Counter:
-    """Dauerdienst: N Threads, jeder mit eigener Datenbankverbindung. `einmal` = Schlange leeren und beenden."""
+    """Dauerdienst: N Threads, jeder mit eigener Datenbankverbindung. `einmal` = Schlange leeren und beenden.
+    Auf SIGTERM (Redeploy) gehen die laufenden Jobs zurück in die Schlange, der neue Container macht sofort weiter."""
+    prozess = secrets.token_hex(4)  # alter und neuer Container laufen beim Redeploy kurz nebeneinander
     parallel = parallel or settings.parallel_jobs
     stop = stop or threading.Event()
     gesamt: Counter = Counter()
@@ -1041,7 +1042,7 @@ def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = Fa
         with Store(settings.db_path) as store:
             ctx = kontext(settings, store, client=client_factory() if client_factory else None, **(kontext_kw or {}))
             while not stop.is_set():
-                stats = abarbeiten(ctx, max_jobs=20, worker=f"worker-{nr}", puls=lambda: zustand.puls(store, nr))
+                stats = abarbeiten(ctx, max_jobs=20, worker=f"worker-{nr}@{prozess}", puls=lambda: zustand.puls(store, nr))
                 with lock:
                     gesamt.update(stats)
                 if not stats or set(stats) <= {"wartet_budget", "verloren", "api_pause"}:  # nichts geschafft: kurz ruhen
@@ -1067,15 +1068,24 @@ def worker(settings: Settings, *, parallel: int | None = None, einmal: bool = Fa
 
     with Store(settings.db_path) as store:
         zustand.puls_loeschen(store)  # Lebenszeichen eines früheren Workers zählen nicht
+    beenden = threading.Event()
+    hauptthread = threading.current_thread() is threading.main_thread()
+    vorher = signal.signal(signal.SIGTERM, lambda *_: (beenden.set(), stop.set())) if hauptthread else None
     threads = [threading.Thread(target=lauf, args=(n,), name=f"radar-worker-{n}", daemon=True) for n in range(parallel)]
     for t in threads:
         t.start()
     try:
         for t in threads:
-            while t.is_alive():
-                t.join(timeout=1.0)
+            while t.is_alive() and not beenden.is_set():
+                t.join(timeout=0.5)
     except KeyboardInterrupt:
         stop.set()
+    finally:
+        if hauptthread:
+            signal.signal(signal.SIGTERM, vorher)
+    if beenden.is_set():
+        with Store(settings.db_path) as store:
+            log.info("Worker beendet, %s laufende Jobs zurück in der Schlange", jobs.freigeben(store, prozess))
     return gesamt
 
 

@@ -40,7 +40,7 @@ def _now() -> datetime:
 
 
 def einreihen(store, story_id: int | None, schritt: str, *, prio: int = PRIO_NORMAL, key: str | None = None,
-              payload: dict | None = None, verzoegerung: float = 0) -> int | None:
+              payload: dict | None = None, verzoegerung: float = 0, commit: bool = True) -> int | None:
     """Neuer Job; None, wenn es den Schlüssel schon gibt (idempotent) – oder wenn die Story ein Nachtrag ist: Nachträge
     schreibt nur der Agent-Modus, nie ein Worker mit Modell (keine Kosten auf diesem Weg). Ausnahme: die
     Nachrecherche (sucht Belege ohne Modell)."""
@@ -55,7 +55,8 @@ def einreihen(store, story_id: int | None, schritt: str, *, prio: int = PRIO_NOR
             (story_id, schritt, prio, _iso(now + timedelta(seconds=verzoegerung)), key,
              json.dumps(payload or {}, ensure_ascii=False), _iso(now), _iso(now)),
         )
-        store.db.commit()
+        if commit:
+            store.db.commit()
         return cur.lastrowid if cur.rowcount == 1 else None
 
 
@@ -117,6 +118,36 @@ def erledigt(store, job_id: int, worker: str | None = None) -> bool:
     cur = store._write(f"UPDATE workflow_jobs SET status = 'fertig', fehler = NULL, aktualisiert = ? WHERE id = ?{filt}",
                        (_iso(_now()), job_id, *extra))
     return cur.rowcount == 1
+
+
+def abschliessen(store, job: dict, folgen: list[tuple[str, dict]]) -> bool:
+    """Job fertig und Folgeschritte eingereiht, beides oder nichts: Endet der Prozess dazwischen (Redeploy), stünde die
+    Story sonst für immer ohne nächsten Schritt da. False, wenn der Job inzwischen einem anderen Worker gehört."""
+    filt, extra = _besitz(job.get("worker"))
+    with store.lock:
+        try:
+            cur = store.db.execute(
+                f"UPDATE workflow_jobs SET status = 'fertig', fehler = NULL, aktualisiert = ? WHERE id = ?{filt}",
+                (_iso(_now()), job["id"], *extra))
+            if cur.rowcount == 1:
+                for schritt, payload in folgen:
+                    einreihen(store, job["story_id"], schritt, prio=job["prio"], payload=payload, commit=False,
+                              key=f"{job['story_id']}:{schritt}:{payload.get('runde', 1)}:{job['id']}")
+            store.db.commit()
+        except BaseException:
+            store.db.rollback()
+            raise
+    return cur.rowcount == 1
+
+
+def freigeben(store, prozess: str) -> int:
+    """Der Worker-Prozess endet geordnet (Redeploy): Seine laufenden Jobs gehen sofort zurück in die Schlange, der Versuch
+    zählt nicht. Sonst warteten sie bis zu 25 Minuten auf `aufraeumen`, und drei Redeploys machten eine Story „tot“."""
+    now = _iso(_now())
+    return store._write(
+        "UPDATE workflow_jobs SET status = 'offen', versuche = MAX(0, versuche - 1), fehler = 'Dienst neu gestartet', "
+        "naechster_versuch = ?, aktualisiert = ? WHERE status = 'laeuft' AND substr(worker, -?) = ?",
+        (now, now, len(prozess) + 1, f"@{prozess}")).rowcount
 
 
 def fehlgeschlagen(store, job_id: int, fehler: str, worker: str | None = None) -> str:
@@ -189,6 +220,11 @@ def aufraeumen(store) -> int:
             "fehler = 'Deadline überschritten', aktualisiert = ? WHERE status = 'laeuft' AND deadline < ?",
             (MAX_VERSUCHE, now, now),
         )
+        if cur.rowcount:  # aufgegeben heißt auch an der Story „Fehler“, sonst sieht sie weiter nach Arbeit aus
+            store.db.execute(
+                "UPDATE stories SET status = 'fehler', notiz = 'Dreimal abgebrochen: Deadline überschritten', aktualisiert = ? "
+                "WHERE status NOT IN ('fertig', 'verworfen', 'fehler') AND id IN (SELECT story_id FROM workflow_jobs "
+                "WHERE status = 'tot' AND fehler = 'Deadline überschritten' AND aktualisiert = ?)", (now, now))
         store.db.commit()
         return cur.rowcount
 

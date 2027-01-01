@@ -795,8 +795,9 @@ def _due(source: Source, store, now: datetime, paused: set[str]) -> bool:
     return True
 
 
-def fetch_all(settings: Settings, store=None) -> list[NewsItem]:
-    """Alle fälligen Quellen parallel abfragen; Zeitbudget, Pausen und Status je Quelle."""
+def fetch_all(settings: Settings, store=None, *, stand_merken: bool = True) -> list[NewsItem]:
+    """Alle fälligen Quellen parallel abfragen; Zeitbudget, Pausen und Status je Quelle. `stand_merken` = False: Der
+    Aufrufer speichert `CONDITIONAL.changed` selbst, sobald alles verarbeitet ist."""
     from .kino_providers import merge_kino_items
 
     global CONDITIONAL
@@ -849,7 +850,8 @@ def fetch_all(settings: Settings, store=None) -> list[NewsItem]:
         log.warning("Sammel-Zeitbudget (%ss) erreicht, ausstehend: %s", settings.fetch_seconds, ", ".join(late))
     finally:
         pool.shutdown(wait=False, cancel_futures=True)
-    record(store.http_cache_save, dict(CONDITIONAL.changed))
+    if stand_merken and store is not None:
+        record(store.http_cache_save, dict(CONDITIONAL.changed))
     items = merge_kino_items([it for it in items if it.title and it.url])
     for it in items:
         if it.kind == "kino":

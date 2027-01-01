@@ -550,11 +550,6 @@ class Store:
             )
             self.db.commit()
 
-    def http_cache_vergessen(self, urls) -> None:
-        """Den nächsten Abruf dieser Feeds wieder ganz lesen (kein 304): Der letzte ist nicht fertig verarbeitet."""
-        for url in urls:
-            self._write("DELETE FROM http_cache WHERE url = ?", (url,))
-
     # ---- Dashboard (Vertrag B.3.3) ------------------------------------------
     def dashboard(self, days: int = 7) -> dict:
         since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat(timespec="seconds")
