@@ -276,6 +276,7 @@ function tamil_kacheln( array $kacheln, string $label, bool $tamil = false ): st
 	if ( ! $kacheln ) {
 		return '';
 	}
+	tamil_cache_fuellen( array_filter( array_map( 'intval', array_column( $kacheln, 'bild' ) ) ) );
 	$html = '<nav class="kacheln' . ( $tamil ? ' kacheln--ta' : '' ) . '" aria-label="' . esc_attr( $label ) . '"><ul>';
 	foreach ( $kacheln as $k ) {
 		// Der Name steht im Bild: kein Alternativtext, kein Schild und kein Signet (Navigation, kein Beitrag); ohne

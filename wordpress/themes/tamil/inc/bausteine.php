@@ -222,7 +222,9 @@ function tamil_kino_filme( int $anzahl = 3 ): array {
 	}
 	$heute = current_time( 'Y-m-d' );
 	$filme = array();
-	foreach ( array_map( 'intval', tamil_site_kino_posts( max( 20, $anzahl ), array( 'fields' => 'ids' ) )->posts ) as $id ) {
+	$ids   = array_map( 'intval', tamil_site_kino_posts( max( 20, $anzahl ), array( 'fields' => 'ids' ) )->posts );
+	tamil_cache_fuellen( $ids );
+	foreach ( $ids as $id ) {
 		$f = tamil_kino_film( $id );
 		if ( $f && '' !== $f['bis'] && $f['bis'] >= $heute ) {
 			$filme[] = $f;

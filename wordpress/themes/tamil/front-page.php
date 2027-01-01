@@ -30,6 +30,7 @@ array_walk_recursive(
 	}
 );
 tamil_seite_beitraege( $tamil_alle );
+tamil_cache_fuellen( $tamil_alle ); // die Auswahl kommt aus dem Zwischenspeicher, die Beiträge selbst in einem Zug
 
 // Startseiten-Proben (inc/proben.php): nur mit dem Schalter im Customizer und ?probe=cover|news|community|ausgabe. Ohne
 // Probe bleibt diese Vorlage, wie sie ist; die Probe ersetzt nur den ersten Abschnitt und fügt „Tamil in meiner Stadt“

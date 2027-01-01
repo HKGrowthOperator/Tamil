@@ -69,3 +69,19 @@ function tamil_site_cache_kopfzeilen(): void {
 	}
 }
 add_action( 'template_redirect', 'tamil_site_cache_kopfzeilen', 99 );
+
+/**
+ * Seiten schon beim Zeigen auf einen Link laden (WordPress ab 6.8, sonst erst beim Klick): Der Artikel steht beim Öffnen
+ * sofort da. Nur das HTML wird geholt, nichts ausgeführt; Anzeigen zählen erst beim wirklichen Aufruf.
+ *
+ * @param array<string,string>|null $regel Modus und Zeitpunkt; null = aus (angemeldete Benutzer).
+ * @return array<string,string>|null
+ */
+function tamil_site_vorladen( $regel ) {
+	if ( is_array( $regel ) ) {
+		$regel['mode']      = 'prefetch';
+		$regel['eagerness'] = 'moderate';
+	}
+	return $regel;
+}
+add_filter( 'wp_speculation_rules_configuration', 'tamil_site_vorladen' );
