@@ -177,6 +177,12 @@ function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false, int $pos
 			}
 		}
 	}
+	// Nachrichten haben nur zwei neutrale Fotos: eine ruhige Grafik statt desselben Fotos noch einmal
+	if ( $ohne_ki && ! empty( $gezeigt[ $wahl['datei'] ] ) ) {
+		$grafiken = tamil_pool_grafiken();
+		usort( $grafiken, static fn( array $a, array $b ): int => ( $gezeigt[ $a['datei'] ] ?? 0 ) <=> ( $gezeigt[ $b['datei'] ] ?? 0 ) );
+		$wahl = $grafiken[0];
+	}
 	$gezeigt[ $wahl['datei'] ] = ( $gezeigt[ $wahl['datei'] ] ?? 0 ) + 1;
 	return $wahl;
 }
@@ -401,6 +407,9 @@ function tamil_pool_nachweis( array $pool ): string {
 	if ( ! empty( $pool['ki'] ) ) {
 		return tamil_ki_nachweis();
 	}
+	if ( ! empty( $pool['grafik'] ) ) {
+		return esc_html__( 'Grafik: Tamil.de', 'tamil' );
+	}
 	return tamil_nachweis_bauen(
 		'Foto: ' . $pool['urheber'] . ' / Wikimedia Commons, ' . $pool['lizenz'],
 		array(
@@ -541,9 +550,10 @@ function tamil_bild( int $post_id, array $opt = array() ): string {
 		$ton           = $signet ? tamil_signatur_ecke_ton_pool( (string) $p['datei'] ) : $ton;
 		$w['nachweis'] = tamil_pool_nachweis( $p );
 		/* translators: %s: Bildbeschreibung */
-		$attr['alt']   = sprintf( __( 'Symbolbild: %s', 'tamil' ), $p['alt'] );
+		$attr['alt']   = '' !== $p['alt'] ? sprintf( __( 'Symbolbild: %s', 'tamil' ), $p['alt'] ) : '';
 		$attr['sizes'] = (string) ( $opt['sizes'] ?? '' );
 		$img           = tamil_pool_tag( $p, $attr );
+		$w['symbol']   = empty( $p['grafik'] );
 	} else {
 		if ( ! empty( $opt['sizes'] ) ) {
 			$attr['sizes'] = (string) $opt['sizes'];

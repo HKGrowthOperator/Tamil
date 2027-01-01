@@ -47,3 +47,14 @@ def test_altes_steht_oben_nie_als_neu(wp_cli):
 def test_ganz_ohne_neues_bleibt_die_startseite_gefuellt(wp_cli):
     r = _mit_neuen(wp_cli, 0)
     assert len(r["hero"]) >= 3 and len(r["top"]) == 7
+
+
+def test_frisches_ohne_foto_steht_vor_altem_mit_foto(wp_cli):
+    """Radar-Beiträge ohne Foto (Gesamtprobe 1.1.2027: oben stand der Oktober): frische gehen vor, im Hero höchstens zwei."""
+    r = json.loads(wp_cli("""$fotos = array_slice( array_values( array_filter( tamil_ids( array( 'posts_per_page' => 60 ) ), 'tamil_hero_tauglich' ) ), 0, 9 ); $tag = static fn( $t ) => array( 'post_date' => wp_date( 'Y-m-d H:i:s', time() - $t * DAY_IN_SECONDS ), 'post_date_gmt' => gmdate( 'Y-m-d H:i:s', time() - $t * DAY_IN_SECONDS ) );
+        $n = static fn( $t, $d, $b = 0 ) => wp_insert_post( array( 'post_title' => $t, 'post_status' => 'publish', 'meta_input' => $b ? array( '_thumbnail_id' => $b ) : array() ) + $tag( $d ) );
+        $neu = array( $n( 'Qs A', 1 ), $n( 'Qs B', 2 ), $n( 'Qs C', 3 ) ); $alt = array( $n( 'Qs D', 40, get_post_thumbnail_id( $fotos[0] ) ), $n( 'Qs E', 50, get_post_thumbnail_id( $fotos[1] ) ) ); $f = $n( 'Qs F', 5, get_post_thumbnail_id( $fotos[2] ) );
+        $name = static fn( $l ) => implode( '', array_map( static fn( $i ) => substr( get_the_title( $i ), -1 ), $l ) ); $aus = array( $name( tamil_hero_folge( array_merge( $neu, $alt ) ) ), $name( tamil_hero_folge( array_merge( $neu, array( $f ), $alt ) ) ), $name( tamil_grosses_foto_vorn( array_merge( $neu, $alt ) ) ), $name( tamil_grosses_foto_vorn( $alt ) ), $name( tamil_oben_zeigbar( array_merge( $neu, $alt ) ) ) );
+        $viele = array(); for ( $i = 0; $i < 8; $i++ ) { $viele[] = $n( 'Qs G', 4, get_post_thumbnail_id( $fotos[ $i ] ) ); } $aus[] = $name( tamil_oben_zeigbar( array_merge( $neu, $viele ) ) );
+        foreach ( array_merge( $neu, $alt, $viele, array( $f ) ) as $i ) { wp_delete_post( $i, true ); } echo wp_json_encode( $aus );"""))
+    assert r == ["ABD", "FAB", "ABCDE", "DE", "ABCDE", "G" * 8]

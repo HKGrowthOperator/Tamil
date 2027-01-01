@@ -98,6 +98,45 @@ function tamil_ids_mit_bild( array $args, array $ohne = array(), int $anzahl = 0
 }
 
 /**
+ * Frisch ist ein Beitrag bis zu diesem Alter: Dann geht er oben auch mit Symbolbild einem älteren mit Foto vor.
+ */
+const TAMIL_FRISCH_TAGE = 14;
+
+/** Mit so vielen frischen Beiträgen mit Foto (Hero und Top-Meldungen) braucht es oben keine Symbolbilder. */
+const TAMIL_FRISCH_FOTOS = 8;
+
+function tamil_frisch( int $post_id ): bool {
+	return (int) get_post_time( 'U', true, $post_id ) > time() - TAMIL_FRISCH_TAGE * DAY_IN_SECONDS;
+}
+
+/**
+ * Was oben stehen darf: Beiträge mit eigenem Bild, dazu frische mit Symbolbild, solange es zu wenige frische mit Foto
+ * gibt. Der Radar liefert oft kein Foto; ohne diese Regel stünde wochenlang Altes oben.
+ *
+ * @param int[] $ids Beiträge, neueste zuerst.
+ * @return int[]
+ */
+function tamil_oben_zeigbar( array $ids ): array {
+	$fotos = array_filter( $ids, 'tamil_bild_zeigbar' );
+	return array_values( count( array_filter( $fotos, 'tamil_frisch' ) ) >= TAMIL_FRISCH_FOTOS ? $fotos : array_filter( $ids, static fn( $id ): bool => tamil_bild_zeigbar( (int) $id ) || tamil_frisch( (int) $id ) ) );
+}
+
+/**
+ * Reihenfolge für den Hero: frische Fotos, dann höchstens zwei frische Beiträge mit Symbolbild. Ältere Fotos
+ * füllen dann nur noch bis zum dritten Platz auf; ohne etwas Frisches bleiben sie alle.
+ *
+ * @param int[] $ids Beiträge, neueste zuerst.
+ * @return int[]
+ */
+function tamil_hero_folge( array $ids ): array {
+	$fotos = array_filter( $ids, 'tamil_hero_tauglich' );
+	$neu   = array_filter( $fotos, 'tamil_frisch' );
+	$alt   = array_diff( $fotos, $neu );
+	$neu   = array_merge( $neu, array_slice( array_filter( $ids, static fn( $id ): bool => tamil_frisch( (int) $id ) && ! tamil_bild_zeigbar( (int) $id ) ), 0, 2 ) );
+	return array_merge( $neu, $neu ? array_slice( $alt, 0, max( 0, 3 - count( $neu ) ) ) : $alt );
+}
+
+/**
  * Schlüssel des Transients der Startseite (mit dem heutigen Datum in der Zeitzone der Website: ein Cover, das mit dem
  * Tag „Aufmacher gilt bis“ endet, fällt so um Mitternacht ohne Leeren des Zwischenspeichers weg).
  */
@@ -246,14 +285,15 @@ function tamil_plaetze_fuellen( array $fest, array $rest, int $zahl ): array {
 }
 
 /**
- * Das erste Foto, das groß genug für ein großes Feld ist, nach vorn; ein kleines Logo-Bild rückt nach hinten.
+ * Das erste Foto, das groß genug für ein großes Feld ist, nach vorn; ein kleines Logo-Bild rückt nach hinten. Ein
+ * altes Foto überholt dabei keinen frischen Beitrag.
  *
  * @param int[] $ids Beiträge.
  * @return int[]
  */
 function tamil_grosses_foto_vorn( array $ids ): array {
 	foreach ( $ids as $id ) {
-		if ( tamil_hero_tauglich( (int) $id ) ) {
+		if ( tamil_hero_tauglich( (int) $id ) && ( tamil_frisch( (int) $id ) || ! array_filter( $ids, 'tamil_frisch' ) ) ) {
 			return array_merge( array( (int) $id ), array_values( array_diff( $ids, array( $id ) ) ) );
 		}
 	}
@@ -295,7 +335,7 @@ function tamil_start_auswahl(): array {
 	// übrige Bestand auf, damit eine frisch umgezogene Website nicht leer ist.
 	$jung     = array( 'date_query' => array( array( 'after' => '1 year ago' ) ) );
 	$vergeben = array_merge( $fest_hero, $fest_top );
-	$mit_bild = tamil_ids_mit_bild( array( 'posts_per_page' => 60 ) + $jung, $vergeben );
+	$mit_bild = tamil_oben_zeigbar( tamil_ids( array( 'posts_per_page' => 60 ) + $jung, $vergeben ) );
 	if ( count( $mit_bild ) < 3 ) {
 		$jung     = array();
 		$archiv   = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );
@@ -323,7 +363,8 @@ function tamil_start_auswahl(): array {
 	}
 	if ( ! $lead ) {
 		$fotos = array_values( array_filter( $mit_bild, static fn( $id ) => ! tamil_bildwahl( $id )['breit'] ) );
-		$lead  = $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_ids( array( 'posts_per_page' => 1 ) )[0] ?? 0 ) );
+		$folge = tamil_hero_folge( $mit_bild );
+		$lead  = $folge && tamil_frisch( $folge[0] ) ? $folge[0] : $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_ids( array( 'posts_per_page' => 1 ) )[0] ?? 0 ) );
 		$frist = 0;
 	}
 	if ( isset( $fest_hero[0] ) ) {
@@ -340,7 +381,7 @@ function tamil_start_auswahl(): array {
 	// gilt), dahinter die neuesten Beiträge mit eigenem Foto. Was im Hero steht, erscheint darunter nicht noch einmal.
 	$hero = $lead ? tamil_plaetze_fuellen(
 		$fest_hero,
-		array_filter( $mit_bild, static fn( $id ) => ! in_array( (int) $id, $fest_hero, true ) && tamil_hero_tauglich( (int) $id ) ),
+		tamil_hero_folge( array_diff( $mit_bild, $fest_hero ) ),
 		// Bei wenigen neuen Beiträgen wird der Hero kürzer, damit darunter drei Top-Meldungen bleiben
 		max( array_key_last( $fest_hero ) + 1, min( TAMIL_HERO_ANZAHL, max( 1, count( $mit_bild ) - 7, min( 3, count( $mit_bild ) - 3 ) ) ) )
 	) : array();

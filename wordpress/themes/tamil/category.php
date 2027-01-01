@@ -36,7 +36,7 @@ if ( 'kino' === $tamil_slug && 1 === $tamil_paged && function_exists( 'tamil_sit
 $tamil_lead  = 0;
 $tamil_seite = array();
 if ( 1 === $tamil_paged && $tamil_ids ) {
-	$tamil_mit_bild = array_values( array_filter( $tamil_ids, 'tamil_bild_zeigbar' ) );
+	$tamil_mit_bild = tamil_oben_zeigbar( $tamil_ids );
 	$tamil_lead     = (int) ( $tamil_mit_bild[0] ?? $tamil_ids[0] );
 	$tamil_rest     = array_values( array_diff( $tamil_ids, array( $tamil_lead ) ) );
 	$tamil_seite    = array_slice( $tamil_rest, 0, 2 );

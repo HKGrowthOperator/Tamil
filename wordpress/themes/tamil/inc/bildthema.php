@@ -51,9 +51,33 @@ function tamil_pool_themen(): array {
 		'bharatanatyam|\btanz'            => array( 'kultur-2.webp', 'kultur-3.webp' ),
 		'\bparai\b'                       => array( 'kultur-4.webp' ),
 		'kino|\bfilm|kollywood'           => array( 'kino-3.webp', 'kino-5.webp', 'kino-7.webp', 'kino-8.webp' ),
-		'konzert|festival|open.air|musik' => array( 'events-4.webp', 'entertainment-1.webp', 'entertainment-2.webp', 'entertainment-3.webp' ),
+		'konzert|festival|open.air|musik|\bchor\b|chöre|\bsing(?:t|en)\b|\blieder' => array( 'events-4.webp', 'entertainment-1.webp', 'entertainment-2.webp', 'entertainment-3.webp' ),
 		'pongal|deepavali|diwali|neujahr' => array( 'kultur-1.webp' ),
 		'\bcaf[eé]|restaurant|imbiss|rezept|\bküche\b|street.?food|kochen|kochkurs' => array( 'kueche-1.webp', 'kueche-2.webp', 'kueche-3.webp', 'kueche-4.webp', 'kueche-5.webp' ),
+	);
+}
+
+/**
+ * Grafiken aus den Tamil Dots für Nachrichten, wenn die neutralen Fotos auf der Seite schon stehen. Kein Symbolbild, sie
+ * zeigen nichts (gebaut mit design/inhalte/bildpool/grafik_bauen.mjs).
+ *
+ * @return array<int,array<string,mixed>> Wie ein Eintrag aus tamil_bildpool(), dazu 'grafik' => true.
+ */
+function tamil_pool_grafiken(): array {
+	return array_map(
+		static fn( int $nr ): array => array(
+			'datei'      => 'grafik-' . $nr . '.webp',
+			'w'          => 960,
+			'h'          => 540,
+			'alt'        => '',
+			'urheber'    => '',
+			'lizenz'     => '',
+			'lizenz_url' => '',
+			'seite'      => '',
+			'fokus'      => '50% 50%',
+			'grafik'     => true,
+		),
+		array( 1, 2, 3 )
 	);
 }
 

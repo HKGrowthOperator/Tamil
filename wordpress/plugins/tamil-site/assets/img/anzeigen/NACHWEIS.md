@@ -13,14 +13,14 @@ Fremde Bilder nur von Wikimedia Commons mit CC0, CC BY oder CC BY-SA; geladen am
 | `production.webp`, `production-600.webp` | „Live mit dir!“ (Production) | A.R. Rahman auf der Bühne | eigenes Archiv tamil.de (Medien-ID 2424 auf dem Testsystem, Beitrag „A.R.Rahman Live mit dir!“, Datei `prototyp/static/img/p9562.jpg`); Urheber unbekannt | **Rechte von KBS zu bestätigen** (`docs/vertrag/zuarbeit-kbs.md`, Nr. 14). Bis dahin Nachweis „Foto: Archiv Tamil.de“ | – |
 | `event.webp`, `event-600.webp` | „Euer Fest im Kalender.“ (Termin einreichen) | Tempelfest am Sri-Kamadchi-Ampal-Tempel in Hamm: Besucher mit Schirmen vor Tempelturm und Festwagen | Rainer Halama | CC BY-SA 2.5, https://creativecommons.org/licenses/by-sa/2.5 | https://commons.wikimedia.org/wiki/File:Hamm_Tempelfest_2118.jpg |
 | `werben.webp`, `werben-600.webp` | „Werben auf Tamil.de“ | Fußgängerzone Gorkistraße in Berlin-Tegel | Fridolin freudenfett | CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0 | https://commons.wikimedia.org/wiki/File:Tegel_Gorkistra%C3%9Fe_Fu%C3%9Fg%C3%A4ngerzone-001.JPG |
-| `whatsapp.webp`, `whatsapp-600.webp` | WhatsApp-Kanal (beide Größen) | Hände mit Smartphone und Kaffeebecher | www.Pixel.la Free Stock Photos | CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/ | https://commons.wikimedia.org/wiki/File:Hands-coffee-smartphone-technology_(23698591814).jpg |
+| `whatsapp.webp`, `whatsapp-600.webp` | WhatsApp-Kanal (beide Größen) | Bahnsteig am Morgen, Menschen von hinten (seit 1.1.2027; das Handyfoto davor stand zugleich als Symbolbild über Nachrichten) | KI-generiert, Tamil.de | – | Quelle: `design/inhalte/bilder-lauf/pool/news/bahnsteig-morgen.jpg` |
 
 Angezeigter Nachweis (wie in `ads.php`):
 
 - Production: „Foto: Archiv Tamil.de“
 - Event: „Foto: Rainer Halama / Wikimedia Commons, CC BY-SA 2.5, zugeschnitten“
 - Werben: „Foto: Fridolin freudenfett / Wikimedia Commons, CC BY-SA 4.0, zugeschnitten“
-- WhatsApp: „Foto: Pixel.la / Wikimedia Commons, CC0, zugeschnitten“ (bei CC0 nicht verlangt, steht trotzdem da)
+- WhatsApp: „Symbolbild: KI-generiert · Tamil.de“
 
 „zugeschnitten“, weil jedes Banner nur einen Ausschnitt des Fotos zeigt (`object-fit: cover`). Dateiseite und
 Lizenz-URL stehen zusätzlich im Code (`quelle`, `lizenz`) und gehen mit der Aktion `tamil_site_bildnachweis` an das

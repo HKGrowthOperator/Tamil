@@ -159,3 +159,12 @@ def test_themen_gelten_in_allen_rubriken(wp_cli, rubrik, titel, erlaubt):
         datei = wp_cli(f"$p = wp_insert_post( array( 'post_title' => '{titel}', 'post_status' => 'publish' ) ); wp_set_object_terms( $p, '{rubrik}', 'category' );"
                        " echo tamil_pool_fuer( $p )['datei']; wp_delete_post( $p, true );")
         assert datei.strip().removesuffix(".webp") in erlaubt, datei
+
+
+def test_nachrichten_wiederholen_kein_foto(wp_cli):
+    """Sind die neutralen Fotos auf der Seite vergeben, kommt eine Grafik; sie trägt keinen Nachweis eines Fotos."""
+    r = _json(wp_cli, "$aus = array(); for ( $i = 0; $i < 6; $i++ ) { $p = wp_insert_post( array( 'post_title' => 'Verein waehlt Vorstand ' . $i, 'post_status' => 'publish' ) );"
+                      " wp_set_object_terms( $p, 'news', 'category' ); $b = tamil_bild( $p ); $aus[] = array( tamil_pool_fuer( $p )['datei'], tamil_bild_nachweis_html( $p ), str_contains( $b, 'Symbolbild' ) ); wp_delete_post( $p, true ); } echo wp_json_encode( $aus );")
+    dateien = [x[0] for x in r]
+    assert sorted(dateien[:2]) == ["allgemein-3.webp", "news-8.webp"] and sorted(dateien[2:5]) == ["grafik-1.webp", "grafik-2.webp", "grafik-3.webp"] and dateien[5].startswith("grafik-")
+    assert all((n == "Grafik: Tamil.de" and not s) if d.startswith("grafik") else ("Foto:" in n and s) for d, n, s in r), r

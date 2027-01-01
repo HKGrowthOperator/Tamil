@@ -68,3 +68,5 @@ nachgestellte Ereignisse, Nachweis „Symbolbild: KI-generiert · Tamil.de“; P
 | `allgemein-1.webp` | alle übrigen | Foto: DXR / Wikimedia Commons, zugeschnitten | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Hauptwache,_Frankfurt,_South_view_20190915_1.jpg |
 | `allgemein-2.webp` | alle übrigen | Foto: Lutz Fischer / Wikimedia Commons, zugeschnitten | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Aarau_Altstadt_Kirche_8941.jpg |
 | `allgemein-3.webp` | alle übrigen | Foto: Björrn Sothmann / Wikimedia Commons, zugeschnitten | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Leuk_20_12_2014_01.jpg |
+
+`grafik-1.webp` bis `grafik-3.webp`: eigene Grafiken aus den Tamil Dots (`design/inhalte/bildpool/grafik_bauen.mjs`), Nachweis „Grafik: Tamil.de“.
