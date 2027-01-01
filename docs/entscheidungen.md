@@ -14,6 +14,13 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   von Vereinen, Veranstaltern und direkt gelesene Feeds zählen wie bisher für sich. Jetzt nennt die Recherche je weiterer Quelle ein eigenes wörtliches Stück
   (`weitere_fundstellen`, Datenbank V23). Strenger als vorher: Jede Zahl der Aussage muss dann in dieser Quelle selbst
   stehen. Zitate mit „[…]“ werden auf das längste Stück gekürzt, wenn jedes Stück wörtlich im selben Dokument steht.
+- **Gegenprüfung derselben Nacht, strenger gezählt.** Eine zweite Quelle zählt nur, wenn ihr Stück von der Aussage
+  handelt (gemeinsames tragendes Wort oder Zahl, ein Ort allein reicht nicht; keine Verneinung gegen die Aussage) und
+  jedes der beiden Häuser die Zahlen der Aussage selbst nennt. Häuser zählen zusammen als eines, wenn der halbe Text
+  wörtlich gleich ist (dpa, Schwesterblätter) oder eines sich auf das andere beruft („Wie die WAZ berichtet“). Folge:
+  Eine Agenturmeldung in zwei Zeitungen reicht nicht mehr, auch wenn sie das bis dahin tat.
+- **Heikel über alle Prüfrunden.** Sagt die zweite KI in einer Runde „unklar“ oder „ja“, bleibt der Beitrag beim
+  Menschen, auch wenn sie nach der Überarbeitung „nein“ sagt. Die Wortliste kennt 25 der 26 Titel der Gegenprüfung.
 - **Suche nach der zweiten Quelle.** Gesucht wurde mit sechs Wörtern der eigenen Überschrift, das findet fast nur den
   eigenen Artikel. Jetzt kommt eine breite Anfrage dazu („Tamilen … Ort“, sieben Tage), in der Google-Ausgabe des
   Landes (DE, AT, CH), die passendsten Treffer zuerst. Dafür prüft der Abgleich strenger: Der Ortsname zählt nicht mehr

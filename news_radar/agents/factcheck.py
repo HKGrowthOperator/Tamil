@@ -78,12 +78,21 @@ _HEIKEL_RE = re.compile(
     r"kandidier\w*|spitzenkandidat\w*|listenplatz|stichwahl\w*|in den (?:stadt|gemeinde|kreis|bezirks)rat gewählt|"
     r"(?:kommunal|gemeinde|gemeinderats|stadtrats|bürgermeister|oberbürgermeister|landrats|bezirks|"
     r"integrationsrats|ausländerbeirats|europa|präsidentschafts|parlaments|nationalrats|regierungsrats)wahl\w*|glp|"
+    # 02.01.2027: 21 von 26 neuen heiklen Titeln der Gegenprüfung kannte die Liste nicht
+    r"ertrank\w*|krebserkrank\w*|krebskrank\w*|an krebs|massengr[aä]b\w*|jugendamt\w*|inobhutnahme\w*|angefahren|"
+    r"suspendiert\w*|brandnacht|brandopfer\w*|beleidig\w*|zerstritten\w*|rücktritt\w*|ausreise|insolvent\w*|"
+    r"hygienem[aä]ng\w*|kasten(?:denken|wesen|system|diskriminierung)|referendum\w*|schwer(?:st)? verletzt\w*|"
+    r"hundebiss\w*|kinderarbeit|ausbeut\w*|ausgebeutet\w*|alkohol(?:sucht|iker\w*|problem\w*|missbrauch| in der| am steuer)|"
+    r"sexuell\w*|unterschlag\w*|demenz\w*|schlaganfall\w*|herzinfarkt\w*|zwangsräumung\w*|räumungsklage\w*|"
+    r"spaltung|arbeitsverbot\w*|lohnraub|dumpingl[oö]hn\w*|"
     r"afd|cdu|csu|spd|fdp|svp|fpö|övp|spö|bjp|dmk|aiadmk|tvk)\b", re.I)
 # Dasselbe, aber auch übliche Filmhandlung: zählt nicht bei Beiträgen der Rubrik Kino („jagt einen Drogenboss“). Trifft
 # es einen Schauspieler wirklich, stehen Polizei, Gericht oder Festnahme mit im Text und greifen weiter.
 _TAT_RE = re.compile(
     r"\b(?:mord(?:e|es|fall|anklage|versuch|verdacht)?|ermordet\w*|mörder\w*|erschossen\w*|leiche[n]?|erpress\w*|"
     r"menschenhandel\w*|drogen\w*|schutzgeld\w*|terror\w*|überfall(?:en)?|überfällt|raubüberf\w*|einbruch|einbrüche|"
+    r"leblos\w*|verschwunden\w*|entführ\w*|geisel\w*|explosion\w*|\w+explosion|bomben?(?:drohung|alarm|anschlag|fund|entschärfung)?|vergiftet\w*|ehrenmord\w*|amok\w*|"
+    r"obduktion\w*|stalk\w*|"
     r"einbrecher\w*|eingebrochen|diebstahl\w*|gestohlen\w*|geldwäsche\w*|lebensgefahr\w*|"
     r"(?:fällt|fiel|stürzt|stürzte) (?:[\w()]+ ){0,4}(?:vom|aus|in die tiefe))\b", re.I)
 # Tamil hängt Endungen an: Wortanfänge für Mullivaikkal, Völkermord, Heldengedenktag
@@ -126,12 +135,52 @@ def _merkmale(doc: SourceDocument) -> set[str]:
     return out or {doc.url or doc.doc_key}
 
 
+_BERUFUNG = (r"\b(?:wie|laut|nach (?:angaben|informationen|berichten?|recherchen)|zufolge|bericht\w*|meldet\w*|"
+             r"schreibt|zuerst|according to|reports?|reported)\b")
+
+
+def _beruft_sich(doc: SourceDocument, anderes: SourceDocument) -> bool:
+    """„Wie die WAZ berichtet, …“: Das Dokument gibt das andere Haus wieder und ist keine eigene Quelle."""
+    for name in _merkmale(anderes) - _merkmale(doc):
+        kurz = re.sub(r"\.[a-z]{2,4}(?:\.[a-z]{2})?$", "", name)
+        if len(kurz) < 3:
+            continue
+        for m in re.finditer(rf"(?<!\w){re.escape(kurz)}(?!\w)", doc.text or "", re.I):
+            if m.group(0)[0].isupper() and re.search(
+                    _BERUFUNG, doc.text[max(0, m.start() - 50):m.start()] + " " + doc.text[m.end():m.end() + 50], re.I):
+                return True
+    return False
+
+
+_KETTE = 5  # Wörter je Kette beim Textvergleich
+
+
+def _ketten(doc: SourceDocument) -> set[tuple[str, ...]]:
+    worte = re.findall(r"\w+", _norm(doc.text))
+    return {tuple(worte[i:i + _KETTE]) for i in range(len(worte) - _KETTE + 1)}
+
+
+def _gleicher_text(a: set, b: set) -> bool:
+    """Dieselbe Agenturmeldung oder derselbe Artikel im Schwesterblatt: Die Hälfte des kürzeren Textes steht
+    wörtlich auch im anderen."""
+    return min(len(a), len(b)) >= 8 and len(a & b) * 2 >= min(len(a), len(b))
+
+
 def verlage(docs) -> int:
-    """Zahl der verschiedenen Häuser. Derselbe Verlag zählt einmal, auch wenn ein Weg ihn „WDR“ und ein anderer
-    „wdr.de“ nennt – sonst wäre ein einziger Artikel schon seine eigene zweite Quelle (01.01.2027)."""
+    """Zahl der unabhängigen Häuser. Derselbe Verlag zählt einmal, auch wenn ein Weg ihn „WDR“ und ein anderer
+    „wdr.de“ nennt – sonst wäre ein einziger Artikel schon seine eigene zweite Quelle (01.01.2027). Ebenso zusammen
+    zählen seit 02.01.2027 Häuser mit demselben Text (dpa) und ein Bericht, der sich auf das andere Haus beruft."""
+    docs = list(docs)
+    ketten = [_ketten(d) for d in docs]
+    gruppe = list(range(len(docs)))
+    for i, a in enumerate(docs):
+        for j in range(i):
+            if gruppe[i] != gruppe[j] and (_gleicher_text(ketten[i], ketten[j]) or _beruft_sich(a, docs[j])
+                                           or _beruft_sich(docs[j], a)):
+                gruppe = [gruppe[j] if g == gruppe[i] else g for g in gruppe]
     haeuser: list[set[str]] = []
-    for doc in docs:
-        m = _merkmale(doc)
+    for doc, g in zip(docs, gruppe):
+        m = _merkmale(doc) | {f"gruppe:{g}"}
         gleich = [h for h in haeuser if h & m]
         haeuser = [h for h in haeuser if not h & m] + [m.union(*gleich)]
     return len(haeuser)
@@ -167,10 +216,45 @@ def _wortlaut(claim: Claim, docs: dict[str, SourceDocument]) -> Claim:
 
 
 def _mit_eigener_stelle(claim: Claim, doc: SourceDocument) -> bool:
-    """Ein weiteres Haus schreibt dasselbe mit eigenen Worten: Es zählt mit einem eigenen wörtlichen Stück, und jede
-    Zahl der Aussage muss dann in diesem Dokument selbst stehen."""
-    return any(f.quelle == doc.doc_key and fundstelle_belegt(claim.model_copy(update={"fundstelle": f.stelle}), doc)
-               for f in claim.weitere_fundstellen) and zahlen_belegt(claim, [doc])
+    """Ein weiteres Haus schreibt dasselbe mit eigenen Worten: Es zählt mit einem eigenen wörtlichen Stück, das von
+    der Aussage handelt."""
+    return any(f.quelle == doc.doc_key and _handelt_davon(claim, f.stelle)
+               and fundstelle_belegt(claim.model_copy(update={"fundstelle": f.stelle}), doc)
+               for f in claim.weitere_fundstellen)
+
+
+# Wörter, die in fast jeder Meldung stehen: Sie zeigen nicht, dass zwei Sätze von derselben Sache handeln
+_ALLERWELT = {w[:5] for w in (
+    "tamil tamilisch verein stadt gemeinde gemeinschaft menschen leute personen jahre jahr heute gestern morgen woche "
+    "deutschland deutsch schweiz österreich österreichisch lanka haben hatte wurde wurden werden worden sind waren sein "
+    "seine seiner ihre ihrer einen einer eine eines dieser diese dieses dann nach auch nicht noch mehr viele vielen alle "
+    "allen beim über unter zwischen gegen ohne durch damit dass soll sollen kann können will wollen muss müssen sagte "
+    "sagt teilte mitteilte gibt samstag sonntag montag dienstag mittwoch donnerstag freitag dort hier with from that "
+    "this have been were their").split()} | {w[:5] for w in dates.MONTHS}
+
+
+_VERNEINT_RE = re.compile(r"\b(?:nicht|kein\w*|nie|abgesagt|abgelehnt|lehnt\w*|fiel\w* aus|fällt aus|entfällt|verschoben|"
+                          r"not|never|cancel\w*|reject\w*)\b", re.I)
+
+
+def _tragende(text: str) -> set[str]:
+    orte = {m.group(1).lower()[:5] for m in re.finditer(r"\b(?:in|aus|bei|nach|im|at)\s+([A-ZÄÖÜ]\w+)", text or "")}
+    worte = {w[:5] for w in re.findall(r"[^\W\d_]{4,}", _norm(text))}
+    return worte - _ALLERWELT - orte
+
+
+def _handelt_davon(claim: Claim, stelle: str) -> bool:
+    """Teilt das Stück ein tragendes Wort oder eine Zahl mit der Aussage oder ihrer ersten Fundstelle? „Es gab Reis und
+    Curry“ belegt nicht, dass die Stadt die Halle kündigt. Ein Ort allein reicht nicht; bei Zeitangaben zählen auch
+    Monat und Wochentag."""
+    aussage = f"{claim.aussage}. {claim.fundstelle}"
+    if bool(_VERNEINT_RE.search(stelle)) != bool(_VERNEINT_RE.search(aussage)):
+        return False  # „fiel aus“ stützt nicht „fand statt“
+    if _tragende(aussage) & _tragende(stelle) or _ziffern(claim.aussage) & _ziffern_gelesen(stelle):
+        return True
+    zeiten = rf"\b(?:{dates.MONTH_RE}|(?:mon|diens|donners|frei|sams|sonn)tag|mittwoch|sonnabend)\w*"
+    return claim.art == "wann" and bool({m.lower()[:4] for m in re.findall(zeiten, _norm(aussage))}
+                                        & {m.lower()[:4] for m in re.findall(zeiten, _norm(stelle))})
 
 
 def fundstelle_belegt(claim: Claim, doc: SourceDocument) -> bool:
@@ -285,7 +369,8 @@ def support(claim: Claim, docs: dict[str, SourceDocument], widerspruch_ids: set[
         return "unbestaetigt"  # Zahl der Aussage in keinem gelesenen Dokument: erfunden oder falsch übernommen
     if any(d.primaer for d in inhalt):
         return "bestaetigt"
-    if verlage(inhalt) >= 2:
+    # Jedes Haus muss die Zahlen der Aussage selbst nennen: „Viele Gäste kamen“ stützt „500 Gäste“ nicht
+    if verlage([d for d in inhalt if zahlen_belegt(claim, [d])]) >= 2:
         return "bestaetigt"
     if inhalt:
         return "einzelquelle"

@@ -52,6 +52,34 @@ def test_die_zahl_muss_auch_in_der_zweiten_quelle_stehen():
     assert _gate(c).claims[0].support == "einzelquelle"
 
 
+# ---- Gegenprüfung vom 02.01.2027: Das zählte fälschlich als bestätigt ----
+
+FEST_A = _doc("Q1", "waz", "Am Samstag feierte der Kulturverein in Hamm sein Jubiläum. Viele Gäste kamen in die Halle.")
+FEST_B = _doc("Q2", "wdr", "In Hamm hat der Kulturverein am Samstag gefeiert. 500 Gäste waren in der Halle dabei. Es gab Reis und Curry.")
+DPA = ("Hamm (dpa) - Der tamilische Kulturverein hat am Samstag in Hamm ein neues Haus eröffnet. Rund 300 Menschen kamen "
+       "zur Feier, wie der Verein mitteilte.")
+
+
+@pytest.mark.parametrize("aussage, stelle, zweite, docs", [
+    ("500 Gäste kamen zum Fest.", "Viele Gäste kamen in die Halle", "500 Gäste waren in der Halle dabei", [FEST_A, FEST_B]),
+    ("Die Stadt kündigt dem Verein die Halle.", "Viele Gäste kamen in die Halle", "Es gab Reis und Curry", [FEST_A, FEST_B]),
+    ("Der Kulturverein feierte in Hamm.", "feierte der Kulturverein in Hamm", "feierte der Kulturverein am Samstag in Hamm",
+     [FEST_A, _doc("Q2", "derwesten", "Wie die WAZ berichtet, feierte der Kulturverein am Samstag in Hamm.")]),
+    ("Der Kulturverein hat ein neues Haus eröffnet.", "ein neues Haus eröffnet", "ein neues Haus eröffnet",
+     [_doc("Q1", "waz", DPA), _doc("Q2", "rp-online", DPA)]),
+    ("Der Kulturverein feierte am Samstag in Hamm.", "feierte der Kulturverein in Hamm", "Das Fest des Kulturvereins am Samstag in Hamm fiel aus",
+     [FEST_A, _doc("Q2", "wdr", "Das Fest des Kulturvereins am Samstag in Hamm fiel aus, sagt die Stadt.")]),
+], ids=["zahl_nur_in_einer", "stueck_passt_nicht", "beruft_sich", "dpa", "gegenteil"])
+def test_keine_unabhaengige_zweite_quelle(aussage, stelle, zweite, docs):
+    assert _gate(_claim(aussage, stelle, (("Q2", zweite),)), docs).claims[0].support == "einzelquelle"
+
+
+def test_eigene_worte_zaehlen_weiter():
+    c = _claim("Der Kulturverein feierte am Samstag in Hamm.", "feierte der Kulturverein in Hamm",
+               (("Q2", "In Hamm hat der Kulturverein am Samstag gefeiert"),))
+    assert _gate(c, [FEST_A, FEST_B]).ok
+
+
 def test_dasselbe_haus_zaehlt_weiter_nur_einmal():
     assert not _gate(_claim(), [DOCS[0], _doc("Q2", "wa", WDR)]).ok
 

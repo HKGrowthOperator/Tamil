@@ -36,6 +36,19 @@ def test_neue_themen_in_der_liste(text):
     assert sensibel_treffer(text)
 
 
+@pytest.mark.parametrize("text", [  # Gegenprüfung vom 02.01.2027: 21 von 26 neuen Titeln gingen an der Liste vorbei
+    "Tamilischer Rentner leblos in Wohnung entdeckt", "Tamilische Studentin seit Dienstag verschwunden",
+    "Fahrgast beleidigt Tamilin in der S-Bahn", "Sri Lanka: Massengrab in Chemmani geöffnet", "Tamilischer Lehrer suspendiert",
+    "Familie aus Jaffna bekommt Bescheid: Ausreise bis März", "Hygienemängel: Stadt schließt Restaurant in Essen",
+    "Junge tamilische Mutter spricht über ihre Krebserkrankung", "Zwölfjähriger ertrank im Baggersee",
+    "Gasexplosion in Mehrfamilienhaus", "Tamilischer Taxifahrer angefahren", "Jugendamt nimmt tamilische Kinder in Obhut",
+    "Kinderarbeit bei Gewürzhändler vermutet", "Ausgebeutet in der Küche", "Kastendenken in der Diaspora",
+    "Priester schwer verletzt", "Referendum über unabhängigen Staat",
+])
+def test_titel_der_gegenpruefung(text):
+    assert sensibel_treffer(text)
+
+
 def test_filmhandlung_ist_kein_verbrechen():
     handlung = "Ein Koch jagt einen Drogenboss und klärt den Mord an seinem Bruder auf"
     assert sensibel_treffer(handlung) and sensibel_treffer(handlung, "news")
@@ -51,6 +64,7 @@ def test_filmhandlung_ist_kein_verbrechen():
     "Brandneuer Film", "Ein Reisgericht für sechs Personen",
     "Der Streit ums beste Biryani", "Kandidatin bei The Voice singt auf Tamil", "Trauung im Tempel",
     "Der Preis fällt von 20 auf 10 Euro", "Abschiedskonzert von Ilaiyaraaja", "Der Gewinner fällt auf",
+    "Alkoholfreie Drinks zur tamilischen Hochzeit", "Bombenstimmung beim Tamil Street Festival",
 ])
 def test_harmloses_bleibt_frei(text):
     assert sensibel_treffer(text) == ""
