@@ -129,9 +129,9 @@ while ( have_posts() ) :
 					<div class="teilen__zeile">
 						<a class="knopf" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'WhatsApp', 'tamil' ); ?></a>
 						<?php foreach ( $tamil_teilen as [ $tamil_name, $tamil_href ] ) : ?>
-							<a class="knopf knopf-leise" href="<?php echo esc_url( $tamil_href ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_name ); ?></a>
+							<a class="knopf knopf-leise" data-dienst href="<?php echo esc_url( $tamil_href ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_name ); ?></a>
 						<?php endforeach; ?>
-						<a class="knopf knopf-leise" href="<?php echo esc_url( 'mailto:?subject=' . rawurlencode( $tamil_titel ) . '&body=' . rawurlencode( $tamil_url ), array( 'mailto' ) ); ?>"><?php esc_html_e( 'E-Mail', 'tamil' ); ?></a>
+						<a class="knopf knopf-leise" data-dienst href="<?php echo esc_url( 'mailto:?subject=' . rawurlencode( $tamil_titel ) . '&body=' . rawurlencode( $tamil_url ), array( 'mailto' ) ); ?>"><?php esc_html_e( 'E-Mail', 'tamil' ); ?></a>
 						<button type="button" class="knopf knopf-leise" data-copy="<?php echo esc_attr( $tamil_url ); ?>"><?php esc_html_e( 'Link kopieren', 'tamil' ); ?></button>
 						<?php // Auswahl des Handys (Instagram, Signal, Nachrichten …); app.js blendet den Knopf ein, wo es sie gibt ?>
 						<button type="button" class="knopf knopf-leise" data-teilen="<?php echo esc_attr( $tamil_url ); ?>" data-titel="<?php echo esc_attr( $tamil_titel ); ?>" hidden><?php esc_html_e( 'Andere App', 'tamil' ); ?></button>

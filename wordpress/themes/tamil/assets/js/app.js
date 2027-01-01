@@ -286,10 +286,11 @@
     });
   });
 
-  // Teilen über die Auswahl des Handys; am Rechner bleibt der Knopf weg
+  // Teilen über die Auswahl des Handys; sie ersetzt die einzelnen Dienste außer WhatsApp. Am Rechner bleibt der Knopf weg
   $$("[data-teilen]").forEach(function (btn) {
     if (!navigator.share || !window.matchMedia("(pointer: coarse)").matches) return;
     btn.hidden = false;
+    $$("[data-dienst]", btn.parentNode).forEach(function (d) { d.hidden = true; });
     btn.addEventListener("click", function () {
       navigator.share({ title: btn.getAttribute("data-titel"), url: btn.getAttribute("data-teilen") }).catch(function () {});
     });

@@ -205,3 +205,34 @@ function tamil_site_kalender_ausliefern(): void {
 	exit;
 }
 add_action( 'template_redirect', 'tamil_site_kalender_ausliefern', 2 );
+
+/* ---- RSS: Beitragsbild je Eintrag ------------------------------------------------------------- */
+
+/**
+ * Namensraum für media:content.
+ */
+function tamil_site_feed_namensraum(): void {
+	echo 'xmlns:media="http://search.yahoo.com/mrss/"' . "\n\t";
+}
+add_action( 'rss2_ns', 'tamil_site_feed_namensraum' );
+
+/**
+ * Beitragsbild mit Nachweis in jeden Eintrag: Nachrichten-Apps und Werkzeuge, die aus dem Feed posten, zeigen es an.
+ */
+function tamil_site_feed_bild(): void {
+	$bild_id = (int) get_post_thumbnail_id();
+	$bild    = $bild_id && ! post_password_required() ? wp_get_attachment_image_src( $bild_id, 'large' ) : false;
+	if ( ! $bild ) {
+		return;
+	}
+	$nachweis = trim( (string) get_post_meta( (int) get_the_ID(), 'bild_credit', true ) );
+	printf(
+		"\t\t<media:content url=\"%1\$s\" medium=\"image\">%2\$s</media:content>\n",
+		esc_url( $bild[0] ),
+		'' !== $nachweis ? '<media:credit>' . esc_html( ent2ncr( wp_strip_all_tags( $nachweis ) ) ) . '</media:credit>' : ''
+	);
+}
+add_action( 'rss2_item', 'tamil_site_feed_bild' );
+
+// Kommentare gibt es auf der Website nicht, ihr Feed muss nicht im Seitenkopf stehen
+add_filter( 'feed_links_show_comments_feed', '__return_false' );

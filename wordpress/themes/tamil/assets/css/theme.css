@@ -1188,13 +1188,15 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .quelle a { color: var(--rot); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .schlagworte { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 16px; font-size: 15px; }
 .schlagworte__titel { color: var(--leise); font-size: 13px; font-weight: 600; }
-.schlagworte a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
+.schlagworte a { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; }
 .schlagworte a:hover { color: var(--rot); }
 /* Teilen (N-10): eine Knopfzeile, WhatsApp gefüllt, die übrigen Wege als leise Knöpfe gleicher Höhe; bricht am Handy
    in Zeilen um, die Knöpfe füllen jede Zeile (keine ungleichen Lücken) */
 .teilen { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--linie-stark); }
 .teilen__zeile { display: flex; flex-wrap: wrap; gap: 8px; }
 .teilen__zeile .knopf { flex: 1 1 auto; min-height: 44px; padding: 0 16px; font-size: 15px; }
+.teilen__zeile:has([data-dienst][hidden]) .knopf { padding-inline: 10px; } /* drei Knöpfe in einer Zeile */
+.teilen__zeile [hidden] { display: none; }
 @media (min-width: 600px) {
   /* alle sechs Wege in einer Zeile der 560 px breiten Textspalte */
   .teilen__zeile { gap: 6px; }

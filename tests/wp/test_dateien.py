@@ -78,3 +78,12 @@ def test_news_sitemap_in_robots_nur_im_echtbetrieb(wp, wp_cli):
             "echo tamil_site_news_sitemap_robots( \"User-agent: *\\n\", true ) . '|' . tamil_site_news_sitemap_robots( 'x', false );")
     an, aus = wp_cli(code).split("|")
     assert an.endswith("/news-sitemap.xml\n") and aus == "x"
+
+
+def test_feed_mit_bild(wp):
+    import xml.etree.ElementTree as ET
+
+    wurzel = ET.fromstring(wp.get("/feed/").content)
+    bilder = wurzel.findall(".//item/{http://search.yahoo.com/mrss/}content")
+    assert bilder and all(b.get("url").startswith("http") for b in bilder)
+    assert "/comments/feed/" not in wp.get("/").text
