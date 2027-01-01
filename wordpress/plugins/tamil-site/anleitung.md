@@ -11,6 +11,7 @@ wird nur, was ihr speichert.
 | Bildausschnitt | Im Editor rechts „Bildausschnitt“: ins Beitragsbild klicken | Der gewählte Punkt (etwa ein Gesicht) bleibt in jeder Karte und im Bild zum Weitersagen zu sehen; gilt sofort |
 | Entwurf zeigen | Im Editor rechts „Entwurf per Link zeigen“ → „Link erstellen“ | Link zum Verschicken: Der Empfänger liest den Entwurf ohne WordPress-Zugang. Gilt sieben Tage, lässt sich sperren, führt nach dem Erscheinen zum Artikel |
 | Fotos hochladen | wie immer | Der genaue Aufnahmeort (Handyfotos) wird automatisch aus der Datei gelöscht. Steht der Fotograf in der Datei, trägt WordPress „Foto: Name“ als Beschriftung ein; bitte prüfen |
+| Viele Fotos zeigen | Im Text den Block „Galerie“ einfügen | Raster mit zwei oder drei Fotos nebeneinander. Leser tippen ein Foto an und wischen durch alle, groß und ungeschnitten |
 | Schlagwörter | Im Editor unter der Prüfliste zum Anklicken; für alte Beiträge: Beiträge → Schlagwörter ergänzen | Vorgeschlagen werden nur vorhandene Schlagwörter, die im Text stehen |
 | Video, Instagram-Beitrag, Karte einfügen | Im Text: Link auf eine eigene Zeile oder den Code des Anbieters als HTML | Erscheint als roter Kasten mit Knopf. Erst nach dem Klick gehen Daten an den Anbieter |
 | Ältere Beiträge verlinken | Im Editor unter der Prüfliste, „In den Text setzen“ | Bis zu drei passende Beiträge, die noch nicht verlinkt sind; der Klick setzt „Mehr dazu: …“ hinter den passenden Absatz. Vergangene Termine und alte Kinolisten werden nicht vorgeschlagen |

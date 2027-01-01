@@ -45,6 +45,19 @@ function tamil_enqueue(): void {
 		);
 		wp_add_inline_script( 'tamil-suche', 'var tamilSuche=' . wp_json_encode( rest_url( 'tamil-site/v1/suche' ) ) . ';', 'before' );
 	}
+	// Fotos im Artikel groß ansehen
+	if ( is_singular( 'post' ) && preg_match( '/<img\b|\[gallery\b/', (string) get_post_field( 'post_content', get_queried_object_id() ) ) ) {
+		wp_enqueue_script(
+			'tamil-bilder',
+			TAMIL_THEME_URI . '/assets/js/bilder.js',
+			array(),
+			tamil_asset_version( 'assets/js/bilder.js' ),
+			array(
+				'strategy'  => 'defer',
+				'in_footer' => true,
+			)
+		);
+	}
 	// Hero der Startseite (template-parts/home/hero.php): Wechsel, Anhalten, Striche
 	if ( is_front_page() && ! is_paged() ) {
 		wp_enqueue_script(

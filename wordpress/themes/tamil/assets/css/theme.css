@@ -1137,6 +1137,17 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 }
 .inhalt .gallery > br { display: none; }
 .inhalt .blocks-gallery-item figcaption, .inhalt .gallery-caption { margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--leise); }
+/* Galerie-Block von heute: WordPress rechnet Breiten für eine Flex-Reihe (im Raster wurden daraus Briefmarken) und legt
+   die Unterschrift als Schleier über das Foto */
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image:not(#individual-image) { display: block; width: 100%; margin: 0; }
+.inhalt .wp-block-gallery.has-nested-images figure.wp-block-image:has(figcaption)::before { content: none; }
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image :is(img, a, .bild-auf) { width: 100%; }
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image img { height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-klein); }
+.inhalt .wp-block-gallery.has-nested-images.has-nested-images figure.wp-block-image figcaption.wp-element-caption {
+  position: static; max-height: none; margin: 4px 0 0; padding: 0; overflow: visible; background: none; color: var(--leise); font-size: 14px; line-height: 1.4;
+  text-align: left; text-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; -webkit-mask-image: none; mask-image: none;
+}
+.inhalt .wp-block-gallery > figcaption { grid-column: 1 / -1; }
 @media (min-width: 600px) {
   .inhalt .blocks-gallery-grid, .inhalt .wp-block-gallery:not(:has(> .blocks-gallery-grid)), .inhalt .gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
@@ -2750,3 +2761,32 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 
 /* „Weitere Meldungen“ am Desktop: 20 px unter der Überschrift wie in allen Blöcken, vorher 40 (4.5.0) */
 @media (min-width: 1024px) { .oben .meldungen .neben.karten.top__weitere { margin-top: 20px; } }
+
+/* Fotos im Artikel groß ansehen (4.6.0, assets/js/bilder.js): Bild ganz auf Schwarz, weitere daneben zum Wischen */
+.inhalt .bild-auf { display: block; width: fit-content; max-width: 100%; margin: 0; padding: 0; border: 0; border-radius: var(--radius-klein); background: none; cursor: zoom-in; }
+.inhalt :is(.blocks-gallery-item, .gallery-item, .wp-block-gallery) .bild-auf { width: 100%; }
+.foto-offen { overflow: hidden; }
+.foto-feld { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; }
+.foto-feld[open] { display: flex; flex-direction: column; }
+.foto-feld::backdrop { background: #000; }
+.foto-feld__leiste { display: flex; flex: none; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); font-size: 15px; }
+.foto-feld button { font: inherit; color: #fff; background: none; border: 0; cursor: pointer; }
+.foto-feld__zu { min-height: 44px; margin-right: -12px; padding: 0 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.foto-feld__bahn { display: flex; flex: 1; min-height: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.foto-feld__bahn::-webkit-scrollbar { display: none; }
+.foto-feld__bahn > figure { display: flex; flex: 0 0 100%; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-width: 0; margin: 0; padding: 0 0 max(24px, env(safe-area-inset-bottom)); scroll-snap-align: start; scroll-snap-stop: always; }
+.foto-feld__bahn img { display: block; min-height: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
+.foto-feld__bahn figcaption { flex: none; max-width: 42em; padding: 0 16px; font-size: 15px; line-height: 1.4; text-align: center; }
+.foto-feld :focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.foto-feld__bahn:focus-visible { outline: 0; } /* füllt das Fenster, ein Rahmen sagte nichts */
+.foto-feld__blatt { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .foto-feld__blatt { display: block; position: absolute; top: 50%; width: 56px; height: 72px; margin-top: -36px; }
+  .foto-feld__blatt--zurueck { left: 8px; }
+  .foto-feld__blatt--weiter { right: 8px; }
+  .foto-feld__blatt::before { content: ""; display: block; width: 16px; height: 16px; margin: auto; border: solid #fff; border-width: 3px 3px 0 0; transform: rotate(45deg); }
+  .foto-feld__blatt--zurueck::before { transform: rotate(-135deg); }
+  .foto-feld__blatt:disabled { opacity: 0.25; cursor: default; }
+  .foto-feld--eins .foto-feld__blatt { display: none; }
+  .foto-feld:not(.foto-feld--eins) .foto-feld__bahn > figure { padding-inline: 72px; }
+}
