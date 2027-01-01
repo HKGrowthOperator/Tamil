@@ -6,8 +6,9 @@ verworfen, obwohl die meisten Meldungen aus dem DACH-Raum so gefunden werden. Hi
 Verlag ihn selbst für Programme veröffentlicht:
 
   1. News-Sitemap laut robots.txt des Verlags (Titel und Adresse der letzten Tage)
-  2. RSS-/Atom-Feeds, auf die die Startseite verweist
-  3. Suche der WordPress-Schnittstelle, wenn die Seite WordPress ist
+  2. Startseite: Link mit demselben Titel
+  3. RSS-/Atom-Feeds, auf die die Startseite verweist
+  4. Suche der WordPress-Schnittstelle, wenn die Seite WordPress ist
 
 Übernommen wird nur ein Artikel mit demselben Titel auf einer Adresse des Verlags, die dessen robots.txt erlaubt. Gelesen
 wird über net.safe_get, höchstens MAX_ABRUFE Seiten und MAX_SEKUNDEN je Treffer. Keine sozialen Netzwerke, keine Quellen
@@ -45,6 +46,9 @@ _LOC_RE = re.compile(r"<loc>(?:\s{0,20}<!\[CDATA\[)?([^<\]]{1,2000})(?:\]\]>\s{0
 _TITEL_RE = re.compile(r"<news:title>(.{1,1000}?)</news:title>", re.S | re.I)
 _CDATA_RE = re.compile(r"<!\[CDATA\[|\]\]>")
 _LINK_RE = re.compile(r"<link\b[^>]{0,600}>", re.I)
+_ANKER_RE = re.compile(r"<a\b([^>]{0,600})>(.{0,1500}?)</a>", re.S | re.I)
+_HREF_RE = re.compile(r"""\bhref\s*=\s*["']([^"']{1,2000})["']""", re.I)
+_TITLE_RE = re.compile(r"""\btitle\s*=\s*["']([^"']{1,500})["']""", re.I)
 _ATTR_RE = re.compile(r"""\b(rel|type|href)\s*=\s*["']([^"']*)["']""", re.I)
 _UMLAUT = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 
@@ -152,6 +156,21 @@ class _Suche:
                         return url
         return ""
 
+    def in_startseite(self, startseite: str, titel: str) -> str:
+        """Lokalzeitungen zeigen ihre Meldungen selbst auf der Startseite: Link mit diesem Titel (Text, title-Angabe oder
+        Adresse). Kostet keinen weiteren Abruf."""
+        for attr, text in _ANKER_RE.findall(startseite[:1_500_000]):
+            ziel = _HREF_RE.search(attr)
+            if not ziel:
+                continue
+            url = urljoin(self.basis + "/", html.unescape(ziel.group(1).strip())).split("#")[0]
+            name = _TITLE_RE.search(attr)
+            namen = [clean_text(text), clean_text(html.unescape(name.group(1))) if name else ""]
+            if len(urlsplit(url).path) > 1 and (any(n and titel_gleich(titel, n) for n in namen) or adresse_passt(url, titel)):
+                if self.treffer(url):
+                    return url
+        return ""
+
     def in_feeds(self, startseite: str, titel: str) -> str:
         import feedparser
 
@@ -197,7 +216,7 @@ def artikel_finden(ctx: Kontext, startseite: str, titel: str) -> str:
     if url:
         return url
     seite = s.holen(s.basis + "/")
-    return s.in_feeds(seite, titel) or s.in_wordpress(seite, titel)
+    return s.in_startseite(seite, titel) or s.in_feeds(seite, titel) or s.in_wordpress(seite, titel)
 
 
 def aufloesen(ctx: Kontext, story_id: int, doc: SourceDocument, primaer_hosts: set[str], paywall: set[str],

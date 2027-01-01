@@ -71,6 +71,11 @@ START_RSS = '<html><head><link rel="alternate" type="application/rss+xml" href="
     ("wordpress", {"https://www.wdr.de/": "<link href='/wp-content/x.css'>",
                    "https://www.wdr.de/wp-json/wp/v2/posts?search=tamilischer+verein+in+k%C3%B6ln+gewinnt+integrationspreis"
                    "&per_page=5&_fields=link,title": '[{"link": "%s", "title": {"rendered": "%s"}}]' % (URL, TITEL)}, URL),
+    ("startseite", {"https://www.wdr.de/": f'<a href="/">{TITEL}</a><a href="/anderes">Stau auf der A3 löst sich langsam auf</a>'
+                                           f'<a class="t" href="{URL}#k"><span>Köln</span> <h3>{TITEL}</h3><p>Die Jury lobte.</p></a>'}, URL),
+    ("startseite_nur_bild", {"https://www.wdr.de/": f'<a title="{TITEL}" href="{URL}"><img src="x.jpg"></a>'}, URL),
+    ("startseite_fremd", {"https://www.wdr.de/": f'<a href="https://boese.example/x">{TITEL}</a>'}, ""),
+    ("startseite_gesperrt", {"https://www.wdr.de/robots.txt": ROBOTS, "https://www.wdr.de/": f'<a href="/intern/x">{TITEL}</a>'}, ""),
     ("fremde_adresse", {"https://www.wdr.de/": START_RSS,
                         "https://www.wdr.de/feed/": RSS.format(titel=TITEL, url="https://boese.example/x")}, ""),
     ("robots_verbietet", {"https://www.wdr.de/robots.txt": "User-agent: *\nDisallow: /nachrichten/\n"
