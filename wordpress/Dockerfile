@@ -77,7 +77,7 @@ RUN a2enmod remoteip \
     && a2enconf remoteip
 
 # Apache: Datenbank-Ordner und eingesandte Bilder (Plugin tamil-site) nie ausliefern, in Uploads kein PHP ausführen,
-# Server-Version nicht verraten
+# Server-Version und Version von WordPress (readme.html) nicht verraten
 RUN { \
         echo '<Directory /var/www/html/wp-content/database>'; \
         echo '    Require all denied'; \
@@ -93,6 +93,9 @@ RUN { \
         echo '<Directory /var/www/html/wp-content/uploads/tamil-seiten>'; \
         echo '    Require all denied'; \
         echo '</Directory>'; \
+        echo '<FilesMatch "^(?i:readme\.(?:html|txt|md)|license\.txt|wp-config-sample\.php)$">'; \
+        echo '    Require all denied'; \
+        echo '</FilesMatch>'; \
         echo 'ServerName localhost'; \
         echo 'ServerTokens Prod'; \
         echo 'ServerSignature Off'; \
