@@ -389,3 +389,9 @@ def test_abfragen_ohne_ort_kommen_oefter_dran():
     assert all(len(set(x)) == len(x) <= 6 and max(x) < n for x in laeufe)
     assert {i for x in laeufe[:6] for i in x if i < vorn} == set(range(vorn))
     assert {i for x in laeufe[:32] for i in x} == set(range(n))
+
+
+def test_unsichtbare_trennstellen_und_zerlegte_umlaute():
+    """Viele Verlage setzen &shy; in Überschriften; ohne Bereinigung träfe kein Suchwort."""
+    assert sources.clean_text("<b>Tami&shy;lische</b> Ge\u200bmeinde in Zu\u0308rich") == "Tamilische Gemeinde in Zürich"
+    assert sources.clean_text("தமிழ் விழா") == "தமிழ் விழா"

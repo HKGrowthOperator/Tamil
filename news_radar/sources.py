@@ -15,6 +15,7 @@ import logging
 import math
 import re
 import time
+import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -89,8 +90,14 @@ class NewsItem:
         return hashlib.sha1(normalize_url(self.url).encode()).hexdigest()
 
 
+_TRENNZEICHEN_RE = re.compile("[\u00ad\u200b\u2060\ufeff]")  # unsichtbare Trennstellen („Tami&shy;len“)
+
+
 def clean_text(value: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(_TAG_RE.sub(" ", value or ""))).strip()
+    """Text ohne Tags, Zeichencodes und unsichtbare Trennstellen, Umlaute als ein Zeichen: Sonst fände kein Suchwort
+    „Tami&shy;lische“ oder ein aus u und Punkten zusammengesetztes „Zürich“."""
+    text = _TRENNZEICHEN_RE.sub("", html.unescape(_TAG_RE.sub(" ", value or "")))
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text)).strip()
 
 
 # Kontaktangaben in Termin-Anrissen (Live-Probe 12.11.: „Contacts: • Name: 0176-…“). Telefon: international (+41,
