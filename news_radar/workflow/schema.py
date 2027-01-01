@@ -324,8 +324,11 @@ V19 = [
         gemeldet TEXT,                          -- letzte zugestellte Nachricht an den Webhook
         behoben TEXT)""",
 ]
+# V20: Startseite des Verlags zu einem Treffer von Google News (agents/verlag.py sucht dort den Originalartikel).
+V20 = ["ALTER TABLE source_documents ADD COLUMN verlag_url TEXT NOT NULL DEFAULT ''"]
 MIGRATIONS: dict[int, list[str]] = {2: V2, 3: V3, 4: V4, 5: V5, 6: V6, 7: V7, 8: V8, 9: V9, 11: V11, 12: V12, 13: V13,
-                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18, 19: V19}
+                                    14: V14, 15: V15, 16: V16, 17: V17, 18: V18, 19: V19,
+                                    20: V20}
 LATEST = max(MIGRATIONS)
 
 

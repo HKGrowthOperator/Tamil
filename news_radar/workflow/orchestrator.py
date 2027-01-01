@@ -328,6 +328,13 @@ def schritt_recherche(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         repo.story_setzen(ctx.store, story["id"], status="verworfen", notiz=f"Termin vom {vorbei} liegt zurück")
         ctx.store.event("verworfen", story=story["id"], titel=story["titel"], grund=f"Termin vom {vorbei} liegt zurück")
         return []
+    gleich = dubletten.gleicher_artikel(ctx.store, story, docs)
+    if gleich:  # derselbe Artikel, einmal über Google News und einmal direkt gefunden
+        return _zusammenlegen(ctx, story, docs, gleich, "derselbe Artikel")
+    if not any(d.art != "hinweis" and d.text.strip() for d in docs):
+        # Nur Überschriften: daraus kann das Gate nie etwas bestätigen – kein bezahlter Aufruf, gleich weiter suchen
+        repo.claims_setzen(ctx.store, story["id"], [])
+        return _nicht_belegt(ctx, story, job["payload"], ["Keine Kernaussage belegt: nur Hinweise, kein lesbarer Text"], [])
     claims, widersprueche, fehlend, verworfen = research.claims_ziehen(ctx, story, docs, job["id"])
     repo.claims_setzen(ctx.store, story["id"], claims)
     doppelt = dubletten.gleiche_story(ctx, story, [c for c in claims if c.quellen], job["id"])
@@ -531,11 +538,12 @@ def schritt_pruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     if modell_schritte(ctx.store, sid) > MAX_PRUEFUNGEN:  # Sicherung gegen einen Kreisel (Neustarts, Runden)
         return _verwerfen(ctx, story, f"Zweite KI: verworfen – {schon - 1}× geprüft, Belege tragen nicht{gate_text}")
     claims = repo.claims(ctx.store, sid)
-    urteil = pruefer.story_pruefen(ctx, story, claims, repo.dokumente(ctx.store, sid), gruende, job["id"])
     regel = pruefer.kurzmeldung_regel(story, claims)
-    if urteil.entscheidung != "schreiben" or regel:
-        grund = urteil.grund if urteil.entscheidung != "schreiben" else f"{regel} (Regel des Radars)"
-        return _verwerfen(ctx, story, f"Zweite KI: verworfen – {grund}{gate_text}")
+    if regel:  # die Regel schließt eine Meldung aus, was immer die zweite KI sagt: kein bezahlter Aufruf
+        return _verwerfen(ctx, story, f"Ohne Beleg verworfen – {regel}{gate_text}")
+    urteil = pruefer.story_pruefen(ctx, story, claims, repo.dokumente(ctx.store, sid), gruende, job["id"])
+    if urteil.entscheidung != "schreiben":
+        return _verwerfen(ctx, story, f"Zweite KI: verworfen – {urteil.grund}{gate_text}")
     neu, raus = pruefer.kurzmeldung_claims(claims)
     repo.claims_setzen(ctx.store, sid, neu)
     bestaetigt = [c.id for c in neu if c.support == "bestaetigt"]

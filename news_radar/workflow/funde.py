@@ -18,7 +18,7 @@ from . import repo
 
 WARTEND = ("neu", "recherche", "recherche_erforderlich")  # Status vor dem Schreiben
 _FELDER = ("title", "url", "summary", "source", "image_url", "language", "score", "category_hint", "kind", "dach_score",
-           "ort", "facts", "fingerprint", "uid_override")
+           "ort", "facts", "fingerprint", "uid_override", "verlag_url")
 
 
 def _zeit(wert: str) -> datetime | None:
@@ -41,7 +41,7 @@ def _als_dict(item: NewsItem) -> dict:
 
 
 def _als_item(d: dict) -> NewsItem:
-    item = NewsItem(**{k: d[k] for k in _FELDER}, published=_zeit(d["published"]),
+    item = NewsItem(**{k: d[k] for k in _FELDER if k in d}, published=_zeit(d["published"]),
                     source_published=_zeit(d["source_published"]), related=[_als_item(r) for r in d["related"]])
     if d.get("signal"):
         item.signal = d["signal"]

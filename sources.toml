@@ -694,6 +694,13 @@ min_score = 4
 max_items = 1
 interval_minutes = 120
 
+# ---- Verlage, deren Artikel allein als Beleg reicht ----
+# Nur wirksam mit RADAR_VERLAGE_ALLEIN=an (Entscheidung Luis offen, Standard aus: dann braucht jede Kernaussage aus einem
+# Google-News-Fund einen zweiten Verlag). Bewusst nur öffentlich-rechtliche Sender in DACH. Muss vor [regions] stehen.
+[verlage]
+allein = ["tagesschau.de", "zdfheute.de", "deutschlandfunk.de", "dw.com", "wdr.de", "ndr.de", "swr.de", "br.de", "mdr.de",
+          "hessenschau.de", "rbb24.de", "sr.de", "butenunbinnen.de", "orf.at", "srf.ch", "swissinfo.ch", "rts.ch", "rsi.ch"]
+
 # ---- Regionen: DACH-Bezug und Orte (Reihenfolge = Priorität für Google-News-Abfragen) ----
 [regions.staedte]
 de = ["Berlin", "Hamburg", "Köln", "Düsseldorf", "Dortmund", "Essen", "Frankfurt", "Stuttgart", "München", "Nürnberg", "Hannover", "Bielefeld", "Paderborn", "Hamm", "Bremen", "Leipzig", "Dresden", "Gummersbach",

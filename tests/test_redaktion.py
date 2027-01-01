@@ -100,8 +100,8 @@ def test_contradiction_in_core_claim_stops_before_writing(settings):
                        texte={"https://www.ruhrnachrichten.de/x": ARTIKEL})
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
-    # kein Endzustand „Recherche nötig“: Nachrecherche, danach verwirft die zweite KI mit Grund
-    assert story["status"] == "verworfen" and "Widerspruch" in story["notiz"] and "Zweite KI" in story["notiz"]
+    # kein Endzustand „Recherche nötig“: Nachrecherche, danach verwirft die Regel mit Grund
+    assert story["status"] == "verworfen" and "Widerspruch" in story["notiz"] and story["notiz"].startswith("Ohne Beleg")
     assert "text" not in fake.rollen()
 
 

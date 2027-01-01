@@ -9,8 +9,8 @@ Suchanfragen; Kandidaten kommen über diese Wege (in dieser Reihenfolge):
   register     Meldungen registrierter Quellen, die der Radar in den letzten 30 Tagen gesehen hat (Tabelle seen),
                und die Suche der registrierten WordPress-Quellen
   bildquellen  Startseiten aus dem Bildquellen-Register, deren Betreiber zur Story passt (Tempel, Vereine)
-  suche        Google-News-RSS-Suche: Treffer mit Google-Adresse bleiben Hinweise (nie Beleg), direkte Adressen werden
-               gelesen
+  suche        Google-News-RSS-Suche: direkte Adressen werden gelesen; zu einer Google-Adresse sucht verlag.py den
+               Originalartikel beim Verlag, sonst bleibt der Treffer ein Hinweis (nie Beleg)
 
 Gelesen wird nur über ctx.text_von bzw. ctx.json_abruf (net.safe_get, Stopp-Schalter vor jedem Abruf). Nie soziale
 Netzwerke, nie Quellen mit Paywall (Register oder Paywall-Text auf der Seite). Angehängt wird nur, was genug Text hat
@@ -32,7 +32,7 @@ from ..quellencheck import _PAYWALL_RE
 from ..sources import clean_text
 from ..workflow import repo
 from ..workflow.models import Claim, SourceDocument
-from . import Kontext
+from . import Kontext, verlag
 from .research import VOLLTEXT_MIN, _suchbegriffe, google_news_suche, ist_google
 
 log = logging.getLogger(__name__)
@@ -120,7 +120,7 @@ def sozial(url: str) -> bool:
 # Endprüfung („Zweite KI (Endprüfung): …“), dem Faktencheck, einem vergangenen Termin oder einer Entscheidung der
 # Redaktion bzw. des Agenten.
 NEU_STARTBAR_VERWORFEN = ("Zweite KI: verworfen", "Nach zwei Runden Nachrecherche",
-                          "Entwurf zu dieser Meldung existiert schon")
+                          "Ohne Beleg verworfen", "Entwurf zu dieser Meldung existiert schon")
 MAX_NEUSTARTS = 2
 
 
@@ -218,6 +218,13 @@ def passt(text: str, worte: list[str], ort: str, jahr: int | tuple[int, ...] | N
     return True
 
 
+def passt_zur_story(story: dict, docs: list[SourceDocument]):
+    """Prüfung „passt dieser Text zur Story?“ mit ihren Stichwörtern, Ort, Jahr und Termin."""
+    worte, ort = stichworte(story), (story.get("ort") or "").strip()
+    jahr, datum = story_zeit(story, docs)
+    return lambda text: passt(text, worte, ort, jahr, datum)
+
+
 def story_zeit(story: dict, docs: list[SourceDocument]) -> tuple[tuple[int, ...] | None, object]:
     """(Jahre, Termindatum) der Story: Ereignisdatum (Nachtrag), Termin aus den strukturierten Angaben, sonst das Jahr
     der Anlage. Rund um den Jahreswechsel gilt ohne Termindatum auch das Nachbarjahr: Ein Bericht von Silvester nennt das
@@ -249,6 +256,7 @@ def _primaer_hosts(ctx: Kontext) -> set[str]:
 
     hosts = {b.host for b in ctx.settings.bildquellen}
     hosts |= {host(s.url) for s in ctx.settings.alle_quellen if s.url and quelle_vertrauenswuerdig(s)}
+    hosts |= set(ctx.settings.verlage_allein)  # öffentlich-rechtliche Sender, nur mit RADAR_VERLAGE_ALLEIN=an
     return {h for h in hosts if h}
 
 
@@ -377,8 +385,16 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
     for t in hinweise[:MAX_HINWEISE]:
         key = repo.dokument_hinzufuegen(ctx.store, sid, url=t["url"], publisher=t.get("publisher", ""),
                                         quelle="Nachrecherche (suche)", rights="zitat", art="hinweis",
-                                        titel=t.get("titel", ""), text="")
-        erg.hinweise += 1 if key else 0
+                                        titel=t.get("titel", ""), text="",
+                                        verlag_url=t.get("verlag_url", ""))
+        if not key:
+            continue
+        doc = next(d for d in repo.dokumente(ctx.store, sid) if d.doc_key == key)
+        if verlag.aufloesen(ctx, sid, doc, primaer_hosts, _paywall_hosts(ctx), passt_zur_story(story, docs)):
+            erg.neu.append(key)  # Originalartikel beim Verlag gefunden: ein Beleg, kein Hinweis
+            erg.wege["verlag"] += 1
+        else:
+            erg.hinweise += 1
 
     bekannt = {repo.normalize_url(d.url) for d in docs if d.url}
     paywall = _paywall_hosts(ctx)

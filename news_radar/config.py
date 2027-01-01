@@ -156,6 +156,7 @@ class Settings:
     blocklist_termine: list[str] = field(default_factory=list)  # Termine, die nie automatisch zur Story werden
     blocklist_termine_wort: list[str] = field(default_factory=list)  # wie blocklist_termine, nur als ganzes Wort
     blocklist_veranstalter: list[str] = field(default_factory=list)  # Veranstalter, deren Termine nie automatisch kommen
+    verlage_allein: list[str] = field(default_factory=list)  # Hosts, deren Artikel allein ein Beleg ist (Schalter)
     alle_quellen: list[Source] = field(default_factory=list)  # inkl. abgeschalteter (enabled = false)
     bildquellen: list[Bildquelle] = field(default_factory=list)  # Register für den Weg „Bild mit Nachweis“
     anthropic_model: str = "claude-opus-5-5"
@@ -314,6 +315,8 @@ def load_settings(sources_file: Path = ROOT / "sources.toml") -> Settings:
         bezug=[t.lower() for t in raw.get("bezug", {}).get("terms", [])],
         fremdkino=[t.lower() for t in raw.get("bezug", {}).get("fremdkino", [])],
         kollywood=[t.lower() for t in raw.get("bezug", {}).get("kollywood", [])],
+        verlage_allein=(list(raw.get("verlage", {}).get("allein", []))
+                        if (env("RADAR_VERLAGE_ALLEIN", "") or "").strip().lower() in ("1", "ja", "true", "an") else []),
         alle_quellen=alle_quellen,
         bildquellen=[Bildquelle(**b) for b in raw.get("bildquellen", [])],
         anthropic_model=env("RADAR_MODEL", "claude-opus-5-5"),

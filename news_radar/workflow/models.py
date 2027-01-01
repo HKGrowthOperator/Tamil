@@ -31,6 +31,7 @@ class SourceDocument(BaseModel):
     art: str = "zusammenfassung"  # volltext | zusammenfassung | hinweis | daten | redaktion
     titel: str = ""
     text: str = ""
+    verlag_url: str = ""  # Startseite des Verlags bei Treffern von Google News
 
 
 class Claim(BaseModel):

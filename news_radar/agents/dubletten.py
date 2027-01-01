@@ -119,6 +119,18 @@ def kandidaten(item: NewsItem, storys: list[tuple[dict, Merkmale]], frueher: lis
     return _beste(m, storys), _beste(m, frueher)
 
 
+def gleicher_artikel(store, story: dict, docs: list) -> dict | None:
+    """Ältere Story, an der der Artikel dieser Story (erstes Dokument, gelesen) schon hängt – ohne Modell."""
+    if story["typ"] != "news" or story.get("herkunft") == "nachtrag" or not docs or docs[0].art != "volltext" or \
+            store.db.execute("SELECT 1 FROM drafts WHERE story_id = ?", (story["id"],)).fetchone():
+        return None
+    row = store.db.execute(
+        "SELECT s.* FROM stories s JOIN source_documents d ON d.story_id = s.id WHERE d.url_norm = ? AND s.id < ? "
+        "AND s.typ = 'news' AND s.status NOT IN ('verworfen', 'fehler') AND s.herkunft != 'nachtrag' ORDER BY s.id LIMIT 1",
+        (repo.normalize_url(docs[0].url), story["id"])).fetchone()
+    return dict(row) if row else None
+
+
 # ---- vor dem Schreiben --------------------------------------------------------------------------
 
 def gleiche_story(ctx: Kontext, story: dict, claims: list, job_id: int | None = None) -> tuple[dict, str] | None:

@@ -87,26 +87,27 @@ def test_gate_scheitert_nachrecherche_findet_offizielle_seite_und_es_wird_ein_en
     assert story["status"] == "fertig" and len(drafts) == 1
     neu = [d for d in docs if d.url == VEREIN_URL]
     assert neu and neu[0].art == "volltext" and neu[0].primaer and neu[0].quelle.startswith("Nachrecherche")
-    assert client.rollen().count("recherche") == 2 and "pruefer" in client.rollen()
+    assert client.rollen().count("recherche") == 1 and "pruefer" in client.rollen()  # Hinweis allein: nichts bezahlt
     assert schritte.count("nachrecherche") == 1 and "endpruefung" in schritte
     assert nr and nr[0]["runde"] == 1 and nr[0]["neu"] == 1 and nr[0]["fehlend"] and nr[0]["anfragen"]
     assert any(h.startswith("Geprüft von zweiter KI") for h in drafts[0]["hinweise"])
 
 
-def test_nachrecherche_findet_nichts_zweite_ki_verwirft_mit_grund(settings):
+def test_nachrecherche_findet_nichts_und_verwirft_ohne_bezahlten_aufruf(settings):
     client = lauf(settings, [google()])
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
         assert store.list_drafts() == []
         nr = ereignisse(store, "nachrecherche")
-    assert story["status"] == "verworfen" and "Zweite KI" in story["notiz"]
-    assert client.rollen().count("pruefer") == 1 and "text" not in client.rollen()
+    assert story["status"] == "verworfen" and story["notiz"].startswith("Ohne Beleg verworfen – keine Kernaussage")
+    assert client.rollen() == []  # aus Überschriften allein kann nie ein Beitrag werden
+    assert nachrecherche.neu_startbar(story)  # eine neue Quelle startet sie wieder
     assert nr[0]["neu"] == 0
 
 
 def test_hoechstens_zwei_runden_nachrecherche(settings):
-    """Findet die Nachrecherche immer etwas, das die Kernaussage trotzdem nicht trägt: nach zwei Runden entscheidet die
-    zweite KI – kein Kreisel, keine endlosen Kosten."""
+    """Findet die Nachrecherche immer etwas, das die Kernaussage trotzdem nicht trägt: nach zwei Runden ist
+    Schluss – kein Kreisel, keine endlosen Kosten."""
     zaehler = iter(range(100))
 
     def suche(q):
@@ -120,8 +121,8 @@ def test_hoechstens_zwei_runden_nachrecherche(settings):
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
         n_nach = sum(1 for j in jobs.liste(store) if j["schritt"] == "nachrecherche")
-    assert n_nach == 2 and client.rollen().count("recherche") == 3
-    assert story["status"] == "verworfen" and client.rollen().count("pruefer") == 1
+    assert n_nach == 2 and client.rollen() == ["recherche", "recherche"]
+    assert story["status"] == "verworfen"
 
 
 def test_zweite_ki_schreibt_kurzmeldung_nur_aus_belegten_aussagen(settings):
@@ -200,11 +201,11 @@ def test_pruefer_hat_eigenes_modell_aus_der_env(settings, monkeypatch):
 def test_nachrecherche_kosten_und_budget(settings):
     """Die Nachrecherche selbst kostet nichts (Zeile in agent_usage ohne Modell); jeder weitere Modellaufruf läuft über
     die Budget-Reservierung – ist das Budget erschöpft, wartet der Job."""
-    lauf(settings, [google()])
+    lauf(settings, [google(summary=f"Preis – {VEREIN_URL}")], texte={VEREIN_URL: KOELN})
     with Store(settings.db_path) as store:
         zeilen = [dict(r) for r in store.db.execute("SELECT rolle, provider, kosten_usd FROM agent_usage")]
     assert {"rolle": "nachrecherche", "provider": "suche", "kosten_usd": 0} in zeilen
-    assert any(z["rolle"] == "pruefer" and z["provider"] == "anthropic" for z in zeilen)
+    assert any(z["rolle"] == "recherche" and z["provider"] == "anthropic" for z in zeilen)
 
 
 # ---- Suchwege ---------------------------------------------------------------------------------------

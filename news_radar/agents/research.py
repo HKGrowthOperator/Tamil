@@ -51,7 +51,7 @@ def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher
         ctx.store, story_id, url=item.url, uid=item.uid, publisher=publisher, quelle=source.name if source else item.source,
         published_at=(item.source_published or item.published).isoformat(timespec="minutes"), language=item.language,
         rights="zitat", primaer=trusted and art != "hinweis", art=art, titel=clean_text(item.title),
-        text=clean_text(item.summary),
+        text=clean_text(item.summary), verlag_url=item.verlag_url,
     )
     if key:
         keys.append(key)
@@ -71,7 +71,7 @@ def dokumente_aus_meldung(ctx: Kontext, story_id: int, item: NewsItem, publisher
             published_at=(rel.source_published or rel.published).isoformat(timespec="minutes"), language=rel.language,
             rights="zitat",
             art="hinweis" if ist_google(rel.url) else "zusammenfassung", titel=clean_text(rel.title),
-            text=clean_text(rel.summary),
+            text=clean_text(rel.summary), verlag_url=rel.verlag_url,
         )
         if key:
             keys.append(key)
@@ -95,7 +95,7 @@ def google_news_suche(query: str, limit: int = 5) -> list[dict]:
     out = []
     for it in items[:limit]:
         publisher = it.source.split(" · ", 1)[1] if " · " in it.source else ""
-        out.append({"titel": it.title, "url": it.url, "publisher": publisher})
+        out.append({"titel": it.title, "url": it.url, "publisher": publisher, "verlag_url": it.verlag_url})
     return out
 
 
@@ -115,6 +115,7 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
         if len(text) >= VOLLTEXT_MIN:
             # Der Artikel selbst ist die Primärquelle seines eigenen Berichts
             repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=True)
+    _originale_lesen(ctx, story, repo.dokumente(ctx.store, sid))
     docs = repo.dokumente(ctx.store, sid)
     verlage = {d.publisher for d in docs if d.art in ("volltext", "zusammenfassung") and d.publisher}
     if story["typ"] in ("news", "dossier") and len(verlage) < 2 and ctx.settings.recherche_google_news:
@@ -127,11 +128,27 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
                 continue
             key = repo.dokument_hinzufuegen(ctx.store, sid, url=treffer["url"], publisher=treffer.get("publisher", ""),
                                             quelle="Google News Suche", rights="zitat", art="hinweis",
-                                            titel=treffer["titel"], text="")
+                                            titel=treffer["titel"], text="",
+                                            verlag_url=treffer.get("verlag_url", ""))
             if key:
                 n += 1
+        _originale_lesen(ctx, story, repo.dokumente(ctx.store, sid)[len(docs):], fremd=True)
         docs = repo.dokumente(ctx.store, sid)
     return docs
+
+
+def _originale_lesen(ctx: Kontext, story: dict, docs: list[SourceDocument], fremd: bool = False) -> None:
+    """Treffer von Google News durch den Artikel beim Verlag ersetzen (verlag.py). `fremd`: Suchtreffer zu einer zweiten
+    Quelle – der Artikel muss zur Story passen."""
+    from . import nachrecherche, verlag
+
+    offen = [d for d in docs if d.art == "hinweis" and ist_google(d.url) and d.verlag_url]
+    if not offen:
+        return
+    hosts, paywall = nachrecherche._primaer_hosts(ctx), nachrecherche._paywall_hosts(ctx)
+    pruefen = nachrecherche.passt_zur_story(story, repo.dokumente(ctx.store, story["id"])) if fremd else None
+    for d in offen[:3]:
+        verlag.aufloesen(ctx, story["id"], d, hosts, paywall, pruefen)
 
 
 def dokumente_fuer_prompt(docs: list[SourceDocument]) -> list[dict[str, Any]]:

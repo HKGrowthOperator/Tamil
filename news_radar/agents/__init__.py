@@ -34,6 +34,7 @@ class Kontext:
     bild_transport: Any = None  # bilder.Transport für die Bild-KI
     wp_suche: Callable[[str], list[dict]] | None = None  # interne Links: [{"titel", "url"}]
     fetch_json: Callable[[str], Any] | None = None  # JSON einer URL (Nachrecherche: Suche der WordPress-Quellen)
+    fetch_seite: Callable[[str], str] | None = None  # Rohtext einer Seite (Verlagssuche: robots.txt, Sitemap, Feed)
     uhr: Callable[[], datetime] = field(default=lambda: datetime.now(timezone.utc))
 
     def text_von(self, url: str) -> str:
@@ -45,6 +46,18 @@ class Kontext:
         from ..sources import fetch_article_text
 
         return fetch_article_text(url)
+
+    def seite_von(self, url: str, max_bytes: int = 3_000_000) -> str:
+        """Rohtext einer Seite (robots.txt, Sitemap, Feed) über net.safe_get; Stopp-Schalter unmittelbar davor. In Tests
+        ohne fetch_seite: kein Abruf."""
+        from .. import net, schalter
+
+        schalter.pruefen(self.store, "redaktion")
+        if self.fetch_seite is not None:
+            return self.fetch_seite(url)
+        if self.fetch_text is not None:  # Kontext mit Fake-Netz: nie das echte Netz
+            raise ValueError("kein Netz im Test")
+        return net.safe_get_text(url, timeout=8, max_bytes=max_bytes)
 
     def json_abruf(self, url: str) -> Any:
         """JSON über net.safe_get; Stopp-Schalter unmittelbar davor. In Tests ohne fetch_json: kein Abruf (None)."""

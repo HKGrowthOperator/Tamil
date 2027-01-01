@@ -73,6 +73,7 @@ class NewsItem:
     # Kino: Namen der Quellen, die in diesem Scan erfolgreich gelaufen sind (None = unbekannt). Nur sie dürfen einen
     # Spielort aus einem offenen Kino-Entwurf abziehen (kino_providers.vereinige_fakten).
     quellen_gelaufen: frozenset[str] | None = None
+    verlag_url: str = ""  # Startseite des Verlags bei Treffern von Google News (<source url>)
     quellen_aktiv: frozenset[str] | None = None  # eingeschaltete Quellen; Spielorte abgeschalteter fallen weg
 
     @property
@@ -198,7 +199,8 @@ def _feed_items(content: bytes, source: Source, now: datetime | None = None) -> 
             if media.get("url"):
                 image = media["url"]
                 break
-        publisher = (entry.get("source") or {}).get("title") if isinstance(entry.get("source"), dict) else ""
+        verlag = entry.get("source") if isinstance(entry.get("source"), dict) else {}
+        publisher = verlag.get("title") or ""
         name = f"{source.name} · {publisher}" if publisher else source.name
         items.append(
             NewsItem(
@@ -211,6 +213,7 @@ def _feed_items(content: bytes, source: Source, now: datetime | None = None) -> 
                 language=source.language,
                 kind=source.kind,
                 source_published=echt,
+                verlag_url=str(verlag.get("href") or "") if publisher else "",
             )
         )
     return items
