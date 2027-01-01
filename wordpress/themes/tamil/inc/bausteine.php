@@ -263,16 +263,53 @@ function tamil_kino_film( int $id ): array {
 }
 
 /**
+ * Vorstellungen eines Kinos ab heute; sind alle vorbei, alle (Artikel bleiben im Archiv lesbar).
+ *
+ * @param array<string,mixed> $k Ein Eintrag aus kino_fakten['kinos'].
+ * @return string[]
+ */
+function tamil_kino_vorstellungen( array $k ): array {
+	$alle  = array_values( array_filter( array_map( 'strval', (array) ( $k['termine'] ?? array() ) ) ) );
+	$heute = current_time( 'Y-m-d' );
+	$neu   = array_values( array_filter( $alle, static fn( string $t ): bool => $t >= $heute ) );
+	return $neu ? $neu : $alle;
+}
+
+/**
+ * Vorstellungen mit Uhrzeit: „So 3.1. 20:00, Di 5.1. 17:00 und 20:30“. Mehr als $tage Spieltage werden gezählt
+ * („… und 4 weitere Tage“), die übrigen stehen hinter dem Ticket-Link.
+ *
+ * @param array<string,mixed> $k Ein Eintrag aus kino_fakten['kinos'].
+ */
+function tamil_kino_zeiten_text( array $k, int $tage = 7 ): string {
+	$je_tag = array();
+	foreach ( tamil_kino_vorstellungen( $k ) as $t ) {
+		$je_tag[ substr( $t, 0, 10 ) ][] = substr( $t, 11, 5 );
+	}
+	$teile = array();
+	foreach ( array_slice( $je_tag, 0, $tage, true ) as $tag => $zeiten ) {
+		$zeiten  = array_values( array_filter( $zeiten, static fn( string $z ): bool => '' !== $z && '00:00' !== $z ) );
+		$letzte  = (string) array_pop( $zeiten );
+		$uhr     = $zeiten ? implode( ', ', $zeiten ) . ' ' . __( 'und', 'tamil' ) . ' ' . $letzte : $letzte;
+		$teile[] = str_replace( ' ', "\u{00A0}", trim( wp_date( 'D j.n.', (int) strtotime( $tag . ' 12:00' ) ) . ' ' . $uhr ) );
+	}
+	$rest = count( $je_tag ) - count( $teile );
+	/* translators: %d: Anzahl der Spieltage */
+	return implode( ', ', $teile ) . ( $rest > 0 ? ' ' . sprintf( _n( 'und %d weiterer Tag', 'und %d weitere Tage', $rest, 'tamil' ), $rest ) : '' );
+}
+
+/**
  * Termin eines Kinos aus einer Kinoliste als Text: „3 Vorstellungen ab 21.11.“, „19.11. bis 25.11.“ oder „ab 19.11.“
  * (Tafel „Nach Stadt“ und „Tamil in meiner Stadt“). Leer ohne Angaben.
  *
  * @param array<string,mixed> $k Ein Eintrag aus kino_fakten['kinos'].
  */
 function tamil_kino_termin_text( array $k ): string {
-	$fmt = static fn( string $d ): string => wp_date( 'j.n.', (int) strtotime( $d ) );
-	if ( ! empty( $k['termine'] ) ) {
+	$fmt  = static fn( string $d ): string => wp_date( 'j.n.', (int) strtotime( $d ) );
+	$tage = tamil_kino_vorstellungen( $k );
+	if ( $tage ) {
 		/* translators: 1: Anzahl, 2: Datum */
-		$termin = sprintf( _n( '%1$d Vorstellung ab %2$s', '%1$d Vorstellungen ab %2$s', count( $k['termine'] ), 'tamil' ), count( $k['termine'] ), $fmt( (string) $k['termine'][0] ) );
+		$termin = sprintf( _n( '%1$d Vorstellung ab %2$s', '%1$d Vorstellungen ab %2$s', count( $tage ), 'tamil' ), count( $tage ), $fmt( $tage[0] ) );
 	} elseif ( ! empty( $k['von'] ) && ! empty( $k['bis'] ) && (string) $k['bis'] >= (string) $k['von'] ) {
 		/* translators: 1: Beginn, 2: Ende */
 		$termin = sprintf( __( '%1$s bis %2$s', 'tamil' ), $fmt( (string) $k['von'] ), $fmt( (string) $k['bis'] ) );
@@ -316,7 +353,7 @@ function tamil_kino_orte_tafel( array $filme, bool $bilder = false ): void {
 				'post'   => (int) $f['post'],
 				'film'   => $f['film'],
 				'kino'   => trim( (string) ( $k['kino'] ?? '' ) ),
-				'termin' => tamil_kino_termin_text( (array) $k ),
+				'termin' => empty( $k['termine'] ) ? tamil_kino_termin_text( (array) $k ) : tamil_kino_zeiten_text( (array) $k ),
 				'url'    => (string) ( $k['url'] ?? '' ),
 			);
 		}

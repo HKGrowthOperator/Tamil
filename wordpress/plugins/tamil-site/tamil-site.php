@@ -32,6 +32,7 @@ require_once TAMIL_SITE_DIR . 'includes/indexierung.php';
 require_once TAMIL_SITE_DIR . 'includes/dateien.php';
 require_once TAMIL_SITE_DIR . 'includes/aktualisiert.php';
 require_once TAMIL_SITE_DIR . 'includes/redaktion.php';
+require_once TAMIL_SITE_DIR . 'includes/kinoliste.php';
 require_once TAMIL_SITE_DIR . 'includes/weitersagen.php';
 require_once TAMIL_SITE_DIR . 'includes/leistung.php';
 require_once TAMIL_SITE_DIR . 'includes/consent.php';

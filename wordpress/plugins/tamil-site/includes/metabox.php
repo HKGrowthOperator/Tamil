@@ -1,7 +1,7 @@
 <?php
 /**
  * Eingabemaske „Vorspann und Termin“ im Beitragseditor: Vorspann, Ort und die Angaben einer Veranstaltung.
- * Die Kinoliste (kino_fakten) pflegt der News-Radar; hier wird sie nur angezeigt.
+ * Die Kinoliste (kino_fakten) schreibt der News-Radar oder die Redaktion (includes/kinoliste.php).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -24,7 +24,6 @@ function tamil_site_datetime_input( string $value ): string {
 function tamil_site_render_metabox( WP_Post $post ): void {
 	wp_nonce_field( 'tamil_site_metabox', 'tamil_site_nonce' );
 	$get   = static fn( string $key ): string => (string) get_post_meta( $post->ID, $key, true );
-	$kino  = tamil_site_get_json( $post->ID, 'kino_fakten' );
 	$field = static function ( string $key, string $label, string $html, string $hilfe = '' ): void {
 		echo '<p class="tamil-site-feld"><label for="tamil-site-' . esc_attr( $key ) . '"><strong>' . esc_html( $label ) . '</strong></label><br>';
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- unten gebaut und escaped
@@ -66,13 +65,7 @@ function tamil_site_render_metabox( WP_Post $post ): void {
 	$field( 'ticket_label', __( 'Beschriftung des Knopfs', 'tamil-site' ), $input( 'ticket_label', 'text', $get( 'ticket_label' ), 'placeholder="Tickets"' ) );
 	echo '</div>';
 
-	if ( $kino ) {
-		$anzahl = is_array( $kino['kinos'] ?? null ) ? count( $kino['kinos'] ) : 0;
-		echo '<hr><p><strong>' . esc_html__( 'Kinoliste', 'tamil-site' ) . '</strong><br>';
-		/* translators: 1: Filmtitel, 2: Anzahl Kinos, 3: Kinowoche */
-		echo esc_html( sprintf( __( '„%1$s“ – %2$d Spielorte, Kinowoche %3$s. Wird vom News-Radar aktualisiert.', 'tamil-site' ), (string) ( $kino['film'] ?? '' ), $anzahl, (string) ( $kino['woche'] ?? '' ) ) );
-		echo '</p>';
-	}
+	tamil_site_kino_feld( $post );
 	tamil_site_aktualisiert_feld( $post );
 }
 
@@ -94,6 +87,9 @@ function tamil_site_save_metabox( int $post_id ): void {
 		} else {
 			update_post_meta( $post_id, $key, $value );
 		}
+	}
+	if ( isset( $_POST['tamil_site_kino'] ) && is_array( $_POST['tamil_site_kino'] ) ) {
+		tamil_site_kino_speichern( $post_id, wp_unslash( $_POST['tamil_site_kino'] ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- dort je Zeile
 	}
 	tamil_site_aktualisiert_speichern( $post_id, sanitize_key( wp_unslash( $_POST['tamil_site_aktualisiert'] ?? '' ) ) );
 }

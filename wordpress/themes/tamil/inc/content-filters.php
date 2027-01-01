@@ -29,6 +29,12 @@ function tamil_inarticle_anzeige( string $content ): string {
 		}
 		$pos += 4;
 	}
+	// nicht mitten in einen Kasten des Themes (Spielorte, Termin): dann dahinter
+	$davor = substr( $content, 0, $pos );
+	if ( substr_count( $davor, '<section' ) > substr_count( $davor, '</section>' ) ) {
+		$ende = strpos( $content, '</section>', $pos );
+		$pos  = false === $ende ? $pos : $ende + 10;
+	}
 	return substr( $content, 0, $pos ) . "\n" . $anzeige . "\n" . substr( $content, $pos );
 }
 add_filter( 'the_content', 'tamil_inarticle_anzeige', 20 );
@@ -140,10 +146,11 @@ add_filter( 'embed_oembed_html', 'tamil_youtube_nach_klick_gespeichert', 10, 2 )
 
 /**
  * Kino-Artikel: Die Spielortliste aus dem Radar (ul.kino-liste mit Überschrift davor) ersetzt das Theme durch die
- * Tabelle „Spielorte und Termine“ aus kino_fakten, wie in der Rubrik Kino. Der gespeicherte Inhalt bleibt unverändert.
+ * Tabelle „Spielorte und Termine“ aus kino_fakten, wie in der Rubrik Kino. Hat die Redaktion die Kinoliste von Hand
+ * eingetragen, steht keine Liste im Text; die Tabelle folgt dann am Ende. Der gespeicherte Inhalt bleibt unverändert.
  */
 function tamil_kino_liste_ersetzen( string $content ): string {
-	if ( ! is_singular( 'post' ) || ! in_the_loop() || ! str_contains( $content, 'class="kino-liste"' ) ) {
+	if ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() || get_the_ID() !== get_queried_object_id() ) {
 		return $content;
 	}
 	$film = tamil_kino_film( (int) get_the_ID() );
@@ -158,7 +165,10 @@ function tamil_kino_liste_ersetzen( string $content ): string {
 	tamil_kino_orte_tafel( array( $film ) );
 	echo '<p class="kino-orte__notiz">' . esc_html__( 'Aus den Programmen der Kinos, Angaben ohne Gewähr.', 'tamil' ) . '</p></section>';
 	$tafel = (string) ob_get_clean();
-	$neu   = preg_replace( '#(?:<h[23][^>]*>[^<]*</h[23]>\s*)?<ul class="kino-liste">.*?</ul>#s', $tafel, $content, 1 );
+	if ( ! str_contains( $content, 'class="kino-liste"' ) ) {
+		return $content . $tafel;
+	}
+	$neu = preg_replace( '#(?:<h[23][^>]*>[^<]*</h[23]>\s*)?<ul class="kino-liste">.*?</ul>#s', $tafel, $content, 1 );
 	return is_string( $neu ) ? $neu : $content;
 }
 add_filter( 'the_content', 'tamil_kino_liste_ersetzen', 15 );
