@@ -35,8 +35,8 @@ def test_hero_steht_oben_mit_mehreren_bildern_und_ohne_pfeile(wp):
     hero = _hero(seite)
     inhalt = seite[seite.index("<main"):]
     assert inhalt.index('<section class="hero') < inhalt.index("<h2"), "der Hero steht vor allen Blöcken der Startseite"
-    bilder = re.findall(r"<a class=\"hero__bild[^>]*>\s*(<img[^>]*>)", hero)
-    texte = re.findall(r'<div class="hero__text[^"]*"[^>]*>', hero)
+    bilder = re.findall(r"<a class=\"hero__bild[^>]*>\s*(?:<span[^>]*></span>\s*)?(<img[^>]*>)", hero)
+    texte = re.findall(r'<div class="hero__text[ "][^>]*>', hero)
     assert 2 <= len(bilder) <= 5 and len(texte) == len(bilder), (len(bilder), len(texte))
     assert 'fetchpriority="high"' in bilder[0] and 'loading="lazy"' not in bilder[0]
     assert all('loading="lazy"' in b and "fetchpriority" not in b for b in bilder[1:])

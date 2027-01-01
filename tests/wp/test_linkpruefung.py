@@ -1,6 +1,7 @@
 """Tote Links und fehlende Bilder in Beiträgen (includes/linkpruefung.php)."""
 
 import json
+import re
 
 
 def test_findet_nur_eigene_tote_ziele_und_vergisst_behobenes(wp_cli):
@@ -17,7 +18,7 @@ def test_findet_nur_eigene_tote_ziele_und_vergisst_behobenes(wp_cli):
         null === $alt ? delete_option( 'tamil_site_linkpruefung' ) : update_option( 'tamil_site_linkpruefung', $alt, false );
         echo wp_json_encode( array( $vorher, $nachher, $weg ) );"""))
     vorher, nachher, weg = r
-    assert [(f["art"], f["url"].split("8085")[-1]) for f in vorher] == [
+    assert [(f["art"], re.sub(r"^https?://127\.0\.0\.1:\d+", "", f["url"])) for f in vorher] == [
         ("link", "/gibt-es-nicht-qx/"), ("link", "https://tamil.de/auch-nicht-qx/?utm=1"), ("bild", "/wp-content/uploads/2020/01/fehlt-qx.jpg")]
     assert [f["url"] for f in nachher] == ["/gibt-es-nicht-qx/"] and weg == []
 
