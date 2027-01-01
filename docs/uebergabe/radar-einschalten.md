@@ -66,6 +66,10 @@ Braucht den Meta-Zugang und die Freigabe des Regelwerks durch KBS: `instagram-zu
 in Essen und Hamm): inhaltlich sehr gut, aber die Nutzungsbedingungen verbieten automatisches Auslesen ohne schriftliche
 Zustimmung. Nicht eingebaut. Nächster Schritt: Luis oder KBS fragt den Betreiber nach einer Erlaubnis oder Partnerschaft.
 
+**01.01.2027, neue Terminquellen:** myThirai (DE, AT, CH), TamilSwiss und Tamils.co Schweiz. Alle drei sind an, aber
+gegen die echten Seiten noch nicht erprobt. Nach dem Redeploy einen Tag später unter Cockpit → **Quellen** nachsehen, ob
+dort Treffer stehen; bleibt eine stumm, meldet es der Wächter.
+
 Der Abruf lief nicht vom Server des Radars. Zeigt Cockpit → Quellen dort einen Fehler, sperrt der Anbieter den Server.
 
 Geprüft und **nicht** aufgenommen, weil keine aktuellen Termine mit Datum lesbar sind: Sivan-Tempel Dortmund (nur

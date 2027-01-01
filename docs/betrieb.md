@@ -83,7 +83,7 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
   neu starten, keine Story geht verloren. Lehnt der Anbieter drei Anfragen hintereinander als fehlerhaft ab, pausiert
   der Radar ebenfalls: Dann passt meist die Version der Schnittstelle nicht (`anthropic` in `requirements.txt`).
 - Website nicht erreichbar: Freigegebene Beiträge bleiben freigegeben und gehen beim nächsten Lauf hinaus.
-- Datenbank: Migrationen 19 bis 21 laufen beim Start von selbst. Letzter Stand davor: die Sicherung von 03:00.
+- Datenbank: Migrationen 19 bis 22 laufen beim Start von selbst. Letzter Stand davor: die Sicherung von 03:00.
 
 ## Suche und Tempo
 
