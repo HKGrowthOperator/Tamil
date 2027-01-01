@@ -73,6 +73,36 @@ function tamil_webp_ausgabe( $formate ): array {
 add_filter( 'image_editor_output_format', 'tamil_webp_ausgabe' );
 
 /**
+ * WebP etwas stärker komprimieren als WordPress (86): rund ein Viertel kleiner, mit bloßem Auge nicht zu unterscheiden.
+ *
+ * @param int    $guete Qualität.
+ * @param string $typ   Dateityp.
+ */
+function tamil_webp_guete( $guete, $typ = '' ): int {
+	return 'image/webp' === $typ ? 78 : (int) $guete;
+}
+add_filter( 'wp_editor_set_quality', 'tamil_webp_guete', 10, 2 );
+
+/**
+ * Handys mit dreifacher Pixeldichte laden Bilder in zweifacher Auflösung: am kleinen Bildschirm nicht zu sehen, spart
+ * aber über die Hälfte der Bildpunkte. Gilt für den letzten Eintrag von „sizes“ (Handy); Browser, die die Bedingung
+ * nicht kennen, nehmen den unveränderten Eintrag.
+ *
+ * @param array<string,mixed> $attr Attribute des Bildes.
+ * @return array<string,mixed>
+ */
+function tamil_bild_sizes_handy( $attr ): array {
+	$attr  = (array) $attr;
+	$sizes = (string) ( $attr['sizes'] ?? '' );
+	if ( is_admin() || '' === $sizes || str_contains( $sizes, 'dppx' ) || ! preg_match( '/^(.*,\s*)?((?:calc\([^,]+\))|[\d.]+(?:vw|px))$/', $sizes, $m ) ) {
+		return $attr;
+	}
+	$attr['sizes'] = $m[1] . '(min-resolution: 2.5dppx) calc(' . $m[2] . ' * 0.67), ' . $m[2];
+	return $attr;
+}
+add_filter( 'wp_get_attachment_image_attributes', 'tamil_bild_sizes_handy', 20 );
+
+/**
  * Bildgrößen in der Mediathek wählbar machen.
  */
 function tamil_image_size_names( array $sizes ): array {
