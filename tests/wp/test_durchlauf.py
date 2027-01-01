@@ -80,8 +80,9 @@ def _faktencheck(user, system, req):
 
 
 def _pruefer(user, system, req):
-    return {"gesamt": "geprüft", "saetze": [{"nr": s["nr"], "satz": s["satz"], "urteil": "gedeckt", "claim_ids": ["C1"],
-                                             "fundstelle": "", "kern": False} for s in block(user, "saetze")]}
+    return {"gesamt": "geprüft", "heikel": "nein", "heikel_grund": "",
+            "saetze": [{"nr": s["nr"], "satz": s["satz"], "urteil": "gedeckt", "claim_ids": ["C1"],
+                        "fundstelle": "", "kern": False} for s in block(user, "saetze")]}
 
 
 LEKTORAT = {"hinweise": [
