@@ -501,19 +501,21 @@ class Store:
         )
 
     def update_kino_facts(self, uid: str, facts: dict, fingerprint: str, note: str,
-                          alt_fingerprint: str | None = None) -> bool:
-        """Aktualisiert die Spielorte eines offenen Kino-Entwurfs, wenn sich etwas geändert hat. Mit
+                          alt_fingerprint: str | None = None, texte: dict | None = None) -> bool:
+        """Aktualisiert die Spielorte eines offenen Kino-Entwurfs, wenn sich etwas geändert hat, dazu `texte` der
+        Vorlage (Zahl und Städte). Mit
         `alt_fingerprint` nur, solange der Entwurf noch auf dem Stand ist, von dem aus gerechnet wurde."""
         row = self.draft_by_uid(uid)
         if row is None or row["status"] not in OPEN_STATES or row.get("fingerprint") == fingerprint:
             return False
         hinweise = row["hinweise"] + [note]
         offen = tuple(OPEN_STATES)
+        felder = _bereinigen({k: _dumps(v) if k in JSON_COLUMNS else v for k, v in (texte or {}).items() if k in DRAFT_COLUMNS})
         cur = self._write(  # nur, solange er noch wartet (Bedingung im selben UPDATE)
-            "UPDATE drafts SET fakten_json = ?, fingerprint = ?, hinweise = ?, updated_at = ? "
+            f"UPDATE drafts SET {''.join(f'{k} = ?, ' for k in felder)}fakten_json = ?, fingerprint = ?, hinweise = ?, updated_at = ? "
             f"WHERE id = ? AND status IN ({','.join('?' for _ in offen)})"
             + (" AND fingerprint IS ?" if alt_fingerprint is not None else ""),
-            (_dumps(facts), fingerprint, _dumps(hinweise), now_iso(), row["id"], *offen,
+            (*felder.values(), _dumps(facts), fingerprint, _dumps(hinweise), now_iso(), row["id"], *offen,
              *((alt_fingerprint,) if alt_fingerprint is not None else ())),
         )
         return cur.rowcount == 1

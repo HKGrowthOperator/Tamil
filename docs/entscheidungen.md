@@ -28,6 +28,12 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Veröffentlichte Kinolisten wachsen weiter.** Bisher blieb ein Beitrag nach der Veröffentlichung stehen, obwohl die
+  Kinos ihre Vorstellungen nach und nach melden und der Text Aktualisierungen verspricht. Jetzt speichert der Radar neue
+  Spielorte auch dort, zieht Titel und Text der Vorlage mit (Zahl, Städte; nur solange kein Mensch sie geändert hat) und
+  überträgt sie. Von selbst geschieht das nur, wo der Autopilot Kinolisten auch freigeben darf (Testsystem, Umfang
+  „weit“, Schalter nicht gestoppt). Auf tamil.de und ohne Autopilot wartet die Änderung im Cockpit auf „Korrektur
+  übertragen“, ebenso, wenn dort noch eine eigene Änderung eines Menschen liegt. Code: `news_radar/kinoliste.py`.
 - **Hollywood Megaplex als Kinoquelle für Österreich.** · Befund 01.01. · Die meisten tamilischen Filme Österreichs laufen
   im Gasometer Wien, der Radar kannte nur Cineplexx. Am 01.01. stand dort „Irandu Vaanam (Tamil), ab Fr, 08.01.2027“.
   robots.txt erlaubt die Programmseiten. Uhrzeiten zeigt die Seite nicht im Quelltext, deshalb nennt die Kinoliste nur

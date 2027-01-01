@@ -13,7 +13,7 @@ import requests
 from flask import (Blueprint, Response, abort, current_app, flash, g, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from .. import bilder, images, lizenz, prompts, schalter
+from .. import bilder, images, kinoliste, lizenz, prompts, schalter
 from ..workflow import costs, repo
 from ..publisher import inhalt_fuer_wp, voruebergehend  # Vorschau wie veröffentlicht (Nachtrag: mit Vermerk)
 from ..render import sanitize_html
@@ -268,15 +268,6 @@ def entwurf_speichern(draft_id: int):
     return redirect(url_for("ui.entwurf", draft_id=draft_id))
 
 
-def _korrektur_offen(store, row: dict) -> bool:
-    """Gespeichert, aber noch nicht auf der Website: die Fassung weicht von der zuletzt übertragenen ab."""
-    if row["status"] != "veroeffentlicht":
-        return False
-    gesendet = [a["fassung_hash"] for a in repo.aktionen(store, row["id"])
-                if a["aktion"] in ("veroeffentlicht", "korrigiert") and a["fassung_hash"]]
-    return bool(gesendet) and gesendet[-1] != repo.fassung_hash(row)
-
-
 @ui.get("/entwurf/<int:draft_id>")
 def entwurf(draft_id: int):
     store = get_store()
@@ -297,7 +288,7 @@ def entwurf(draft_id: int):
                            lizenz_herkuenfte=lizenz.FORMULAR_HERKUNFT, lizenz_kuerzel=lizenz.FORMULAR_KUERZEL,
                            lizenz_namen=lizenz.NAMEN, lizenz_name=lizenz.lizenz_name, cc_versionen=lizenz.CC_VERSIONEN,
                            ki_freigegeben=settings.bild_ki_freigabe,
-                           korrektur_offen=_korrektur_offen(store, row),
+                           korrektur_offen=kinoliste.korrektur_offen(store, row),
                            preview=inhalt_fuer_wp(row), bildthemen=themen,
                            ki_bereit=bool(settings.gemini_key) and settings.bild_ki_freigabe,
                            bild_thema=row.get("bild_thema") or prompts.thema_fuer(row["kategorie"], row["titel"]))

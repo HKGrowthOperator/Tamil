@@ -120,7 +120,7 @@ SZENARIEN: list[Szenario] = [
              nachher="kino_update",
              erwartet={"_update": [kino("jailer2-w47", kinos=4, woche="2026-W47")], "entwuerfe": 1,
                        "stats": {"update_kino_aktualisiert": 1}, "aufrufe": 0}),
-    Szenario(19, "Kino-Update nach Veröffentlichung wird nicht übernommen", "Kino", [kino("jailer2-w48", woche="2026-W48")],
+    Szenario(19, "Kino-Update nach Veröffentlichung: eine abgelaufene Kinowoche bleibt stehen", "Kino", [kino("jailer2-w48", woche="2026-W48")],
              nachher="kino_veroeffentlicht",
              erwartet={"_update": [kino("jailer2-w48", kinos=4, woche="2026-W48")], "entwuerfe": 1,
                        "stats": {"update_kino_aktualisiert": 0}}),

@@ -17,7 +17,7 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
-from . import lizenz, schalter, termine
+from . import kinoliste, lizenz, schalter, termine
 from .config import Settings
 from .images import load_image
 from .render import render_content
@@ -190,6 +190,8 @@ def korrektur_payload(row: dict, jetzt: datetime | None = None) -> dict:
     if row.get("typ") == "event":
         meta = radar_meta(row)
         payload["meta"] = {key: meta.get(key, "") for key in KORREKTUR_META}
+    elif row.get("typ") == "kino_termine" and row.get("fakten"):
+        payload["meta"] = {"kino_fakten": termine.kino_fakten_bereinigt(row["fakten"]), "ort": row.get("ort") or ""}
     return payload
 
 
@@ -325,6 +327,7 @@ def publish_approved(settings: Settings, store: Store, wp: WordPress | None = No
     if schalter.gestoppt(store, KANAL):
         zurueckhalten_protokollieren(store)
         return results
+    kinoliste.uebertragen(settings, store, wp)
     grenze = (datetime.now(timezone.utc) - timedelta(minutes=HAENGT_MIN)).isoformat(timespec="seconds")
     haengend = store.claims_haengend(grenze)
     if not haengend and not store.db.execute("SELECT 1 FROM drafts WHERE status = 'freigegeben' LIMIT 1").fetchone():
