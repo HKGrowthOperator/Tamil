@@ -74,6 +74,8 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
 - **Kein Feed-Eintrag geht verloren.** · Befund: Brachte ein Feed mehr Neues als `max_items`, blieb der Rest liegen, bis
   sich der Feed wieder änderte; ebenso nach einem abgebrochenen Scan. · Jetzt liest der nächste Scan den Feed noch einmal
   ganz. Scheitert ein Scan, geht Freigegebenes trotzdem auf die Website.
+- **Redeploy mitten in der Arbeit:** laufende Schritte gehen sofort zurück in die Schlange (vorher bis zu 25 Minuten
+  Wartezeit und ein verlorener Versuch). Schritt und Folgeschritt werden zusammen gespeichert.
 - **Mehr Themen gelten als heikel:** Gewalt, Verbrechen, Gedenken (Mullivaikkal, Maaveerar), Rassismus, Flucht, Parteien
   und Ämter im Bund. · Befund: „Messerangriff“ oder „Völkermord“ hätten die Regel „heikel nur von Hand“ (18.12.) nicht
   ausgelöst. Umgekehrt gelten „Gerichte“ aus der Küche nicht mehr als Justiz. Ein Grußwort der Bürgermeisterin ist frei.
