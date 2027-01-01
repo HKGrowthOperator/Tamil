@@ -28,6 +28,11 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Neue Terminquelle myThirai (mythirai.com).** · Eigene Suche, 01.01. · Kalender aus Stuttgart mit Terminen
+  tamilischer Vereine, Konzerten und Turnieren in DE, AT und CH; robots.txt erlaubt das Lesen, Nutzungsbedingungen gibt
+  es nicht. Übernommen werden nur Fakten, keine Texte und Bilder. Die Seiten haben vermutlich keine strukturierten
+  Daten, deshalb liest `text_termin` Datum und Anschrift aus dem Text; fehlt eins davon, entsteht kein Termin. Gegen die
+  echte Seite noch nicht erprobt. Das Kinoprogramm dort lesen wir nicht (fremde Sammlung, eigene Kinoquellen vorhanden).
 - **Zu nah an der Quelle: Das Lektorat formuliert um.** · Befund beim Durchlauf, 01.01. · Der Hinweis „Text zu nah am
   Quelltext“ nannte keine Sätze und blieb stehen; der Beitrag wartete auf einen Menschen. Jetzt bekommt das Lektorat die
   wörtlichen Sätze genannt und ersetzt sie (gleiche Zahlen, danach Prüfung der zweiten KI). Gekennzeichnete Zitate

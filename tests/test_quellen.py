@@ -25,9 +25,9 @@ INVENTUR_2026_11 = {
 }
 
 
-def test_register_has_36_active_of_44_and_disabled_sources_have_a_reason():
+def test_register_has_38_active_of_45_and_disabled_sources_have_a_reason():
     s = load_settings()
-    assert len(s.alle_quellen) == 44 and len(s.sources) == 37  # 01.01.2027: GDELT, Cineplexx AT; 13.11.: Backnang und dein-dein an
+    assert len(s.alle_quellen) == 45 and len(s.sources) == 38  # 01.01.2027: myThirai, GDELT, Cineplexx AT; 13.11.: Backnang und dein-dein an
     assert all(q.notiz for q in s.alle_quellen if not q.enabled)
     assert {q.prioritaet for q in s.alle_quellen} <= {"A", "B", "C"}
     assert not any(q.bild_nutzen for q in s.alle_quellen)  # ohne dokumentierte Erlaubnis keine Pressebilder

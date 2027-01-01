@@ -206,7 +206,7 @@ min_score = 1  # Suche ist unscharf: nur Treffer mit tamilischem Stichwort
 max_items = 3
 interval_minutes = 120
 # Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
-params = { suche = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam"] }
+params = { suche = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -223,7 +223,7 @@ min_score = 1
 max_items = 3
 interval_minutes = 120
 # Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
-params = { suche = true, such_url = "https://eventfrog.de/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam"] }
+params = { suche = true, such_url = "https://eventfrog.de/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -570,6 +570,25 @@ min_score = 0
 max_items = 2
 interval_minutes = 360
 params = { listen = ["/de/events", "/ch/events"], laender = ["DE", "AT", "CH"], max_abrufe = 40 }
+
+[[source]]
+name = "myThirai · Termine DACH"
+prioritaet = "B"
+betreiber = "MyThirai, Stuttgart"
+robots = "erlaubt"
+paywall = false
+bild_nutzen = false
+notiz = "Gefunden 01.01.2027: Termine tamilischer Vereine, Konzerte und Turniere in DE, AT, CH. robots.txt erlaubt alles; die Sitemap nennt nur kommende Termine. Keine Nutzungsbedingungen; das Impressum verweist auf das Urheberrecht, deshalb nur Fakten, keine Texte und Bilder. Aufbau der Terminseite nur als Text gesehen (kein Zugriff aus der Sitzung): Datum und Anschrift liest text_termin. Meldet der Wächter „liefert nichts mehr“, Seite ansehen."
+rechtlich_geprueft = ""
+type = "jsonld_events"
+url = "https://www.mythirai.com"
+language = "en"
+kind = "event"
+country = ""
+min_score = 0
+max_items = 2
+interval_minutes = 360
+params = { listen = ["/sitemap.xml"], link_muster = ["/event/", "/ch/event/", "/at/event/"], laender = ["DE", "AT", "CH"], max_abrufe = 25, ohne_jsonld = true }
 
 [[source]]
 name = "Sri Meenadchi Ambal Tempel Backnang · Termine"

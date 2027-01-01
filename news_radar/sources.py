@@ -520,6 +520,9 @@ _HREF_RE = re.compile(r"href=[\"']([^\"'#?]+)[\"']", re.I)
 _JAHR_RE = re.compile(r"(?<!\d)(20\d\d)(?!\d)")
 
 
+_LOC_RE = re.compile(r"<loc>\s*([^<\s]+)\s*</loc>", re.I)
+
+
 def _jsonld(text: str) -> list[dict]:
     """Alle JSON-LD-Objekte einer Seite (Listen und @graph aufgelöst); kaputte Blöcke werden übersprungen."""
     out: list[dict] = []
@@ -541,18 +544,19 @@ def _typen(d: dict) -> list[str]:
     return [t] if isinstance(t, str) else [x for x in t if isinstance(x, str)]
 
 
-def termin_links(text: str, basis: str, muster: str) -> list[str]:
+def termin_links(text: str, basis: str, muster: str | list[str]) -> list[str]:
     """Links auf Terminseiten einer Listenseite (gleicher Host, Pfad beginnt mit `muster`): die ItemList aus dem
     JSON-LD (bei Vizha nur kommende Termine, nach Datum), sonst alle passenden Links der Seite."""
     host = urlsplit(basis).netloc
+    anfaenge = [muster] if isinstance(muster, str) else list(muster)
 
     def passend(urls) -> list[str]:
         out = []
         for u in urls:
             voll = urljoin(basis, str(u or ""))
             teile = urlsplit(voll)
-            if teile.netloc == host and teile.path.startswith(muster) and len(teile.path) > len(muster) \
-                    and voll not in out:
+            if teile.netloc == host and any(
+                    teile.path.startswith(m) and len(teile.path) > len(m) for m in anfaenge) and voll not in out:
                 out.append(voll)
         return out
 
@@ -561,7 +565,7 @@ def termin_links(text: str, basis: str, muster: str) -> list[str]:
         if "ItemList" in _typen(haupt):
             elemente = [e for e in haupt.get("itemListElement") or [] if isinstance(e, dict)]
             return passend(e.get("url") or (e.get("item") if isinstance(e.get("item"), str) else "") for e in elemente)
-    return passend(_HREF_RE.findall(text))
+    return passend(_HREF_RE.findall(text) or [html.unescape(u) for u in _LOC_RE.findall(text)])  # Seite oder Sitemap
 
 
 def _ld_zeit(roh) -> tuple[datetime | None, bool]:
@@ -592,6 +596,59 @@ def _ld_text(wert) -> str:
     return clean_text(str(wert or ""))
 
 
+_ORT_TEIL = r"[ \xa0]+([A-ZÄÖÜ][^\W\d]+(?:[ -](?:(?:an der|am|im|bei|ob der) )?[A-ZÄÖÜ(][\w().]+){0,3})"
+_PLZ_ORT_RE = {laenge: re.compile(rf"(?<![\d.-])(\d{{{laenge}}}){_ORT_TEIL}") for laenge in (4, 5)}
+_TITEL_ANHANG_RE = re.compile(r"\s*(?:[|·]\s*[^|·]{2,40}|[–—-]\s*Event in [A-Z]\w+.*)$")
+
+
+def text_termin(seite: str, url: str, now: datetime) -> dict | None:
+    """Terminseite ohne JSON-LD: Titel (h1, sonst og:title), erstes Datum mit Jahr und Anschrift aus dem sichtbaren
+    Text, in der Form eines JSON-LD-Events. None, wenn Datum oder Postleitzahl (fünf Stellen in DE,
+    vier in AT und CH) mit Ort fehlen: lieber kein Termin als ein falscher."""
+    from bs4 import BeautifulSoup
+
+    from .dates import TZ, letzter_tag, parse_de_termin
+
+    soup = BeautifulSoup(seite, "html.parser")
+    h1, og = soup.select_one("h1"), soup.select_one('meta[property="og:title"]')
+    title = clean_text(h1.get_text(" ")) if h1 else ""
+    title = title or clean_text(str(og.get("content") or "") if og else "")
+    while (kurz := _TITEL_ANHANG_RE.sub("", title)) != title:
+        title = kurz
+    if not title:
+        return None
+    for weg in soup(["script", "style", "nav", "footer", "noscript", "template"]):
+        weg.decompose()
+    zeilen = [z for z in (clean_text(x) for x in soup.get_text("\n").splitlines()) if z]
+    ab = next((i + 1 for i, z in enumerate(zeilen) if title in z), 0)  # Menü und Titel („… 2027“) nennen kein Datum
+    text = "\n".join(zeilen[ab:])[:4000]
+
+    def um(m: re.Match, danach: int) -> str:
+        return " ".join(text[max(0, m.start() - 40):m.end() + danach].split())
+
+    jahr = next((m for m in re.finditer(r"(?<!\d)20\d\d(?!\d)", text) if parse_de_termin(um(m, 0), now)[0]), None)
+    pfad = urlsplit(url).path.lower()
+    land = "CH" if pfad.startswith("/ch/") else "AT" if pfad.startswith("/at/") else "DE"
+    ort = next((m for m in _PLZ_ORT_RE[5 if land == "DE" else 4].finditer(text)
+                if jahr is None or m.start() != jahr.start()), None)  # „2027 Halle …“ ist keine Postleitzahl
+    if jahr is None or ort is None:
+        return None
+    start = parse_de_termin(um(jahr, 0), now)[0]
+    mit_zeit, hat_zeit = parse_de_termin(um(jahr, 50), now)
+    if hat_zeit and mit_zeit and mit_zeit.date() == start.date():
+        start = mit_zeit
+    else:
+        hat_zeit = False
+    ende = letzter_tag(um(jahr, 35), now)
+    strasse = text[:ort.start()].rstrip(" ,\n").rsplit("\n", 1)[-1]
+    return {"@type": "Event", "name": title, "url": url,
+            "startDate": start.astimezone(TZ).isoformat() if hat_zeit else start.date().isoformat(),
+            "endDate": ende.isoformat() if ende else "",
+            "location": {"address": {"streetAddress": strasse[:120], "addressCountry": land,
+                                     "addressLocality": clean_text(ort.group(2))}},
+            "description": clean_text(text)[:3000]}
+
+
 _ABGESAGT = ("EventCancelled", "EventPostponed", "EventMovedOnline")
 
 
@@ -605,6 +662,8 @@ def jsonld_termin(text: str, url: str, source: Source, settings: Settings, now: 
     heute = now.astimezone(TZ).date()
     laender = {str(x).upper() for x in source.params.get("laender", ["DE", "AT", "CH"])}
     events = [d for d in _jsonld(text) if any(t.endswith("Event") or t == "Festival" for t in _typen(d))]
+    if not events and source.params.get("ohne_jsonld"):
+        events = [e for e in [text_termin(text, url, now.astimezone(TZ))] if e]
     if not events:
         return None
     # mehrere Event-Objekte (z. B. ähnliche Termine): das mit der URL der Seite, sonst das erste
@@ -689,7 +748,7 @@ def fetch_jsonld_events(source: Source, settings: Settings, now: datetime | None
     Ergebnis nach Datum sortiert. Fehlen Seiten, gelten die übrigen Termine (Teilausfall)."""
     now = now or datetime.now(timezone.utc)
     p = source.params
-    muster = str(p.get("link_muster", "/events/"))
+    muster = p.get("link_muster", "/events/")
     # fetch_all verwirft eine Quelle, die nach fetch_seconds noch läuft: eigene Frist mindestens 15 s früher (ein
     # hängender Einzelabruf darf bis TIMEOUT = 12 s dauern), höchstens frist_sekunden (45), mindestens 5 s
     sekunden = max(5.0, min(float(p.get("frist_sekunden", 45)), settings.fetch_seconds - 15))
