@@ -1,7 +1,9 @@
-"""Bild mit Lizenz: Archiv → Quelle → Stock → Pool → KI → Bildkarte (Reihenfolge per BILD_REIHENFOLGE).
+"""Bild mit Lizenz: Archiv → Quelle → Register → Stock → Pool → KI → Bildkarte (Reihenfolge per BILD_REIHENFOLGE).
 
 - archiv: lizenzierte eigene Bilder unter data/archiv/ mit archiv.json (Rechteinhaber, Lizenz, Umfang, Ablauf, Themen)
 - quelle: Pressebild der Quelle nur, wenn im Register `bild_nutzen = true` steht (dokumentierte Erlaubnis)
+- register: Teilbild einer Belegseite, deren Host im Bildquellen-Register steht (Tempel, Verein, Veranstalter …; Regeln
+  wie der Weg „quelle“ in bildvorschlag.py), keine Plakate, nie bei heiklen Themen
 - stock: Unsplash/Pexels mit Schlüssel, Lizenz der Plattform
 - pool: Reserve-Symbolbilder (KI) je Thema – nur mit BILD_KI_FREIGABE
 - ki: neues KI-Symbolbild – nur mit BILD_KI_FREIGABE, höchstens RADAR_KI_BILDER_JE_ARTIKEL je Story, nur mit Budget
@@ -129,6 +131,23 @@ def _quelle(source: Source | None, bild_url: str, slug: str) -> Bild | None:
                         "geprueft_von": "dienst", "geprueft_am": now_iso(), **lizenz.masse_felder(bild)})
 
 
+def _register(ctx: Kontext, story_id: int, slug: str) -> Bild | None:
+    from .. import bildvorschlag
+
+    b = bildvorschlag.register_bild(ctx.store, ctx.settings, story_id,
+                                    [d.url for d in repo.dokumente(ctx.store, story_id)])
+    if b is None:
+        return None
+    fitted = ImageOps.fit(b["img"].convert("RGB"), SIZE, Image.Resampling.LANCZOS)
+    img = FeaturedImage(images._encode(fitted), f"{slug}.jpg", "image/jpeg", b["nachweis"], "quelle",
+                        breite=b["original_breite"], hoehe=b["original_hoehe"])
+    return Bild(img, b["rechteinhaber"], b["lizenz"], umfang=b["umfang"], attribution=b["nachweis"],
+                quelle_url=b["quelle_url"],
+                felder={"lizenz_kuerzel": b["lizenz_kuerzel"], "bild_url": b["bild_url"], "bearbeitung": "zugeschnitten",
+                        "beleg": b["beleg"], "geprueft_von": "dienst", "geprueft_am": now_iso(),
+                        **lizenz.masse_felder(img)})
+
+
 def _stock(ctx: Kontext, suchbegriff: str, slug: str) -> Bild | None:
     s = ctx.settings
     seit = (datetime.now(timezone.utc) - timedelta(days=90)).isoformat(timespec="seconds")
@@ -206,16 +225,18 @@ def besorgen(ctx: Kontext, story: dict, felder: dict, slug: str, *, kategorie_la
         if stufe in ("pool", "ki") and not s.bild_ki_freigabe:  # KI-Bilder nur mit eigenem Ja (L11)
             versucht.append(stufe)
             continue
-        if heikel and stufe in ("archiv", "stock", "pool"):
-            log.info("Kein Symbolbild (%s): %s", stufe, heikel)
+        if heikel and stufe in ("archiv", "register", "stock", "pool"):
+            log.info("Kein Bild (%s): %s", stufe, heikel)
             versucht.append(stufe)
             continue
-        if stufe in ("quelle", "stock", "ki"):  # Aufruf nach außen: Gestoppt geht nach oben, kein Ausweichen
+        if stufe in ("quelle", "register", "stock", "ki"):  # Aufruf nach außen: Gestoppt geht nach oben, kein Ausweichen
             schalter.pruefen(ctx.store, "redaktion")
         if stufe == "archiv":
             bild = _archiv(ctx, thema, felder.get("kategorie") or "", slug)
         elif stufe == "quelle":
             bild = _quelle(quelle, quelle_bild, slug)
+        elif stufe == "register":
+            bild = _register(ctx, story["id"], slug)
         elif stufe == "stock":
             bild = _stock(ctx, felder.get("bild_suchbegriff") or felder.get("titel") or "", slug)
         elif stufe == "pool" and thema:

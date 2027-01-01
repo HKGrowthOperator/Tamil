@@ -140,7 +140,7 @@ ROLLEN_MODELLE = {
     # standardmäßig das stärkste Modell der Konfiguration (RADAR_MODELL_PRUEFER)
     "pruefer": "claude-opus-5-5",
 }
-BILD_REIHENFOLGE = ("archiv", "quelle", "stock", "pool", "ki", "karte")
+BILD_REIHENFOLGE = ("archiv", "quelle", "register", "stock", "pool", "ki", "karte")
 
 
 @dataclass

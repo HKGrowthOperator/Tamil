@@ -49,7 +49,7 @@ Website-Beitrag (publisher.py) ─► Social nach Regelwerk wie oben
 | A1 | Redaktion v2: Story fertig, Kernaussagen aus bestätigten Claims, Fassung „pruefung“ der zweiten KI ohne offene P1/P2, Vermerk der zweiten KI am Entwurf |
 | A2 | keine offenen Hinweise (nur Vermerke der Prüfung, P3- und behobene Befunde, Agent-Modus, interne Links gelten als erledigt) |
 | A3 | kein heikles Thema: Story sensibel, Liste des Gates, Liste des Social-Regelwerks, englische und tamilische Begriffe, Rubrik – immer von Hand |
-| A4 | Bild mit vollständigem Lizenz-Datensatz, Titelkarte oder kein Bild; KI-Bild nur mit Kennzeichnung |
+| A4 | Bild mit vollständigem Lizenz-Datensatz, Titelkarte oder kein Bild; KI-Bild nur mit Kennzeichnung; Bild der Quelle ohne schriftliche Erlaubnis nur auf dem Testsystem (`RADAR_AUTOPILOT_UMFANG` weit), auf tamil.de gibt ein Mensch frei |
 | A5 | Termine mit Datum in der Zukunft; Kino nur mit Spieltagen ab heute |
 | A6 | höchstens `RADAR_AUTOPILOT_TAG` (10) am Tag; nicht 23–6 Uhr |
 | A7 | Budget nicht im Stopp, kein Stopp-Schalter „autopilot“, „website“ oder „alles“ |

@@ -276,7 +276,7 @@ def _a3(store, settings, d: dict, story: dict | None) -> dict:
     return _r(True, "kein heikles Thema erkannt")
 
 
-def _a4(store, settings, d: dict) -> dict:
+def _a4(store, settings, d: dict, weit: bool = False) -> dict:
     from . import lizenz
 
     if not d.get("bild_datei"):
@@ -285,6 +285,8 @@ def _a4(store, settings, d: dict) -> dict:
     if gesperrt:
         return _r(False, gesperrt)
     asset = lizenz.asset_fuer(store, d) or {}
+    if asset.get("lizenz_kuerzel") == "presse-redaktionell" and not weit:
+        return _r(False, "Bild der Quelle ohne schriftliche Erlaubnis – auf tamil.de gibt ein Mensch frei")
     ki = asset.get("herkunft") in ("ki", "pool") or asset.get("lizenz_kuerzel") == "ki-symbolbild"
     if ki and "KI-generiert" not in (d.get("bild_credit") or ""):
         return _r(False, "KI-Bild ohne Kennzeichnung im Nachweis")
@@ -366,7 +368,7 @@ def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
     weit = umfang_weit(store, settings, konf)
     return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story),
-            "A4": _a4(store, settings, d), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt),
+            "A4": _a4(store, settings, d, weit), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt),
             "A7": _a7(store, settings)}
 
 

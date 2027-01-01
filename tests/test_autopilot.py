@@ -710,3 +710,21 @@ def test_kinoliste_nur_mit_umfang_weit_und_kommendem_spieltag(store, settings):
     autopilot.lauf(store, settings, WEIT, jetzt=MITTAG + timedelta(minutes=3))
     assert zustand(store, gut)["zustand"] == "vorgemerkt", zustand(store, gut)["gruende"]
     assert zustand(store, alt)["zustand"] == "wartet" and "A5" in zustand(store, alt)["gruende"][0]
+
+
+def test_bild_der_quelle_ohne_erlaubnis_nur_auf_dem_testsystem(store, settings):
+    """presse-redaktionell heißt: keine ausdrückliche Lizenz. Auf der echten Seite gibt das ein Mensch frei."""
+    did = entwurf(store)
+    repo.asset_anlegen(store, datei="t.jpg", daten=b"x", herkunft="quelle", draft_id=did, rechteinhaber="Tempel Hamm",
+                       lizenz="Material der Quelle", lizenz_kuerzel="presse-redaktionell", umfang="website",
+                       attribution="Foto: Tempel Hamm", quelle_url="https://tempel.example/a", beleg="Register",
+                       bild_url="https://tempel.example/a.jpg", bearbeitung="zugeschnitten", geprueft_von="dienst",
+                       geprueft_am="2026-12-01T10:00:00+00:00", alt="Pressebild zum Thema: Fest")
+    store.update_draft(did, bild_datei="t.jpg", bild_credit="Foto: Tempel Hamm", bild_origin="quelle",
+                       bild_alt="Pressebild zum Thema: Fest")
+    (settings.bilder_dir).mkdir(parents=True, exist_ok=True)
+    (settings.bilder_dir / "t.jpg").write_bytes(b"x")
+    d = store.get_draft(did)
+    assert autopilot._a4(store, settings, d, True)["ok"]
+    eng = autopilot._a4(store, settings, d, False)
+    assert not eng["ok"] and "Mensch" in eng["grund"]

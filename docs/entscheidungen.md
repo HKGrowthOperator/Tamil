@@ -28,6 +28,12 @@ Theme 4.5.0 und Plugin tamil-site 1.3.2:
 
 ## 01.01.2027, Radar
 
+- **Fotos von Tempeln, Vereinen und Veranstaltern von selbst.** · Radar, 01.01. · Die automatische Bildkette nimmt das
+  Teilbild einer Belegseite, wenn deren Host im Bildquellen-Register steht (Stufe `register`, Soll laut Spezifikation
+  Bilder 2, Lücke L7). Alle Prüfungen des Agent-Wegs gelten (Agentur, Logo, Host, Größe), dazu robots.txt, nie heikle
+  Themen, nie Plakate, kein Bild zweimal. Lizenz bleibt `presse-redaktionell`, nur Website. Der Autopilot gibt solche
+  Beiträge nur auf dem Testsystem frei; auf tamil.de entscheidet ein Mensch (Entscheidung 11.11. bleibt). Eine freie
+  Suche auf Wikimedia Commons gibt es bewusst nicht: Kein Programm sieht, ob das Foto zum Beitrag passt.
 - **Lektorat arbeitet seine Vorschläge selbst ein.** · Befund beim Durchlauf, 01.01. · Bisher hielt fast jeder Vorschlag
   den Autopilot an (Regel A2), obwohl ihn niemand einarbeitete. Jetzt ersetzt oder streicht das Lektorat die Stelle
   selbst; Zahlen, Links und beanstandete Sätze bleiben geschützt. Was offen bleibt, steht weiter als Hinweis am Entwurf.

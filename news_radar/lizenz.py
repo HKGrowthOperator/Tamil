@@ -180,7 +180,7 @@ def alt_fuer_karte(titel: str) -> str:
 def alt_fuer_bild(stufe: str, titel: str) -> str:
     """Das Bild wird erst nach dem Text ausgesucht: Der Alt-Text sagt nur, wofür es steht, und behauptet keinen Inhalt,
     den niemand gesehen hat."""
-    return f"{'Pressebild' if stufe == 'quelle' else 'Symbolbild'} zum Thema: {titel}"[:ALT_MAX]
+    return f"{'Pressebild' if stufe in ('quelle', 'register') else 'Symbolbild'} zum Thema: {titel}"[:ALT_MAX]
 
 
 def ist_karten_alt(alt: str | None) -> bool:

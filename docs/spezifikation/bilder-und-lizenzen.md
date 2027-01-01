@@ -31,14 +31,14 @@ im Cockpit jede Stufe gezielt wählen oder ein eigenes Bild hochladen (mit Lizen
 | Stufe | Quelle | Zulässig, wenn | Lizenz-Kürzel | Umfang Standard | Stand im Code |
 |---|---|---|---|---|---|
 | 1 | Eigenes Archiv mit Rechten | Eintrag in `data/archiv/archiv.json` mit Rechteinhaber, Lizenz, Umfang; Thema oder Rubrik passt; Ablauf nicht überschritten | `eigen` oder `nutzungsrecht` | laut Eintrag | gebaut (`news_radar/agents/media.py` `_archiv`) |
-| 2 | Register-Quellen (Tempel, Vereine, Veranstalter, Festivals, Kinos, Betriebe, Personen, Sport) | Host steht in `[[bildquellen]]` (`sources.toml`) **und** die Seite ist ein Beleg genau dieser Story; Bild liegt beim eingetragenen Host | `presse-redaktionell` (ohne schriftliche Erlaubnis) oder `nutzungsrecht` (mit Erlaubnis) | nur Website, außer die Erlaubnis nennt Social | gebaut als Agent-Weg (`news_radar/bildvorschlag.py` `_quelle`); in der automatischen Kette fehlt es (siehe 6.2) |
+| 2 | Register-Quellen (Tempel, Vereine, Veranstalter, Festivals, Kinos, Betriebe, Personen, Sport) | Host steht in `[[bildquellen]]` (`sources.toml`) **und** die Seite ist ein Beleg genau dieser Story; Bild liegt beim eingetragenen Host | `presse-redaktionell` (ohne schriftliche Erlaubnis) oder `nutzungsrecht` (mit Erlaubnis) | nur Website, außer die Erlaubnis nennt Social | gebaut als Agent-Weg (`news_radar/bildvorschlag.py` `_quelle`) und seit 01.01.2027 in der automatischen Kette (Stufe `register`, `register_bild`), dort ohne Kino und Festival, nie bei heiklen Themen |
 | 3 | Wikimedia Commons | Lizenz mit Lizenz-Adresse bei creativecommons.org: CC BY, CC BY-SA, CC0 oder Public Domain Mark; Urheber bekannt | `cc-by-<v>`, `cc-by-sa-<v>`, `cc0-1.0`, `pdm-1.0` | Website und Social (Regeln 2.3) | gebaut als Agent-Weg (`bildvorschlag.py` `_commons`); in der automatischen Kette fehlt es |
 | 4 | Stock mit eindeutiger Lizenz | Pexels automatisch über die Schnittstelle; Unsplash nur von Hand (2.4); keine erkennbaren Personen in Nachrichten-Zusammenhang, keine Marken | `pexels`, `unsplash` | Website und Social | teilweise (`news_radar/images.py` `from_unsplash`, `from_pexels`) |
 | 5 | KI-Symbolbild (Gemini), zuerst aus dem Bildpool | **erst nach neuem Ja von Luis** (Entscheidungen 09.11. und 11.11.: „keine KI-Bilder“); Bedingungen in 4.2 | `ki-symbolbild` | Website und Social, immer gekennzeichnet | gebaut, aber nicht abgesichert (`news_radar/bilder.py`, `media.py` `_ki`) |
 | 6 | Bildkarte „Grafik: Tamil.de“ | immer | `tamil-grafik` | Website und Social | gebaut (`images.py` `branded_card`) |
 
-Die Reihenfolge im Code (`news_radar/config.py`, `BILD_REIHENFOLGE`) lautet heute `archiv, quelle, stock, pool, ki,
-karte` und kennt Commons nicht. Soll-Reihenfolge: `archiv, register, commons, stock, ki, karte` (Pool als Teil von
+Die Reihenfolge im Code (`news_radar/config.py`, `BILD_REIHENFOLGE`) lautet heute `archiv, quelle, register, stock,
+pool, ki, karte` und kennt Commons nicht. Soll-Reihenfolge: `archiv, register, commons, stock, ki, karte` (Pool als Teil von
 `ki`).
 
 ### 2.1 Eigenes Archiv
@@ -498,7 +498,7 @@ Veröffentlichen abruft) und bekommt einen eigenen Lizenz-Datensatz mit `bearbei
 | L4 | Kein Lizenz-Gate bei Freigabe und Veröffentlichen | `views.py` (Freigabe, Sammelfreigabe), `publisher.py` `publish_draft` | Prüfung nach 3.3 |
 | L5 | `assets` ohne `lizenz_kuerzel`, `lizenz_url`, `urheber`, `bild_url`, `bearbeitung`, `beleg`, `geprueft_von/_am`, `ki_modell`, `prompt_hash`, `alt`, `fokus`; `umfang` nur Freitext | `workflow/schema.py`, `workflow/repo.py` `asset_anlegen` | neue Migration V8; Umfang als Menge |
 | L6 | Umfang immer „Online-Veröffentlichung auf tamil.de“, auch bei CC BY, Pexels, Karte; Social damit nie erlaubt | `bildvorschlag.py` `UMFANG`, `agents/media.py` `Bild.umfang` | Umfang je Kürzel nach 3.2 setzen |
-| L7 | Commons und Register fehlen in der automatischen Kette (nur über den Agent-Weg) | `agents/media.py` `besorgen`, `config.py` `BILD_REIHENFOLGE` | Stufen `register`, `commons` aufnehmen |
+| L7 | Commons fehlt in der automatischen Kette (nur über den Agent-Weg); Register seit 01.01.2027 aufgenommen | `agents/media.py` `besorgen`, `config.py` `BILD_REIHENFOLGE` | Stufe `commons` erst mit gesichteter Auswahl je Thema |
 | L8 | Zwei Register: `bild_nutzen` an `[[sources]]` (Stufe „quelle“, ohne Host- und Agentur-Prüfung) und `[[bildquellen]]` | `agents/media.py` `_quelle`, `config.py` `Source.bild_nutzen` | auf `[[bildquellen]]` vereinheitlichen; Feld `erlaubnis` (Datum, Umfang, Beleg) ergänzen |
 | L9 | Unsplash über die API wird heruntergeladen und neu gespeichert (API verlangt Hotlink), Nachweis ohne Links und UTM | `images.py` `from_unsplash`, `featured_image` | Unsplash aus der automatischen Kette nehmen (2.4) |
 | L10 | Pexels-Nachweis ohne Link auf Foto und Pexels; Lizenz „Pexels License“ ohne Adresse; keine Prüfung auf Personen | `images.py` `from_pexels`, `agents/media.py` `_stock` | Fotoseite und Lizenz-Adresse speichern, Nachweis nach 3.5, in Nachrichten nur ohne Personen (Stichwortfilter oder Sichtung) |
