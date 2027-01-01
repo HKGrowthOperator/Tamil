@@ -104,7 +104,7 @@ $tamil_gross = $tamil_lead ? tamil_anr_imbild(
 		tamil_cache_fuellen( $tamil_kritiken );
 		?>
 		<section class="block" aria-labelledby="t-kritiken">
-			<h2 class="block-titel" id="t-kritiken"><?php esc_html_e( 'Kritiken', 'tamil' ); ?></h2>
+			<h2 class="block-titel" id="t-kritiken"><?php esc_html_e( 'Kritiken, die besten zuerst', 'tamil' ); ?></h2>
 			<?php echo tamil_zeilen( $tamil_kritiken, array( 'rubrik' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
 		</section>
 	<?php endif; ?>

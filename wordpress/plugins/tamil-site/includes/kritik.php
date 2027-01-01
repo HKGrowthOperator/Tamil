@@ -62,10 +62,7 @@ function tamil_site_kritik_aus_text( $post_id ): void {
 	}
 	if ( preg_match( TAMIL_SITE_KRITIK_ZEILE, tamil_site_kritik_klar( $post->post_content ), $m ) && '' !== tamil_site_kritik_note( $m[1] ) ) {
 		update_post_meta( $post->ID, 'kritik_note', $m[1] );
-		if ( ! empty( $m[2] ) ) {
-			$wort = mb_strtolower( $m[2] );
-			update_post_meta( $post->ID, 'kritik_wort', mb_strtoupper( mb_substr( $wort, 0, 1 ) ) . mb_substr( $wort, 1 ) );
-		}
+		// Das Wort dahinter wird nicht übernommen: Im Bestand heißt 9,5 „Gut“ und 8 „Großartig“; das klärt die Redaktion
 	}
 }
 add_action( 'save_post_post', 'tamil_site_kritik_aus_text', 20 );
@@ -199,10 +196,6 @@ function tamil_site_kritik_schema( WP_Post $post ): array {
 			'bestRating'  => 10,
 			'worstRating' => 0,
 		),
-		'author'        => array(
-			'@type' => 'Organization',
-			'name'  => get_bloginfo( 'name' ),
-			'url'   => home_url( '/' ),
-		),
+		'author'        => tamil_site_autor_schema( $post->ID ),
 	);
 }

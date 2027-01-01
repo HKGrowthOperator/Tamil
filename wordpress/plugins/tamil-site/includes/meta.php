@@ -25,6 +25,9 @@ function tamil_site_meta_keys(): array {
 		'ticket_url'         => 'url',
 		'ticket_label'       => 'text',
 		'kino_fakten'        => 'json',
+		'text_von'           => 'text',
+		'reihe'              => 'text',
+		'zeitlos'            => 'ja',
 		'kritik_note'        => 'note',
 		'kritik_wort'        => 'text',
 	);
@@ -83,6 +86,8 @@ function tamil_site_sanitize_meta( $value, string $type ): string {
 		case 'stand':
 			$stand = sanitize_key( (string) $value );
 			return array_key_exists( $stand, tamil_site_termin_staende() ) ? $stand : '';
+		case 'ja':
+			return in_array( $value, array( true, 1, '1', 'ja' ), true ) ? '1' : '';
 		case 'note':
 			return tamil_site_kritik_note( (string) $value );
 		case 'json':

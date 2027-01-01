@@ -54,3 +54,28 @@ def test_alter_im_artikel(wp, wp_cli, wp_sitzung, tage, rubrik, alt):
         assert ("Dieser Beitrag ist von" in wp_sitzung.get(url, timeout=60).text) is alt
     finally:
         wp_cli(f"wp_delete_post( {pid}, true );")
+
+
+def test_zeitlos_ohne_alter(wp_cli):
+    assert _json(wp_cli, """$p = wp_insert_post( array( 'post_title' => 'Qa Alt', 'post_status' => 'publish', 'post_date' => '2019-01-01 10:00:00' ) );
+        $r = array( tamil_beitrag_alt( $p ) ); update_post_meta( $p, 'zeitlos', '1' ); $r[] = tamil_beitrag_alt( $p ); wp_delete_post( $p, true ); echo wp_json_encode( $r );""") == [True, False]
+
+
+def test_lange_absaetze_teilen(wp_cli):
+    r = _json(wp_cli, """$t = '<div>Eins <b>da</b>. Zwei ist da. <i>Drei hier. Vier</i></div><p>Fünf.</p>';
+        echo wp_json_encode( array( tamil_site_altbestand_absaetze( $t, array( 'Zwei ist' ) ), tamil_site_altbestand_absaetze( $t, array( 'Vier', 'Fünf.', 'Eins ', 'fehlt' ) ) === $t ) );""")
+    assert r == ["<div>Eins <b>da</b>.</div>\n<div>Zwei ist da. <i>Drei hier. Vier</i></div><p>Fünf.</p>", True]
+
+
+def test_name_und_reihe(wp, wp_cli, wp_sitzung):
+    a, b, c, url = wp_cli("""$n = static fn( $t, $d, $m ) => wp_insert_post( array( 'post_title' => $t, 'post_content' => '<p>Text dazu.</p>', 'post_status' => 'publish', 'post_date' => $d, 'meta_input' => $m ) );
+        $a = $n( 'Qv Teil eins', '2026-01-01 10:00:00', array( 'reihe' => 'Qv Reihe' ) ); $b = $n( 'Qv Teil zwei', '2026-01-02 10:00:00', array( 'reihe' => 'Qv Reihe', 'text_von' => 'Qv Person' ) );
+        $c = $n( 'Qv Anderes', '2026-01-03 10:00:00', array( 'text_von' => 'Qv Person' ) ); echo $a, ' ', $b, ' ', $c, ' ', get_permalink( $b );""").split()
+    try:
+        r = _json(wp_cli, f"echo wp_json_encode( array( tamil_related( {b}, 4 ), tamil_site_reihe( {c} ), tamil_site_autor_schema( {a} )['@type'] ) );")
+        assert r[0][:2] == [int(a), int(c)] and r[1] is None and r[2] == "Organization"
+        html = wp_sitzung.get(url, timeout=60).text
+        assert "Von Qv Person, " in html and "Reihe: Qv Reihe" in html and '<span aria-current="page">Qv Teil zwei</span>' in html
+        assert '{"@type":"Person","name":"Qv Person"}' in html
+    finally:
+        wp_cli(f"foreach ( array( {a}, {b}, {c} ) as $i ) {{ wp_delete_post( $i, true ); }}")

@@ -548,7 +548,7 @@ function tamil_flush_auswahl_meta( $meta_id, $post_id, $meta_key ): void {
 }
 
 /**
- * „Weiterlesen“: erst Beiträge mit denselben Schlagwörtern (je seltener das gemeinsame Schlagwort, desto weiter vorn,
+ * „Weiterlesen“: erst die Reihe und Texte derselben Person (Plugin, includes/verfasser.php), dann Beiträge mit denselben Schlagwörtern (je seltener das gemeinsame Schlagwort, desto weiter vorn,
  * bei Gleichstand der neuere), dann die neuesten der Hauptkategorie, dann die neuesten überhaupt. Ankündigungen von
  * Terminen, die schon vorbei sind, fallen weg.
  *
@@ -574,7 +574,8 @@ function tamil_related( int $post_id, int $anzahl = 3 ): array {
 	}
 	$punkte = array_filter( $punkte, $gueltig, ARRAY_FILTER_USE_KEY );
 	uksort( $punkte, static fn( $a, $b ) => array( $punkte[ $b ], get_post_time( 'U', true, $b ) ) <=> array( $punkte[ $a ], get_post_time( 'U', true, $a ) ) );
-	$ids = array_slice( array_keys( $punkte ), 0, $anzahl );
+	$erst = function_exists( 'tamil_site_verwandte' ) ? tamil_site_verwandte( $post_id ) : array();
+	$ids  = array_slice( array_values( array_unique( array_merge( $erst, array_keys( $punkte ) ) ) ), 0, $anzahl );
 
 	$kat = tamil_hauptkategorie( $post_id );
 	foreach ( array_filter( array( $kat ? array( 'cat' => $kat->term_id ) : null, array() ), 'is_array' ) as $args ) {

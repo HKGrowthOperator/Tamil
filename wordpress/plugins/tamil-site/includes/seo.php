@@ -429,9 +429,9 @@ function tamil_site_seo_autor_name(): string {
  * @return array<string,mixed>
  */
 function tamil_site_seo_artikel( WP_Post $post ): array {
-	// Autor wie in der sichtbaren Autorenzeile (die Redaktion), nie der Benutzer, unter dem der Beitrag angelegt ist:
+	// Autor wie in der sichtbaren Zeile (Feld „Text von“, sonst die Redaktion), nie der Benutzer, unter dem der Beitrag angelegt ist:
 	// der Altbestand läuft auf einem Benutzer, Radar-Beiträge auf dem Benutzer des Radars.
-	$daten = array(
+	$daten      = array(
 		'@context'            => 'https://schema.org',
 		'@type'               => 'NewsArticle',
 		'headline'            => wp_strip_all_tags( get_the_title( $post ) ),
@@ -440,11 +440,7 @@ function tamil_site_seo_artikel( WP_Post $post ): array {
 		'dateModified'        => tamil_site_aktualisiert_iso( $post ),
 		'mainEntityOfPage'    => (string) get_permalink( $post ),
 		'inLanguage'          => str_replace( '_', '-', get_locale() ),
-		'author'              => array(
-			'@type' => 'Organization',
-			'name'  => tamil_site_seo_autor_name(),
-			'url'   => home_url( '/' ),
-		),
+		'author'              => tamil_site_autor_schema( $post->ID ),
 		'publisher'           => tamil_site_seo_herausgeber(),
 
 		'isAccessibleForFree' => true,

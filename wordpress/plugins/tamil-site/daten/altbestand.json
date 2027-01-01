@@ -1,6 +1,7 @@
 {
  "10-dinge-die-eine-tamilische-mutter-ihrem-sohn-sagen-sollte": {
-  "vorspann": "Vom Geschirrspüler bis zum Respekt vor Frauen: Tamil.de hat Mütter gefragt, was sie ihren Söhnen heute mitgeben möchten."
+  "vorspann": "Vom Geschirrspüler bis zum Respekt vor Frauen: Tamil.de hat Mütter gefragt, was sie ihren Söhnen heute mitgeben möchten.",
+  "zeitlos": "1"
  },
  "1991-wie-gelang-es-der-tamilin-yamuna-sangarasivam-im-duett-mit-michae": {
   "vorspann": "Mehr als 3.000 Menschen tanzten vor, sie bekam den Anruf: Wie eine Anthropologie-Studentin in das Video zu „Black or White“ kam und was sie heute macht."
@@ -15,7 +16,38 @@
   "vorspann": "Von 65 bis 250 Euro: welche Plätze es beim Anirudh-Konzert gab, was hinter den Namen der Blöcke steckt und wie die Buchung funktionierte."
  },
  "96-kritik": {
-  "vorspann": "Pure Liebe in Bildern: Vijay Sethupathi und Trisha tragen den Film. In der zweiten Hälfte wird ihr langes Gespräch allerdings eintönig."
+  "vorspann": "Pure Liebe in Bildern: Vijay Sethupathi und Trisha tragen den Film. In der zweiten Hälfte wird ihr langes Gespräch allerdings eintönig.",
+  "absatz": [
+   "Vijay Sethupathi spielt die Rolle",
+   "Die Erste Hälfte hat uns",
+   "Für Liebesfilm Fans"
+  ],
+  "ersetzen": [
+   [
+    "-2 Hälfte sehr",
+    "- 2. Hälfte sehr"
+   ],
+   [
+    "begeister und",
+    "begeistert und"
+   ],
+   [
+    "eines der besten Tamil Liebesfilmen",
+    "einen der besten tamilischen Liebesfilme"
+   ],
+   [
+    "Schaupspieler",
+    "Schauspieler"
+   ],
+   [
+    "Die Erste Hälfte",
+    "Die erste Hälfte"
+   ],
+   [
+    "Die 2.Hälfte",
+    "Die 2. Hälfte"
+   ]
+  ]
  },
  "anirudh": {
   "vorspann": "Zehn Jahre Filmmusik, bis zu 10.000 Gäste, eine Arena in Nordrhein-Westfalen: was im Oktober 2022 über das erste Deutschland-Konzert bekannt war."
@@ -49,7 +81,9 @@
     "Wir halten an einer einsamen Insel",
     "Das Kreuz auf der Insel"
    ]
-  ]
+  ],
+  "text_von": "Johanna Meier",
+  "reihe": "Sri Lanka nach dem Bürgerkrieg"
  },
  "biryani": {
   "titel": [
@@ -65,7 +99,73 @@
   "vorspann": "Tausende strömten im Februar 2018 auf die Strassen, eine Polizeikapelle spielte. Die Schauspielerin wurde 54 Jahre alt."
  },
  "chekka-chivantha-vaanam-kritik": {
-  "vorspann": "Simbu und Vijay Sethupathi in einem Bild, das allein lohnt das Ansehen. Die alte Größe von Mani Ratnam fehlt trotzdem."
+  "vorspann": "Simbu und Vijay Sethupathi in einem Bild, das allein lohnt das Ansehen. Die alte Größe von Mani Ratnam fehlt trotzdem.",
+  "absatz": [
+   "Als der Film &#8222;Chekka",
+   "Viele haben nach dem Film gesagt",
+   "A.R.Rahman hat seine Arbeit",
+   "Der Film wird als Gangster-Drama",
+   "Mani Ratnam&#8217;s Filme sind",
+   "Dialogue waren früher"
+  ],
+  "ersetzen": [
+   [
+    "2.Hälfte",
+    "2. Hälfte"
+   ],
+   [
+    "Charackteren",
+    "Charakteren"
+   ],
+   [
+    "Starcarst",
+    "Starcast"
+   ],
+   [
+    "Ganster-Film Feeling",
+    "Gangsterfilm-Feeling"
+   ],
+   [
+    "finazieller",
+    "finanzieller"
+   ],
+   [
+    "züruck",
+    "zurück"
+   ],
+   [
+    "defintiv",
+    "definitiv"
+   ],
+   [
+    "alles aus Ihren Rollen",
+    "alles aus ihren Rollen"
+   ],
+   [
+    "Godfahter",
+    "Godfather"
+   ],
+   [
+    "passiert garnicht",
+    "passiert gar nicht"
+   ],
+   [
+    "kaum solcher Szenen",
+    "kaum solche Szenen"
+   ],
+   [
+    "Dialogue waren",
+    "Dialoge waren"
+   ],
+   [
+    "Ratnman",
+    "Ratnam"
+   ],
+   [
+    "das GENIE, welche die Filme",
+    "das GENIE, das die Filme"
+   ]
+  ]
  },
  "der-legendaere-dosa-man-aus-nyc": {
   "vorspann": "Seit 2001 steht Thiru Kumar aus Jaffna mit seinem Wagen am Washington Square Park. Heute kennen ihn Reiseführer aus 42 Ländern. Ein Besuch."
@@ -97,7 +197,48 @@
   "vorspann": "Hochzeitssaal für 400 Gäste, Bibliothek, kleines Museum: Neben dem Tempel in Hamm-Uentrop entsteht ein Haus für Feste, Kultur und Begegnung."
  },
  "imaikkaa-nodigal-kritik": {
-  "vorspann": "170 Minuten und kaum ein Blinzeln: Anurag Kashyap stiehlt als Rudra allen die Show, Nayanthara hält mühelos dagegen."
+  "vorspann": "170 Minuten und kaum ein Blinzeln: Anurag Kashyap stiehlt als Rudra allen die Show, Nayanthara hält mühelos dagegen.",
+  "absatz": [
+   "Nun nach 3 Jahren",
+   "Der SHOWSTEALER",
+   "Vijay Sethupathi kommt zwar",
+   "Die tolle Kameraführung"
+  ],
+  "ersetzen": [
+   [
+    "Gast-Aufrtitt",
+    "Gastauftritt"
+   ],
+   [
+    "Rolle für Ihn",
+    "Rolle für ihn"
+   ],
+   [
+    "Anruag",
+    "Anurag"
+   ],
+   [
+    "IMAIKAA",
+    "IMAIKKAA"
+   ],
+   [
+    "Schaupspieler",
+    "Schauspieler"
+   ],
+   [
+    "Regissuer",
+    "Regisseur"
+   ],
+   [
+    "hat eines der besten Filme",
+    "hat einen der besten Filme"
+   ],
+   [
+    "Regisseur von A.R.MURUGADOSS ist",
+    "Regisseur von A.R. MURUGADOSS ist"
+   ]
+  ],
+  "text_von": "Tivi Arj"
  },
  "indien-viel-interesse-fuer-tamilische-wurzeln-von-kamala-harris": {
   "vorspann": "Die Mutter kam aus Tamil Nadu, der Großvater lebte in Chennai: Was Harris selbst über ihre Herkunft sagt und wie ein Jesuit in Chennai auf die Familie blickt."
@@ -172,7 +313,9 @@
     "In der heutigen Zeit",
     "Was die Parai heute bedeutet"
    ]
-  ]
+  ],
+  "text_von": "Dr. Prem Shanmugam",
+  "zeitlos": "1"
  },
  "payasam": {
   "titel": [
@@ -185,10 +328,98 @@
   "vorspann": "Mit 19 in den Vorstand: Die Studentin aus Jüchen will das Gemeindeleben mitgestalten, zusammen mit drei weiteren Frauen und den Älteren."
  },
  "sarkar-kritik": {
-  "vorspann": "Starke Botschaft, zähe zweite Hälfte: Als Politthriller geht Vijays Film in Ordnung, an „Mersal“ kommt er nicht heran."
+  "vorspann": "Starke Botschaft, zähe zweite Hälfte: Als Politthriller geht Vijays Film in Ordnung, an „Mersal“ kommt er nicht heran.",
+  "absatz": [
+   "Die meisten Vijay Fans und auch",
+   "Trotzdem schafft dieser Film"
+  ],
+  "ersetzen": [
+   [
+    "1.Hälfte",
+    "1. Hälfte"
+   ],
+   [
+    "Kampzszene",
+    "Kampfszene"
+   ],
+   [
+    "außer die erste Kampszenen sind",
+    "außer der ersten sind"
+   ],
+   [
+    "Tanz Choreographie war viel zu simple",
+    "Tanzchoreografie war viel zu simpel"
+   ],
+   [
+    "aber das wars auch schon",
+    "aber das war’s auch schon"
+   ],
+   [
+    "was Sie von Vijay",
+    "was sie von Vijay"
+   ],
+   [
+    "<span>choreografier</span>t",
+    "choreografiert"
+   ],
+   [
+    "funtioniert",
+    "funktioniert"
+   ],
+   [
+    "Jeder der Wählen geht nächsten mal, wird",
+    "Jeder, der nächstes Mal wählen geht, wird"
+   ]
+  ]
  },
  "seema-raja-kritik": {
-  "vorspann": "Die Witze mit Soori sitzen, die Geschichte nicht: Der Film ist zu klein für einen Star, der gerade so schnell wächst."
+  "vorspann": "Die Witze mit Soori sitzen, die Geschichte nicht: Der Film ist zu klein für einen Star, der gerade so schnell wächst.",
+  "absatz": [
+   "Leider gelingt es dem TRIO",
+   "Sivakarthikeyan ist ein großer Star"
+  ],
+  "ersetzen": [
+   [
+    "erste Hälte",
+    "erste Hälfte"
+   ],
+   [
+    "Sivakarhitkeyan",
+    "Sivakarthikeyan"
+   ],
+   [
+    "2.Hälfte",
+    "2. Hälfte"
+   ],
+   [
+    "passt garnicht",
+    "passt gar nicht"
+   ],
+   [
+    "So schnell ,wie",
+    "So schnell, wie"
+   ],
+   [
+    "Familien,Jugendliche...einfach",
+    "Familien, Jugendliche ... einfach"
+   ],
+   [
+    "mögen Ihn",
+    "mögen ihn"
+   ],
+   [
+    "dem guten Weg ein",
+    "dem guten Weg, ein"
+   ],
+   [
+    "funktioniert leider garnicht",
+    "funktioniert leider gar nicht"
+   ],
+   [
+    "Mann kann sich",
+    "Man kann sich"
+   ]
+  ]
  },
  "shruthi-kumar-eine-mutige-rede": {
   "vorspann": "Eigentlich war eine andere Rede geplant. Dann sprach sie vor den Absolventen über 13 Mitstudierende, die nach den Campus-Protesten keinen Abschluss bekamen."
@@ -209,10 +440,12 @@
   "vorspann": "Die Kinos hatten den Teaser schon, dann stand er im Netz. Die Produzenten zogen die Premiere um einige Stunden vor."
  },
  "tamil-nadu-ein-mosaik-aus-kultur-kulturerbe-und-natuerlicher-schoenhei": {
-  "vorspann": "Tempel, Feste und alte Städte: Auf der Reisemesse ITB in Berlin erklärt der Staatssekretär für Tourismus, womit der Bundesstaat um Gäste wirbt."
+  "vorspann": "Tempel, Feste und alte Städte: Auf der Reisemesse ITB in Berlin erklärt der Staatssekretär für Tourismus, womit der Bundesstaat um Gäste wirbt.",
+  "zeitlos": "1"
  },
  "tamilen-und-die-gleichberechtigung": {
-  "vorspann": "Über Homosexualität wird in vielen Familien geschwiegen. Anto Sutharsan Jesuthasan fragt, warum das so ist, und wünscht sich von seiner Generation mehr Mut. Ein Kommentar."
+  "vorspann": "Über Homosexualität wird in vielen Familien geschwiegen. Anto Sutharsan Jesuthasan fragt, warum das so ist, und wünscht sich von seiner Generation mehr Mut. Ein Kommentar.",
+  "text_von": "Anto Sutharsan Jesuthasan"
  },
  "tamilische-spezialitaet-kothu-rotti": {
   "vorspann": "Erst der Teig, dann die Pfanne: das Rezept für vier Personen, von der Teigkugel bis zum fertigen Gericht mit Curry und Ei."
@@ -224,7 +457,54 @@
   "vorspann": "Zwei Stunden Gottesdienst, danach eine Rede: Der Sänger von „Ennavale Adi Ennavale“ zeigte sich beeindruckt von Größe und Baukunst."
  },
  "vada-chenani-kritik": {
-  "vorspann": "Eine Gangstergeschichte, die man auch einem internationalen Publikum stolz zeigen kann: Vettri Maran erzählt groß, Dhanush überzeugt als Anbu."
+  "vorspann": "Eine Gangstergeschichte, die man auch einem internationalen Publikum stolz zeigen kann: Vettri Maran erzählt groß, Dhanush überzeugt als Anbu.",
+  "absatz": [
+   "Schon in der ersten Szene",
+   "Die Transformation von Dhanush’s Rolle",
+   "Dieser Film ist eine"
+  ],
+  "ersetzen": [
+   [
+    "das Beste aus Ihnen rausgeholt",
+    "das Beste aus sich herausgeholt"
+   ],
+   [
+    "wurde paar Tage",
+    "wurde ein paar Tage"
+   ],
+   [
+    "beigstert",
+    "begeistert"
+   ],
+   [
+    "Godfahter",
+    "Godfather"
+   ],
+   [
+    "die Machete worauf",
+    "die Machete, auf der"
+   ],
+   [
+    "Man merkt dass",
+    "Man merkt, dass"
+   ],
+   [
+    "auch dem internationalem",
+    "auch dem internationalen"
+   ],
+   [
+    "Must Watch film",
+    "Must-Watch-Film"
+   ],
+   [
+    "Dieser Film ist eines der besten",
+    "Dieser Film ist einer der besten"
+   ],
+   [
+    "Triologie",
+    "Trilogie"
+   ]
+  ]
  },
  "vijay-unterstuetzt-sri-lanka-tamilen": {
   "vorspann": "Im November 2008 trat der Schauspieler einen Tag lang in den Hungerstreik und rief seine Fans auf, dem Premierminister zu schreiben. Ein Rückblick zur Gründung seiner Partei."
@@ -261,7 +541,9 @@
     "Mein Rat an",
     "Mein Rat an Paare"
    ]
-  ]
+  ],
+  "text_von": "Supanki Kalanadan",
+  "zeitlos": "1"
  },
  "was-ist-arwi-arabisch-tamil": {
   "vorspann": "Tamil in arabischen Buchstaben: Wie eine Schrift zur Brücke zwischen Sprache und Glauben tamilischer Muslime wurde und warum sie wiederentdeckt wird.",
@@ -283,7 +565,8 @@
     "Die tamilische Bevölkerung",
     "Warum Arwi wiederentdeckt wird"
    ]
-  ]
+  ],
+  "zeitlos": "1"
  },
  "wasser-fuer-poovathany": {
   "vorspann": "Wasser pumpen ist für sie ein Kraftakt, eine elektrische Pumpe kostet 100 Euro. Johanna Meier hat die dreifache Mutter auf der Jaffna-Halbinsel besucht.",
@@ -300,7 +583,8 @@
     "Kurzerhand beschließen",
     "Eine Pumpe für 100 Euro"
    ]
-  ]
+  ],
+  "text_von": "Johanna Meier"
  },
  "wichtige-informationen": {
   "titel": [
@@ -317,5 +601,9 @@
  },
  "zum-ersten-mal-in-tamil-cinema-der-debuet-film-varmaa-von-vikrams-sohn": {
   "vorspann": "Der Trailer war schon draußen, da zog der Produzent die Notbremse: Besetzung und Team werden ausgetauscht, nur Dhruv Vikram bleibt."
+ },
+ "reportage-reihe-sri-lanka-nach-dem-buergerkrieg-10-jahre-frieden": {
+  "text_von": "Johanna Meier",
+  "reihe": "Sri Lanka nach dem Bürgerkrieg"
  }
 }

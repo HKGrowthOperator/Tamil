@@ -21,8 +21,10 @@ wird nur, was ihr speichert.
 | Termin fällt aus | Im Beitrag unter dem Text, „Stand“ auf „Abgesagt“ oder „Verschoben“ | Steht dann im Artikel, im Kalender, in abonnierten Handy-Kalendern und bei Google; Tickets und Startseite entfallen |
 | Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |
 | Kinoliste | Im Beitrag unter dem Text, „Vorspann und Termin“ → „Kinoliste“ | Je Spielort eine Zeile `Stadt \| Kino \| Termine \| Link`; Tabelle im Artikel, Rubrik Kino und Startseite entstehen daraus |
+| Text von jemandem außerhalb der Redaktion | Im Beitrag unter dem Text, „Text von“ | Der Name steht neben der Lesezeit und bei Google; weitere Texte derselben Person stehen unter „Weiterlesen“ vorn |
+| Mehrteilige Reihe | Im Beitrag unter dem Text, „Reihe“ bei allen Teilen gleich | Unter jedem Teil steht die Liste aller Teile |
 | Filmkritik | Im Beitrag unter dem Text, „Filmkritik“: Wertung von 0 bis 10 und ein Wort | Steht auf der Karte, oben im Artikel, auf der Kinoseite und bei Google. „Pluspunkte:“ und „Minuspunkte:“ am Anfang mit Zeilen ab „+“ und „–“ werden zu zwei Listen |
-| Alter Beitrag, der noch stimmt | Schlagwort „zeitlos“ | Der Hinweis „Dieser Beitrag ist von …“ (nach einem Jahr) entfällt |
+| Alter Beitrag, der noch stimmt | Im Beitrag unter dem Text, Haken bei „Zeitlos“ | Der Hinweis „Dieser Beitrag ist von …“ (nach einem Jahr) entfällt |
 | Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu) |
 | Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
 | Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |

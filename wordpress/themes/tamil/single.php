@@ -39,10 +39,15 @@ while ( have_posts() ) :
 		array( 'X', 'https://twitter.com/intent/tweet?url=' . rawurlencode( $tamil_url ) . '&text=' . rawurlencode( $tamil_titel ) ),
 		array( 'Telegram', 'https://t.me/share/url?url=' . rawurlencode( $tamil_url ) . '&text=' . rawurlencode( $tamil_titel ) ),
 	);
+	$tamil_von    = function_exists( 'tamil_site_text_von' ) ? tamil_site_text_von( $tamil_id ) : '';
 	$tamil_leiste = array(
 		/* translators: %d: Minuten */
 		sprintf( _n( '%d Min. Lesezeit', '%d Min. Lesezeit', $tamil_minuten, 'tamil' ), $tamil_minuten ),
 	);
+	if ( '' !== $tamil_von ) {
+		/* translators: %s: Name */
+		array_unshift( $tamil_leiste, sprintf( __( 'Von %s', 'tamil' ), $tamil_von ) );
+	}
 	if ( '' !== $tamil_ort ) {
 		$tamil_leiste[] = $tamil_ort;
 	}
@@ -145,6 +150,24 @@ while ( have_posts() ) :
 					)
 				);
 				?>
+				<?php $tamil_reihe = function_exists( 'tamil_site_reihe' ) ? tamil_site_reihe( $tamil_id ) : null; ?>
+				<?php if ( $tamil_reihe ) : ?>
+					<nav class="reihe" aria-labelledby="reihe-titel">
+						<?php /* translators: %s: Name der Reihe */ ?>
+						<h2 class="reihe__titel" id="reihe-titel"><?php echo esc_html( sprintf( __( 'Reihe: %s', 'tamil' ), $tamil_reihe['name'] ) ); ?></h2>
+						<ol>
+							<?php foreach ( $tamil_reihe['teile'] as $tamil_teil ) : ?>
+								<li>
+									<?php if ( $tamil_teil === $tamil_id ) : ?>
+										<span aria-current="page"><?php echo esc_html( get_the_title( $tamil_teil ) ); ?></span>
+									<?php else : ?>
+										<a href="<?php echo esc_url( get_permalink( $tamil_teil ) ); ?>"><?php echo esc_html( get_the_title( $tamil_teil ) ); ?></a>
+									<?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					</nav>
+				<?php endif; ?>
 				<?php if ( tamil_tags( $tamil_id ) ) : ?>
 					<p class="schlagworte">
 						<span class="schlagworte__titel"><?php esc_html_e( 'Schlagworte', 'tamil' ); ?></span>

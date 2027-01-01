@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[]}> Adresse => Texte.
+ * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string}> Adresse => Texte.
  */
 function tamil_site_altbestand_texte(): array {
 	return (array) json_decode( (string) file_get_contents( TAMIL_SITE_DIR . 'daten/altbestand.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- eigene Datei
@@ -60,6 +60,26 @@ function tamil_site_altbestand_gliedern( string $inhalt, array $zwischen ): stri
 }
 
 /**
+ * Einen langen Absatz vor den angegebenen Worten teilen. Steht die Stelle nicht genau einmal da, beginnt dort schon ein
+ * Absatz oder ist davor noch eine Auszeichnung offen, bleibt er ganz.
+ *
+ * @param string[] $stellen Anfänge der neuen Absätze.
+ */
+function tamil_site_altbestand_absaetze( string $inhalt, array $stellen ): string {
+	foreach ( $stellen as $stelle ) {
+		$ort = (int) strpos( $inhalt, $stelle );
+		if ( 1 !== substr_count( $inhalt, $stelle ) || ! preg_match( '#.*<(p|div)\b[^>]*>(.*)$#is', substr( $inhalt, 0, $ort ), $m ) || '' === trim( wp_strip_all_tags( $m[2] ) ) ) {
+			continue;
+		}
+		$offen = preg_match_all( '#<(?!/|br\b|img\b)[a-z]#i', $m[2] ) - preg_match_all( '#</[a-z]#i', $m[2] );
+		if ( 0 === $offen ) {
+			$inhalt = rtrim( substr( $inhalt, 0, $ort ) ) . '</' . $m[1] . ">\n<" . $m[1] . '>' . substr( $inhalt, $ort );
+		}
+	}
+	return $inhalt;
+}
+
+/**
  * Den ersten Absatz streichen, wenn er mit $anfang beginnt und der nächste Absatz dasselbe noch einmal sagt.
  */
 function tamil_site_altbestand_doppelt_weg( string $inhalt, string $anfang ): string {
@@ -86,11 +106,18 @@ function tamil_site_altbestand_einspielen(): void {
 		if ( isset( $t['vorspann'] ) && tamil_site_altbestand_wiederholt( (string) get_post_meta( $post->ID, 'standfirst', true ), $post->post_content ) ) {
 			update_post_meta( $post->ID, 'standfirst', wp_slash( $t['vorspann'] ) );
 		}
+		foreach ( array( 'text_von', 'reihe', 'zeitlos' ) as $feld ) {
+			if ( isset( $t[ $feld ] ) && ! metadata_exists( 'post', $post->ID, $feld ) ) {
+				update_post_meta( $post->ID, $feld, wp_slash( $t[ $feld ] ) );
+			}
+		}
 		$neu = array();
 		if ( isset( $t['titel'] ) && preg_replace( '/\s+/u', ' ', $post->post_title ) === $t['titel'][0] ) {
 			$neu['post_title'] = $t['titel'][1];
 		}
 		$inhalt = isset( $t['zwischen'] ) ? tamil_site_altbestand_gliedern( $post->post_content, $t['zwischen'] ) : $post->post_content;
+		$inhalt = tamil_site_altbestand_absaetze( $inhalt, $t['absatz'] ?? array() );
+		$inhalt = str_replace( array_column( $t['ersetzen'] ?? array(), 0 ), array_column( $t['ersetzen'] ?? array(), 1 ), $inhalt ); // Tippfehler, erst nach den Absätzen
 		$inhalt = isset( $t['weg'] ) ? tamil_site_altbestand_doppelt_weg( $inhalt, $t['weg'] ) : $inhalt;
 		if ( isset( $t['anhang'] ) && ! str_contains( $inhalt, '/' . $t['anhang'][0] . '/' ) ) {
 			$ziel    = get_page_by_path( $t['anhang'][0], OBJECT, 'post' );

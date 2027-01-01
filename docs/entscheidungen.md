@@ -22,14 +22,16 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Vergleich mit zehn starken Magazinen** (Auftrag Luis, auch außerhalb von News; Liste des Nachbar-Threads, geprüft an Text und
   Aufbau, nicht am Aussehen). Daraus bisher:
   - **Alter offen nennen.** · Befund: Leser kommen über die Suche auf „Sri Lanka schafft Visum ab“ von 2024 und lesen es als neu.
-    · Artikel über einem Jahr sagen „Dieser Beitrag ist von August 2024.“ Nicht bei Küche, Kritiken, Schlagwort „zeitlos“ und
+    · Artikel über einem Jahr sagen „Dieser Beitrag ist von August 2024.“ Nicht bei Küche, Kritiken, Haken „Zeitlos“ und
     frisch Aktualisiertem (`tamil_beitrag_alt()`).
+  - **Namen und Reihen.** · Felder „Text von“ und „Reihe“. Eingetragen nur, was im Text belegt ist (fünf Personen, eine Reihe).
+    Ohne Eintrag bleibt es bei der Redaktion, Anmeldenamen bleiben verborgen (`includes/verfasser.php`).
   - **Vorspänne für den Altbestand.** · Befund: 59 Beiträge zeigten auf Karten den abgeschnittenen Textanfang. · Neue Vorspänne nur
     aus dem Artikel selbst, acht sprechende Überschriften, sechs lange Texte gegliedert (`daten/altbestand.json`, Datenschritt 8).
     Was die Redaktion geändert hat, bleibt. **Die Redaktion sollte die Texte einmal lesen.**
   - **Kritiken mit sichtbarer Wertung.** · Befund: Die Wertung stand als „FINAL RATING“ am Ende. · Felder „Wertung“ und „In einem
-    Wort“; auf Karte, oben im Artikel, auf der Kinoseite und als `Review` für Google. Alte Wertungen sind übernommen, nicht
-    umgedeutet. Ohne Wertung im Text oder Eintrag der Redaktion gibt es keine.
+    Wort“; auf Karte, oben im Artikel, auf der Kinoseite und als `Review` für Google. Alte Zahlen sind übernommen; das Wort dazu
+    nicht, weil im Bestand 9,5 „Gut“ und 8 „Großartig“ heißt (**klärt die Redaktion**). Ohne Wertung im Text oder Eintrag der Redaktion gibt es keine.
 
 ## 1.1.2027 (Nachmittag)
 

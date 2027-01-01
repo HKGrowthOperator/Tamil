@@ -11,9 +11,9 @@ def test_alte_kritik_wird_gelesen_und_gezeigt(wp, wp_cli, wp_sitzung):
         wp_set_object_terms( $p, 'kino', 'category' ); echo $p, ' ', get_permalink( $p );""").split()
     try:
         r = json.loads(wp_cli(f"echo wp_json_encode( array( tamil_site_kritik( {pid} ), in_array( {pid}, tamil_site_kritiken( 50 ), true ), get_post( {pid} )->post_content, tamil_meta( {pid} ) ) );"))
-        assert (r[0]["note"], r[0]["wort"]) == ("6,9", "Mittelmäßig") and r[1] is True
+        assert (r[0]["note"], r[0]["wort"]) == ("6,9", "") and r[1] is True
         assert "FINAL RATING" in r[2], "der gespeicherte Text bleibt"
-        assert "Kritik: 6,9 von 10" in r[3]
+        assert ">6,9 von 10<" in r[3], "„Kritik“ steht schon in der Überschrift"
         html = wp_sitzung.get(url, timeout=60).text
         inhalt = html.split('<div class="inhalt">')[1].split("schlagworte")[0]
         assert "FINAL RATING" not in inhalt and "<li>Musik &amp; Bild</li>" in inhalt and "<li>zu lang</li></ul>" in inhalt
