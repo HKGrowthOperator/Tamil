@@ -79,14 +79,17 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
 - „Stillstand“ heißt: Es entstehen oder erscheinen keine Beiträge (Schlüssel fehlt, Guthaben leer, Suche steht, Budget
   verbraucht). Jede Meldung nennt den Handgriff; ist das Problem weg, kommt eine Entwarnung.
 - Anbieter der KI gestört: Der Radar pausiert nur die bezahlten Schritte und versucht es von selbst wieder. Nichts
-  neu starten, keine Story geht verloren.
+  neu starten, keine Story geht verloren. Lehnt der Anbieter drei Anfragen hintereinander als fehlerhaft ab, pausiert
+  der Radar ebenfalls: Dann passt meist die Version der Schnittstelle nicht (`anthropic` in `requirements.txt`).
 - Website nicht erreichbar: Freigegebene Beiträge bleiben freigegeben und gehen beim nächsten Lauf hinaus.
-- Datenbank: Migrationen 19 und 20 laufen beim Start von selbst. Letzter Stand davor: die Sicherung von 03:00.
+- Datenbank: Migrationen 19 bis 21 laufen beim Start von selbst. Letzter Stand davor: die Sicherung von 03:00.
 
 ## Suche und Tempo
 
 - GDELT fragt höchstens alle 15 Minuten. Antwortet der Dienst nicht, steht das unter **Quellen**; die übrigen Quellen
   laufen weiter. Abschalten: `enabled = false` am Eintrag in `sources.toml`.
+- „Artikel gelesen“ in der Laufnotiz: Treffer, deren Überschrift kein Stichwort nennt. Gemerkt in der Tabelle
+  `fundstellen`, Einträge älter als 14 Tage löscht der Scan.
 - Mehr Beiträge zugleich: `RADAR_PARALLEL_JOBS` (Standard 3). Die Tagesgrenze bleibt `RADAR_ENTWUERFE_TAG`.
 - `RADAR_VERLAGE_ALLEIN` (Standard aus): `an` lässt einen Bericht der öffentlich-rechtlichen Sender allein als Beleg
   gelten. Nur nach Ja von Luis.
@@ -96,6 +99,9 @@ Passwörter, Tokens und Schlüssel liegen ausschließlich in den Coolify-Variabl
 
 - Radar: täglich 03:00 `python -m news_radar sicherung erstellen --ziel /app/data/backup`; wiederherstellen per
   „Execute command“ mit `python -m news_radar sicherung wiederherstellen <stand>` (prüft Integrität vorher).
+- Aufbewahrt werden 14 Stände der Datenbank und 3 Bildarchive; fehlt zum Stand ein Bildarchiv, nimmt die
+  Wiederherstellung das nächste spätere. Alles liegt auf demselben Volume wie das Original: für einen Ausfall des Servers
+  das Volume in Coolify zusätzlich nach außen sichern.
 - Website: beide Volumes in Coolify sichern (Backups der Persistent Storages).
 - systemd-Variante (HK-Server, nur Alternative): `deploy/install.sh`, `deploy/restore.sh`.
 

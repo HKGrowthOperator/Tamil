@@ -66,6 +66,24 @@ Einzelheiten hat die Sitzung gewählt, nicht Luis:
 - **Drei Storys zugleich** (`RADAR_PARALLEL_JOBS`) und Messung der Zeit vom Fund zum Entwurf unter `/kosten`. · Ziel
   von Luis: fünf Minuten.
 - **Absage eines schon veröffentlichten Termins** meldet der Wächter. Der Radar ändert den Beitrag nicht selbst.
+- **Artikel lesen, wenn nur der Text Tamilen nennt.** · Befund: Google News und GDELT suchen im ganzen Artikel, liefern
+  aber nur die Überschrift; solche Treffer fielen still heraus. · Höchstens zwölf Artikel je Scan, zwei je Verlag,
+  Ergebnis 14 Tage gemerkt (Migration 21). Das kleine Modell entscheidet danach, ob Tamilen Thema sind.
+- **Ergiebigste Google-Abfragen alle 18 Minuten** statt einmal je Stunde. · Weiter 6 Abrufe je Lauf; die Runde über alle
+  Orte dauert dafür länger.
+- **Kein Feed-Eintrag geht verloren.** · Befund: Brachte ein Feed mehr Neues als `max_items`, blieb der Rest liegen, bis
+  sich der Feed wieder änderte; ebenso nach einem abgebrochenen Scan. · Jetzt liest der nächste Scan den Feed noch einmal
+  ganz. Scheitert ein Scan, geht Freigegebenes trotzdem auf die Website.
+- **Mehr Themen gelten als heikel:** Gewalt, Verbrechen, Gedenken (Mullivaikkal, Maaveerar), Rassismus, Flucht, Parteien
+  und Ämter im Bund. · Befund: „Messerangriff“ oder „Völkermord“ hätten die Regel „heikel nur von Hand“ (18.12.) nicht
+  ausgelöst. Umgekehrt gelten „Gerichte“ aus der Küche nicht mehr als Justiz. Ein Grußwort der Bürgermeisterin ist frei.
+- **Feste in zwei Städten sind nie eine Geschichte,** auch bei fast gleicher Überschrift.
+- **„Gestern“ und „am Samstag“** rechnet der Radar vom Erscheinungstag der Quelle aus. Nennt sie keinen, bleibt das Datum leer.
+- **Endprüfung fragt einmal nach,** wenn die zweite KI Sätze vergisst, statt den Beitrag anzuhalten. Zahlen, Namen und
+  Verneinungen müssen weiter genau stimmen.
+- **Vorschläge für eigene Quellen** stehen unter „Quellen“. Aufgenommen wird eine Quelle weiter nur von Hand.
+- **Sicherung:** drei statt vierzehn Bildarchive, 14 Stände der Datenbank wie bisher. Sie liegt auf demselben Volume wie
+  das Original; eine Kopie außerhalb des Servers fehlt noch.
 - **Nicht entschieden, aus:** `RADAR_VERLAGE_ALLEIN=an` ließe einen Bericht von ARD, ZDF, SRF, ORF und Ähnlichen allein
   als Beleg gelten. Mehr Beiträge, aber ohne zweite Quelle. Wartet auf Luis.
 
