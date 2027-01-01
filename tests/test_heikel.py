@@ -19,6 +19,13 @@ def test_heikel_wird_erkannt(text):
     assert sensibel_treffer(text)
 
 
+def test_filmhandlung_ist_kein_verbrechen():
+    handlung = "Ein Koch jagt einen Drogenboss und klärt den Mord an seinem Bruder auf"
+    assert sensibel_treffer(handlung) and sensibel_treffer(handlung, "news")
+    assert sensibel_treffer(handlung, "kino") == ""
+    assert sensibel_treffer("Schauspieler nach Drogenfund festgenommen", "kino")
+
+
 @pytest.mark.parametrize("text", [
     "Pongal-Fest in Köln mit Tanz und Musik", "Kavadi-Prozession in Hamm", "Tempelfest mit Wagenumzug",
     "Jana Nayagan startet im Kino", "Junge Tamilen gewinnen Pokal", "Neues Restaurant mit südindischen Gerichten",

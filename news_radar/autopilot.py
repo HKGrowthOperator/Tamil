@@ -269,7 +269,7 @@ def _a3(store, settings, d: dict, story: dict | None) -> dict:
     namen = [c.label for c in settings.categories if c.slug == d.get("kategorie")]
     texte = [t for t in (d.get("titel"), d.get("teaser"), _text(d.get("inhalt_html") or ""), *(d.get("schlagworte") or []),
                          d.get("kategorie"), *namen, (story or {}).get("titel")) if isinstance(t, str) and t.strip()]
-    treffer = next((w for w in map(sensibel_treffer, texte) if w), "") or regelwerk.heikel_wort(
+    treffer = next((w for w in (sensibel_treffer(t, d.get("kategorie") or "") for t in texte) if w), "") or regelwerk.heikel_wort(
         texte, regelwerk.aktuell(store)) or heikel_mehrsprachig(texte)
     if treffer:
         return _r(False, f"heikles Thema („{treffer}“) – immer von Hand")

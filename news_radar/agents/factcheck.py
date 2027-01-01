@@ -41,27 +41,31 @@ _HEIKEL_RE = re.compile(
     r"\b(?:genozid\w*|völkermord\w*|genocide|mullivaikk?al\w*|maa?veerar\w*|heldengedenk\w*|massaker\w*|massacre|"
     r"kriegsverbrech\w*|kriegsopfer\w*|folter(?:n|ung|opfer\w*)?|gefoltert\w*|ltte|tamil tigers|befreiungstiger\w*|"
     r"\w*demonstration(?:en|szug)?|demonstrier\w*|protest(?:e|en|ier\w*|marsch|zug)?|kundgebung(?:en)?|"
-    r"mord(?:e|es|fall|anklage|versuch|verdacht)?|ermordet\w*|mörder\w*|totschlag\w*|erschossen\w*|erstochen\w*|"
-    r"niedergestochen\w*|messer(?:angriff|attacke|stecher|stich)\w*|leiche[n]?|leichnam\w*|todesopfer\w*|"
+    r"totschlag\w*|erstochen\w*|niedergestochen\w*|messer(?:angriff|attacke|stecher|stich)\w*|leichnam\w*|todesopfer\w*|"
     r"schwerverletzt\w*|verletzte[nr]?|verunglückt\w*|ertrunken\w*|ertrinkt|vermisst\w*|großbrand\w*|brandstiftung\w*|"
     r"brand (?:im|in|bei|eines|des)|schlägerei\w*|häusliche[rn]? gewalt|gewalttat\w*|gewalttät\w*|übergriff\w*|"
     r"razzia|razzien|hausdurchsuchung\w*|durchsuchung(?:en)?|untersuchungshaft|u-haft|haftbefehl\w*|haftstrafe\w*|"
     r"verhaftet\w*|verhaftung\w*|verurteilt\w*|angeklagte[nr]?|staatsanwalt\w*|mutmaßlich\w*|mutmasslich\w*|"
-    r"tatverdächtig\w*|betrug|betrüger\w*|betrugs\w+|veruntreu\w*|erpress\w*|menschenhandel\w*|schleuser\w*|"
-    r"drogen\w*|schutzgeld\w*|vorwürfe gegen|insolvenz\w*|flüchtling\w*|geflüchtet\w*|ausgeschafft\w*|"
+    r"tatverdächtig\w*|betrug|betrüger\w*|betrugs\w+|veruntreu\w*|schleuser\w*|"
+    r"vorwürfe gegen|insolvenz\w*|flüchtling\w*|geflüchtet\w*|ausgeschafft\w*|"
     r"ausschaffung\w*|wegweisung\w*|ausreisepflicht\w*|muss ausreisen|müssen ausreisen|rassis\w+|antisemit\w*|"
-    r"extremis\w+|terror\w*|hetze|zwangs(?:heirat|ehe)\w*|beschneidung\w*|depression(?:en)?|suizid\w*|selbstmord\w*|"
+    r"extremis\w+|hetze|zwangs(?:heirat|ehe)\w*|beschneidung\w*|depression(?:en)?|suizid\w*|selbstmord\w*|"
     r"staatspräsident\w*|bundespräsident\w*|bundeskanzler\w*|bundesrat|bundesrät\w+|nationalrat|nationalrät\w+|"
     r"ständerat|ständerät\w+|bundestag\w*|"
     r"landtag\w*|abgeordnete\w*|dissanayake|"
     r"afd|cdu|csu|spd|fdp|svp|fpö|övp|spö|bjp|dmk|aiadmk|tvk)\b", re.I)
+# Dasselbe, aber auch übliche Filmhandlung: zählt nicht bei Beiträgen der Rubrik Kino („jagt einen Drogenboss“). Trifft
+# es einen Schauspieler wirklich, stehen Polizei, Gericht oder Festnahme mit im Text und greifen weiter.
+_TAT_RE = re.compile(
+    r"\b(?:mord(?:e|es|fall|anklage|versuch|verdacht)?|ermordet\w*|mörder\w*|erschossen\w*|leiche[n]?|erpress\w*|"
+    r"menschenhandel\w*|drogen\w*|schutzgeld\w*|terror\w*)\b", re.I)
 # Tamil hängt Endungen an: Wortanfänge für Mullivaikkal, Völkermord, Heldengedenktag
 _HEIKEL_TA_RE = re.compile(r"(?<![\u0b80-\u0bff])(?:முள்ளிவாய்க்கா|இனப்படுகொலை|இனவழிப்பு|மாவீரர்|படுகொலை)")
 
 
-def sensibel_treffer(text: str) -> str:
+def sensibel_treffer(text: str, kategorie: str = "") -> str:
     """Erstes sensible Wort im Text (dieselbe Liste, mit der das Gate eine Story als sensibel markiert); leer = keins."""
-    for rx in (_SENSIBEL_RE, _HEIKEL_RE, _HEIKEL_TA_RE):
+    for rx in (_SENSIBEL_RE, _HEIKEL_RE, _HEIKEL_TA_RE, *(() if kategorie == "kino" else (_TAT_RE,))):
         if m := rx.search(text or ""):
             return m.group(0)
     return ""
@@ -248,7 +252,7 @@ def gate(story: dict, docs: list[SourceDocument], claims: list[Claim], widerspru
         lo, hi = LAENGEN[laenge]
         hinweise.append(f"Kein Volltext der Quelle verfügbar – höchstens {lo}–{hi} Wörter, nichts auffüllen")
     text = f"{story.get('titel', '')} " + " ".join(c.aussage for c in bewertet)
-    sensibel = bool(sensibel_treffer(text))
+    sensibel = bool(sensibel_treffer(text, story.get("kategorie") or ""))
     if sensibel:
         hinweise.append("Sensibles Thema (Politik, Gericht, Gesundheit, Tod oder Kinder): vor der Freigabe eine "
                         "zweite Person lesen lassen")
