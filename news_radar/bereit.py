@@ -54,6 +54,8 @@ REIHENFOLGE = tuple(NAMEN)
 AN = ("an", "1", "ja")  # wie dienst.plan() für RADAR_EINGANG und RADAR_VERZEICHNIS
 AV_HINWEIS = "im Echtbetrieb erst nach Auftragsverarbeitung und Rechtstexten einschalten"
 
+BUDGET_TAG_MIN = 2.0  # darunter stoppt die Reservierung eines Schritts (volle max_tokens) schon vor dem Limit
+
 
 def _eintrag(id_: str, *, zugaenge: list[str] = (), schalter_aus: list[str] = (), sperre: dict | None = None,
              hinweis: list[str] = (), schritt: str = "", stand: str | None = None, gruende: bool = True) -> dict:
@@ -142,6 +144,8 @@ def pruefen(settings: Settings, env: Mapping[str, str] | None, store, *, gruende
                  f"{b['monat_limit']:.2f} $ (RADAR_BUDGET_TAG_USD, RADAR_BUDGET_MONAT_USD)",
                  "Budget erreicht – neue bezahlte Schritte warten" if b["stopp"] else
                  ("Warnschwelle erreicht" if b["warnung"] else ""),
+                 f"Tagesgrenze unter {BUDGET_TAG_MIN:.0f} $: Ein Prüfschritt reserviert vorab bis zu 0,70 $, Beiträge "
+                 "bleiben sonst halb fertig liegen" if settings.modell_aktiv and b["tag_limit"] < BUDGET_TAG_MIN else "",
                  "" if settings.modell_aktiv else "ohne Modellschlüssel fallen nur Kosten der Bild-KI an"],
         schritt="bis morgen bzw. nächsten Monat warten oder Grenzen in Coolify anheben" if b["stopp"] else "–"))
 

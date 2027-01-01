@@ -294,3 +294,12 @@ def test_bericht_bleibt_erreichbar_wenn_der_check_scheitert(tmp_path, monkeypatc
     antwort = client.get("/api/bericht", headers={"Authorization": f"Bearer {GEHEIM['RADAR_LESE_TOKEN']}"})
     assert antwort.status_code == 200
     assert "fehler" in antwort.get_json()["bereit"] and "/pfad/x" not in json.dumps(antwort.get_json()["bereit"])
+
+
+@pytest.mark.parametrize("tag,warnt", [(0.5, True), (5.0, False)])
+def test_zu_kleines_tagesbudget_wird_genannt(tmp_path, monkeypatch, tag, warnt):
+    s = _settings(monkeypatch, tmp_path, {"ANTHROPIC_API_KEY": "x", "RADAR_WORKFLOW": "v2"})
+    s.budget_tag_usd = tag
+    with Store(s.db_path) as store:
+        eintrag = _stand(bereit.pruefen(s, {}, store))["budget"]
+    assert ("halb fertig" in eintrag["hinweis"]) is warnt
