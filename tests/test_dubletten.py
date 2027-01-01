@@ -131,3 +131,14 @@ def test_adresse_einer_dublette_fuehrt_zur_lebenden_story(settings):
         for sid in (alt, neu):
             repo.dokument_hinzufuegen(store, sid, url="https://a.example/x", titel="t", text="t")
         assert repo.story_zu(store, url="https://a.example/x") == neu
+
+
+@pytest.mark.parametrize("tage, eigene", [(-2, True), (3, False)])
+def test_bericht_nach_dem_fest_wird_eigener_artikel(settings, tage, eigene):
+    """Die Ankündigung ist fertig; der Bericht danach trägt fast dieselbe Überschrift und darf nicht in ihr verschwinden."""
+    tag = (datetime.now(timezone.utc) + timedelta(days=tage)).date().isoformat()
+    with Store(settings.db_path) as store:
+        sid = repo.story_anlegen(store, typ="event", titel="Pongal-Fest in Hamm", ort="Hamm", status="fertig",
+                                 schluessel=f"event:{tag}:hamm:fest-pongal")
+        z = cluster.zuordnen(_ctx(settings, store, None), [meldung("Pongal-Fest in Hamm", "", "https://rn.example/9")])[0]
+        assert z.story_id == (None if eigene else sid)

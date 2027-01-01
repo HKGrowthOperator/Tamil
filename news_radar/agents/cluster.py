@@ -204,6 +204,18 @@ def schluessel(item: NewsItem) -> str:
     return ""
 
 
+_TERMIN_TAG_RE = re.compile(r"^event:(\d{4}-\d{2}-\d{2}):")
+
+
+def _bericht_danach(item: NewsItem, story: dict) -> bool:
+    """Eine Nachricht, die nach dem Tag des Termins erschienen ist, gehört nicht zur Ankündigung (sonst verschwände der
+    Bericht über das Fest in der fertigen Termin-Story)."""
+    m = _TERMIN_TAG_RE.match(story.get("schluessel") or "")
+    if item.kind != "news" or story.get("typ") != "event" or not m:
+        return False
+    return (item.source_published or item.published).date().isoformat() > m.group(1)
+
+
 def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnung]:
     store = ctx.store
     bestehend = repo.stories_seit(store, tage)
@@ -252,6 +264,8 @@ def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnu
             if item.kind == "event" and s["typ"] == "event" and not ort_vertraeglich(
                     item.ort, (item.facts or {}).get("event_ort", ""), s.get("ort") or "", ""):
                 continue  # Pongal in Köln ≠ Pongal in Bonn
+            if _bericht_danach(item, s):
+                continue  # Ankündigung ≠ Bericht, wie es war: das wird ein eigener Artikel
             w = aehnlichkeit(item.title, s.get("titel") or "")
             widerspruch = w >= GRENZE and filtering.titel_widerspruch(item.title, s.get("titel") or "", regionen)
             if widerspruch and item.kind == "event":
