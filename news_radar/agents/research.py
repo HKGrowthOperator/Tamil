@@ -30,6 +30,12 @@ VOLLTEXT_MIN = 300
 DOK_ZEICHEN = 6000
 
 
+def ist_volltext(text: str) -> bool:
+    from ..nachtrag import nur_eckdaten
+
+    return len(text or "") >= VOLLTEXT_MIN and not nur_eckdaten(text)
+
+
 def ist_google(url: str) -> bool:
     return "news.google." in (url or "")
 
@@ -108,6 +114,7 @@ def google_news_suche(query: str, limit: int = 5) -> list[dict]:
 
 def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
     """Volltexte nachladen und – wenn nur eine Quelle da ist – nach einer zweiten suchen."""
+    from .. import nachtrag
     from . import nachrecherche
 
     sid = story["id"]
@@ -121,11 +128,16 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
             raise  # angehalten: der Schritt endet, der Job wartet
         except Exception as exc:  # noqa: BLE001 – eine kaputte Seite stoppt die Recherche nicht
             log.info("Volltext nicht geladen (%s): %s", doc.url[:80], exc)
-        if len(text) >= VOLLTEXT_MIN:
+        if len(text) >= VOLLTEXT_MIN or nachtrag.nur_eckdaten(text):
             # Der Artikel selbst ist die Primärquelle seines eigenen Berichts. Nicht bei der freien Suche: dort kann jede
             # Seite der Welt stehen, also gilt dieselbe Regel wie für Google News (bekannte Häuser, sonst zwei Verlage)
             allein = not doc.quelle.startswith("GDELT") or nachrecherche._ist_primaer(doc.url, nachrecherche._primaer_hosts(ctx))
-            repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=allein)
+            if nachtrag.nur_eckdaten(text):  # kein Artikel: Die Meldung bleibt knapp
+                if text in doc.text:
+                    continue  # schon beim ersten Lesen angehängt
+                repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=f"{doc.text}\n\n{text}"[:20000], primaer=allein)
+            else:
+                repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=allein)
     _originale_lesen(ctx, story, repo.dokumente(ctx.store, sid))
     _datum_laut_seite(ctx, repo.dokumente(ctx.store, sid), sid)
     docs = repo.dokumente(ctx.store, sid)

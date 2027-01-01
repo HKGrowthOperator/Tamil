@@ -33,7 +33,7 @@ from ..sources import clean_text
 from ..workflow import repo
 from ..workflow.models import Claim, SourceDocument
 from . import Kontext, verlag
-from .research import VOLLTEXT_MIN, _suchbegriffe, google_news_suche, ist_google
+from .research import _suchbegriffe, google_news_suche, ist_google, ist_volltext
 
 log = logging.getLogger(__name__)
 
@@ -420,7 +420,7 @@ def nachrecherchieren(ctx: Kontext, story: dict, fehlend: list[str], gruende: li
         except Exception as exc:  # noqa: BLE001 – eine kaputte Seite stoppt die Nachrecherche nicht
             log.info("Nachrecherche: %s nicht gelesen (%s)", k.url[:80], exc)
             text = ""
-        if len(text or "") < VOLLTEXT_MIN:
+        if not ist_volltext(text):
             erg.abgelehnt["zu_wenig_text"] += 1
             continue
         if _PAYWALL_RE.search(text[:4000]):

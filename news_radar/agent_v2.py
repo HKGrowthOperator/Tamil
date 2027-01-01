@@ -341,7 +341,7 @@ def _nachtrag_volltexte(ctx: Kontext, story: dict):
             if isinstance(exc, schalter.Gestoppt):
                 raise
             text = ""
-        if len(text) >= research.VOLLTEXT_MIN:
+        if research.ist_volltext(text):
             repo.dokument_setzen(ctx.store, sid, doc.doc_key, text=text[:20000], art="volltext", primaer=True)
     return repo.dokumente(ctx.store, sid)
 
@@ -570,7 +570,7 @@ def _quellen_anhaengen(ctx: Kontext, store: Store, story: dict, urls: list[str],
             raise
         except Exception:  # noqa: BLE001 – eine Seite, die nicht lädt, ist keine Quelle
             text = ""
-        if len(text or "") < research.VOLLTEXT_MIN:
+        if not research.ist_volltext(text):
             stats["fehler"].append(f"{sid}: {url[:80]} – nicht lesbar oder zu wenig Text")
             continue
         if _PAYWALL_RE.search(text[:4000]):

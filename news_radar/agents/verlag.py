@@ -204,7 +204,7 @@ def aufloesen(ctx: Kontext, story_id: int, doc: SourceDocument, primaer_hosts: s
     bei Suchtreffern, ob der Artikel zur Story passt. False = bleibt ein Hinweis."""
     from ..writer import split_source_suffix
     from .nachrecherche import sozial
-    from .research import VOLLTEXT_MIN, ist_google
+    from .research import ist_google, ist_volltext
 
     if doc.art != "hinweis" or doc.text.strip() and not ist_google(doc.url) or not doc.verlag_url or sozial(doc.verlag_url):
         return False
@@ -222,7 +222,7 @@ def aufloesen(ctx: Kontext, story_id: int, doc: SourceDocument, primaer_hosts: s
     except Exception as exc:  # noqa: BLE001
         log.info("Originalartikel %s nicht gelesen (%s)", url[:100], exc)
         return False
-    if len(text or "") < VOLLTEXT_MIN or _PAYWALL_RE.search(text[:4000]) or (pruefen and not pruefen(text)):
+    if not ist_volltext(text) or _PAYWALL_RE.search(text[:4000]) or (pruefen and not pruefen(text)):
         return False
     h = _host(url)
     ok = repo.dokument_setzen(ctx.store, story_id, doc.doc_key, url=url, text=text[:TEXT_MAX], art="volltext", titel=titel,

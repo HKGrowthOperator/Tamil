@@ -895,7 +895,10 @@ def erschienen(url: str) -> datetime | None:
 
 
 def fetch_article_text(url: str, limit: int = 6000) -> str:
-    """Absätze der Originalseite als Faktenbasis (nur zur Recherche, nicht zur Übernahme)."""
+    """Absätze der Originalseite und ihre Kurzangaben (Beginn, Ort, Eintritt) als Faktenbasis – nur zur Recherche, nicht
+    zur Übernahme, ohne Telefonnummern und E-Mail-Adressen in den Kurzangaben."""
+    from . import nachtrag  # zirkulären Import vermeiden
+
     if "news.google.com" in url:
         return ""  # JS-Weiterleitung, kein Artikeltext erreichbar
     try:
@@ -907,7 +910,13 @@ def fetch_article_text(url: str, limit: int = 6000) -> str:
         if len(_ERSCHIENEN) > 2000:
             _ERSCHIENEN.clear()
         _ERSCHIENEN[url] = zeit
-    return extract_paragraphs(page, limit)
+    block = next(bloecke(page, nachtrag._TITLE_START_RE), None)
+    text, _ = nachtrag.seitentext(page, clean_text(page[block[1]:block[2]]) if block else "", limit)
+    ab = min((i for k in (nachtrag.KURZ_KOPF, nachtrag.LD_KOPF) if (i := text.find(k)) >= 0), default=len(text))
+    absaetze, kurz = text[:ab], text[ab:]
+    if nachtrag.nur_eckdaten(text) and (wenig := extract_paragraphs(page, limit)):
+        kurz += f"\n\n{wenig}"  # ein einzelner kurzer Absatz geht nicht verloren
+    return absaetze + "\n".join(ohne_kontakte(z) for z in kurz.split("\n"))
 
 
 _NOISE_START_RE = re.compile(r"<(script|style|noscript|template|svg|nav|header|footer|aside|form)\b", re.I)

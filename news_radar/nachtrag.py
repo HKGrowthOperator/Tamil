@@ -327,6 +327,17 @@ def _ld_werte(wert, tiefe: int = 0) -> list[str]:
     return []
 
 
+_UTC_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d+)?)?(?:Z|\+00:?00)")
+
+
+def _ortszeit(wert: str) -> str:
+    """Beginn und Ende in Weltzeit („13:30:00.000Z“) als Ortszeit: Sonst stünde im Beitrag 13:30 statt 14:30 Uhr."""
+    from .dates import parse_de_termin
+
+    zeit = parse_de_termin(wert)[0] if _UTC_RE.fullmatch(wert) else None
+    return f"{zeit:%Y-%m-%dT%H:%M} (Ortszeit)" if zeit else wert
+
+
 def _ist_termin(typen: set) -> bool:
     return any(isinstance(t, str) and t.endswith("Event") for t in typen)
 
@@ -406,7 +417,7 @@ def strukturierte_angaben(roh: str, nur_termine: bool = False, titel: str = "") 
             for teil in feld.split("."):
                 wert = (wert[0] if wert else None) if isinstance(wert, list) else wert
                 wert = wert.get(teil) if isinstance(wert, dict) else None
-            werte = [w for w in _ld_werte(wert) if w]
+            werte = [_ortszeit(w) if feld in ("startDate", "endDate") else w for w in _ld_werte(wert) if w]
             if werte:
                 zeilen.append(f"{feld}: {', '.join(werte)}")
         zeilen.append("")
@@ -417,8 +428,25 @@ def strukturierte_angaben(roh: str, nur_termine: bool = False, titel: str = "") 
 KURZ_KOPF = "Kurzangaben der Seite"
 KURZ_ZEILEN_MAX = 40
 KURZ_ROH_MAX = 1_500_000  # Zeichen HTML, die für Kurzangaben geparst werden
-_LABEL_WERT_RE = re.compile(r"^([^:\n]{2,30}):\s*(\S.{0,120})$")
+_LABEL_WERT_RE = re.compile(r"^((?!\d)[^:\n]{1,29}(?<!\d)):\s*(\S.{0,120})$|^([^:\n]{2,30}):\s+(\S.{0,120})$")  # nie „18“: „30 Uhr“
+# Ohne Label nur, was eindeutig zu einem Termin gehört: Uhrzeit, Preis oder ein Datum mit Wochentag. Ein bloßes Datum
+# ist meist das eines anderen Beitrags.
+_ANGABE_RE = re.compile(r"(?<!\d)\d{1,2}(?:[:.]\d{2})?\s*(?:uhr|h)\b|\d:\d{2}\s*[ap]\.?\s?m\b|(?:€|\beuro?\b|\bchf\b|\bfr\.)\s*\d|\d\s*(?:€|euro?\b|chf\b|franken\b)|"
+                        r"\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonnabend|sonntag|mo|di|mi|do|fr|sa|so)"
+                        r"\.?,?\s+(?:den\s+)?\d{1,2}\.", re.I)
 _RAUSCHEN = ("script", "style", "noscript", "template", "svg", "nav", "header", "footer", "aside", "form", "button")
+
+
+TIEFE_MAX = 1500  # tiefer verschachtelt ist keine echte Seite; der Parser bräuchte dafür Minuten (quadratisch)
+_TAG_TIEFE_RE = re.compile(r"<(/?)(?!(?:br|img|hr|input|meta|link|source|wbr|area|base|col|embed|param|track)\b)[a-z]", re.I)
+
+
+def _tiefe(roh: str) -> int:
+    tiefe = hoechste = 0
+    for m in _TAG_TIEFE_RE.finditer(roh):
+        tiefe = max(0, tiefe - 1) if m.group(1) else tiefe + 1
+        hoechste = max(hoechste, tiefe)
+    return hoechste
 
 
 def kurzangaben(roh: str) -> list[str]:
@@ -428,6 +456,8 @@ def kurzangaben(roh: str) -> list[str]:
     Kopf, Fuß und Formulare."""
     from bs4 import BeautifulSoup
 
+    if _tiefe(roh[:KURZ_ROH_MAX]) > TIEFE_MAX:
+        return []
     soup = BeautifulSoup(roh[:KURZ_ROH_MAX], "html.parser")
     for tag in soup.find_all(_RAUSCHEN):
         tag.decompose()
@@ -450,9 +480,12 @@ def kurzangaben(roh: str) -> list[str]:
     for el in soup.find_all(["li", "span", "p", "div", "td", "dd"]):
         if el.find(["li", "p", "div", "table", "dl", "ul", "ol"]):
             continue  # nur innerste Elemente
-        m = _LABEL_WERT_RE.match(wort(el))
+        text = wort(el)
+        m = _LABEL_WERT_RE.match(text)
         if m:
-            zeilen.append(f"{m.group(1).strip()}: {m.group(2).strip()}")
+            zeilen.append(f"{(m.group(1) or m.group(3)).strip()}: {(m.group(2) or m.group(4)).strip()}")
+        elif len(text) <= 120 and _ANGABE_RE.search(text):
+            zeilen.append(text)
     out = [z for z in dict.fromkeys(zeilen) if len(z) <= 160]
     return out[:KURZ_ZEILEN_MAX]
 
@@ -475,19 +508,31 @@ def seite_lesen(seite: net.Fetched, adresse: str = "", frist: float | None = Non
         if wert.strip():
             titel = sources.clean_text(unescape(wert))[:300]
             break
-    text = sources.extract_paragraphs(roh, TEXT_MAX)
+    text, art = seitentext(roh, titel, TEXT_MAX)
+    return text, titel, art, ""
+
+
+def nur_eckdaten(text: str) -> bool:
+    """Seite ohne Artikel: nur Kurzangaben oder strukturierte Angaben. Zählt nie als Volltext."""
+    return (text or "").startswith((KURZ_KOPF, LD_KOPF))
+
+
+def seitentext(roh: str, titel: str, grenze: int) -> tuple[str, str]:
+    """(Text, Art) einer HTML-Seite: Absätze und dahinter die Kurzangaben (Beginn, Ort, Eintritt), die in keinem Absatz
+    stehen. Gemeinsam für Nachtrag und Radar (sources.fetch_article_text)."""
+    text = sources.extract_paragraphs(roh, grenze)
     kurz = [z for z in kurzangaben(roh) if z not in (text or "")]
     kurz_block = f"{KURZ_KOPF}\n\n" + "\n".join(kurz) if kurz else ""
     if len(text or "") < VOLLTEXT_MIN:  # ohne JavaScript kein Text: Kurzangaben und strukturierte Angaben als Notanker
         daten = strukturierte_angaben(roh, titel=titel)
         notanker = "\n\n".join(b for b in (kurz_block, daten) if b)
         if notanker:
-            return _kuerzen(notanker, TEXT_MAX), titel, "daten", ""
+            return _kuerzen(notanker, grenze), "daten"
     termin = strukturierte_angaben(roh, nur_termine=True, titel=titel)  # Datum, Ort, Regie stehen oft nur dort
-    anhang = _kuerzen("\n\n".join(b for b in (kurz_block, termin) if b), TEXT_MAX // 4)  # Block bleibt ganz
+    anhang = _kuerzen("\n\n".join(b for b in (kurz_block, termin) if b), grenze // 4)  # Block bleibt ganz
     if anhang and text:
-        text = f"{text[:TEXT_MAX - len(anhang) - 2].rstrip()}\n\n{anhang}"
-    return text, titel, "volltext", ""
+        text = f"{text[:grenze - len(anhang) - 2].rstrip()}\n\n{anhang}"
+    return text, "volltext"
 
 
 class Zeitlimit(Exception):
