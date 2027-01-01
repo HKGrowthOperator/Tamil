@@ -1576,12 +1576,13 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 @media (min-width: 1024px) {
   .seitenkopf--signet { min-height: 152px; }
   .signatur--kopf { --b: 196px; position: absolute; float: none; margin: 0; top: 20px; right: calc((100% - 100vw) / 2); }
-  /* Seiten (Werben, Verzeichnis, Einreichen): die Spalte ist mittig und 720 px breit; erst ab 1200 px ist rechts genug
-     frei, und der Kopf wird nicht höher */
-  .artikel__kopf.seitenkopf--signet { min-height: 0; }
-  .artikel__kopf .signatur--kopf { top: 0; display: none; }
 }
-@media (min-width: 1200px) { .artikel__kopf .signatur--kopf { display: block; } .artikel__kopf.seitenkopf--signet { min-height: 112px; } } /* die Kuppel endet über dem Inhalt */
+/* Seiten (Werben, Verzeichnis, Einreichen) ab 768 px: Der Text steht links und endet nach 34em (4.5.0), die Kuppel steht
+   rechts daneben, macht den kurzen Kopf nicht höher und endet über der ersten Linie des Inhalts */
+@media (min-width: 768px) {
+  .artikel__kopf.seitenkopf--signet { min-height: 0; }
+  .artikel__kopf .signatur--kopf { --b: 96px; position: absolute; float: none; margin: 0; top: -8px; right: calc((100% - 100vw) / 2); }
+}
 
 /* Sonderstellen (404, Production „Live mit dir!“): 03 Spatial, ganz und ohne Anschnitt; am Handy unter dem Kopf, ab
    1024 px rechts daneben */
