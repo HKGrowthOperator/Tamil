@@ -93,7 +93,7 @@ RUN { \
         echo '<Directory /var/www/html/wp-content/uploads/tamil-seiten>'; \
         echo '    Require all denied'; \
         echo '</Directory>'; \
-        echo '<FilesMatch "^(?i:readme\.(?:html|txt|md)|license\.txt|wp-config-sample\.php)$">'; \
+        echo '<FilesMatch "^(?i:readme\.(?:html|txt)|license\.txt|wp-config-sample\.php|[^/]+\.md)$">'; \
         echo '    Require all denied'; \
         echo '</FilesMatch>'; \
         echo 'ServerName localhost'; \
