@@ -127,6 +127,9 @@ def test_erschoepfter_rubrik_pool_nimmt_erst_den_allgemeinen(wp_cli):
     ("Neue Regeln für das Visum nach Sri Lanka", ("news-3",)),
     ("Bundestag berät über Asyl", ("news-1",)),
     ("Verein wählt neuen Vorstand", ("news-8", "allgemein-3")),
+    ("Masernfälle nach Tempelfest in Hamm", ("news-8", "allgemein-3")),
+    ("Gericht stoppt Abschiebung nach dem Flug", ("news-8", "allgemein-3")),
+    ("Tamilischer Musikabend in Dortmund", ("events-4",)),
 ])
 def test_symbolbild_passt_zum_thema(wp_cli, titel, erlaubt):
     """Ein Foto mit erkennbarem Ort steht nur bei einem Beitrag, der davon handelt (Gesamtprobe 1.1.2027: Rathaus von
@@ -143,3 +146,16 @@ def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
                       " echo wp_json_encode( array_map( fn( $x ) => array( $x[0], array_column( $x[1], 'datei' ) ), $aus ) );")
     for titel, dateien in r:
         assert dateien == (["allgemein-1.webp"] if "Frankfurt" in titel else ["allgemein-3.webp"])
+
+
+@pytest.mark.parametrize("rubrik,titel,erlaubt", [
+    ("events", "Tamilischer Musikabend in Dortmund", ("events-4", "entertainment-1", "entertainment-2", "entertainment-3")),
+    ("events", "Familientag im Park", ("events-4", "events-9", "events-10", "events-11", "events-12")),
+    ("sport", "Cricket-Turnier der Vereine", ("sport-2",)),
+    ("sport", "Volleyball in Zürich", ("sport-4",)),
+])
+def test_themen_gelten_in_allen_rubriken(wp_cli, rubrik, titel, erlaubt):
+    for _ in range(3):
+        datei = wp_cli(f"$p = wp_insert_post( array( 'post_title' => '{titel}', 'post_status' => 'publish' ) ); wp_set_object_terms( $p, '{rubrik}', 'category' );"
+                       " echo tamil_pool_fuer( $p )['datei']; wp_delete_post( $p, true );")
+        assert datei.strip().removesuffix(".webp") in erlaubt, datei

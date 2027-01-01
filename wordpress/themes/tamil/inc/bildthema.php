@@ -10,11 +10,12 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Fotos mit erkennbarem Ort → Worte, bei denen sie passen.
+ * Bilder, die nur zu bestimmten Beiträgen passen (ein erkennbarer Ort, ein Tempelwagen, eine Sportart) → Worte dazu.
  *
  * @return array<string,string>
  */
 function tamil_pool_orte(): array {
+	$tempelfest = 'tempelfest|wagenfest|tempelumzug|thaipusam|theertham|\bther\b';
 	return array(
 		'news-1.webp'      => 'bundestag|bundesregierung|bundesrat\b|bundeskanzler|bundesminister|reichstag',
 		'news-2.webp'      => 'emsdetten',
@@ -23,25 +24,44 @@ function tamil_pool_orte(): array {
 		'community-2.webp' => 'kamadchi|hamm\b.{0,40}tempel|tempel.{0,40}\bhamm\b',
 		'allgemein-1.webp' => 'frankfurt',
 		'allgemein-2.webp' => 'aarau|aargau',
+		'events-1.webp'    => $tempelfest,
+		'events-2.webp'    => $tempelfest,
+		'events-3.webp'    => $tempelfest,
+		'events-5.webp'    => $tempelfest,
+		'events-6.webp'    => $tempelfest,
+		'events-7.webp'    => 'karneval|umzug',
+		'events-8.webp'    => $tempelfest,
+		'sport-2.webp'     => 'cricket|kricket',
+		'sport-3.webp'     => 'fußball|futsal',
+		'sport-5.webp'     => 'karate|kampfsport|kampfkunst',
 	);
 }
 
 /**
- * Themen für Nachrichten (dort sind nur echte Fotos erlaubt, und davon hat der eigene Pool wenige): Worte → Fotos
- * anderer Rubriken, die das Thema zeigen.
+ * Themen: Worte → Bilder aus allen Rubriken, die das Thema zeigen. Nachrichten nehmen davon nur echte Fotos.
  *
  * @return array<string,string[]>
  */
 function tamil_pool_themen(): array {
 	return array(
-		'\bcaf[eé]|restaurant|imbiss|gericht(?:e|en)?\b.{0,30}(?:koch|essen)|rezept|\bküche\b|streetfood|street food' => array( 'kueche-1.webp', 'kueche-2.webp', 'kueche-3.webp' ),
-		'kino|\bfilm|kollywood'                    => array( 'kino-3.webp', 'kino-5.webp', 'kino-7.webp', 'kino-8.webp' ),
-		'konzert|festival|open.air'                => array( 'events-4.webp' ),
-		'tempelfest|wagenfest|thaipusam|theertham' => array( 'events-3.webp', 'events-6.webp', 'events-8.webp' ),
-		'fußball|stadion'                          => array( 'sport-1.webp' ),
-		'pongal|deepavali|diwali|neujahr'          => array( 'kultur-1.webp' ),
+		'tempelfest|wagenfest|tempelumzug|thaipusam|theertham' => array( 'events-3.webp', 'events-6.webp', 'events-8.webp' ),
+		'cricket|kricket'                 => array( 'sport-2.webp' ),
+		'fußball|futsal|stadion'          => array( 'sport-1.webp', 'sport-3.webp' ),
+		'handball|volleyball|badminton'   => array( 'sport-4.webp' ),
+		'bharatanatyam|\btanz'            => array( 'kultur-2.webp', 'kultur-3.webp' ),
+		'\bparai\b'                       => array( 'kultur-4.webp' ),
+		'kino|\bfilm|kollywood'           => array( 'kino-3.webp', 'kino-5.webp', 'kino-7.webp', 'kino-8.webp' ),
+		'konzert|festival|open.air|musik' => array( 'events-4.webp', 'entertainment-1.webp', 'entertainment-2.webp', 'entertainment-3.webp' ),
+		'pongal|deepavali|diwali|neujahr' => array( 'kultur-1.webp' ),
+		'\bcaf[eé]|restaurant|imbiss|rezept|\bküche\b|street.?food|kochen|kochkurs' => array( 'kueche-1.webp', 'kueche-2.webp', 'kueche-3.webp', 'kueche-4.webp', 'kueche-5.webp' ),
 	);
 }
+
+/**
+ * Worte einer ernsten Meldung: Ein Teller Essen über „Tote nach Feuer in Restaurant“ oder ein Festwagen über
+ * „Masernfälle nach Tempelfest“ wäre schlimmer als ein neutrales Bild.
+ */
+const TAMIL_POOL_ERNST = '/\btot|\btöt|todes|getötet|gestorben|\bstirbt|\bmord|ermordet|unfall|unglück|feuer\b|\bbrand\b|anschlag|angriff|überfall|krieg|gewalt|verletzt|opfer|trauer|gedenk|protest|verhaft|festgenommen|vergift|masern|krank|infekt|seuche|virus|erdrutsch|\bflut|überschwemm|erdbeben|abschieb|gericht(?!e)|urteil|prozess|polizei|betrug|betrüg|einbruch|vermisst|missbrauch|insolven|geschlossen|schließt/iu';
 
 /**
  * Die Auswahl für einen Beitrag: aus dem Pool seiner Rubrik alles, was passt.
@@ -53,16 +73,19 @@ function tamil_pool_themen(): array {
 function tamil_pool_passend( array $liste, int $post_id, bool $ohne_ki ): array {
 	$text  = html_entity_decode( get_the_title( $post_id ) . ' ' . get_post_meta( $post_id, 'standfirst', true ), ENT_QUOTES, 'UTF-8' );
 	$orte  = tamil_pool_orte();
-	$genau = array_filter( $liste, static fn( array $p ): bool => isset( $orte[ $p['datei'] ] ) && preg_match( '/' . $orte[ $p['datei'] ] . '/iu', $text ) );
+	$ernst = (bool) preg_match( TAMIL_POOL_ERNST, $text );
+	$genau = $ernst ? array() : array_filter( $liste, static fn( array $p ): bool => isset( $orte[ $p['datei'] ] ) && preg_match( '/' . $orte[ $p['datei'] ] . '/iu', $text ) );
 	if ( $genau ) {
 		return array_values( $genau );
 	}
-	// Ein Teller Essen über „Tote nach Feuer in Restaurant“ wäre schlimmer als ein neutrales Bild
-	if ( $ohne_ki && ! preg_match( '/\btot|\btöt|getötet|gestorben|\bstirbt|\bmord|unfall|unglück|feuer\b|\bbrand\b|anschlag|angriff|überfall|krieg|gewalt|verletzt|opfer|trauer|gedenk|protest|verhaft|vergift/iu', $text ) ) {
+	if ( ! $ernst ) {
 		$alle = array_column( array_merge( ...array_values( tamil_bildpool() ) ), null, 'datei' );
 		foreach ( tamil_pool_themen() as $worte => $dateien ) {
 			if ( preg_match( '/' . $worte . '/iu', $text ) ) {
-				return array_values( array_intersect_key( $alle, array_flip( $dateien ) ) );
+				$bilder = array_filter( array_intersect_key( $alle, array_flip( $dateien ) ), static fn( array $p ): bool => ! $ohne_ki || empty( $p['ki'] ) );
+				if ( $bilder ) {
+					return array_values( $bilder );
+				}
 			}
 		}
 	}
