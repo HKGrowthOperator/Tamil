@@ -47,7 +47,7 @@ def test_schreibweisen(text, erwartet, zeit):
 
 
 @pytest.mark.parametrize("text", ["Mai 2027", "Guten Morgen zusammen", "Das Programm erscheint am Morgen",
-                                  "2 Augen", "5 Marokkaner", "3 Maier"])
+                                  "24/7/365", "https://x.de/2027/01/16/1234", "2 Augen", "5 Marokkaner", "3 Maier"])
 def test_kein_datum(text):
     assert parse_de_termin(text, JETZT) == (None, False)
     assert alle_daten(text, JETZT) == []
@@ -92,7 +92,8 @@ def test_laufendes_tempelfest_ist_nicht_vorbei(tmp_path):
 
 @pytest.mark.parametrize("quelle,zahl", [("16 janvier", "1"), ("16. Jänner", "1"), ("16 maggio", "5"),
                                           ("தை 16 ஜனவரி", "1"), ("um 7 Uhr abends", "19"), ("7 pm", "19"),
-                                          ("November 21", "11")])
+                                          ("November 21", "11"), ("zehn Jahre", "10"), ("for twenty years", "20"),
+                                          ("165 min", "2"), ("165 min", "45")])
 def test_zahl_der_deutschen_aussage_gilt_als_belegt(quelle, zahl):
     from news_radar.agents.factcheck import monate_und_pm
 

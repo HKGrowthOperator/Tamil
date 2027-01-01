@@ -132,6 +132,20 @@ _MONAT_RE = re.compile(rf"(?<!\w)({dates.MONTH_RE})\.?", re.I)
 _PM_RE = re.compile(r"\b(\d{1,2})(?:[:.]\d{2})?\s*(?:pm\b|p\.\s?m\.|(?:uhr\s+)?(?:abends|nachmittags)\b)", re.I)
 
 
+# Zahlwörter der Quelle, die ein deutscher Text als Ziffer schreibt („zehn Jahre“ trägt „10 Jahre“); „ein“ fehlt mit
+# Absicht, es ist meist ein Artikel
+_ZAHLWORT = {w: n for n, woerter in {
+    2: "zwei two zweite zweiten second", 3: "drei three dritte dritten third", 4: "vier four vierte vierten fourth",
+    5: "fünf five fünfte fünften fifth", 6: "sechs six sechste sechsten sixth", 7: "sieben seven siebte siebten seventh",
+    8: "acht eight achte achten eighth", 9: "neun nine neunte neunten ninth", 10: "zehn ten zehnte zehnten tenth",
+    11: "elf eleven elfte elften", 12: "zwölf twelve zwölfte zwölften", 15: "fünfzehn fifteen", 20: "zwanzig twenty",
+    25: "fünfundzwanzig", 30: "dreißig dreissig thirty", 40: "vierzig forty", 50: "fünfzig fifty", 60: "sechzig sixty",
+    70: "siebzig seventy", 80: "achtzig eighty", 90: "neunzig ninety", 100: "hundert hundred"}.items()
+    for w in woerter.split()}
+_ZAHLWORT_RE = re.compile(r"(?<!\w)(" + "|".join(sorted(_ZAHLWORT, key=len, reverse=True)) + r")(?!\w)", re.I)
+_MINUTEN_RE = re.compile(r"(?<![\d.,:])(\d{2,3})\s*(?:min\b|minuten\b|minutes\b)", re.I)
+
+
 def _ziffern_gelesen(text: str) -> set[str]:
     """Ziffern eines Dokuments plus die Formen, in die eine deutsche Aussage sie übersetzt: Monatsname → Monatszahl
     („November 21“ trägt „21.11.“), Uhrzeit mit pm → 24-Stunden-Form („7 pm“ trägt „19 Uhr“)."""
@@ -142,6 +156,11 @@ def monate_und_pm(text: str) -> set[str]:
     out: set[str] = set()
     for m in _MONAT_RE.finditer(text or ""):
         out.add(str(dates.MONTHS[m.group(1).lower()]))
+    for m in _ZAHLWORT_RE.finditer(text or ""):
+        out.add(str(_ZAHLWORT[m.group(1).lower()]))
+    for m in _MINUTEN_RE.finditer(text or ""):  # Filmlänge „165 min“ trägt „2 Stunden und 45 Minuten“
+        if int(m.group(1)) > 60:
+            out |= {str(t) for t in divmod(int(m.group(1)), 60) if t}
     for m in _PM_RE.finditer(text or ""):
         if 1 <= int(m.group(1)) <= 11:
             out.add(str(int(m.group(1)) + 12))

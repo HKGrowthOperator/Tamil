@@ -80,7 +80,7 @@ def _ampm_zeit(ap: re.Match, davor: str) -> tuple[int, int] | None:
 
 
 _ISO_RE = re.compile(r"(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?")
-_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})(?:\.(\d{1,2})\.|/(\d{1,2})/)(\d{2,4})(?!\d)")
+_NUMERIC_RE = re.compile(r"(?<!\d)(\d{1,2})(?:\.(\d{1,2})\.(?=\d)|/(\d{1,2})/(?=20\d\d))(\d{4}|\d{2})(?!\d)")
 _NUMERIC_NOYEAR_RE = re.compile(r"(?<!\d)(\d{1,2})\.(\d{1,2})\.(?!\d)")
 _DAY_MONTH_RE = re.compile(rf"(?<!\d)(\d{{1,2}})\.?\s*({MONTH_RE})\.?\s*(\d{{4}})?", re.I)
 # „Nov 7“, aber weder „Mai 2027“ noch eine Uhrzeit hinter dem Monat („16. Januar 18 Uhr“, „18h30“, „18:30“)
@@ -102,6 +102,9 @@ def _ohne_daten(text: str) -> str:
     for muster in (_ISO_RE, _NUMERIC_RE, _NUMERIC_NOYEAR_RE):
         text = muster.sub(lambda m: " " * len(m.group(0)), text)
     return text
+
+
+UHRZEIT_NAH = 250  # Zeichen nach dem Datum: eine Uhrzeit weiter hinten gehört zu etwas anderem
 
 
 def _beginn_zeit(text: str) -> tuple[re.Match | None, int, int]:
@@ -188,7 +191,7 @@ def parse_de_termin(text: str, now: datetime | None = None) -> tuple[datetime | 
     hour = minute = 0
     hat_zeit = False
     # Uhrzeit nur nach dem Datum suchen, damit „7.11.“ nicht als 7:11 gelesen wird
-    tail = _ohne_daten(t[m.end():] if m else t)
+    tail = _ohne_daten((t[m.end():] if m else t)[:UHRZEIT_NAH])
     tm, tm_stunde, tm_minute = _beginn_zeit(tail)
     ap = _AMPM_RE.search(tail)
     # 12-Stunden-Zeit, wenn sie zuerst kommt oder die erste Zeit als Beginn ihrer Spanne mitliest („6:00 – 9:30 p.m.“)

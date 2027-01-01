@@ -31,6 +31,7 @@ TABUS = (
     ("angeblich", "nur mit Quelle und Einordnung"),
     ("#", "keine Hashtags"),
 )
+_WORTANFANG = r"(?<!\w)"
 # 1.500 und 1,500 (Tausender) · 12,50 · 19:30 · 2500; ein Datum „14.11.“ zerfällt in Tag und Monat
 _TAUSENDER_RE = re.compile(r"(?<![\d.,:])\d{1,3}(?:[.,]\d{3})+(?![\d])")
 _DATUM_RE = re.compile(r"(?<![\d.,])\d{1,2}\.\d{1,2}\.(?:\d{2,4})?(?!\d)")
@@ -109,7 +110,8 @@ def pruefen(entwurf: dict, claims: list[Claim], docs: list[SourceDocument], laen
                 hinweise.append(f"Text zu nah am Quelltext {d.doc_key} ({anteil:.0%} gleiche 8-Wort-Folgen) – umformulieren")
     klein = f"{entwurf.get('titel', '')} {fliesstext}".lower()
     for wort, grund in TABUS:
-        if wort in klein:
+        # am Wortanfang; „der beste“ nur als ganzes Wort („oder bestellt“, „wieder besteht“ sind kein Superlativ)
+        if re.search(_WORTANFANG + re.escape(wort) + (r"(?!\w)" if wort == "der beste" else ""), klein):
             hinweise.append(f"„{wort}“: {grund}")
     if entwurf.get("kategorie") not in kategorien:
         hinweise.append(f"Unbekannte Rubrik „{entwurf.get('kategorie')}“")
