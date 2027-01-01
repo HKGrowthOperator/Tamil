@@ -247,7 +247,8 @@ def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnu
         frueher = next((i for i in offen if not termin_widerspruch(item, ergebnis[i].item)
                         and ((key and schluessel(ergebnis[i].item) == key)
                              or (aehnlichkeit(item.title, ergebnis[i].item.title) >= SICHER
-                                 and not filtering.titel_widerspruch(item.title, ergebnis[i].item.title, regionen)))),
+                                 and not filtering.titel_widerspruch(item.title, ergebnis[i].item.title, regionen)
+                                 and not filtering.anderer_anlass(item, ergebnis[i].item.title)))),
                        None)
         if frueher is None:  # gleicher Termin aus einer anderen Quelle, nur wenn eindeutig
             termine = [i for i in offen if gleicher_termin(item, ergebnis[i].item)]
@@ -268,7 +269,8 @@ def zuordnen(ctx: Kontext, items: list[NewsItem], tage: int = 7) -> list[Zuordnu
             if _bericht_danach(item, s):
                 continue  # Ankündigung ≠ Bericht, wie es war: das wird ein eigener Artikel
             w = aehnlichkeit(item.title, s.get("titel") or "")
-            widerspruch = w >= GRENZE and filtering.titel_widerspruch(item.title, s.get("titel") or "", regionen)
+            widerspruch = w >= GRENZE and (filtering.titel_widerspruch(item.title, s.get("titel") or "", regionen)
+                                           or filtering.anderer_anlass(item, s.get("titel") or ""))
             if widerspruch and item.kind == "event":
                 continue
             # Eine Story ohne Widerspruch geht vor; sonst entscheidet das Modell
@@ -330,6 +332,9 @@ def _modell_entscheiden(ctx: Kontext, grenzfaelle: list[tuple[int, NewsItem, dic
                 if (idx, s["id"]) not in schon:
                     faelle.append((idx, s))
                     paare.append({"neu": text, "bestehend": texte[s["id"]]})
+            # Fast gleicher Titel mit anderem Hauptwort (Konzert/Kochkurs): nicht ungefragt zusammengelegt, aber gefragt
+            neue = list(neue) + [n for n, _ in frueher if n not in neue
+                                 and aehnlichkeit(item.title, ergebnis[n].item.title) >= SICHER]
             for n in neue:
                 faelle.append((idx, n))
                 paare.append({"neu": text, "bestehend": dubletten.meldungstext(ergebnis[n].item)})

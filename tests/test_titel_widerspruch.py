@@ -72,3 +72,47 @@ def test_gleicher_titel_ohne_ort_im_titel_aber_andere_stadt(tmp_path):
 def test_casino_als_saal_ist_kein_gluecksspiel(titel, kind, bleibt):
     s = load_settings()
     assert bool(filtering.select([_item(titel, 1, kind, datum="2027-01-16")], s, set(), [], now=NOW)) is bleibt
+
+
+@pytest.mark.parametrize("a,b,anders", [
+    ("Tamilischer Kulturverein lädt zum Konzert in Köln", "Tamilischer Kulturverein lädt zum Kochkurs in Köln", True),
+    ("Hamm: Tausende beim Tempelfest der Tamilen", "Hamm: Tausende beim Tempel-Fest der Tamilen", False),
+    ("Hamm: Tausende beim Tempelfest der Tamilen", "Hamm: Tausende bei Tempelfest der Tamilen erwartet", False),
+    ("Tamile aus Bern gewinnt Goldmedaille", "Tamile aus Bern gewinnt Goldmedaillen", False)])
+def test_anderes_hauptwort(a, b, anders):
+    assert filtering.anderer_anlass(_item(a), b) is anders
+    assert filtering.anderer_anlass(_item(a, kind="event"), b) is False
+
+
+KONZERT, KOCHKURS = ("Tamilischer Kulturverein lädt zum Konzert in Köln",
+                     "Tamilischer Kulturverein lädt zum Kochkurs in Köln")
+
+
+def test_vorfilter_behaelt_beide_nachrichten():
+    picked = filtering.select([_item(KONZERT), _item(KOCHKURS, 1)], load_settings(), set(), [], now=NOW)
+    assert sorted(i.title for i in picked) == [KOCHKURS, KONZERT]
+    assert filtering.select([_item(KOCHKURS, 1)], load_settings(), set(), [KONZERT], now=NOW)
+
+
+@pytest.mark.parametrize("gleich", [True, False])
+@pytest.mark.parametrize("bestehend", [True, False])
+def test_bei_anderem_hauptwort_entscheidet_das_modell(tmp_path, monkeypatch, gleich, bestehend):
+    gefragt = []
+
+    def entscheiden(ctx, paare):
+        gefragt.extend(paare)
+        return [(p["nr"], "gleich") for p in paare] if gleich else []
+    monkeypatch.setattr(cluster.dubletten, "entscheiden", entscheiden)
+    s = load_settings()
+    s.data_dir = tmp_path
+    with Store(s.db_path) as store:
+        ctx = orchestrator.kontext(s, store, client=None, fetch_text=lambda u: "", suche=lambda q: [])
+        ctx.claude = object()
+        if bestehend:
+            sid = repo.story_anlegen(store, typ="news", titel=KONZERT, ort="Köln")
+            z = cluster.zuordnen(ctx, [_item(KOCHKURS, 1)])[0]
+            assert z.story_id == (sid if gleich else None)
+        else:
+            z = cluster.zuordnen(ctx, [_item(KONZERT), _item(KOCHKURS, 1)])[1]
+            assert z.bezug == (0 if gleich else None) and z.story_id is None
+    assert len(gefragt) == 1

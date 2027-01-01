@@ -132,6 +132,22 @@ def titel_widerspruch(a: str, b: str, regions: Regions) -> bool:
     return bool(_NEIN_RE.search(a)) != bool(_NEIN_RE.search(b))
 
 
+_HAUPTWORT_RE = re.compile(r"\b[A-ZÄÖÜ][^\W\d_]{4,}")
+
+
+def anderer_anlass(a: NewsItem, b_titel: str) -> bool:
+    """Nachrichten mit fast gleichem Titel, in denen auf beiden Seiten ein anderes Hauptwort steht: „Kulturverein lädt
+    zum Konzert“ und „… lädt zum Kochkurs“. Das ist kein Beleg für zwei Dinge (Restaurant/Lokal), aber Grund genug,
+    nicht ungefragt zusammenzulegen. Schreibweisen und Zusammensetzungen (Tempelfest, Tempel-Fest) zählen als gleich."""
+    if a.kind != "news":
+        return False
+    wa, wb = ({w.lower() for w in _HAUPTWORT_RE.findall(t)} for t in (a.title, b_titel))
+
+    def fremd(worte: set[str], andere: set[str], titel: str) -> bool:
+        return any(w not in titel.lower() and not any(o in w or similar(w, o, 0.7) for o in andere) for w in worte)
+    return fremd(wa - wb, wb, b_titel) and fremd(wb - wa, wa, a.title)
+
+
 def gesperrtes_thema(item: NewsItem, settings: Settings) -> bool:
     """Begriff aus [blocklist] terms. „Casino“ sperrt Glücksspiel, nicht den Saal: Tamilische Feste und Konzerte laufen
     im Theater Casino Zug oder im Casino Bern. Termine und „Casino <Stadt>“ gehen deshalb durch."""
@@ -435,11 +451,13 @@ def select(
         if needed and item.score < needed:
             continue
         twin = next((p for p in picked if similar(item.title, p.title)
-                     and not titel_widerspruch(item.title, p.title, settings.regions)), None)
+                     and not titel_widerspruch(item.title, p.title, settings.regions)
+                     and not anderer_anlass(item, p.title)), None)
         if twin is not None:
             twin.related.append(item)
             continue
-        if any(similar(item.title, t) and not titel_widerspruch(item.title, t, settings.regions) for t in titles):
+        if any(similar(item.title, t) and not titel_widerspruch(item.title, t, settings.regions)
+               and not anderer_anlass(item, t) for t in titles):
             continue
         key = source.name if source else item.source
         limit = source.max_items if source else settings.max_articles
