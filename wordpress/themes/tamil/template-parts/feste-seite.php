@@ -49,7 +49,7 @@ $tamil_jahr      = '';
 	<?php echo $tamil_feste ? '</ul></section>' : ''; ?>
 
 	<?php if ( $tamil_beitraege ) : ?>
-		<section class="block" aria-labelledby="t-dazu">
+		<section class="block feste-dazu" aria-labelledby="t-dazu">
 			<h2 class="block-titel" id="t-dazu"><?php esc_html_e( 'Bei uns dazu', 'tamil' ); ?></h2>
 			<?php echo tamil_zeilen( array_slice( $tamil_beitraege, 0, 6 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
 		</section>

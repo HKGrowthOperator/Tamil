@@ -1861,8 +1861,9 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
    decken sich auf, alles in Listen steigt ruhig nach. Bewegt werden nur translate/scale (Einzeleigenschaften, damit der
    Zoom beim Überfahren erhalten bleibt), opacity und clip-path. Versteckt wird nur unter html.bewegt und nur, wo
    assets/js/app.js data-art gesetzt hat: ohne Skript, vor dem Skript und mit „Bewegung reduzieren“ ist alles
-   sichtbar. Der erste Bildschirm bewegt sich nie von selbst. */
-@media (prefers-reduced-motion: no-preference) {
+   sichtbar. Der erste Bildschirm bewegt sich nie von selbst. Nur am Bildschirm: Sonst fehlte im Druck alles, wozu noch
+   niemand gescrollt hat. */
+@media screen and (prefers-reduced-motion: no-preference) {
   /* Steigen: 16 px nach oben und einblenden */
   .bewegt [data-art~="steigen"] {
     transition:
@@ -2572,7 +2573,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   @page { margin: 14mm 12mm; }
   html, body, .site, main { min-height: 0 !important; height: auto !important; } /* sonst folgt eine leere Seite */
   .kopf__innen, .kopf .innen, main .innen, .artikel { width: auto !important; max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; } /* Logo und Text an einer Kante */
-  .rezept-leiste:not(:has(.rezept-menge)), .rezept-menge button, .rezept-leiste > button, .seitenkopf .aktionen, [aria-labelledby="neu-titel"] { display: none !important; }
+  .rezept-leiste:not(:has(.rezept-menge)), .rezept-menge button, .rezept-leiste > button, .seitenkopf .aktionen, [aria-labelledby="neu-titel"], .feste-dazu { display: none !important; }
   h1, h2, h3, h4 { break-after: avoid; }
   li, figure, .fest { break-inside: avoid; }
   .rezept-zutaten label { min-height: 0; padding: 4px 0; }
@@ -2584,6 +2585,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .inhalt img { max-height: 85mm; width: auto; }
   .artikel .autor { display: none; }
   .block { margin-top: 12px; }
+  .zeilenteil { display: block; } /* gerade bewegte Überschrift: Zeilen bleiben Zeilen */
 }
 
 /* Windows-Kontrastmodus: Der Browser ersetzt das Rot der Kopfzeile, die weiße Wortmarke behält ihre Fläche */
