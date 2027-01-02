@@ -7,6 +7,9 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue fertig.“
 
+- **Geteilte Links ohne Foto:** WhatsApp, Facebook und Telegram zeigten bei Beiträgen ohne eigenes Foto immer dasselbe Tempelbild
+  oder eine alte dunkelblaue Titelkarte. Jetzt nehmen sie das Foto aus dem Text oder das Filmbild, sonst eine Karte mit Rubrik und
+  Überschrift in Tamil-Rot (ernste Meldungen schwarz). Symbolfotos werden nie geteilt, weil dort der Hinweis fehlt. · Website-Thread
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

@@ -32,6 +32,7 @@ wird nur, was ihr speichert.
 | Rezept | Im Text die Überschriften „Zutaten“ und „Zubereitung“ | Google erkennt es als Rezept (ein Beitragsbild gehört dazu). Leser haken Zutaten ab und lassen den Bildschirm an; steht „für 4 Personen“ davor, rechnen sie die Mengen um |
 | Nachträge | Im Beitrag „Aktualisiert“ | Datum der Aktualisierung steht im Artikel und bei Google |
 | Teilen | Beiträge → Weitersagen, oder nach dem Veröffentlichen | Fertige Texte und Bilder für WhatsApp, Instagram und Facebook |
+| Vorschau beim Teilen | nichts zu tun | Ohne eigenes Foto zeigt der geteilte Link eine Karte mit der Überschrift in Tamil-Rot |
 | Die Woche posten | Beiträge → Wochenüberblick | Ein fertiger Text für WhatsApp-Kanal, Instagram und Facebook: Filme mit Städten und Termine der nächsten sieben Tage, neue Beiträge der letzten sieben Tage. Abgesagtes fehlt |
 | Seiten je Stadt | nichts zu tun | `/stadt/berlin/` entsteht von selbst aus Kinolisten, Terminen und „Ort der Meldung“; gut zum Teilen in örtlichen Gruppen. „Kalender abonnieren“ bringt die Termine dieser Stadt aufs Handy |
 | Lesezahlen | Startseite der Verwaltung „Meistgelesen“, ausführlich unter Beiträge → Lesezahlen | Welche Artikel gelesen werden und ob die Leser von Google, WhatsApp oder Instagram kommen. Darunter: wonach Leser gesucht und nichts gefunden haben. Einschalten: Einstellungen → Tamil.de Website → Funktionen |
