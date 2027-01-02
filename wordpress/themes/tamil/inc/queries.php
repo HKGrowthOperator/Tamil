@@ -263,6 +263,19 @@ function tamil_beitrag_vorbei( int $id ): bool {
 }
 
 /**
+ * Gehört nicht mehr nach oben: vorbei oder Kino und Events, die älter als 60 Tage sind („läuft auch in der neuen Woche“).
+ * Kritiken, Texte fürs Archiv und alles mit einem Tag, der noch kommt, sind ausgenommen.
+ */
+function tamil_ueberholt( int $id ): bool {
+	if ( tamil_beitrag_vorbei( $id ) ) {
+		return true;
+	}
+	return has_category( array( 'kino', 'events' ), $id ) && (int) get_post_time( 'U', true, $id ) < time() - 60 * DAY_IN_SECONDS
+		&& ! get_post_meta( $id, 'archiv', true ) && '' === (string) get_post_meta( $id, 'event_datum', true ) && ! tamil_kino_film( $id )
+		&& ! ( function_exists( 'tamil_site_kritik' ) && tamil_site_kritik( $id ) );
+}
+
+/**
  * Wurde der Beitrag vor dem Termin geschrieben, und ist der Termin vorbei? Ein Bericht vom Tag danach ist keine
  * Ankündigung mehr, auch wenn das Feld „Termin“ ausgefüllt ist.
  */
@@ -309,7 +322,7 @@ function tamil_plaetze_fuellen( array $fest, array $rest, int $zahl ): array {
  * @return int[]
  */
 function tamil_grosses_foto_vorn( array $ids ): array {
-	$offen = array_filter( $ids, static fn( $id ): bool => ! tamil_beitrag_vorbei( (int) $id ) ); // Vergangenes nie groß, solange es anderes gibt
+	$offen = array_filter( $ids, static fn( $id ): bool => ! tamil_ueberholt( (int) $id ) ); // Vergangenes nie groß, solange es anderes gibt
 	foreach ( $offen ? $offen : $ids as $id ) {
 		if ( tamil_hero_tauglich( (int) $id ) && ( tamil_frisch( (int) $id ) || ! array_filter( $offen ? $offen : $ids, 'tamil_frisch' ) ) ) {
 			return array_merge( array( (int) $id ), array_values( array_diff( $ids, array( $id ) ) ) );
@@ -362,7 +375,7 @@ function tamil_start_auswahl(): array {
 	$mit_bild = tamil_vorbei_ans_ende( $mit_bild );
 	// In ruhigen Wochen bliebe oben sonst Vergangenes stehen („Porattam kommt am 25. Oktober“ im Januar): Dann rücken
 	// Texte fürs Archiv davor, mit „Aus dem Archiv“ in der Dachzeile (tamil_meta()).
-	$offen  = array_values( array_filter( $mit_bild, static fn( $id ): bool => ! tamil_beitrag_vorbei( (int) $id ) ) );
+	$offen  = array_values( array_filter( $mit_bild, static fn( $id ): bool => ! tamil_ueberholt( (int) $id ) ) );
 	$fehlen = min( TAMIL_START_OFFEN - count( $offen ), count( $mit_bild ) - count( $offen ) ); // höchstens so viele, wie Vergangenes weicht
 	if ( $fehlen > 0 ) {
 		$archiv   = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );

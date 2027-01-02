@@ -40,6 +40,22 @@ def test_termin_ohne_tag_gilt_nach_60_tagen_als_vorbei(wp_cli, rubrik, tage, met
     assert aus.strip().endswith("ja" if vorbei else "nein")
 
 
+def test_altes_aus_dem_kino_steht_nicht_mehr_oben(wp_cli):
+    """„läuft auch in der neuen Woche“ ohne Tag, Ort und Karten: nach 60 Tagen nicht mehr groß, Kritiken und Archivtexte schon."""
+    aus = wp_cli("""$k = (int) get_category_by_slug( 'kino' )->term_id; $n = static fn( $t, $m = array() ) => wp_insert_post( array( 'post_title' => 'Qv Film', 'post_content' => '<p>x</p>', 'post_status' => 'publish', 'post_date' => wp_date( 'Y-m-d H:i:s', time() - $t * DAY_IN_SECONDS ), 'post_category' => array( $k ), 'meta_input' => $m ) );
+        foreach ( array( $n( 50 ), $n( 70 ), $n( 70, array( 'archiv' => '1' ) ) ) as $i ) { echo tamil_ueberholt( $i ) ? 'j' : 'n'; wp_delete_post( $i, true ); }""")
+    assert aus.strip().endswith("njn")
+
+
+def test_artikel_sagt_dass_der_termin_vorbei_ist(wp, wp_cli):
+    """Die Karte zeigt „Vorbei“, dann sagt es auch der Artikel (Uzwil, Gegenlesen 5)."""
+    r = json.loads(wp_cli("""$id = wp_insert_post( array( 'post_title' => 'Qv Spätvorstellung', 'post_content' => '<p>x</p>', 'post_status' => 'publish', 'post_date' => wp_date( 'Y-m-d H:i:s', time() - 70 * DAY_IN_SECONDS ), 'post_category' => array( (int) get_category_by_slug( 'kino' )->term_id ), 'meta_input' => array( 'ticket_url' => 'https://example.com/k' ) ) ); echo wp_json_encode( array( $id, get_permalink( $id ) ) );"""))
+    try:
+        assert "Diese Spielzeit ist vorbei." in wp.get(r[1].replace(wp.url, "")).text
+    finally:
+        wp_cli(f"wp_delete_post( {r[0]}, true );")
+
+
 def test_pruefliste_meldet_ticketlink_ohne_tag(wp_cli):
     r = json.loads(wp_cli("""$id = wp_insert_post( array( 'post_title' => 'Qv Film', 'post_content' => '<p>x</p>', 'post_status' => 'draft', 'post_category' => array( (int) get_category_by_slug( 'kino' )->term_id ), 'meta_input' => array( 'ticket_url' => 'https://example.com/k' ) ) );
         echo wp_json_encode( array_column( tamil_site_pruefung( tamil_site_pruefung_angaben( get_post( $id ) ) ), 'kurz' ) ); wp_delete_post( $id, true );"""))

@@ -91,8 +91,12 @@ while ( have_posts() ) :
 			<?php
 			// Über die Suche kommen Leser noch lange nach dem Termin hierher: sagen, dass er vorbei ist, und zeigen, was läuft
 			$tamil_kino_vorbei = ! empty( $tamil_film['bis'] ) && $tamil_film['bis'] < current_time( 'Y-m-d' );
-			$tamil_stand       = $tamil_event ? (string) ( $tamil_event['stand'] ?? '' ) : '';
-			if ( '' !== $tamil_stand || $tamil_kino_vorbei || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
+			if ( ! $tamil_event && ! $tamil_kino_vorbei && tamil_beitrag_vorbei( $tamil_id ) ) { // der Tag steht nur im Text oder fehlt
+				$tamil_kino_vorbei = has_category( 'kino', $tamil_id );
+				$tamil_text_vorbei = true;
+			}
+			$tamil_stand = $tamil_event ? (string) ( $tamil_event['stand'] ?? '' ) : '';
+			if ( '' !== $tamil_stand || $tamil_kino_vorbei || ! empty( $tamil_text_vorbei ) || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
 				if ( 'abgesagt' === $tamil_stand ) {
 					$tamil_satz = __( 'Dieser Termin ist abgesagt.', 'tamil' );
 				} elseif ( 'verschoben' === $tamil_stand ) {

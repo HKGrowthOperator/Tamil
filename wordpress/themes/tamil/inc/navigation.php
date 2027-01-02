@@ -181,7 +181,7 @@ function tamil_kopf_neu(): array {
 						),
 						array( (int) tamil_start_auswahl()['lead'] )
 					),
-					static fn( $id ): bool => ! tamil_beitrag_vorbei( (int) $id )
+					static fn( $id ): bool => ! tamil_ueberholt( (int) $id )
 				)
 			),
 			0,

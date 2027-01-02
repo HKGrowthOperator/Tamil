@@ -72,6 +72,8 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   - Hero und Top-Meldungen nehmen statt abgelaufener Termine Texte fürs Archiv, mit „Aus dem Archiv“ in der Dachzeile und höchstens so viele, wie Vergangenes weicht. Reicht auch das nicht, steht Vergangenes klein am Ende. Ein von Hand gesetzter Platz gilt weiter.
   - Die Zeile „Neu“ lässt alles weg, was vorbei ist. Gibt es nichts Neues, nennt sie unter „Bald“ das nächste Fest der kommenden 14 Tage.
   - Kino und Events ohne erkennbaren Tag, aber mit Ticketlink (Events auch mit Ort), gelten 60 Tage nach Erscheinen als vorbei. Die Prüfliste weist beim Schreiben darauf hin.
+  - Kino und Events ohne Tag, die älter als 60 Tage sind, stehen weder groß noch in „Neu“ („läuft auch in der neuen Woche“). Kritiken und Texte fürs Archiv sind ausgenommen.
+  - Auch der Artikel sagt jetzt „Dieser Termin ist vorbei“, wenn die Karte „Vorbei“ trägt. Der Quellenlink im Text bleibt als Beleg stehen.
 - **Rezept und Feste:** „Zum Rezept“ unter dem Vorspann springt zu den Zutaten. Auf `/feste/` steht beim Fest unser neuester Beitrag dazu, wenn es einen gibt.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
