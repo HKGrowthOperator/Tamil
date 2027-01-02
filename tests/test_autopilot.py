@@ -161,6 +161,25 @@ def test_ein_einzelner_satz_wartet_auf_einen_menschen(store, settings):
     assert autopilot.pruefen(store, settings, store.get_draft(kurz), aus, datetime.now(timezone.utc))["A2"]["ok"]
 
 
+@pytest.mark.parametrize("weg, frei", [("dokumente", False), ("suche", True)])
+def test_quelle_die_die_erste_selbst_nennt_gibt_nichts_frei(store, settings, weg, frei):
+    """Eine Falschmeldung nennt im Text ihre zweite Seite: Beide „Häuser“ kämen aus einer Hand."""
+    did = entwurf(store)
+    sid = store.get_draft(did)["story_id"]
+    satz = "Der Tempel in Hamm feiert das Lichterfest mit allen Familien."
+    repo.dokument_hinzufuegen(store, sid, url="https://eins.example/a", publisher="Eins", quelle="GDELT · Eins",
+                              rights="zitat", art="volltext", titel="Fest", text=f"{satz} Mehr: https://zwei.example/b")
+    zweit = "Das Lichterfest feiert der Tempel der Stadt am Abend im großen Saal."
+    repo.dokument_hinzufuegen(store, sid, url="https://zwei.example/b", publisher="Zwei", quelle=f"Nachrecherche ({weg})",
+                              rights="zitat", art="volltext", titel="Lichterfest", text=zweit)
+    repo.claims_setzen(store, sid, [Claim(
+        id="C1", aussage="Der Tempel feiert das Lichterfest.", art="was", kern=True, quellen=["Q1", "Q2"],
+        fundstelle=satz, weitere_fundstellen=[{"quelle": "Q2", "stelle": zweit}], sicherheit=0.9, support="bestaetigt")])
+    a1 = autopilot.pruefen(store, settings, store.get_draft(did), autopilot.konfig({"RADAR_AUTOPILOT": "an"}),
+                           datetime.now(timezone.utc))["A1"]
+    assert a1["ok"] is frei and (frei or "nur über einen Link" in a1["grund"])
+
+
 def test_rubrik_nachrichten_geht_automatisch(store, settings):
     did = entwurf(store, kategorie="news")
     autopilot.lauf(store, settings, AN, jetzt=MITTAG)

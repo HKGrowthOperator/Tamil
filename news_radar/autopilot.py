@@ -231,6 +231,19 @@ def _text(html_text: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", html_text or "")).split())
 
 
+def _nur_ueber_link(store, story_id: int, kern: list) -> bool:
+    """Hängt eine Kernaussage an einer Seite, die der Radar nur kennt, weil ein anderes Dokument auf sie verweist?
+
+    Wer eine Falschmeldung streut, nennt darin einfach seine zweite Seite: Dann kämen beide „unabhängigen“ Quellen aus
+    einer Hand (02.01.2027). Im Cockpit zählt die Seite weiter als Beleg, von selbst geht der Beitrag nicht online."""
+    from .agents.factcheck import support
+
+    alle = {doc.doc_key: doc for doc in repo.dokumente(store, story_id)}
+    verlinkt = {k for k, doc in alle.items() if doc.quelle == "Nachrecherche (dokumente)" and not doc.primaer}
+    rest = {k: doc for k, doc in alle.items() if k not in verlinkt}
+    return any(verlinkt & set(c.quellen) and support(c, rest, set()) != "bestaetigt" for c in kern)
+
+
 def _a1(store, d: dict, story: dict | None, weit: bool = False) -> dict:
     if not d.get("story_id") or story is None:
         return _r(False, "nicht aus der Redaktion v2 (keine Story)")
@@ -242,6 +255,8 @@ def _a1(store, d: dict, story: dict | None, weit: bool = False) -> dict:
     kern = [c for c in claims if c.kern]
     if not kern or any(c.support != "bestaetigt" for c in kern):
         return _r(False, "Kernaussagen nicht alle aus bestätigten Claims")
+    if _nur_ueber_link(store, d["story_id"], kern):
+        return _r(False, "zweite Quelle nur über einen Link in der ersten gefunden – bitte prüfen, ob sie unabhängig ist")
     pruefungen = [v for v in repo.fassungen(store, story_id=d["story_id"]) if v["rolle"] == "pruefung"]
     if not pruefungen:
         return _r(False, "keine Prüfung der zweiten KI (Fassung „pruefung“)")
