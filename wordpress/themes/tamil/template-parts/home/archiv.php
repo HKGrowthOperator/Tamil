@@ -3,13 +3,23 @@
  * „Aus dem Archiv“: vier ältere Texte, die die Redaktion dafür ausgewählt hat (Haken im Beitrag), jede Woche ein Stück
  * weiter. So steht Altes als Altes da und nicht wie eine neue Meldung zwischen den Rubriken.
  *
- * @var array $args { @type int[] $ids Beiträge mit Bild. }
+ * Dieselbe Reihe zeigt „Filmkritiken, die besten zuerst“, solange es kaum Rubrikblöcke gibt (tamil_start_auswahl()).
+ *
+ * @var array $args { @type int[] $ids Beiträge mit Bild, @type string $titel Überschrift, @type string $url Ziel der Überschrift, @type string $anker Kennung. }
  */
 
 defined( 'ABSPATH' ) || exit;
+
+$tamil_anker = 't-' . ( $args['anker'] ?? 'archiv' );
 ?>
-<section class="rubrikblock innen" aria-labelledby="t-archiv">
-	<div class="block-kopf"><h2 class="block-titel" id="t-archiv"><?php esc_html_e( 'Aus dem Archiv', 'tamil' ); ?></h2></div>
+<section class="rubrikblock innen" aria-labelledby="<?php echo esc_attr( $tamil_anker ); ?>">
+	<div class="block-kopf">
+		<h2 class="block-titel" id="<?php echo esc_attr( $tamil_anker ); ?>">
+			<?php
+			echo isset( $args['titel'] ) ? '<a href="' . esc_url( $args['url'] ) . '">' . esc_html( $args['titel'] ) . '</a>' : esc_html__( 'Aus dem Archiv', 'tamil' );
+			?>
+		</h2>
+	</div>
 	<div class="neben karten karten--reihe">
 		<?php
 		foreach ( (array) $args['ids'] as $tamil_id ) {

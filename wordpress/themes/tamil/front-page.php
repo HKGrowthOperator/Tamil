@@ -181,9 +181,21 @@ foreach ( $tamil_a['rubriken'] as $tamil_slug => $tamil_ids ) {
 	);
 	++$tamil_nr;
 }
+if ( $tamil_a['kritiken'] ) {
+	get_template_part(
+		'template-parts/home/archiv',
+		null,
+		array(
+			'ids'   => $tamil_a['kritiken'],
+			'titel' => __( 'Filmkritiken, die besten zuerst', 'tamil' ),
+			'url'   => tamil_rubrik( 'kino' )['url'],
+			'anker' => 'kritiken',
+		)
+	);
+}
 if ( $tamil_a['archiv'] ) {
 	get_template_part( 'template-parts/home/archiv', null, array( 'ids' => $tamil_a['archiv'] ) );
 }
 
 // Folgt auf das Billboard kein Block mehr, weiß der Fuß: keine zweite Eigenanzeige direkt darunter
-get_footer( null, array( 'davor' => '' !== $tamil_billboard && ! $tamil_a['rubriken'] && ! $tamil_a['archiv'] ? 'billboard' : '' ) );
+get_footer( null, array( 'davor' => '' !== $tamil_billboard && ! $tamil_a['rubriken'] && ! $tamil_a['kritiken'] && ! $tamil_a['archiv'] ? 'billboard' : '' ) );

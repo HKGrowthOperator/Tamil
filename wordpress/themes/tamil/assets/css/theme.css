@@ -2668,6 +2668,11 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .oben--top .top { padding-top: 20px; }
 .top__raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 14px; }
 .top__gross .titel { font-size: 24px; line-height: 1.15; }
+@media (max-width: 599px) { /* lange Überschriften deckten am Handy das Gesicht zu: Bild quadratisch, Schrift je nach Länge */
+  .top__gross .rahmen { aspect-ratio: 1; }
+  .top__gross .titel.titel--mittel { font-size: 22px; }
+  .top__gross .titel.titel--klein { font-size: 20px; }
+}
 .top__liste { min-width: 0; }
 .top__liste-titel { font-size: 18px; line-height: 1.2; font-weight: 800; padding-bottom: 8px; border-bottom: 2px solid var(--tinte); }
 .top__liste ol { list-style: none; margin: 0; padding: 0; counter-reset: neueste; }

@@ -319,11 +319,11 @@ function tamil_start_top( array $a ): array {
  * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
  * höchstens aber bis zum Ablauf des Covers (frist).
  *
- * @return array{lead:int,frist:int,hero:int[],neben:int[],top_fest:bool,liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>,archiv:int[]}
+ * @return array{lead:int,frist:int,hero:int[],neben:int[],top_fest:bool,liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>,kritiken:int[],archiv:int[]}
  */
 function tamil_start_auswahl(): array {
 	$cached = get_transient( tamil_start_schluessel() );
-	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'], $cached['archiv'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
+	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'], $cached['kritiken'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
 		return $cached;
 	}
 	$used = array();
@@ -414,7 +414,8 @@ function tamil_start_auswahl(): array {
 
 	// Nummerierte Liste „Neueste“ neben den Top-Meldungen: die neuesten Beiträge ohne Rücksicht aufs Bild (die Liste
 	// zeigt keine Bilder), ohne alles, was im Hero oder in den Top-Meldungen steht.
-	$liste = tamil_ids( array( 'posts_per_page' => TAMIL_START_LISTE ) + $jung, $used );
+	// Vorbei gegangene Ankündigungen nur, wenn es sonst nichts gibt: „am 25. Oktober“ ist im Januar nicht neu.
+	$liste = array_slice( tamil_vorbei_ans_ende( tamil_ids( array( 'posts_per_page' => 4 * TAMIL_START_LISTE ) + $jung, $used ) ), 0, TAMIL_START_LISTE );
 	$used  = array_merge( $used, $liste );
 
 	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild.
@@ -466,6 +467,15 @@ function tamil_start_auswahl(): array {
 	}
 
 	$archiv = tamil_start_archiv( $used );
+	$used   = array_merge( $used, $archiv );
+
+	// Solange es kaum Rubrikblöcke gibt (nach dem Umzug, in ruhigen Zeiten), stehen dort unsere Kritiken: Sie veralten
+	// nicht, und Jahr und Wertung stehen auf der Karte.
+	$kritiken = array();
+	if ( count( $rubriken ) < 2 && function_exists( 'tamil_site_kritiken' ) ) {
+		$kritiken = array_slice( array_values( array_filter( array_diff( tamil_site_kritiken( 20 ), $used ), 'tamil_bild_zeigbar' ) ), 0, 4 );
+		$kritiken = count( $kritiken ) >= 3 ? $kritiken : array();
+	}
 
 	$auswahl = array(
 		'lead'      => (int) $lead,
@@ -479,6 +489,7 @@ function tamil_start_auswahl(): array {
 		'woche'     => $woche,
 		'kueche'    => $kueche,
 		'rubriken'  => $rubriken,
+		'kritiken'  => $kritiken,
 		'archiv'    => $archiv,
 	);
 	set_transient( tamil_start_schluessel(), $auswahl, 10 * MINUTE_IN_SECONDS );

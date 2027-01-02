@@ -12,6 +12,11 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Überschrift in Tamil-Rot (ernste Meldungen schwarz). Symbolfotos werden nie geteilt, weil dort der Hinweis fehlt. · Website-Thread
 - **Suche und Schlagwort antworten direkt:** Wer einen Filmtitel sucht oder das Schlagwort öffnet, sieht oben, in wie vielen Kinos der
   Film läuft, und unsere Wertung; wer ein Fest sucht, sieht dessen Tag. · Website-Thread
+- **Startseite nach dem Umzug** (mit den echten Daten der alten Beiträge nachgestellt). · Befund: Alte Beiträge sind von 2017 bis 2024,
+  darum fehlten alle Rubrikblöcke, und „Neueste“ führte mit Terminen vom Oktober. · Solange es weniger als zwei Rubrikblöcke gibt, steht dort
+  „Filmkritiken, die besten zuerst“ (mit Jahr und Wertung); vorbei gegangene Ankündigungen rücken in „Neueste“ ans Ende. Am Handy ist
+  das große Bild der Top-Meldungen quadratisch, damit die Überschrift kein Gesicht verdeckt. „Neu in der Rubrik“ steht nur noch, wenn alle
+  drei gezeigten Beiträge aus dem letzten Jahr sind. · Website-Thread
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

@@ -32,7 +32,7 @@ def _mit_neuen(wp_cli, zahl: int) -> dict:
         $fest = get_option( 'sticky_posts' ); update_option( 'sticky_posts', array() ); add_filter( 'tamil_start_gesetzt', '__return_empty_array', 99 );
         $wpdb->query( "UPDATE $wpdb->posts SET post_date='2019-05-05 10:00:00', post_date_gmt='2019-05-05 08:00:00' WHERE post_type='post' AND post_status='publish'" . ( $jung ? ' AND ID NOT IN (' . implode( ',', $jung ) . ')' : '' ) );
         wp_cache_flush(); $a = tamil_start_auswahl(); $wpdb->query( 'ROLLBACK' ); wp_cache_flush(); set_theme_mod( 'tamil_aufmacher_id', $mods ); update_option( 'sticky_posts', $fest ); delete_transient( tamil_start_schluessel() );
-        echo wp_json_encode( array( 'jung' => $jung, 'hero' => $a['hero'], 'top' => tamil_start_top( $a ), 'liste' => $a['liste'], 'rubriken' => $a['rubriken'] ) );"""))
+        echo wp_json_encode( array( 'jung' => $jung, 'hero' => $a['hero'], 'top' => tamil_start_top( $a ), 'liste' => $a['liste'], 'rubriken' => $a['rubriken'], 'kritiken' => $a['kritiken'], 'vorbei' => array_map( 'tamil_beitrag_vorbei', $a['liste'] ) ) );"""))
 
 
 def test_altes_steht_oben_nie_als_neu(wp_cli):
@@ -66,3 +66,17 @@ def test_sammelkategorie_ist_keine_rubrik(wp_cli):
         $t = $t ? $t->term_id : wp_insert_term( 'Uncategorized', 'category', array( 'slug' => 'uncategorized' ) )['term_id']; wp_set_post_categories( $p, array( $t ) ); $k = tamil_hauptkategorie( $p ); $h = tamil_anr_imbild( $p ); wp_delete_post( $p, true );
         echo wp_json_encode( array( $k, str_contains( $h, 'ncategorized' ), str_contains( $h, 'Qr ohne Rubrik' ) ) );"""))
     assert r == [None, False, True]
+
+
+def test_kritiken_solange_rubrikbloecke_fehlen(wp_cli):
+    """Nach dem Umzug gibt es kaum Rubrikblöcke: dort stehen die Kritiken. Mit genug Neuem verschwinden sie wieder."""
+    r = _mit_neuen(wp_cli, 9)
+    if len(r["rubriken"]) < 2:
+        assert len(r["kritiken"]) in (3, 4) and not set(r["kritiken"]) & set(r["hero"] + r["top"] + r["liste"])
+    voll = json.loads(wp_cli("delete_transient( tamil_start_schluessel() ); $a = tamil_start_auswahl(); echo wp_json_encode( array( count( $a['rubriken'] ), $a['kritiken'] ) );"))
+    assert voll[0] < 2 or voll[1] == []
+
+
+def test_liste_neueste_stellt_vergangenes_ans_ende(wp_cli):
+    v = _mit_neuen(wp_cli, 40)["vorbei"]
+    assert v == sorted(v), "erst Aktuelles, dann vorbei gegangene Ankündigungen"
