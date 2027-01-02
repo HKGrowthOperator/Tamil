@@ -84,7 +84,7 @@ function tamil_site_fest_beitraege( array $worte, array $args = array() ): array
 		);
 	}
 	$ids = array_values( array_unique( array_map( 'intval', $ids ) ) );
-	rsort( $ids );
+	usort( $ids, static fn( int $a, int $b ): int => (string) get_post_field( 'post_date', $b ) <=> (string) get_post_field( 'post_date', $a ) ); // nicht die ID: Übernommenes ist später angelegt als geschrieben
 	return $ids;
 }
 
