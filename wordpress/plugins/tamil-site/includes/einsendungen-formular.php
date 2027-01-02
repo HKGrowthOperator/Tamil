@@ -387,7 +387,7 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 	foreach ( $felder as $key => $feld ) {
 		$wert = is_scalar( $roh[ $key ] ?? null ) ? (string) $roh[ $key ] : '';
 		$wert = 'textarea' === $feld['typ'] ? sanitize_textarea_field( $wert ) : sanitize_text_field( $wert );
-		$wert = trim( mb_substr( $wert, 0, $feld['max'] ) );
+		$wert = trim( mb_substr( str_replace( "\r\n", "\n", $wert ), 0, $feld['max'] ) ); // Zeilenumbrüche zählen wie im Browser einfach
 		if ( '' === $wert ) {
 			$werte[ $key ] = '';
 			if ( $feld['pflicht'] ) {
@@ -398,9 +398,9 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 		}
 		switch ( $feld['typ'] ) {
 			case 'email':
-				$wert = sanitize_email( $wert );
+				// Nicht mit sanitize_email() bereinigen: Das machte aus „müller@web.de“ still „mller@web.de“.
 				if ( ! is_email( $wert ) ) {
-					$fehler[ $key ] = __( 'Bitte eine gültige E-Mail-Adresse angeben.', 'tamil-site' );
+					$fehler[ $key ] = __( 'Bitte eine gültige E-Mail-Adresse angeben, nur eine und ohne Umlaute.', 'tamil-site' );
 				}
 				break;
 			case 'tel':
@@ -597,13 +597,13 @@ function tamil_site_einsendung_annehmen( string $art ) {
 
 	$nonce = isset( $_POST['tf_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['tf_nonce'] ) ) : '';
 	$zeit  = isset( $_POST['tf_zeit'] ) ? sanitize_text_field( wp_unslash( $_POST['tf_zeit'] ) ) : '';
-	$falle = isset( $_POST['tf_webseite'] ) ? sanitize_text_field( wp_unslash( $_POST['tf_webseite'] ) ) : '';
+	$falle = isset( $_POST['tf_webseite'] ) && '' !== $_POST['tf_webseite']; // auch eine Liste zählt als ausgefüllt
 	$gepr  = tamil_site_einsendung_werte_pruefen( $art, (array) $roh );
 
 	if ( ! wp_verify_nonce( $nonce, 'tamil_einsendung_' . $art ) || 'ungueltig' === tamil_site_einsendung_zeit_pruefen( $zeit ) ) {
 		return array_merge( $gepr, array( 'meldung' => __( 'Das Formular war zu lange offen. Eure Angaben sind noch da: Bitte prüft sie und sendet sie noch einmal ab.', 'tamil-site' ) ) );
 	}
-	if ( '' !== $falle ) {
+	if ( $falle ) {
 		return array_merge( $leer, array( 'meldung' => $nicht ) );
 	}
 	if ( 'schnell' === tamil_site_einsendung_zeit_pruefen( $zeit ) ) {

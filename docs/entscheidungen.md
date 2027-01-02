@@ -39,6 +39,12 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Kanten in den unteren 60 Prozent). Bilder mit viel Schrift oder Gewimmel bekommen unter dem Titel einen dunkleren
   Verlauf, Porträts nicht. Am Bild selbst ändert sich nichts, die Redaktion muss nichts ankreuzen.
 - **„25. Oktober“ bricht in Überschriften nicht mehr um** (ebenso „18 Uhr“, „200 Euro“).
+- **E-Mail-Adressen in Formularen:** Sie werden geprüft, aber nicht mehr bereinigt. `sanitize_email()` machte aus
+  „müller@web.de“ still „mller@web.de“; die Redaktion hätte nie antworten können. Jetzt bleibt das Getippte stehen und
+  der Fehler wird genannt.
+- **Druck:** Die Bewegung beim Scrollen gilt nur am Bildschirm. Vorher fehlte auf Papier alles, wozu noch niemand
+  gescrollt hatte. Der Festkalender druckt nur die Feste, ohne „Bei uns dazu“.
+- **Event-Daten für Google:** `streetAddress` steht nur da, wenn der Ort eine Straße mit Hausnummer nennt.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

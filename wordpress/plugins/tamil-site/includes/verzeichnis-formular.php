@@ -145,15 +145,15 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 	$roh_oeff    = isset( $_POST['vz_oeffentlich'] ) && is_array( $_POST['vz_oeffentlich'] ) ? array_map( 'sanitize_key', array_keys( wp_unslash( $_POST['vz_oeffentlich'] ) ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nur Schlüssel, bereinigt
 	$nonce       = isset( $_POST['vz_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_nonce'] ) ) : '';
 	$zeit        = isset( $_POST['vz_zeit'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_zeit'] ) ) : '';
-	$falle       = isset( $_POST['vz_webseite'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_webseite'] ) ) : '';
+	$falle       = isset( $_POST['vz_webseite'] ) && '' !== $_POST['vz_webseite']; // auch eine Liste zählt als ausgefüllt
 	$fassung     = isset( $_POST['vz_fassung'] ) ? sanitize_key( wp_unslash( $_POST['vz_fassung'] ) ) : '';
 	$einwilligt  = ! empty( $_POST['vz_einwilligung'] );
 	$eintrag_id  = isset( $_POST['vz_eintrag'] ) ? absint( $_POST['vz_eintrag'] ) : 0;
 	$wunsch      = isset( $_POST['vz_wunsch'] ) ? sanitize_key( wp_unslash( $_POST['vz_wunsch'] ) ) : '';
 	$person_name = isset( $_POST['vz_einsender_name'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_einsender_name'] ) ) : '';
-	$person_mail = isset( $_POST['vz_einsender_email'] ) ? sanitize_email( wp_unslash( $_POST['vz_einsender_email'] ) ) : '';
+	$person_mail = isset( $_POST['vz_einsender_email'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_einsender_email'] ) ) : ''; // nicht sanitize_email(): Das verändert Adressen still
 	$berechtigt  = isset( $_POST['vz_berechtigung'] ) ? sanitize_key( wp_unslash( $_POST['vz_berechtigung'] ) ) : '';
-	$anmerkung   = isset( $_POST['vz_anmerkung'] ) ? sanitize_textarea_field( wp_unslash( $_POST['vz_anmerkung'] ) ) : '';
+	$anmerkung   = isset( $_POST['vz_anmerkung'] ) ? str_replace( "\r\n", "\n", sanitize_textarea_field( wp_unslash( $_POST['vz_anmerkung'] ) ) ) : '';
 	// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 	$oeffentlich = array();
@@ -179,7 +179,7 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 	if ( ! wp_verify_nonce( $nonce, 'tamil_vz_' . $typ ) || 'ungueltig' === $zstand ) {
 		return array_merge( $basis, array( 'meldung' => __( 'Das Formular war zu lange offen. Eure Angaben sind noch da: Bitte prüft sie und sendet sie noch einmal ab.', 'tamil-site' ) ) );
 	}
-	if ( '' !== $falle ) {
+	if ( $falle ) {
 		return array(
 			'werte'       => array(),
 			'oeffentlich' => array(),
@@ -198,9 +198,16 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 	$fehler = $gepr['fehler'];
 	if ( '' === $person_name ) {
 		$fehler['einsender_name'] = __( 'Bitte euren Namen angeben.', 'tamil-site' );
+	} elseif ( mb_strlen( $person_name ) > 200 ) {
+		/* translators: %d: Anzahl */
+		$fehler['einsender_name'] = sprintf( __( 'Höchstens %d Zeichen.', 'tamil-site' ), 200 );
 	}
-	if ( '' === $person_mail || ! is_email( $person_mail ) ) {
-		$fehler['einsender_email'] = __( 'Bitte eine gültige E-Mail-Adresse für Rückfragen angeben.', 'tamil-site' );
+	if ( ! is_email( $person_mail ) || strlen( $person_mail ) > 200 ) {
+		$fehler['einsender_email'] = __( 'Bitte eine gültige E-Mail-Adresse für Rückfragen angeben, nur eine und ohne Umlaute.', 'tamil-site' );
+	}
+	if ( mb_strlen( $anmerkung ) > 600 ) {
+		/* translators: %d: Anzahl */
+		$fehler['anmerkung'] = sprintf( __( 'Höchstens %d Zeichen.', 'tamil-site' ), 600 );
 	}
 	if ( ! in_array( $berechtigt, array( 'inhaber', 'hinweis' ), true ) ) {
 		$fehler['berechtigung'] = __( 'Bitte angeben, ob ihr Inhaber oder berechtigt seid oder nur darauf hinweist.', 'tamil-site' );
@@ -391,7 +398,7 @@ function tamil_site_vz_formular( string $typ, int $eintrag_id = 0 ): string {
 				?>
 			<p class="vz-feld">
 				<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $def[0] ); ?> <span class="vz-pflicht"><?php esc_html_e( '(Pflicht)', 'tamil-site' ); ?></span></label>
-				<input type="<?php echo esc_attr( $def[1] ); ?>" id="<?php echo esc_attr( $fid ); ?>" name="vz_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( (string) ( $person[ substr( $key, 10 ) ] ?? '' ) ); ?>" autocomplete="<?php echo esc_attr( $def[2] ); ?>" required<?php echo isset( $fehler[ $key ] ) ? ' aria-invalid="true" aria-describedby="' . esc_attr( $fid . '-fehler' ) . '"' : ''; ?>>
+				<input type="<?php echo esc_attr( $def[1] ); ?>" id="<?php echo esc_attr( $fid ); ?>" name="vz_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( (string) ( $person[ substr( $key, 10 ) ] ?? '' ) ); ?>" autocomplete="<?php echo esc_attr( $def[2] ); ?>" maxlength="200" required<?php echo isset( $fehler[ $key ] ) ? ' aria-invalid="true" aria-describedby="' . esc_attr( $fid . '-fehler' ) . '"' : ''; ?>>
 				<?php if ( isset( $fehler[ $key ] ) ) : ?>
 				<span class="vz-fehler" id="<?php echo esc_attr( $fid . '-fehler' ); ?>"><?php echo esc_html( $fehler[ $key ] ); ?></span>
 				<?php endif; ?>
