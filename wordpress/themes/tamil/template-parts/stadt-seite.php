@@ -118,6 +118,7 @@ if ( ! $tamil_eine ) {
 		</section>
 	<?php elseif ( ! $tamil_eine ) : ?>
 		<section class="block"><p class="leer__satz"><?php esc_html_e( 'Gerade kennen wir hier keinen tamilischen Film und keinen Termin. Kennt ihr etwas? Schickt es der Redaktion.', 'tamil' ); ?></p></section>
+		<?php get_template_part( 'template-parts/zuletzt' ); ?>
 	<?php endif; ?>
 
 	<?php
