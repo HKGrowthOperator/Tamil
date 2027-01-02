@@ -125,14 +125,55 @@
 		c.drawImage( signet, B - sb, fuss + leiste - sh, sb, sh );
 	}
 
+	// Beitrag ohne Foto: Rubrik, Überschrift und Termin groß auf Tamil-Rot (ernste Meldungen auf Schwarz)
+	function zeichnenText( flaeche, logo, signet ) {
+		const c = flaeche.getContext( '2d' );
+		const B = flaeche.width, H = flaeche.height, rand = 72;
+		const story = flaeche.dataset.format === 'story';
+		const oben = story ? 300 : 110, fuss = H - ( story ? 250 : 0 ) - 72;
+		c.fillStyle = t.farbe;
+		c.fillRect( 0, 0, B, H );
+		c.fillStyle = '#FFFFFF';
+		c.textBaseline = 'alphabetic';
+		let y = oben;
+		if ( t.dach ) {
+			c.font = '600 38px ' + SCHRIFT;
+			c.fillText( t.dach, rand, y );
+			y += 34;
+		}
+		let groesse = 120, zeilen;
+		do {
+			groesse -= 4;
+			c.font = '700 ' + groesse + 'px ' + SCHRIFT;
+			zeilen = umbrechen( c, t.titel, B - 2 * rand );
+		} while ( groesse > 48 && ( zeilen.length * groesse * 1.14 > ( fuss - y ) * 0.66 || zeilen.some( ( z ) => c.measureText( z ).width > B - 2 * rand ) ) );
+		zeilen.forEach( ( z ) => {
+			y += groesse * 1.14;
+			c.fillText( z, rand, y - groesse * 0.14 );
+		} );
+		c.font = '400 40px ' + SCHRIFT;
+		y += 24;
+		umbrechen( c, t.zeile, B - 2 * rand ).slice( 0, 2 ).forEach( ( z ) => {
+			y += 54;
+			c.fillText( z, rand, y );
+		} );
+		c.drawImage( logo, rand, fuss - 84, 84 * logo.naturalWidth / logo.naturalHeight, 84 );
+		const sb = 380, sh = sb * 658 / 1000; // Tamil Dots, rechts angeschnitten
+		c.drawImage( signet, B - sb + 40, fuss - sh + ( story ? 0 : 120 ), sb, sh );
+	}
+
 	const schrift = ( name, url, mehr ) => new FontFace( name, 'url("' + url + '")', mehr ).load().then( ( f ) => document.fonts.add( f ) );
 	Promise.all( [
-		bild( t.bild ), bild( t.logo ), bild( t.signet ),
+		t.bild ? bild( t.bild ) : null, bild( t.logo ), bild( t.signet ),
 		schrift( 'Tamil Bild', t.schrift, { weight: '100 900' } ),
 		schrift( 'Tamil Bild Ta', t.tamil, { weight: '100 900', unicodeRange: 'U+0B80-0BFF' } ),
 	] ).then( ( [ foto, logo, signet ] ) => {
 		flaechen.forEach( ( f ) => {
-			zeichnen( f, foto, logo, signet );
+			if ( foto ) {
+				zeichnen( f, foto, logo, signet );
+			} else {
+				zeichnenText( f, logo, signet );
+			}
 			const knopf = document.querySelector( '[data-lade="' + f.dataset.format + '"]' );
 			knopf.disabled = false;
 			knopf.addEventListener( 'click', () => f.toBlob( ( blob ) => {

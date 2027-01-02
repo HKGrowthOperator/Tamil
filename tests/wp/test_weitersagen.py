@@ -25,3 +25,12 @@ def test_seite_zeigt_texte_und_bildflaechen(wp, wp_cli, wp_sitzung):
     assert r.status_code == 200 and 'id="tamil-ws-whatsapp"' in r.text and r.text.count("<canvas") == 2
     assert "tamilWeitersagen" in r.text
     assert 'id="tamil-ws-whatsapp"' not in wp.get(f"/wp-admin/edit.php?page=tamil-weitersagen&beitrag={pid}").text
+
+
+def test_ohne_foto_trotzdem_bilder(wp, wp_cli, wp_sitzung):
+    pid = wp_cli("echo wp_insert_post( array( 'post_title' => 'Drei Tote nach Unfall bei Jaffna', 'post_content' => 'x', 'post_status' => 'draft' ) );").strip()
+    try:
+        r = wp_sitzung.get(wp.url + f"/wp-admin/edit.php?page=tamil-weitersagen&beitrag={pid}", timeout=60)
+        assert r.text.count("<canvas") == 2 and '"bild":""' in r.text and '"farbe":"#000000"' in r.text
+    finally:
+        wp_cli(f"wp_delete_post( {pid}, true );")
