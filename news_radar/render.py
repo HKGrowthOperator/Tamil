@@ -26,13 +26,14 @@ def sanitize_html(text: str) -> str:
 
 
 def safe_url(url: str | None) -> str:
-    """Nur absolute http/https-Adressen – alles andere (javascript:, data:, relative Pfade, Müll) wird zu „“."""
+    """Nur absolute http/https-Adressen – alles andere (javascript:, data:, relative Pfade, Müll) wird zu „“,
+    ebenso Adressen mit Benutzernamen: „https://wdr.de@boese.example“ sieht aus wie wdr.de und führt woandershin."""
     kandidat = _STEUERZEICHEN_RE.sub("", (url or "").strip())
     try:
         teile = urlsplit(kandidat)
     except ValueError:
         return ""
-    if teile.scheme.lower() not in ("http", "https") or not teile.hostname:
+    if teile.scheme.lower() not in ("http", "https") or not teile.hostname or "@" in teile.netloc:
         return ""
     return kandidat
 

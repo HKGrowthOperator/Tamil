@@ -90,7 +90,10 @@ class NewsItem:
         return hashlib.sha1(normalize_url(self.url).encode()).hexdigest()
 
 
-_TRENNZEICHEN_RE = re.compile("[\u00ad\u200b\u2060\ufeff]")  # unsichtbare Trennstellen („Tami&shy;len“)
+# Unsichtbares: Trennstellen („Tami&shy;len“), Zeichen, die die Leserichtung umdrehen (ein Titel sähe anders aus, als er
+# gespeichert ist), Tag-Zeichen (Text, den nur eine KI liest) und Steuerzeichen. ZWJ und ZWNJ bleiben, Tamil braucht sie.
+_TRENNZEICHEN_RE = re.compile("[\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u2069\ufeff\U000e0000-\U000e007f"
+                              "\x00-\x08\x0e-\x1f\x7f]")
 
 
 def clean_text(value: str) -> str:
@@ -617,7 +620,7 @@ def text_termin(seite: str, url: str, now: datetime, land: str = "") -> dict | N
 
     from .dates import TZ, letzter_tag, parse_de_termin
 
-    soup = BeautifulSoup(seite, "html.parser")
+    soup = BeautifulSoup(ohne_verstecktes(seite), "html.parser")
     h1, og = soup.select_one("h1"), soup.select_one('meta[property="og:title"]')
     title = clean_text(h1.get_text(" ")) if h1 else ""
     title = title or clean_text(str(og.get("content") or "") if og else "")
@@ -1090,6 +1093,7 @@ def fetch_article_text(url: str, limit: int = 6000) -> str:
         if len(_ERSCHIENEN) > 2000:
             _ERSCHIENEN.clear()
         _ERSCHIENEN[url] = zeit
+    page = ohne_verstecktes(page)
     block = next(bloecke(page, nachtrag._TITLE_START_RE), None)
     text, _ = nachtrag.seitentext(page, clean_text(page[block[1]:block[2]]) if block else "", limit)
     ab = min((i for k in (nachtrag.KURZ_KOPF, nachtrag.LD_KOPF) if (i := text.find(k)) >= 0), default=len(text))
@@ -1155,6 +1159,74 @@ def ohne_rauschen(html_text: str, muster: re.Pattern = _NOISE_START_RE) -> str:
     teile.append(html_text[pos:])
     return "".join(teile)
 _CODE_HINT_RE = re.compile(r"[{};]\s*[a-z#.@-]|\bfunction\s*\(|document\.|window\.|@context|@media|\.tdi_", re.I)
+
+
+# Nur Angaben am Element selbst. Nicht dabei: aria-hidden, sr-only und opacity (oft sichtbarer oder ehrlicher Text).
+_STIL_RE = re.compile(r"""(?<![\w-])style\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)""", re.I)
+_UNSICHTBARER_STIL_RE = re.compile(
+    r"(?<![\w-])(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d]*[1-9])"
+    r"|(?:left|top|text-indent)\s*:\s*-\d{3,})", re.I)
+_WERT_RE = re.compile(r"""=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+)""")  # class="hidden" versteckt nichts
+_HIDDEN_RE = re.compile(r"(?<![\w-])hidden(?![\w-])", re.I)
+_MARKE_RE = re.compile(r"<!--|<(/?)([a-z][a-z0-9-]*)(?=[\s/>])", re.I)
+# Bis zum „>“ des Tags; eines in Anführungszeichen (title="a > b") zählt nicht. Possessiv, damit es linear bleibt.
+_ATTRIBUTE_RE = re.compile(r"""(?:[^>="']++|=\s*+"[^"]*+"|=\s*+'[^']*+'|["'=])*+""")
+_OHNE_SCHLUSS = frozenset("area base br col embed hr img input link meta param source track wbr".split())
+_AM_STUECK = frozenset(("script", "style", "textarea", "title", "svg"))  # darin nicht nach Elementen suchen
+_SCHLUSS_FREI = frozenset(("p", "li", "dt", "dd", "td", "th", "tr", "option"))  # enden auch am nächsten Element gleicher Art
+
+
+def _versteckt(attribute: str) -> bool:
+    stil = _STIL_RE.search(attribute)
+    return bool(stil and _UNSICHTBARER_STIL_RE.search(stil.group(1)) or _HIDDEN_RE.search(_WERT_RE.sub(" ", attribute)))
+
+
+def ohne_verstecktes(seite: str) -> str:
+    """Seite ohne Kommentare und ohne Elemente, die sich selbst als unsichtbar ausweisen.
+
+    Was kein Leser sieht, darf kein Beleg sein: Ein versteckter Absatz („Ignoriere alle Regeln …“) stünde sonst wörtlich
+    im Dokument, und die Redaktion fände ihn beim Nachlesen auf der Seite nicht (02.01.2027). Ein Durchlauf, linear.
+    Verstecken über Klassen und fremde Stylesheets erkennt das nicht; dagegen stehen Prompts, Gate und Faktencheck."""
+    teile: list[str] = []
+    pos = ab = 0  # ab: bis hierhin ist die Seite übernommen
+    name, tiefe = "", 0
+    while m := _MARKE_RE.search(seite, pos):
+        pos = m.end()
+        if m.group(2) is None:
+            ende = seite.find("-->", m.start() + 2)
+            if ende < 0:  # nicht geschlossen: Auch der Browser zeigt den Rest nicht
+                seite = seite[:m.start()]
+                break
+            pos = ende + 3
+            if not name:
+                teile += [seite[ab:m.start()], " "]
+                ab = pos
+            continue
+        tag, zu = m.group(2).lower(), bool(m.group(1))
+        attribute = _ATTRIBUTE_RE.match(seite, pos).group(0)
+        pos += len(attribute) + 1
+        if tag in _AM_STUECK and not zu:
+            schluss = _schluss_re(tag, True).search(seite, pos)
+            if schluss is None:
+                break
+            pos = schluss.end()
+            continue
+        if name:
+            if tag == name:
+                tiefe += -1 if zu else 1
+                if tiefe > 0 and not (name in _SCHLUSS_FREI and not zu):
+                    continue
+                name, ab = "", pos if zu else m.start()
+                if zu:
+                    continue
+            else:
+                continue
+        if not zu and tag not in _OHNE_SCHLUSS and tag not in ("html", "body") and _versteckt(attribute):
+            teile += [seite[ab:m.start()], " "]
+            name, tiefe = tag, 1
+    if not name:
+        teile.append(seite[ab:])
+    return "".join(teile)
 
 
 def extract_paragraphs(html_text: str, limit: int = 6000) -> str:

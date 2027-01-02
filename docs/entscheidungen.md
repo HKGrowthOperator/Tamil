@@ -5,6 +5,18 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 02.01.2027, Radar (Nacht)
 
+- **Gegen Inhalte, die den Radar austricksen wollen.** Mit nachgebauten Seiten geprüft; schon dicht waren interne Adressen,
+  das Schließen des Datenblocks und fremde Links im Text. Vier Lücken sind zu: (1) Text, den eine Seite selbst versteckt
+  (Kommentar, `hidden`, `display:none`, Schriftgröße 0), wurde mitgelesen und konnte als Fundstelle dienen; er fällt jetzt
+  weg, ebenso unsichtbare und umdrehende Schriftzeichen. Verstecken über fremde Stylesheets bleibt unerkannt. (2) Ein vom
+  Sprachmodell gesetztes Bild von fremder Adresse wäre durchgekommen; Bilder im Text fallen weg. (3) Adressen mit
+  Benutzernamen („https://wdr.de@andere-seite“) werden nicht verlinkt. (4) Nennt ein Artikel selbst die Seite, die ihn
+  bestätigt, kann beides aus einer Hand sein: Der Autopilot gibt das nicht mehr frei, ein Mensch schaut hin. Nicht
+  zu erkennen sind zwei erfundene, voneinander getrennte Seiten, die dasselbe in eigenen Worten behaupten.
+- **KI-Anfragen mit der Anthropic-Dokumentation abgeglichen (02.01.2027).** Modellnamen und Preise stimmen mit den Seiten
+  „Models overview“ und „Pricing“ überein. Die echte Anfrage jeder Rolle lief durch das installierte SDK gegen eine
+  nachgebaute Antwort: angenommen, und die Schemas enthalten keine Angaben, die die Schnittstelle ablehnt. Ein Aufruf gegen
+  den echten Dienst fehlt noch, dafür ist der Probelauf da.
 - **Trefferquote an echten Meldungen gemessen.** Rund 50 Titel aus den letzten Monaten (Nachrichten und Termine, per Websuche
   geholt) liefen durch die Auswahl. Tempel, Schulen, Vereine und Konzerte kamen durch. Lücken: Meldungen, die nur den Namen
   nennen („Das Stadtparlament wählt Jeyakumar Thurairajah“), Porträts mit „aus Sri Lanka geflüchtet“ und deutsche Titel, die
