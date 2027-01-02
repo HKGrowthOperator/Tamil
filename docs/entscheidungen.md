@@ -63,6 +63,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Alte Artikel später übernommen:** Die besseren Titel, Vorspänne und Zwischenüberschriften liefen nur einmal beim Update.
   Auf einer neuen Website gibt es die Artikel dann noch nicht. Darum laufen sie fünf Minuten nach der Übernahme
   (`tools/migration.py`) noch einmal.
+- **Ältere iPhones** (vor iOS 16, nachgestellt ohne `color-mix`, `:has` und Container-Abfragen): Alles hält, nur die
+  Hausanzeigen verloren Verlauf und Überschrift. Ihr Verlauf ist jetzt einfaches Schwarz, und ohne Container-Abfrage
+  stehen nur Titel und Link da.
+- **Ein Festtag lässt sich berichtigen:** Derselbe Name im selben Jahr im Customizer ersetzt den Tag ab Werk.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread
