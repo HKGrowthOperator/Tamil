@@ -415,8 +415,12 @@ function tamil_start_auswahl(): array {
 	// Nummerierte Liste „Neueste“ neben den Top-Meldungen: die neuesten Beiträge ohne Rücksicht aufs Bild (die Liste
 	// zeigt keine Bilder), ohne alles, was im Hero oder in den Top-Meldungen steht.
 	// Vorbei gegangene Ankündigungen nur, wenn es sonst nichts gibt: „am 25. Oktober“ ist im Januar nicht neu.
-	$liste = array_slice( tamil_vorbei_ans_ende( tamil_ids( array( 'posts_per_page' => 4 * TAMIL_START_LISTE ) + $jung, $used ) ), 0, TAMIL_START_LISTE );
-	$used  = array_merge( $used, $liste );
+	// Davor stehen Kino und Events, die älter als 30 Tage sind und keinen erkennbaren Tag nennen („Samstagnacht in Uzwil“).
+	$liste  = tamil_ids( array( 'posts_per_page' => 4 * TAMIL_START_LISTE ) + $jung, $used );
+	$grenze = time() - 30 * DAY_IN_SECONDS;
+	$aelter = array_filter( $liste, static fn( $id ) => (int) get_post_time( 'U', true, $id ) < $grenze && has_category( array( 'kino', 'events' ), $id ) );
+	$liste  = array_slice( tamil_vorbei_ans_ende( array_merge( array_diff( $liste, $aelter ), $aelter ) ), 0, TAMIL_START_LISTE );
+	$used   = array_merge( $used, $liste );
 
 	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild.
 	$kueche = array();
