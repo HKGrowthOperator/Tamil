@@ -561,6 +561,9 @@ function tamil_bild( int $post_id, array $opt = array() ): string {
 		if ( $signet ) {
 			tamil_anhang_frei( (int) $w['id'], $post_id ); // merken, damit spätere Filmbilder ausweichen
 		}
+		if ( tamil_bild_unruhig( (int) $w['id'] ) ) {
+			$attr['class'] = trim( ( $attr['class'] ?? '' ) . ' bild--unruhig' ); // inc/bildunruhe.php
+		}
 		$img = (string) wp_get_attachment_image( $w['id'], (string) ( $opt['size'] ?? 'large' ), false, $attr );
 		if ( '' !== $img && $signet ) {
 			$ton = tamil_signatur_ecke_ton( (int) $w['id'] );

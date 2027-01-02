@@ -492,6 +492,12 @@ ul + .mehr__titel { margin-top: 20px; }
 .r83 { aspect-ratio: 8 / 3; }
 .rahmen img.bild--breit { object-position: 50% 50%; }
 .anr:has(> .rahmen > img.bild--breit) { --verlauf: var(--verlauf-dunkel); --verlauf-kurz: var(--verlauf-dunkel-kurz); --verlauf-karte: var(--verlauf-karte-dunkel); } /* Banner tragen oft eigene Schrift: unter dem Titel dunkler */
+/* Plakate, Flyer, Menschenmengen (inc/bildunruhe.php misst das): Schrift und Kanten im Bild verschwinden unter dem Titel */
+.anr:has(> .rahmen > img.bild--unruhig) {
+  --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.78) 52px, rgb(0 0 0 / 0.9) 100%);
+  --verlauf-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.8) 22px, rgb(0 0 0 / 0.9) 100%);
+  --verlauf-karte: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.82) 40px, rgb(0 0 0 / 0.9) 100%);
+}
 /* Symbolbild (Pool oder redaktionell gekennzeichnet): Schild oben rechts im Rahmen; in kleinen Rahmen (unter 150 px)
    nur „S“, der volle Hinweis steht im Alternativtext, in der Bildunterschrift und im Fuß */
 .rahmen:has(> .symbolbild), .artikel__figur:has(> .symbolbild) { container-type: inline-size; }
@@ -2599,6 +2605,8 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   aspect-ratio: 4 / 5; max-height: 78vh; overflow: hidden;
 }
 .hero__bild.rahmen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 0; }
+/* Plakat oder Flyer als Titelbild: die untere Hälfte des Bilds selbst ist dunkler, das Motiv oben bleibt ganz klar */
+.hero__bild:has(> img.bild--unruhig)::after { content: ""; position: absolute; inset: 40% 0 0; background-image: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / 0.6) 45%); }
 .hero__band {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; pointer-events: none;
   background-image: var(--hero-verlauf);

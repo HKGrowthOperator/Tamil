@@ -21,6 +21,7 @@ require_once TAMIL_THEME_DIR . '/inc/ernst.php';
 require_once TAMIL_THEME_DIR . '/inc/bildthema.php';
 require_once TAMIL_THEME_DIR . '/inc/bausteine.php';
 require_once TAMIL_THEME_DIR . '/inc/signatur.php';
+require_once TAMIL_THEME_DIR . '/inc/bildunruhe.php';
 require_once TAMIL_THEME_DIR . '/inc/bildkette.php';
 require_once TAMIL_THEME_DIR . '/inc/filmbilder.php';
 require_once TAMIL_THEME_DIR . '/inc/filme.php';

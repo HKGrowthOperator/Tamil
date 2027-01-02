@@ -35,6 +35,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Das schwarze Feld reicht am Handy bis an den Rand, und die weiße Leselinie beginnt am linken Rand statt hinter dem Logo.
 - **Probe mit 4.000 Beiträgen** (ein Jahr Radar, SQLite): alle Seiten in unter 0,15 s, Suche 0,4 s, Speichern 0,03 s,
   tägliche Sicherung 0,9 s. Es braucht dafür keine andere Datenbank.
+- **Titel auf Plakaten und Flyern lesbar:** Die Website misst jedes Bild einmal (`inc/bildunruhe.php`, Anteil harter
+  Kanten in den unteren 60 Prozent). Bilder mit viel Schrift oder Gewimmel bekommen unter dem Titel einen dunkleren
+  Verlauf, Porträts nicht. Am Bild selbst ändert sich nichts, die Redaktion muss nichts ankreuzen.
+- **„25. Oktober“ bricht in Überschriften nicht mehr um** (ebenso „18 Uhr“, „200 Euro“).
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread
