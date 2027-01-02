@@ -1386,6 +1386,7 @@ ul.formular-wahl, .seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: 
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
 .kontakt__formular[hidden] + .kontakt__formular { margin-top: 0; }
 .tf, .kontakt__formular { scroll-margin-top: 16px; } /* Sprung zum Formular: Luft unter dem festen Kopf */
+.vz-formular { scroll-margin-top: 80px; } /* die Überschrift über dem Formular bleibt sichtbar */
 /* Rechtstexte außerhalb des Echtbetriebs: Hinweis „Entwurf“ unter dem Titel */
 .seite__entwurf { margin-top: 16px; border-top-color: var(--rot); }
 /* Tamil TV pausiert: Text und Symbolbild, am Desktop nebeneinander */
