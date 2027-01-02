@@ -30,6 +30,11 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Vorspann im Editor:** · Befund: Wer zum ersten Mal schreibt, sieht das Feld nicht, es lag in einem zugeklappten Kasten unter dem Text. ·
   Es steht jetzt oben in der Seitenleiste mit Zeichenzahl, darunter offen die Prüfliste; gespeichert wird weiter an derselben Stelle. Der
   Kasten „Diskussion“ ist weg, Kommentare gibt es nicht. · Website-Thread
+- **Menü „Mehr“ in zwei vollen Spalten:** links die Dienste (Wochenende, Stadt, Feste, Termin, Gemerkt, Verzeichnis),
+  rechts „Tamil.de“ (Werben, Production, Über, Kontakt) und „Folgen“. Vorher standen links neun Einträge und rechts zwei.
+  Das schwarze Feld reicht am Handy bis an den Rand, und die weiße Leselinie beginnt am linken Rand statt hinter dem Logo.
+- **Probe mit 4.000 Beiträgen** (ein Jahr Radar, SQLite): alle Seiten in unter 0,15 s, Suche 0,4 s, Speichern 0,03 s,
+  tägliche Sicherung 0,9 s. Es braucht dafür keine andere Datenbank.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

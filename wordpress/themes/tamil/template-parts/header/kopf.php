@@ -65,21 +65,27 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 							<div>
 								<p class="mehr__titel" id="mehr-dienste"><?php esc_html_e( 'Dienste', 'tamil' ); ?></p>
 								<ul aria-labelledby="mehr-dienste">
-									<?php foreach ( $tamil_dienste as $tamil_d ) : ?>
+									<?php foreach ( array_filter( $tamil_dienste, static fn( array $d ): bool => empty( $d['haus'] ) ) as $tamil_d ) : ?>
 										<li><a href="<?php echo esc_url( $tamil_d['url'] ); ?>"<?php echo $tamil_d['aktiv'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tamil_d['label'] ); ?></a></li>
 									<?php endforeach; ?>
 								</ul>
 							</div>
-							<?php if ( $tamil_social ) : ?>
-								<div>
+							<div>
+								<p class="mehr__titel" id="mehr-haus">Tamil.de</p>
+								<ul aria-labelledby="mehr-haus">
+									<?php foreach ( array_filter( $tamil_dienste, static fn( array $d ): bool => ! empty( $d['haus'] ) ) as $tamil_d ) : ?>
+										<li><a href="<?php echo esc_url( $tamil_d['url'] ); ?>"<?php echo $tamil_d['aktiv'] ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $tamil_d['label'] ); ?></a></li>
+									<?php endforeach; ?>
+								</ul>
+								<?php if ( $tamil_social ) : ?>
 									<p class="mehr__titel" id="mehr-folgen"><?php esc_html_e( 'Folgen', 'tamil' ); ?></p>
 									<ul aria-labelledby="mehr-folgen">
 										<?php foreach ( $tamil_social as $tamil_s ) : ?>
 											<li><a href="<?php echo esc_url( $tamil_s['url'] ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $tamil_s['name'] ); ?></a></li>
 										<?php endforeach; ?>
 									</ul>
-								</div>
-							<?php endif; ?>
+								<?php endif; ?>
+							</div>
 						</div>
 					</div>
 				</details>

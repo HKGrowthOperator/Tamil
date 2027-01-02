@@ -86,7 +86,9 @@ function tamil_nav_aktiv( string $url ): bool {
 /**
  * Dienste für „Mehr“ und den Fuß: Termin einreichen, Werben und die Seiten, die es gibt.
  *
- * @return array<int,array{label:string,url:string,aktiv:bool}>
+ * „haus“: Seiten über Tamil.de selbst; sie stehen im Menü „Mehr“ in der rechten Spalte, damit beide Spalten voll sind.
+ *
+ * @return array<int,array{label:string,url:string,aktiv:bool,haus?:bool}>
  */
 function tamil_dienste(): array {
 	$dienste = array(
@@ -126,6 +128,7 @@ function tamil_dienste(): array {
 			'label' => __( 'Werben', 'tamil' ),
 			'url'   => tamil_seite( 'werben' ) ? tamil_seiten_url( 'werben' ) : tamil_seiten_url( 'kontakt', 'werben' ),
 			'aktiv' => is_page( 'werben' ),
+			'haus'  => true,
 		)
 	);
 	if ( tamil_ig_da() ) {
@@ -146,6 +149,7 @@ function tamil_dienste(): array {
 				'label' => $label,
 				'url'   => tamil_seiten_url( $slug ),
 				'aktiv' => is_page( $slug ),
+				'haus'  => 'verzeichnis' !== $slug,
 			);
 		}
 	}
