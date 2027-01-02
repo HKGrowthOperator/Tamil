@@ -69,7 +69,7 @@ while ( have_posts() ) :
 					<time class="meta__neu" datetime="<?php echo esc_attr( wp_date( 'c', $tamil_neu ) ); ?>"><?php echo esc_html( sprintf( __( 'Aktualisiert am %s', 'tamil' ), wp_date( 'j. F Y', $tamil_neu ) ) ); ?></time>
 				<?php endif; ?>
 			</p>
-			<h1 class="artikel__titel"><?php echo tamil_text( $tamil_titel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
+			<h1 class="artikel__titel"><?php echo tamil_zusammen( tamil_text( $tamil_titel ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
 			<?php $tamil_vorspann = tamil_vorspann_artikel( $tamil_id ); ?>
 			<?php if ( '' !== $tamil_vorspann && ! tamil_vorspann_wiederholt_text( $tamil_vorspann, $tamil_inhalt ) ) : ?>
 				<p class="artikel__vorspann"><?php echo tamil_text( $tamil_vorspann ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></p>

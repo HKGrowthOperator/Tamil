@@ -52,7 +52,16 @@ function tamil_meta( int $post_id, array $opt = array() ): string {
  * Titel eines Beitrags für Anreißer (escapt, tamilische Wörter mit lang="ta").
  */
 function tamil_titel( int $post_id ): string {
-	return tamil_text( get_the_title( $post_id ) );
+	return tamil_zusammen( tamil_text( get_the_title( $post_id ) ) );
+}
+
+/**
+ * Was in einer Überschrift zusammengehört, bricht nicht um: „25. Oktober“, „18 Uhr“, „200 Euro“.
+ *
+ * @param string $html Text, auch mit Auszeichnung.
+ */
+function tamil_zusammen( string $html ): string {
+	return (string) preg_replace( '/(?<![\d.,])(\d{1,2}\.) (?=(?:Jan|Feb|März|April|Mai\b|Juni|Juli|Aug|Sep|Okt|Nov|Dez|Jahrhundert))|(?<=\d) (?=(?:Uhr|Euro|Franken|Prozent|Millionen|Jahren?|Kinos?|Städten?)\b)/u', "$1\u{00A0}", $html );
 }
 
 /**
