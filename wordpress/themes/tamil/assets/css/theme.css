@@ -631,7 +631,7 @@ ul + .mehr__titel { margin-top: 20px; }
 .grafik { background: var(--tief); }
 .grafik .anr { height: 100%; }
 .grafik .rahmen { background: var(--neutral-tief); }
-.grafik__inhalt { padding: 14px 16px 18px; }
+.grafik__inhalt { padding: 14px 0 18px; }
 .grafik .titel { font-size: 20px; line-height: 1.2; }
 .grafik__zahl { margin-top: 6px; font-size: 18px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
 .grafik__orte { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--hell-leise); }
@@ -667,7 +667,7 @@ ul + .mehr__titel { margin-top: 20px; }
   .woche__raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .woche__raster .kachel--gross, .woche__gruppe--termine { grid-column: 1 / -1; }
   .woche__raster.ohne-klein .woche__gruppe--kino { grid-column: 1 / -1; }
-  .woche__gruppe--termine ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .woche__gruppe--termine ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .termine-1 .woche__gruppe--termine ul { grid-template-columns: minmax(0, 1fr); }
   .termine-3 .woche__gruppe--termine li:last-child { grid-column: 1 / -1; }
   /* Küche: große Kachel 16:9 links, kleine 8:3 rechts gestapelt. Die Spaltenbreite ist so gerechnet, dass beide Seiten
@@ -745,7 +745,7 @@ ul + .mehr__titel { margin-top: 20px; }
   .kachel .titel { font-size: 20px; }
   .kachel--gross .titel { font-size: 26px; line-height: 1.16; max-width: 22em; }
   .kachel .imbild { padding-inline: 20px; }
-  .grafik__inhalt { padding: 16px 20px 20px; }
+  .grafik__inhalt { padding: 16px 0 20px; }
   .woche__gruppe--termine ul { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
   .termine-3 .woche__gruppe--termine li:last-child { grid-column: auto; }
   /* ein Termin: Bild links, Text rechts über die volle Breite, kein leeres Viertel */
@@ -756,7 +756,7 @@ ul + .mehr__titel { margin-top: 20px; }
   .termine-1 .woche__gruppe--termine .grafik__text { font-size: 18px; line-height: 1.5; }
   .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .anr { display: block; }
   /* Kino und Termin nebeneinander: Text beginnt auf derselben Höhe und Kante, gleiche Schriftgröße */
-  .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .grafik__inhalt { padding: 16px 20px 20px; }
+  .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .grafik__inhalt { padding: 16px 0 20px; }
   .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .grafik__text { font-size: 16px; }
 
   .kueche { margin-top: 64px; }
@@ -830,7 +830,7 @@ ul + .mehr__titel { margin-top: 20px; }
 /* „Diese Woche“: Kino und Termine als Karten mit Titel im Bild, darunter Städte bzw. Ort und Eintritt auf Titan */
 .woche { --verlauf-karte: var(--verlauf-karte-dunkel); }
 .grafik--karte .titel { font-size: 20px; line-height: 1.2; }
-.grafik--karte .grafik__inhalt { padding: 10px 14px 14px; }
+.grafik--karte .grafik__inhalt { padding: 10px 0 14px; }
 .grafik--karte .grafik__orte { margin-top: 0; }
 .woche .kachel--klein .imbild { padding: 30px 14px 10px; background-image: var(--verlauf-dunkel-kurz); }
 .woche .kachel--klein .titel { font-size: 19px; }
@@ -887,7 +887,7 @@ ul + .mehr__titel { margin-top: 20px; }
   /* „Weitere Meldungen“ (Startseite) und „Neu in der Rubrik“: drei Karten untereinander, so hoch wie der Aufmacher */
   .meldungen .karten--reihe { display: grid; gap: 16px; overflow: visible; margin: 12px 0 0; padding: 0; }
   .karte--meldung .titel { font-size: 20px; }
-  .grafik--karte .grafik__inhalt { padding: 12px 16px 16px; }
+  .grafik--karte .grafik__inhalt { padding: 12px 0 16px; }
 }
 /* ein einziger Beitrag (Suche, 404, Schlagwort): quer über die Breite, Bild links, Vorspann rechts, kein Loch daneben */
 @media (min-width: 768px) {
@@ -1984,7 +1984,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .inhalt img:not(.emoji):not(.wp-smiley) { border-radius: var(--radius); }
 .kacheln .rahmen, .tafel__bild.rahmen { --rahmen-r: var(--radius-klein); }
 .grafik { border-radius: var(--radius); overflow: clip; }
-.grafik .rahmen { --rahmen-r: 0px; }
+.grafik .rahmen { --rahmen-r: var(--radius); } /* Karte und Fläche sind beide schwarz: sonst hätte das Bild sichtbar eckige Kanten */
 .ad img, body .ad.ad-bild .anzeige-wrap.flaeche { border-radius: var(--radius); }
 body .ad.ad-bild .anzeige-wrap.flaeche, body .ad.ad-bild .anzeige--bild { overflow: hidden; } /* K-12: Bild in der runden Fläche angeschnitten */
 body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
