@@ -21,6 +21,9 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Beiträge bekommen im Datenschritt 8 die passende Rubrik (`daten/altbestand.json`, Feld `rubrik`), aber nur, solange noch die Rubriken der
   alten Seite eingetragen sind. Die drei reinen Videobeiträge „Live mit dir“ haben jetzt einen Vorspann statt „Share on: WhatsApp“ (stand
   so im Feed). · Website-Thread
+- **Beitrag nur aus einem Video** („A.R. Rahman Live mit dir!“): · Bisher stand unter dem großen Foto ein zweites rotes Feld „Video laden“.
+  · Der Knopf sitzt jetzt auf dem Foto, das Video spielt an derselben Stelle; statt der Lesezeit steht „Video“. Geladen wird weiterhin erst
+  nach dem Klick. · Nach einer Filmkritik beginnt „Weiterlesen“ mit zwei anderen Kritiken, den besten zuerst. · Website-Thread
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

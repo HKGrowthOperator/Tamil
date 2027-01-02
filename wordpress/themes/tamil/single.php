@@ -34,6 +34,7 @@ while ( have_posts() ) :
 			'sizes'  => '(min-width: 1024px) 1040px, (min-width: 600px) 600px, 100vw',
 		)
 	);
+	$tamil_video  = '' !== $tamil_bild ? tamil_nur_video( $tamil_inhalt ) : '';
 	$tamil_teilen = array(
 		array( 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $tamil_url ) ),
 		array( 'X', 'https://twitter.com/intent/tweet?url=' . rawurlencode( $tamil_url ) . '&text=' . rawurlencode( $tamil_titel ) ),
@@ -42,7 +43,7 @@ while ( have_posts() ) :
 	$tamil_von    = function_exists( 'tamil_site_text_von' ) ? tamil_site_text_von( $tamil_id ) : '';
 	$tamil_leiste = array(
 		/* translators: %d: Minuten */
-		sprintf( _n( '%d Min. Lesezeit', '%d Min. Lesezeit', $tamil_minuten, 'tamil' ), $tamil_minuten ),
+		'' !== $tamil_video ? __( 'Video', 'tamil' ) : sprintf( _n( '%d Min. Lesezeit', '%d Min. Lesezeit', $tamil_minuten, 'tamil' ), $tamil_minuten ),
 	);
 	if ( '' !== $tamil_von ) {
 		/* translators: %s: Name */
@@ -110,8 +111,11 @@ while ( have_posts() ) :
 		</header>
 
 		<?php if ( '' !== $tamil_bild ) : ?>
-			<figure class="artikel__figur">
+			<figure class="artikel__figur<?php echo '' !== $tamil_video ? ' artikel__figur--video' : ''; ?>">
 				<?php echo $tamil_bild; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_bild() ?>
+				<?php if ( '' !== $tamil_video ) : ?>
+					<div class="video-embed" data-video="<?php echo esc_attr( $tamil_video ); ?>"><button type="button" class="video-load"><?php esc_html_e( 'Video laden', 'tamil' ); ?></button><p class="video-hint"><?php esc_html_e( 'YouTube-Video, wird erst nach Klick geladen (Datenschutz).', 'tamil' ); ?></p></div>
+				<?php endif; ?>
 				<?php if ( '' !== tamil_bild_nachweis_html( $tamil_id ) ) : ?>
 					<figcaption class="artikel__nachweis"><?php echo wp_kses( tamil_bild_nachweis_html( $tamil_id ), tamil_nachweis_kses() ); ?></figcaption>
 				<?php endif; ?>
@@ -132,9 +136,11 @@ while ( have_posts() ) :
 					);
 				}
 				?>
-				<div class="inhalt">
-					<?php the_content(); ?>
-				</div>
+				<?php if ( '' === $tamil_video ) : ?>
+					<div class="inhalt">
+						<?php the_content(); ?>
+					</div>
+				<?php endif; ?>
 				<?php
 				wp_link_pages(
 					array(
