@@ -378,11 +378,11 @@ function tamil_start_auswahl(): array {
 	$offen  = array_values( array_filter( $mit_bild, static fn( $id ): bool => ! tamil_ueberholt( (int) $id ) ) );
 	$fehlen = min( TAMIL_START_OFFEN - count( $offen ), count( $mit_bild ) - count( $offen ) ); // höchstens so viele, wie Vergangenes weicht
 	if ( $fehlen > 0 ) {
-		$archiv   = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );
-		$offen    = array_merge( $offen, array_slice( $archiv, 0, $fehlen ) );
-		$mit_bild = array_merge( $offen, array_values( array_diff( $mit_bild, $offen ) ) );
+		$archiv = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );
+		$offen  = array_merge( $offen, array_slice( $archiv, 0, $fehlen ) );
 	}
-	$offen = $offen ? $offen : $mit_bild;
+	$mit_bild = array_merge( $offen, array_values( array_diff( $mit_bild, $offen ) ) );
+	$offen    = $offen ? $offen : $mit_bild;
 
 	// Aufmacher: im Customizer gesetzt und noch gültig (tamil_cover_manuell()), sonst neuester markierter Beitrag mit
 	// Bild aus den letzten sieben Tagen, sonst neuester mit Foto (kein beschnittenes Band), sonst neuester mit Bild.

@@ -23,6 +23,21 @@ def test_ohne_neues_steht_archiv_vor_vergangenem(wp_cli):
     assert not set(r["neu"]) & set(r["vorbei"]), r
 
 
+def test_ueberholtes_steht_auch_bei_vielen_offenen_beitraegen_hinten(wp_cli):
+    """Zwölf offene Beiträge und eine neuere, aber 65 Tage alte Kinomeldung: Sie steht weder im Hero noch in den Top-Meldungen."""
+    r = json.loads(wp_cli("""global $wpdb; $wpdb->query( 'START TRANSACTION' );
+        $foto = tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array(), 13 ); $alt = array_shift( $foto );
+        $wpdb->query( "UPDATE {$wpdb->posts} SET post_status = 'draft' WHERE post_type = 'post'" );
+        $setze = static function ( $i, $tage, $rubrik ) use ( $wpdb ) { $t = gmdate( 'Y-m-d H:i:s', time() - $tage * DAY_IN_SECONDS ); $wpdb->update( $wpdb->posts, array( 'post_status' => 'publish', 'post_title' => 'Qv Meldung', 'post_date' => $t, 'post_date_gmt' => $t ), array( 'ID' => $i ) );
+            foreach ( array( 'event_datum', 'event_ende', 'event_ort', 'ticket_url', 'kino_fakten', 'archiv', 'standfirst' ) as $k ) { delete_post_meta( $i, $k ); } wp_set_post_categories( $i, array( (int) get_category_by_slug( $rubrik )->term_id ) ); };
+        $setze( $alt, 65, 'kino' ); foreach ( $foto as $n => $i ) { $setze( $i, 70 + $n, 'community' ); }
+        set_theme_mod( 'tamil_aufmacher_id', 0 ); update_option( 'sticky_posts', array() ); add_filter( 'tamil_start_gesetzt', '__return_empty_array', 99 ); wp_cache_flush(); delete_transient( tamil_start_schluessel() );
+        $u = tamil_ueberholt( $alt ); $a = tamil_start_auswahl(); $wpdb->query( 'ROLLBACK' ); wp_cache_flush(); tamil_flush_auswahl();
+        echo wp_json_encode( array( count( $foto ), $u, $alt, $a['lead'], array_merge( $a['hero'], tamil_start_top( $a ) ) ) );"""))
+    assert r[0] == 12 and r[1] is True
+    assert r[2] != r[3] and len(r[4]) >= 7 and r[2] not in r[4], r
+
+
 @pytest.mark.parametrize(
     ("rubrik", "tage", "meta", "titel", "vorbei"),
     [
