@@ -16,7 +16,47 @@ define( 'TAMIL_SITE_VZ_MIN_SEKUNDEN', 3 );
 define( 'TAMIL_SITE_VZ_JE_STUNDE', 5 );
 
 /**
- * Einwilligungstext und Fassung (vorläufig, bis KBS die Rechtstexte liefert; änderbar über den Filter).
+ * Eigener Einwilligungstext (Werkzeuge → Einsendungen). Die Fassung ergibt sich aus dem Text selbst: Ein anderer Text ist
+ * immer eine andere Fassung. Welcher Text zu welcher Fassung gehört, bleibt in tamil_site_vz_fassungen liegen.
+ *
+ * @param mixed $text Eingabe.
+ */
+function tamil_site_vz_einwilligung_bereinigen( $text ): string {
+	$text = trim( sanitize_textarea_field( is_string( $text ) ? $text : '' ) );
+	if ( '' !== $text ) {
+		$archiv  = (array) get_option( 'tamil_site_vz_fassungen', array() );
+		$archiv += array(
+			tamil_site_vz_fassung( $text ) => array(
+				'text' => $text,
+				'seit' => gmdate( 'c' ),
+			),
+		);
+		update_option( 'tamil_site_vz_fassungen', $archiv, false );
+	}
+	return $text;
+}
+
+function tamil_site_vz_fassung( string $text ): string {
+	return 'text-' . substr( hash( 'sha256', $text ), 0, 12 );
+}
+
+/** Registriert bei init, damit jede Änderung der Option durch die Bereinigung geht. */
+function tamil_site_vz_einwilligung_einstellung(): void {
+	register_setting(
+		'tamil_site_einsendungen',
+		'tamil_site_vz_einwilligung',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'tamil_site_vz_einwilligung_bereinigen',
+			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
+}
+add_action( 'init', 'tamil_site_vz_einwilligung_einstellung' );
+
+/**
+ * Einwilligungstext und Fassung (vorläufig, bis KBS die Rechtstexte liefert; zu ändern unter Werkzeuge → Einsendungen).
  *
  * @return array{text:string,fassung:string}
  */
@@ -25,7 +65,14 @@ function tamil_site_vz_einwilligung(): array {
 		'text'    => __( 'Vorläufige Fassung. Ich willige ein, dass Tamil.de meine Angaben speichert, um den Vorschlag zu prüfen und mich bei Rückfragen zu kontaktieren. Mein Name und meine E-Mail-Adresse werden nicht veröffentlicht und 90 Tage nach Eingang gelöscht.', 'tamil-site' ),
 		'fassung' => '2026-11-vorlaeufig',
 	);
-	$wert     = apply_filters( 'tamil_site_vz_einwilligung', $standard );
+	$eigen    = (string) get_option( 'tamil_site_vz_einwilligung', '' );
+	if ( '' !== $eigen ) {
+		$standard = array(
+			'text'    => $eigen,
+			'fassung' => tamil_site_vz_fassung( $eigen ),
+		);
+	}
+	$wert = apply_filters( 'tamil_site_vz_einwilligung', $standard );
 	return is_array( $wert ) && isset( $wert['text'], $wert['fassung'] ) ? $wert : $standard;
 }
 

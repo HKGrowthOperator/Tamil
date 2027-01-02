@@ -45,6 +45,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Druck:** Die Bewegung beim Scrollen gilt nur am Bildschirm. Vorher fehlte auf Papier alles, wozu noch niemand
   gescrollt hatte. Der Festkalender druckt nur die Feste, ohne „Bei uns dazu“.
 - **Event-Daten für Google:** `streetAddress` steht nur da, wenn der Ort eine Straße mit Hausnummer nennt.
+- **Einwilligung im Verzeichnis:** Der Text lässt sich jetzt unter Werkzeuge → Einsendungen ändern (vorher nur im Code).
+  Die Fassung entsteht aus dem Text, dadurch kann niemand vergessen, sie hochzuzählen; alle Texte bleiben im Archiv.
+- **Vor dem Start:** Die Prüfung unter Werkzeuge → Umzug nennt auch vorläufige Einwilligungstexte und Beispielangaben im
+  Kontakt. Die Beispielnummer für WhatsApp wird nie verlinkt, sie könnte jemandem gehören.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

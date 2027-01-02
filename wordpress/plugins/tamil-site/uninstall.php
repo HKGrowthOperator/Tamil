@@ -30,6 +30,8 @@ delete_option( 'tamil_site_seo' );
 delete_option( 'tamil_site_zustimmung' );
 delete_option( 'tamil_site_einsendungen' );
 delete_option( 'tamil_site_einsendungen_fassungen' );
+delete_option( 'tamil_site_vz_einwilligung' );
+delete_option( 'tamil_site_vz_fassungen' );
 wp_clear_scheduled_hook( 'tamil_site_einsendungen_aufraeumen' );
 delete_option( 'tamil_site_ig_stand' );
 delete_option( 'tamil_site_ig_voll' );

@@ -63,6 +63,11 @@ function tamil_site_einsendungen_seite(): void {
 					<th scope="row"><label for="tamil-einsendungen-fassung"><?php esc_html_e( 'Fassung', 'tamil-site' ); ?></label></th>
 					<td><input type="text" class="regular-text" id="tamil-einsendungen-fassung" name="tamil_site_einsendungen[fassung]" value="<?php echo esc_attr( (string) ( $gepflegt['fassung'] ?? '' ) ); ?>" placeholder="<?php echo esc_attr( $einwilligung['fassung'] ); ?>"></td>
 				</tr>
+				<tr>
+					<th scope="row"><label for="tamil-vz-einwilligung"><?php esc_html_e( 'Einwilligungstext im Verzeichnis', 'tamil-site' ); ?></label></th>
+					<td><textarea class="large-text" rows="4" id="tamil-vz-einwilligung" name="tamil_site_vz_einwilligung" placeholder="<?php echo esc_attr( tamil_site_vz_einwilligung()['text'] ); ?>"><?php echo esc_textarea( (string) get_option( 'tamil_site_vz_einwilligung', '' ) ); ?></textarea>
+					<p class="description"><?php esc_html_e( 'Leer lassen = vorläufige Fassung. Die Fassung zählt hier von selbst weiter, wenn sich der Text ändert.', 'tamil-site' ); ?></p></td>
+				</tr>
 			</table>
 			<?php submit_button(); ?>
 		</form>
@@ -74,7 +79,7 @@ function tamil_site_einsendungen_seite(): void {
 				<th scope="col"><?php esc_html_e( 'Text', 'tamil-site' ); ?></th>
 			</tr></thead>
 			<tbody>
-			<?php foreach ( tamil_site_einsendung_fassungen() as $tamil_fassung => $tamil_eintrag ) : ?>
+			<?php foreach ( tamil_site_einsendung_fassungen() + (array) get_option( 'tamil_site_vz_fassungen', array() ) as $tamil_fassung => $tamil_eintrag ) : ?>
 				<tr>
 					<td><?php echo esc_html( (string) $tamil_fassung ); ?></td>
 					<td><?php echo esc_html( '' !== $tamil_eintrag['seit'] ? wp_date( 'j.n.Y H:i', (int) strtotime( $tamil_eintrag['seit'] ) ) : '–' ); ?></td>
