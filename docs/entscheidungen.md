@@ -27,6 +27,9 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Kurze Adressen:** · Befund: `/kino/` führte zu einem alten Beitrag (WordPress rät nach dem Wortanfang), `/nachrichten/`, `/kultur/` und
   `/termine/` ins Leere. · Solche Wörter führen jetzt vorläufig (302) zur Rubrik, zum Dienst, zum Schlagwort oder zur Stadt
   (`includes/kurzadressen.php`). Eine eigene Seite oder Weiterleitung gleichen Namens geht vor. · Website-Thread
+- **Vorspann im Editor:** · Befund: Wer zum ersten Mal schreibt, sieht das Feld nicht, es lag in einem zugeklappten Kasten unter dem Text. ·
+  Es steht jetzt oben in der Seitenleiste mit Zeichenzahl, darunter offen die Prüfliste; gespeichert wird weiter an derselben Stelle. Der
+  Kasten „Diskussion“ ist weg, Kommentare gibt es nicht. · Website-Thread
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

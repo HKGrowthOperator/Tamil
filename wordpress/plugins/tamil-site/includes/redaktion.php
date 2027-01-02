@@ -324,12 +324,15 @@ function tamil_site_pruefung_editor(): void {
 		return;
 	}
 	$js = 'assets/redaktion.js';
-	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components', 'wp-compose' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
+	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components', 'wp-compose', 'wp-preferences' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
 	wp_localize_script(
 		'tamil-site-redaktion',
 		'tamilSiteRedaktion',
 		array(
 			'titel'         => __( 'Prüfliste', 'tamil-site' ),
+			'vorspann'      => __( 'Vorspann', 'tamil-site' ),
+			/* translators: %d: Zahl der Zeichen */
+			'vorspannHilfe' => __( 'Zwei, drei Sätze unter der Überschrift, auch auf den Karten und bei Google. Gut sind 80 bis 185 Zeichen, jetzt: %d.', 'tamil-site' ),
 			'gut'           => __( 'Alles da. Der Beitrag kann erscheinen.', 'tamil-site' ),
 			'fehlt'         => __( 'Fehlt noch', 'tamil-site' ),
 			'tipp'          => __( 'Noch besser mit', 'tamil-site' ),

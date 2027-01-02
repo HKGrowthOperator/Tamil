@@ -95,6 +95,24 @@
 		return liste;
 	}
 
+	// Der Kasten unten ist bei neuen Nutzern zugeklappt; darum steht der Vorspann auch in der Seitenleiste. Geschrieben wird
+	// in das Feld des Kastens, gespeichert also an einer Stelle.
+	function Vorspann() {
+		const felder = useFelder();
+		const text = felder.standfirst || '';
+		const schreiben = ( neu ) => {
+			const feld = document.getElementById( 'tamil-site-standfirst' );
+			if ( feld ) {
+				feld.value = neu;
+				[ 'input', 'change' ].forEach( ( art ) => feld.dispatchEvent( new Event( art, { bubbles: true } ) ) );
+			}
+		};
+		return 'standfirst' in felder
+			? el( PluginDocumentSettingPanel, { name: 'tamil-vorspann', title: t.vorspann },
+				el( wp.components.TextareaControl, { __nextHasNoMarginBottom: true, label: t.vorspann, hideLabelFromVision: true, rows: 4, value: text, onChange: schreiben, help: t.vorspannHilfe.replace( '%d', text.trim().length ) } ) )
+			: null;
+	}
+
 	// Im Text erkannter Termin: füllt Beginn und Ende im Kasten „Vorspann und Termin“, gespeichert wird mit dem Beitrag
 	function Termin( { termin } ) {
 		return el( 'div', { style: { margin: '6px 0' } }, el( wp.components.Button, {
@@ -284,12 +302,18 @@
 		icon: null,
 		render: function Pruefliste() {
 			const liste = useListe();
+			// Beim ersten Mal offen; was jemand zuklappt, bleibt zu
+			useEffect( () => {
+				wp.data.dispatch( 'core/preferences' ).setDefaults( 'core', { openPanels: [ 'post-status', 'tamil-pruefliste/tamil-vorspann', 'tamil-pruefliste/tamil-pruefliste' ] } );
+				wp.data.dispatch( 'core/editor' ).removeEditorPanel( 'discussion-panel' ); // Kommentare gibt es nicht
+			}, [] );
 			const { id, status } = useSelect( ( select ) => ( {
 				id: select( 'core/editor' ).getCurrentPostId(),
 				status: select( 'core/editor' ).getCurrentPostAttribute( 'status' ),
 			} ), [] );
 			const weiter = el( 'p', null, t.weiterText, ' ', el( 'a', { href: t.weiterUrl + id, target: '_blank', rel: 'noopener' }, t.weiterLink ) );
 			return el( Fragment, null,
+				el( Vorspann ),
 				el( PluginDocumentSettingPanel, { name: 'tamil-pruefliste', title: t.titel }, el( Liste, { liste } ), el( Schlagwoerter ), el( Verweise ) ),
 				el( Ausschnitt ),
 				[ 'draft', 'pending', 'future' ].includes( status ) ? el( Entwurf, { id } ) : null,

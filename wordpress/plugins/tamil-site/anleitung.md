@@ -22,6 +22,7 @@ wird nur, was ihr speichert.
 | Termin im Text | Im Editor in der Prüfliste (Rubrik Events ohne Beginn) | Steht das Datum im Text, trägt ein Klick es als Beginn ein |
 | Termin fällt aus | Im Beitrag unter dem Text, „Stand“ auf „Abgesagt“ oder „Verschoben“ | Steht dann im Artikel, im Kalender, in abonnierten Handy-Kalendern und bei Google; Tickets und Startseite entfallen |
 | Wiederkehrender Termin | Beitragsliste → „Als Entwurf kopieren“ | Kopie ohne altes Datum |
+| Vorspann | Im Beitrag rechts in der Seitenleiste | Zwei, drei Sätze unter der Überschrift; sie stehen auch auf den Karten und bei Google. Darunter sagt die Prüfliste, was noch fehlt |
 | Kinoliste | Im Beitrag unter dem Text, „Vorspann und Termin“ → „Kinoliste“ | Je Spielort eine Zeile `Stadt \| Kino \| Termine \| Link`; Tabelle im Artikel, Rubrik Kino und Startseite entstehen daraus |
 | Guter alter Text, den neue Leser sehen sollen | Im Beitrag unter dem Text, Haken bei „Archiv“ | Nach einem Jahr erscheint er auf der Startseite unter „Aus dem Archiv“; ab vier solchen Texten gibt es den Block, jede Woche wechselt er |
 | Text von jemandem außerhalb der Redaktion | Im Beitrag unter dem Text, „Text von“ | Der Name steht neben der Lesezeit und bei Google; weitere Texte derselben Person stehen unter „Weiterlesen“ vorn |
