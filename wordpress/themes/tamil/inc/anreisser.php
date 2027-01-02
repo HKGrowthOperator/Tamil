@@ -44,6 +44,10 @@ function tamil_meta( int $post_id, array $opt = array() ): string {
 	if ( ! $kritik && ! isset( $opt['ts'] ) && tamil_ankuendigung_vorbei( $post_id ) ) {
 		$vorn = __( 'Vorbei', 'tamil' );
 	}
+	// Ein Text fürs Archiv, der auf der Startseite oben einspringt (tamil_start_auswahl()), gibt sich nicht als Meldung aus
+	if ( ( $opt['archiv'] ?? true ) && is_front_page() && $ts < time() - YEAR_IN_SECONDS && get_post_meta( $post_id, 'archiv', true ) ) {
+		$vorn = __( 'Aus dem Archiv', 'tamil' );
+	}
 	return sprintf(
 		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',
 		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',
