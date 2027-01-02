@@ -107,12 +107,12 @@ def _suchbegriffe(titel: str) -> str:
     return " ".join([w for w in worte if w.strip("„“\"-").lower() not in _FUELLWOERTER and not w.isdigit()][:6])
 
 
-def google_news_suche(query: str, limit: int = 5) -> list[dict]:
+def google_news_suche(query: str, limit: int = 5, land: str = "DE") -> list[dict]:
     """Zweite Quelle finden: Google-News-RSS (nur Titel und Verlag – Hinweise, keine Belege)."""
     from ..sources import _feed_items, _get, gnews_url
 
     try:
-        items = _feed_items(_get(gnews_url(query + " when:7d", "DE")).content, Source(name="Google News Suche", type="rss"))
+        items = _feed_items(_get(gnews_url(query + " when:7d", land)).content, Source(name="Google News Suche", type="rss"))
     except Exception as exc:  # noqa: BLE001 – Suche ist ein Bonus, nie ein Abbruchgrund
         log.info("Suche nach zweiter Quelle fehlgeschlagen: %s", exc)
         return []
@@ -121,6 +121,14 @@ def google_news_suche(query: str, limit: int = 5) -> list[dict]:
         publisher = it.source.split(" · ", 1)[1] if " · " in it.source else ""
         out.append({"titel": it.title, "url": it.url, "publisher": publisher, "verlag_url": it.verlag_url})
     return out
+
+
+def suche_fuer(ctx: Kontext, story: dict):
+    """Google News in der Ausgabe des Landes: Die deutsche kennt Regionalblätter aus der Schweiz und Österreich kaum."""
+    from ..termine import stadt_land
+
+    land = stadt_land((story.get("ort") or "").strip())[1]
+    return ctx.suche or (lambda q: google_news_suche(q, land=land if land in ("AT", "CH") else "DE"))
 
 
 def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
@@ -154,11 +162,15 @@ def belege_sammeln(ctx: Kontext, story: dict) -> list[SourceDocument]:
     docs = repo.dokumente(ctx.store, sid)
     verlage = {d.publisher for d in docs if d.art in ("volltext", "zusammenfassung") and d.publisher}
     if story["typ"] in ("news", "dossier") and len(verlage) < 2 and ctx.settings.recherche_google_news:
-        suche = ctx.suche or google_news_suche
+        suche = suche_fuer(ctx, story)
         schalter.pruefen(ctx.store, "redaktion")  # unmittelbar vor der Suche nach einer zweiten Quelle
         bekannt = {d.titel.lower() for d in docs}
         n = 0
-        for treffer in suche(_suchbegriffe(story.get("titel") or "")):
+        treffer_alle = list(suche(_suchbegriffe(story.get("titel") or "")))
+        breit = nachrecherche.breite_anfrage(story)
+        if breit and len([t for t in treffer_alle if t["titel"].lower() not in bekannt and t.get("publisher") not in verlage]) < 2:
+            treffer_alle += [t for t in suche(breit) if t["titel"] not in {x["titel"] for x in treffer_alle}]
+        for treffer in nachrecherche.rangfolge(story, treffer_alle):
             if n >= 3 or treffer["titel"].lower() in bekannt or treffer.get("publisher") in verlage:
                 continue
             key = repo.dokument_hinzufuegen(ctx.store, sid, url=treffer["url"], publisher=treffer.get("publisher", ""),

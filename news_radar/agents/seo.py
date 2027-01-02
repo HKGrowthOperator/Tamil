@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import re
+from collections import Counter
 
 import requests
 
@@ -56,6 +59,33 @@ def wp_suche_fuer(wp_url: str):
     return suche
 
 
+SAMMELWORTE = frozenset(("3d", "kino", "film", "schweiz", "deutschland", "österreich", "europa", "dach", "news", "event",
+                         "veranstaltung", "kultur", "community", "prüfung", "musik", "tamil", "tamilen"))
+
+
+def _gleich(wort: str) -> str:
+    return re.sub(r"[\W_]+", "", wort.casefold())
+
+
+def schlagworte(store, worte: list) -> list[str]:
+    """Die Schreibweise, die schon auf der Website steht, gewinnt („Deepavali-Fest“ statt „deepavali fest“); Sammelwörter
+    fallen weg, solange zwei konkrete bleiben. So führen gleiche Themen auf dieselbe Schlagwortseite."""
+    bekannt: dict[str, Counter] = {}
+    for (roh,) in store.db.execute("SELECT schlagworte FROM drafts WHERE status = 'veroeffentlicht' AND schlagworte IS NOT NULL"):
+        try:
+            for w in json.loads(roh) or []:
+                bekannt.setdefault(_gleich(str(w)), Counter())[str(w)] += 1
+        except ValueError:
+            continue
+    out: dict[str, str] = {}
+    for w in (" ".join(str(x).split()).strip("#„“\"' ") for x in worte or []):
+        k = _gleich(w)
+        if k and k not in out:
+            out[k] = bekannt[k].most_common(1)[0][0] if k in bekannt else w
+    konkret = {k: w for k, w in out.items() if k not in SAMMELWORTE}
+    return list((konkret if len(konkret) >= 2 else out).values())[:6]
+
+
 def optimieren(ctx: Kontext, story_id: int, felder: dict, job_id: int | None = None) -> tuple[dict, list[str]]:
     hinweise: list[str] = []
     if ctx.claude is not None:
@@ -68,6 +98,7 @@ def optimieren(ctx: Kontext, story_id: int, felder: dict, job_id: int | None = N
                           "bild_alt": d.bild_alt, "fokus_keyword": d.fokus_keyword}
         except BudgetErschoepft:
             hinweise.append("SEO-Vorschlag übersprungen: Budget erreicht (Regeln wurden trotzdem angewendet)")
+    felder = {**felder, "schlagworte": schlagworte(ctx.store, felder.get("schlagworte"))}
     felder, regel_hinweise = regeln(felder)
     hinweise += regel_hinweise
     suche = ctx.wp_suche or (wp_suche_fuer(ctx.settings.wp_url) if ctx.settings.wp_url else None)

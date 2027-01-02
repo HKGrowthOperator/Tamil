@@ -14,7 +14,8 @@ VARIABLEN = ("WP_URL", "WP_USER", "WP_APP_PASSWORD", "WP_POST_STATUS", "GEMINI_A
              "UNSPLASH_ACCESS_KEY", "BILD_KI_FREIGABE", "BILD_POOL_DIR", "BILD_REIHENFOLGE", "NOTIFY_WEBHOOK_URL",
              "ANTHROPIC_API_KEY", "RADAR_ANTHROPIC_API_KEY", "RADAR_AGENT_TOKEN", "RADAR_LESE_TOKEN", "RADAR_WORKFLOW",
              "RADAR_SOCIAL", "RADAR_SOCIAL_LIVE", "META_ZUGANG", "META_IG_USER_ID", "META_PAGE_ID",
-             "WHATSAPP_KANAL_URL", "RADAR_EINGANG", "RADAR_VERZEICHNIS", "RADAR_AUTOPILOT")
+             "WHATSAPP_KANAL_URL", "RADAR_EINGANG", "RADAR_VERZEICHNIS", "RADAR_AUTOPILOT",
+             "SICHERUNG_S3_URL", "SICHERUNG_S3_ID", "SICHERUNG_S3_GEHEIMNIS")
 
 # Dummy-Geheimnisse: keiner dieser Werte darf je im Ergebnis, in der CLI, auf der Seite oder im Bericht stehen
 GEHEIM = {"WP_URL": "https://wp-geheim-host.example", "WP_USER": "wpnutzer-geheim", "WP_APP_PASSWORD": "wp-pass-GEHEIM-1",
@@ -22,7 +23,9 @@ GEHEIM = {"WP_URL": "https://wp-geheim-host.example", "WP_USER": "wpnutzer-gehei
           "RADAR_AGENT_TOKEN": "agent-GEHEIM-5", "RADAR_LESE_TOKEN": "lese-GEHEIM-6", "META_ZUGANG": "meta-GEHEIM-7",
           "META_IG_USER_ID": "17840000GEHEIM8", "META_PAGE_ID": "10000GEHEIM9",
           "WHATSAPP_KANAL_URL": "https://whatsapp.com/channel/GEHEIM10",
-          "NOTIFY_WEBHOOK_URL": "https://hooks.example/GEHEIM11"}
+          "NOTIFY_WEBHOOK_URL": "https://hooks.example/GEHEIM11",
+          "SICHERUNG_S3_URL": "https://s3.example/GEHEIM12", "SICHERUNG_S3_ID": "s3id-GEHEIM13",
+          "SICHERUNG_S3_GEHEIMNIS": "s3-GEHEIM14"}
 ALLES_AN = {**GEHEIM, "WP_POST_STATUS": "publish", "BILD_KI_FREIGABE": "an", "RADAR_WORKFLOW": "v2",
             "RADAR_SOCIAL": "an", "RADAR_SOCIAL_LIVE": "an", "RADAR_EINGANG": "an", "RADAR_VERZEICHNIS": "an",
             "RADAR_AUTOPILOT": "an"}
@@ -291,3 +294,12 @@ def test_bericht_bleibt_erreichbar_wenn_der_check_scheitert(tmp_path, monkeypatc
     antwort = client.get("/api/bericht", headers={"Authorization": f"Bearer {GEHEIM['RADAR_LESE_TOKEN']}"})
     assert antwort.status_code == 200
     assert "fehler" in antwort.get_json()["bereit"] and "/pfad/x" not in json.dumps(antwort.get_json()["bereit"])
+
+
+@pytest.mark.parametrize("tag,warnt", [(0.5, True), (5.0, False)])
+def test_zu_kleines_tagesbudget_wird_genannt(tmp_path, monkeypatch, tag, warnt):
+    s = _settings(monkeypatch, tmp_path, {"ANTHROPIC_API_KEY": "x", "RADAR_WORKFLOW": "v2"})
+    s.budget_tag_usd = tag
+    with Store(s.db_path) as store:
+        eintrag = _stand(bereit.pruefen(s, {}, store))["budget"]
+    assert ("halb fertig" in eintrag["hinweis"]) is warnt

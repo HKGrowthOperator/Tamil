@@ -83,3 +83,21 @@ def test_korrektur_rechte_stopp_fehler_und_alter_stand(app, store):
     offen = entwurf(store, uid="offen")
     assert "nur bei veröffentlichten" in _senden(client, token, store, offen).get_data(as_text=True)
     assert not [a for a in repo.aktionen(store, did) if a["aktion"] == "korrigiert"]
+
+
+def test_handarbeit_in_wordpress_wird_erst_nach_ausdruecklichem_klick_ueberschrieben(app, store):
+    class VonHand(Live):
+        def request(self, method, url, timeout=None, json=None, **kw):
+            antwort = super().request(method, url, timeout=timeout, json=json, **kw)
+            if json.get("nur_unberuehrt"):
+                antwort.status_code, antwort.json = 409, lambda: {"code": "tamil_radar_von_hand"}
+            return antwort
+
+    did = _veroeffentlicht(store)
+    session = _wp(app, VonHand())
+    client, token = login(app, "priya")
+    seite = _senden(client, token, store, did).get_data(as_text=True)
+    assert "direkt in WordPress geändert" in seite and 'name="ueberschreiben" value="1"' in seite
+    assert not [a for a in repo.aktionen(store, did) if a["aktion"] == "korrigiert"]
+    assert "ist online" in _senden(client, token, store, did, ueberschreiben="1").get_data(as_text=True)
+    assert session.aufrufe[-1][2]["nur_unberuehrt"] is False

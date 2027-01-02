@@ -152,15 +152,17 @@ function tamil_radar_get_json( int $post_id, string $key ): array {
 /**
  * Beitrag zu einer Radar-UID (auch Entwürfe und Papierkorb), sonst 0.
  */
-function tamil_radar_post_id_by_uid( string $uid ): int {
+function tamil_radar_post_id_by_uid( string $uid, bool $papierkorb = false ): int {
 	if ( '' === $uid ) {
 		return 0;
 	}
 	$ids = get_posts(
 		array(
 			'post_type'      => 'post',
-			'post_status'    => 'any',
+			'post_status'    => $papierkorb ? 'trash' : 'any', // „any“ schließt den Papierkorb aus
 			'posts_per_page' => 1,
+			'orderby'        => 'ID',
+			'order'          => 'ASC',
 			'fields'         => 'ids',
 			'meta_key'       => 'radar_uid', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 			'meta_value'     => $uid, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value

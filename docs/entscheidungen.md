@@ -3,6 +3,72 @@
 Neueste oben. Format: Datum · Entscheidung · wer · warum. Was hier steht, gilt, bis ein neuerer Eintrag es ändert.
 Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
+## 02.01.2027, Radar (Nacht)
+
+Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … Mache alles richtig.“
+
+- **Zweite Quelle, zweite Gegenprüfung.** Das Stück des zweiten Hauses muss zwei tragende Wörter mit der Aussage teilen oder
+  dieselbe Menge nennen („500 Gäste“, „Rund 500 Besucher“), und die Zahlen müssen im Satz dieses Stücks stehen, nicht irgendwo
+  im Artikel (Preis 15 Euro, Beginn am 12. Januar stützt nicht „12 Euro“). Ein Datum ohne Jahr genügt, wenn das Haus kein
+  anderes Jahr nennt. Folge: Ganz anders formulierte Sätze zählen manchmal nicht, das ist gewollt vorsichtig.
+- **Zwei Quellen mit eigenen Worten (wichtigster Fund der Nacht).** Eine Aussage trug nur eine wörtliche Fundstelle, und
+  jede Quelle zählte nur, wenn genau diese Worte auch in ihr standen. Zwei Zeitungen schreiben nie gleich, also waren
+  „zwei unabhängige Quellen“ nur bei Agenturtext erreichbar. Das traf Meldungen aus Google News, der freien Suche
+  (GDELT) und der Nachrecherche, wenn das Haus nicht allein als Beleg gilt, also den Großteil der Regionalpresse. Seiten
+  von Vereinen, Veranstaltern und direkt gelesene Feeds zählen wie bisher für sich. Jetzt nennt die Recherche je weiterer Quelle ein eigenes wörtliches Stück
+  (`weitere_fundstellen`, Datenbank V23). Strenger als vorher: Jede Zahl der Aussage muss dann in dieser Quelle selbst
+  stehen. Zitate mit „[…]“ werden auf das längste Stück gekürzt, wenn jedes Stück wörtlich im selben Dokument steht.
+- **Gegenprüfung derselben Nacht, strenger gezählt.** Eine zweite Quelle zählt nur, wenn ihr Stück von der Aussage
+  handelt (gemeinsames tragendes Wort oder Zahl, ein Ort allein reicht nicht; keine Verneinung gegen die Aussage) und
+  jedes der beiden Häuser die Zahlen der Aussage selbst nennt. Häuser zählen zusammen als eines, wenn der halbe Text
+  wörtlich gleich ist (dpa, Schwesterblätter) oder eines sich auf das andere beruft („Wie die WAZ berichtet“). Folge:
+  Eine Agenturmeldung in zwei Zeitungen reicht nicht mehr, auch wenn sie das bis dahin tat.
+- **Heikel über alle Prüfrunden.** Sagt die zweite KI in einer Runde „unklar“ oder „ja“, bleibt der Beitrag beim
+  Menschen, auch wenn sie nach der Überarbeitung „nein“ sagt. Die Wortliste kennt 25 der 26 Titel der Gegenprüfung.
+- **Suche nach der zweiten Quelle.** Gesucht wurde mit sechs Wörtern der eigenen Überschrift, das findet fast nur den
+  eigenen Artikel. Jetzt kommt eine breite Anfrage dazu („Tamilen … Ort“, sieben Tage), in der Google-Ausgabe des
+  Landes (DE, AT, CH), die passendsten Treffer zuerst. Dafür prüft der Abgleich strenger: Der Ortsname zählt nicht mehr
+  doppelt, und ein Artikel zu einer tamilischen Story muss selbst etwas Tamilisches nennen. Gegen echtes Google ist das
+  ungetestet (kein Netz in der Cloud-Sitzung).
+- **Recherche zieht vollständig.** Die Länge hängt an der Zahl belegter Aussagen (Luis, November: „mehrere Minuten“),
+  der Auftrag an die Recherche nannte aber kein Maß. Jetzt: alles Brauchbare, meist acht bis fünfzehn, höchstens 25. Und
+  wer sich auf das andere Haus beruft („laut «Tsüri.ch»“), ist keine zweite Quelle. Ob die Modelle das gut treffen, zeigt
+  die Messwoche.
+- **Kein Beitrag geht von selbst online, ohne dass die zweite KI das Thema für unbedenklich erklärt.** · Befund der
+  Gesamtprobe: 26 von 50 erfundenen heiklen Titeln („Tamilische Familie muss Deutschland verlassen“) gingen an der
+  Wortliste vorbei. · Der Prüfer beantwortet zu jedem Entwurf „heikel: nein/ja/unklar“. Nur „nein“ gibt frei, eine fehlende
+  Antwort hält an. Die erweiterte Wortliste gilt daneben weiter und lässt sich durch ein „nein“ nicht aufheben. Entwürfe,
+  die vorher geprüft wurden, bleiben beim Menschen. Gilt auch für den Agent-Modus (Feld `heikel` im Block `pruefung`).
+- **Festlisten zu Pongal, Thaipusam, Puthandu, Deepavali.** · Vorschlag aus dem Vergleich mit zehn Magazinen, von Claude
+  gewählt, nicht von der Person. · Ab drei Wochen vor dem Fest und ab drei veröffentlichten Terminen entsteht ein Entwurf
+  (ohne KI), der mit neuen Festen wächst; Freigabe immer von Hand. Läuft mit dem Wochenblick (`RADAR_WOCHENBLICK=an`).
+  Festtage 2027 stehen mit Quelle in `news_radar/anlaesse.py`, 2028 muss nachgetragen werden.
+- **Kürzere Titel, Teaser ohne Wiederholung, einheitliche Schlagworte.** · Derselbe Vergleich: Radar-Titel hatten im
+  Mittel 78 Zeichen, der Altbestand 46. · Ziel 45 bis 65, höchstens 80. Zu lange Titel und wiederholende Teaser gehen als
+  Befund ans Lektorat, halten aber keinen Beitrag auf. Schlagworte übernehmen die Schreibweise der Website.
+- **Probelauf im Cockpit.** · Die Bereitschaft kennt nur, ob Variablen gesetzt sind. Der Probelauf ruft jeden Dienst einmal
+  wirklich auf (je Modell ein Satz, eine Testnachricht) und nennt je Punkt den Handgriff. Er läuft nur auf Klick eines
+  Admins oder mit `python -m news_radar probelauf`, durch Budget und Stopp-Schalter, und veröffentlicht nichts.
+- **Handarbeit in WordPress bleibt stehen.** · Befund: Die selbst wachsende Kinoliste setzte einen dort verbesserten Titel
+  und Text wieder auf die Fassung des Radars. · Das Plugin merkt sich seine letzte Fassung und erkennt Änderungen; dann
+  gehen nur noch Spielzeiten und Termindaten hinaus. „Korrektur übertragen“ im Cockpit fragt vorher nach.
+- **„Veröffentlicht“ nur mit Beitrag.** · Eine Wartungsseite mit Status 200 galt als Erfolg; eine Freigabe, zu der es nur
+  einen Entwurf gab, blieb offline. Beides behoben. Ein Beitrag im WordPress-Papierkorb kommt nicht als zweiter zurück,
+  und gleichzeitige Aufrufe legen nur einen an.
+- **Ohne Antwort des Plugins wartet der Radar,** statt still über die Core-REST zu schreiben (Beitrag ohne Kennung,
+  Bildnachweis und Termin, beim nächsten Lauf doppelt). Alter Weg nur mit `RADAR_WP_OHNE_PLUGIN=an`.
+- **Sicherung außerhalb des Servers (aus, bis ein Speicher eingetragen ist).** · Befund: Datenbank und Sicherung liegen auf
+  demselben Volume. · Täglich eine geprüfte Kopie in einen S3-Speicher (`SICHERUNG_S3_*`), feste Plätze statt Löschen.
+- **Zeitraffer mit Abstürzen.** · 19 Läufe über zusammen rund 50 Radar-Tage, etwa 1.700 erzwungene Abbrüche mitten im
+  Schreiben, dazu Ausfälle von KI und WordPress: kein Beitrag doppelt, keiner verloren. · Behoben: Eine Story, die genau
+  vor ihrer ersten Aufgabe abbrach, blieb für immer liegen (holt der nächste Scan nach). Ein Ausfall der KI von über einer
+  Stunde kostete die oberste Story; jetzt zählt er nur, wenn andere Aufgaben gleichzeitig durchkommen.
+- **Fast gleiche Überschriften mit anderem Hauptwort** („… lädt zum Konzert in Köln“, „… lädt zum Kochkurs in Köln“)
+  galten ab 82 % Ähnlichkeit als eine Meldung. Bei Nachrichten entscheidet jetzt das günstige Modell.
+- **Mischung statt Film-Überhang.** · Vorschlag aus dem Magazinvergleich, von Claude gewählt. · Bis 18 Uhr gehen höchstens
+  die Hälfte der Tagesplätze an Film und Musik und höchstens die Hälfte der Selbst-Freigaben an Kinolisten; was nicht
+  drankommt, ist gemerkt und füllt abends freie Plätze. Luis' Grenze von zehn Selbst-Freigaben am Tag bleibt unverändert.
+
 ## 1.1.2027 (Nachmittag)
 
 Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in

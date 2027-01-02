@@ -180,7 +180,7 @@ def main(argv: list[str] | None = None) -> int:
     st.add_argument("--grund", default="", help="Pflicht bei „an“")
     st.add_argument("--wer", default="konsole", help="Person für das Protokoll (Standard: konsole)")
     sich = sub.add_parser("sicherung", help="Sicherung und Wiederherstellung")
-    sich.add_argument("aktion", choices=("erstellen", "pruefen", "wiederherstellen"))
+    sich.add_argument("aktion", choices=("erstellen", "pruefen", "wiederherstellen", "auslagern", "ausgelagert", "holen"))
     sich.add_argument("stand", nargs="?", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD (wie --datum)")
     sich.add_argument("--ziel", default="", help="Ordner der Sicherungen (Standard: wo der Betrieb sie ablegt)")
     sich.add_argument("--datum", default="", help="pruefen/wiederherstellen: Stand YYYY-MM-DD")
@@ -205,10 +205,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("aktion", choices=("lauf", "status"))
     wb = sub.add_parser("wochenblick", help="Terminübersicht der Woche aus veröffentlichten Beiträgen: lauf | vorschau")
     wb.add_argument("aktion", choices=("lauf", "vorschau"))
+    an = sub.add_parser("anlaesse", help="Festlisten (Pongal, Thaipusam, Puthandu, Deepavali) aus veröffentlichten Terminen: lauf | vorschau")
+    an.add_argument("aktion", choices=("lauf", "vorschau"))
     wa = sub.add_parser("waechter", help="Wächter: lauf (Stillstand erkennen und melden) | status (nur anzeigen)")
     wa.add_argument("aktion", choices=("lauf", "status"), nargs="?", default="status")
     be = sub.add_parser("bereit", help="Bereitschafts-Check: je Automation läuft / bereit, aber aus / fehlt (nur Namen)")
     be.add_argument("--json", action="store_true", help="als JSON ausgeben")
+    sub.add_parser("probelauf", help="Je Dienst ein echter kleiner Aufruf: Modelle, Suche, Website, Fotos, Meldungen, Sicherung")
     sub.add_parser("dienst", help="Container-Betrieb (Coolify): Cockpit, Scan, Worker, Digest, Sicherung in einem Prozess")
     mw = sub.add_parser("messwoche", help="Kosten und Qualität je Beitrag (Regeln A1–A5, Hochrechnung auf den Monat)")
     mw.add_argument("--tage", type=int, default=7)
@@ -247,6 +250,14 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if bestanden == len(ergebnisse) else 1
 
     settings = load_settings()
+
+    if args.cmd == "probelauf":
+        from . import probelauf
+
+        with Store(settings.db_path) as store:
+            punkte = probelauf.lauf(settings, store)
+        print(probelauf.tabelle(punkte))
+        return 1 if any(p.stand == "fehler" for p in punkte) else 0
 
     if args.cmd == "bereit":
         from . import bereit
@@ -296,6 +307,22 @@ def main(argv: list[str] | None = None) -> int:
             print(f"Sicherung: {out['datenbank']} · {out['bilder']}")
             return 0
         datum = args.datum or args.stand
+        if args.aktion in ("auslagern", "ausgelagert", "holen"):
+            from . import sicherung_extern as extern
+
+            try:
+                fern = extern.ziel_aus()
+                if fern is None:
+                    raise extern.Fehler(f"Zugang fehlt: {', '.join(extern.VARIABLEN)}")
+                if args.aktion == "auslagern":
+                    print(f"Ausgelagert: {', '.join(extern.auslagern(fern, ziel))}")
+                elif args.aktion == "ausgelagert":
+                    print("\n".join(f"{s}  {n}" for n, s in sorted(extern.ausgelagert(fern).items())) or "nichts")
+                else:
+                    print(f"Geladen: {', '.join(str(p) for p in extern.holen(fern, ziel, datum))}")
+            except (extern.Fehler, ValueError) as exc:
+                raise SystemExit(str(exc)) from None
+            return 0
         vorhanden = f"Vorhandene Stände in {ziel}: {', '.join(sicherung.staende(ziel)) or 'keine'}"
         if not datum:
             raise SystemExit(f"Stand fehlt (YYYY-MM-DD). {vorhanden}")
@@ -608,6 +635,25 @@ def main(argv: list[str] | None = None) -> int:
                 print(" · ".join(f"{k} {v}" for k, v in wochenblick.lauf(orchestrator.kontext(settings, store)).items()))
         return 0
 
+    if args.cmd == "anlaesse":
+        from datetime import datetime
+
+        from . import anlaesse, wochenblick
+        from .workflow import orchestrator
+
+        with Store(settings.db_path) as store:
+            heute = datetime.now(wochenblick.TZ).date()
+            if args.aktion == "vorschau":
+                for a in anlaesse.faellig(heute):
+                    print(f"{a.name}: {len(anlaesse.sammeln(store, a, heute))} Termine\n"
+                          + anlaesse.text(a, anlaesse.sammeln(store, a, heute))["inhalt_html"])
+            elif not wochenblick.ist_an():
+                print("Festlisten sind aus (Funktionsschalter RADAR_WOCHENBLICK) – nichts zu tun.")
+            else:
+                print(" · ".join(f"{k}: {v}" for k, v in anlaesse.lauf(orchestrator.kontext(settings, store)).items())
+                      or "kein Fest in Sicht")
+        return 0
+
     if args.cmd == "dossier":
         from .workflow.orchestrator import dossier_anlegen
 
@@ -745,14 +791,18 @@ def main(argv: list[str] | None = None) -> int:
         if args.pruefen:
             from .wordpress import TamilRadarClient
 
-            wp = make_wordpress(settings)
+            try:
+                wp = make_wordpress(settings)
+            except requests.RequestException as exc:
+                print(exc)
+                return 1
             if isinstance(wp, TamilRadarClient):
                 status = wp.status() or {}
                 print(f"Plugin tamil-radar {status.get('plugin')} · WordPress {status.get('wordpress')} · SEO {status.get('seo')}"
                       f" · darf veröffentlichen: {'ja' if status.get('kann_publish') else 'nein (Beiträge gehen als „ausstehend“)'}")
                 print("Kategorien: " + ", ".join(sorted(status.get("kategorien") or {})))
             else:
-                print("Plugin tamil-radar antwortet nicht – der Radar nutzt die Core-REST (ohne Meta, Termine und Kinoliste).")
+                print("Plugin tamil-radar antwortet nicht – der Radar nutzt wie eingestellt die Core-REST (ohne Meta, Termine und Kinoliste).")
             return 0
         with Store(settings.db_path) as store:
             print(pipeline.summary(publish_approved(settings, store, limit=50)))

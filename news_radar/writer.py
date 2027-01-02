@@ -89,7 +89,7 @@ class Draft(BaseModel):
     typ: Literal["artikel", "event", "kino_termine"]
     dach_bezug: bool = Field(description="true nur bei ausdrücklichem Bezug zu DE/AT/CH")
     ort: str = Field(description="Stadt oder Land im DACH-Raum, sonst leer")
-    titel: str = Field(description="Deutsche Überschrift, max. 90 Zeichen")
+    titel: str = Field(description="Deutsche Überschrift, 45–65 Zeichen, höchstens 80")
     teaser: str = Field(description="Anreißer, 1-2 Sätze, max. 220 Zeichen")
     inhalt_html: str = Field(description="Haupttext als HTML (<p>, <h2>, <strong>)")
     schlagworte: list[str] = Field(description="3-6 Schlagworte auf Deutsch")

@@ -144,9 +144,10 @@ def pruefer(user: str, system: str, req: dict) -> dict:
     if block(user, "entwurf") is not None:
         vorgabe = block(user, "saetze")
         if vorgabe is None:
-            return {**faktencheck(user, system, req), "gesamt": "Satzweise gegen die Dokumente geprüft"}
+            return {**faktencheck(user, system, req), "gesamt": "Satzweise gegen die Dokumente geprüft",
+                    "heikel": "nein", "heikel_grund": ""}
         return {"saetze": satz_urteile([s["satz"] for s in vorgabe], block(user, "claims") or []),
-                "gesamt": "Satzweise gegen die Dokumente geprüft"}
+                "gesamt": "Satzweise gegen die Dokumente geprüft", "heikel": "nein", "heikel_grund": ""}
     claims = block(user, "claims") or []
     tragend = [c["id"] for c in claims if c.get("support") == "bestaetigt"]
     if any(c.get("kern") and c.get("support") == "bestaetigt" for c in claims):
@@ -193,7 +194,7 @@ def pruefung_block(beitrag: dict, claims: list[dict], pruefer: str = "pruefer-ag
 
     return {"pruefer": pruefer, "zeitpunkt": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "sha256": hashlib.sha256((beitrag.get("inhalt_html") or "").encode("utf-8")).hexdigest(),
-            "urteil": "importieren", "befunde": [],
+            "urteil": "importieren", "befunde": [], "heikel": "nein", "heikel_grund": "",
             "saetze": satz_urteile(saetze_des_entwurfs(beitrag), claims)}
 
 

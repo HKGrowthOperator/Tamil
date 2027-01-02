@@ -138,3 +138,28 @@ def test_offener_entwurf_zieht_titel_und_text_mit(radar):
     pipeline.refresh_kino([neu], store, {neu.uid})
     d = store.get_draft(did)
     assert "2 Spielorte" in d["titel"] and "2 Kinos" in d["inhalt_html"] and "Bremen" in d["schlagworte"]
+
+
+class VonHand(Live):
+    """WordPress meldet: jemand hat den Text dort geändert."""
+
+    def request(self, method, url, timeout=None, json=None, **kw):
+        antwort = super().request(method, url, timeout=timeout, json=json, **kw)
+        if (json or {}).get("nur_unberuehrt"):
+            antwort.status_code = 409
+            antwort.json = lambda: {"code": "tamil_radar_von_hand", "data": {"status": 409}}
+        return antwort
+
+
+def test_text_von_hand_in_wordpress_bleibt_nur_spielzeiten_kommen_dazu(radar):
+    settings, store, _, _ = radar  # noqa: F811
+    did = _online(store, _item("Mainz"))
+    session = VonHand()
+    wp = TamilRadarClient(TEST, "u", "p", session=session)
+    neu = _item("Mainz", "Bremen")
+    pipeline.refresh_kino([neu], store, {neu.uid})
+    assert kinoliste.uebertragen(settings, store, wp) == 1
+    gesendet = session.aufrufe[-1][2]
+    assert set(gesendet) == {"meta"} and len(gesendet["meta"]["kino_fakten"]["kinos"]) == 2
+    assert "von Hand" in [a for a in repo.aktionen(store, did) if a["aktion"] == kinoliste.UEBERTRAGEN][0]["notiz"]
+    assert kinoliste.uebertragen(settings, store, wp) == 0

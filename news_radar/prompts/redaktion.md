@@ -117,8 +117,11 @@ oder Hintergrund; jede Tatsache mit Beleg, offene Fragen als offen benennen.
 
 1. **Beitragsbild** oben, 16:9 – es gibt keinen Beitrag ohne Bild. Bildnachweis unter dem Bild („Foto: …“, „Symbolbild:
    KI-generiert · Tamil.de“, „Grafik: Tamil.de“).
-2. **Titel** max. 90 Zeichen, konkret, mit Namen/Ort/Datum, keine Fragezeichen-Titel außer bei Kommentaren.
-3. **Teaser/Standfirst** 1–2 Sätze, max. 220 Zeichen, erweitert den Titel, wiederholt ihn nicht.
+2. **Titel** 45–65 Zeichen, höchstens 80: er steht auf dem Bild, ein langer deckt es am Handy zu. Zuerst das Besondere,
+   dann der Ort („‚Porattam‘ kommt zurück: Zusatztermin bei Luzern“). Ein Datum nur, wenn es selbst die Nachricht ist;
+   Karte und Termin-Kasten zeigen es schon. Keine Fragezeichen-Titel außer bei Kommentaren.
+3. **Teaser/Standfirst** 1–2 Sätze, max. 220 Zeichen. Der Titel sagt, was passiert; der Teaser sagt, wer dabei ist, warum
+   es zählt oder was man davon hat. Der erste Absatz bringt mindestens eine Tatsache, die in Titel und Teaser fehlt.
 4. **Text** in `<p>`-Absätzen (Kurzmeldung 2–3, lange Beiträge 6–12), `<strong>` nur für Termine oder Preise,
    `<h2>` als Abschnittsüberschrift in langen Beiträgen; Listen (`<ul>`/`<ol>`) nur
    bei Rezepten, Programmen oder Länderlisten.
@@ -126,7 +129,8 @@ oder Hintergrund; jede Tatsache mit Beleg, offene Fragen als offen benennen.
 6. **Kinoliste** (automatisch bei `typ = kino_termine`).
 7. **Quellenzeile** als letzter Absatz: `<p class="quelle">Quelle: NAME</p>` – immer, auch bei eigener Recherche
    („Quelle: eigene Recherche, Veranstalter“).
-8. Schlagworte: 3–6, deutsch, konkret (Stadt, Künstler:in, Film, Anlass).
+8. Schlagworte: 3–6, deutsch, konkret: Person, Film, Fest, Verein, Stadt. Keine Sammelwörter wie „Kino“, „Schweiz“,
+   „Europa“ oder „3D“, sie verbinden nichts.
 
 ## Was wir nicht tun
 

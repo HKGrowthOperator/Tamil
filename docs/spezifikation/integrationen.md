@@ -39,7 +39,7 @@ muss. Bildquellen und Lizenzen im Einzelnen: `bilder-und-lizenzen.md`.
 | Punkt | Festlegung |
 |---|---|
 | Zweck | Freigegebene Entwürfe als Beitrag mit Beitragsbild, Nachweis, Meta (Quelle, Termin, Kino) und SEO anlegen; Kinolisten aktualisieren; Stilbeispiele lesen |
-| Offizieller Weg | REST-Namensraum `tamil-radar/v1` des eigenen Plugins: `GET /status`, `POST /beitrag`, `GET /beitrag/{uid}`, `PUT /beitrag/{uid}`, `GET /stil?n=` (`wordpress/plugins/tamil-radar/includes/rest.php`). Rückfall ohne Plugin: Kern-REST `/wp/v2/posts`, `/wp/v2/media` (ohne Nachtrag-Datum) |
+| Offizieller Weg | REST-Namensraum `tamil-radar/v1` des eigenen Plugins: `GET /status`, `POST /beitrag`, `GET /beitrag/{uid}`, `PUT /beitrag/{uid}`, `GET /stil?n=` (`wordpress/plugins/tamil-radar/includes/rest.php`). Nur mit `RADAR_WP_OHNE_PLUGIN=an`: Kern-REST `/wp/v2/posts`, `/wp/v2/media` (ohne Nachtrag-Datum) |
 | Auth | Anwendungspasswort von WordPress über Basic Auth, nur über HTTPS (developer.wordpress.org, „Authentication“, Abruf 13.11.2026); Benutzer `ki-agent` mit Rolle „Radar“ |
 | Rechte | Lesen: `edit_posts`. Schreiben: `edit_posts` und `upload_files`. Veröffentlichen: `publish_posts`. Rolle „Radar“: `read`, `edit_posts`, `publish_posts`, `edit_published_posts`, `delete_posts`, `upload_files` (`includes/role.php`) |
 | Grenzen | Bild als Base64 bis 15 MB, nur JPEG, PNG, WebP (`includes/media.php`); Dubletten über `radar_uid` → 409 |

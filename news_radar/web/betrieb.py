@@ -6,7 +6,7 @@ from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 
-from .. import bereit, dienst, schalter
+from .. import bereit, dienst, probelauf, schalter
 from . import get_store
 from .rechte import pruefe, recht_noetig
 
@@ -91,4 +91,16 @@ def bereit_seite():
     """Lesen dürfen alle Angemeldeten (wie Dashboard, Protokoll, Zeitplan); nur Namen, nie Werte."""
     eintraege = bereit.pruefen(current_app.extensions["settings"], None, get_store())
     zahl = {s: sum(1 for e in eintraege if e["stand"] == s) for s in bereit.STAENDE}
-    return render_template("bereit.html", eintraege=eintraege, zahl=zahl)
+    return render_template("bereit.html", eintraege=eintraege, zahl=zahl, probe=probelauf.letzter(get_store()))
+
+
+@betrieb.post("/bereit/probelauf")
+@recht_noetig("probelauf")
+def probelauf_starten():
+    letzter = probelauf.letzter(get_store())
+    if letzter and letzter["laeuft"]:
+        flash("Der Probelauf läuft schon. Seite in einer Minute neu laden.", "fehler")
+    else:
+        probelauf.starten(current_app.extensions["settings"])
+        flash("Probelauf gestartet. Er dauert etwa eine Minute, dann die Seite neu laden.", "ok")
+    return redirect(url_for("betrieb.bereit_seite") + "#probelauf")

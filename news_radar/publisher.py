@@ -22,7 +22,7 @@ from .config import Settings
 from .images import load_image
 from .render import render_content
 from .store import Store
-from .wordpress import TamilRadarClient, WordPress, make_client, slugify
+from .wordpress import TamilRadarClient, VonHandGeaendert, WordPress, make_client, slugify
 
 log = logging.getLogger(__name__)
 
@@ -206,8 +206,8 @@ def seo_meta(settings: Settings, row: dict) -> dict | None:
 
 
 def make_wordpress(settings: Settings) -> WordPress | TamilRadarClient:
-    """Plugin-Client, wenn das Tamil.de-Plugin installiert ist, sonst Core-REST."""
-    return make_client(settings.wp_url, settings.wp_user, settings.wp_app_password)
+    """Client des Plugins tamil-radar; die Core-REST nur mit RADAR_WP_OHNE_PLUGIN=an."""
+    return make_client(settings.wp_url, settings.wp_user, settings.wp_app_password, ohne_plugin=settings.wp_ohne_plugin)
 
 
 def _finish(row: dict, store: Store, post: dict, status: str, edit_link: str) -> dict:
@@ -222,15 +222,35 @@ def _finish(row: dict, store: Store, post: dict, status: str, edit_link: str) ->
     return {"post_id": post.get("id"), "link": link, "edit_link": edit_link, "status": status}
 
 
+def aktualisieren(wp: TamilRadarClient, uid: str, payload: dict) -> dict:
+    """Schreiben, ohne Handarbeit in WordPress zu überschreiben: dann gehen nur Daten (Spielzeiten, Termin) und Status
+    hinaus, Titel, Text, Teaser und SEO bleiben. Antwort mit `handarbeit` = True, wenn das so war."""
+    try:
+        return wp.update(uid, {**payload, "nur_unberuehrt": True})
+    except VonHandGeaendert:
+        rest = {k: v for k, v in payload.items() if k in ("meta", "status")}
+        post = wp.update(uid, rest) if rest else wp.get(uid) or {}
+        return {**post, "handarbeit": True}
+
+
 def publish_via_plugin(row: dict, settings: Settings, wp: TamilRadarClient, store: Store, status: str) -> dict:
-    """Ein Aufruf ans Plugin; eine Dublette (409) wird bei Kinoterminen aktualisiert, sonst übernommen."""
+    """Ein Aufruf ans Plugin. Gibt es den Beitrag schon (409), entscheidet sein Zustand: im Papierkorb → Fehler für einen
+    Menschen; Entwurf → geht mit der freigegebenen Fassung online; online → Kinolisten werden aktualisiert, sonst
+    übernommen. Handarbeit in WordPress bleibt dabei stehen."""
     payload = plugin_payload(row, settings, status)
     post = wp.create(payload)
     if post.get("duplikat"):
-        if row.get("typ") == "kino_termine":
-            update = {k: payload[k] for k in ("titel", "inhalt", "teaser", "meta")}
-            post = wp.update(row["uid"], update)
-            store.event("aktualisiert", id=row["id"], titel=row["titel"], wp_post_id=post.get("id"), grund="Kinoliste")
+        ist = post.get("status") or (wp.get(row["uid"]) or {}).get("status")  # älteres Plugin: Status fehlt im 409
+        post["status"] = ist
+        if ist == "trash":
+            raise RuntimeError("Der Beitrag liegt in WordPress im Papierkorb – dort wiederherstellen oder endgültig löschen, "
+                               "dann erneut freigeben")
+        online = {"status": status} if status == "publish" and ist != "publish" else {}
+        if row.get("typ") == "kino_termine" or online:
+            felder = ("titel", "inhalt", "teaser", "meta", *(("kategorie", "schlagworte", "seo") if online else ()))
+            post = aktualisieren(wp, row["uid"], {k: payload[k] for k in felder} | online)
+            store.event("aktualisiert", id=row["id"], titel=row["titel"], wp_post_id=post.get("id"),
+                        grund="vorhandener Entwurf veröffentlicht" if online else "Kinoliste")
         else:
             log.info("Beitrag %s existiert schon in WordPress (Post %s)", row["uid"], post.get("id"))
     edit_link = wp.edit_link(post)

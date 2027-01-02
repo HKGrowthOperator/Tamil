@@ -14,6 +14,11 @@ kein ausgedachtes Zitat, keine Uhrzeit oder Preisangabe, die nicht belegt ist.
   Einordnung und Ausblick am Schluss stehen auf einem Claim (nächster Termin, Ansprechpartner, Zusammenhang aus den
   Belegen); gibt es keinen, endet der Text ohne. Sätze ohne Beleg streicht die zweite Prüfung, im Teaser schickt sie den
   Beitrag zurück.
+- Aufbau nach Stoff: Termin = was einen dort erwartet, wer auftritt, dann das Praktische. Film = worum es geht, wer
+  mitwirkt, wo er läuft. Porträt und Nachruf = zuerst eine belegte Szene oder ein Zitat, dann der Lebensweg. Nachricht =
+  der Kern zuerst.
+- Der letzte Absatz endet mit einer Tatsache oder einem konkreten nächsten Schritt (Frist, Anmeldung, Ansprechpartner).
+  Kein Satz über den Kasten oder die Seite („Datum und Ort stehen in der Event-Box“), kein „eine seltene Gelegenheit“.
 - Zeitangaben als Datum („am 30. Dezember“), nie „heute“, „gestern“, „morgen“ oder „am Samstag“ ohne Datum: Der Beitrag
   wird auch später gelesen. `heute` in <story> ist der Tag des Schreibens: Was davor liegt, steht in der Vergangenheit,
   was danach liegt, in der Zukunft. Diesen Tag selbst nennst du nicht.

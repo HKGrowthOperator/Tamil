@@ -13,6 +13,7 @@ from __future__ import annotations
 import html
 import logging
 import os
+import re
 from datetime import date, datetime, timedelta
 from typing import Mapping
 from zoneinfo import ZoneInfo
@@ -78,7 +79,8 @@ def sammeln(store, von: date, bis: date) -> tuple[list[dict], list[dict]]:
             continue
         gesehen.add(schluessel)
         meta = termine.termin_meta(d.get("event_datum") or "", d.get("event_ort") or "", d.get("ort") or "", fakten)
-        events.append({"titel": d["titel"], "url": d["wp_link"], "beginn": beginn, "tag": max(tag, von),
+        events.append({"titel": d["titel"], "teaser": d.get("teaser") or "", "schlagworte": d.get("schlagworte") or [],
+                       "url": d["wp_link"], "beginn": beginn, "tag": max(tag, von),
                        "seit": tag if tag < von else None, "bis": letzter if letzter > tag else None,
                        "ort": meta.get("event_ort") or meta.get("ort") or "", "stadt": meta.get("ort") or "",
                        "land": meta.get("event_land") or "", "preis": meta.get("event_preis") or ""})
@@ -90,13 +92,29 @@ def _aufzaehlung(teile: list[str]) -> str:
     return teile[0] if len(teile) == 1 else f"{', '.join(teile[:-1])} und {teile[-1]}" if teile else ""
 
 
+def _satz(teaser: str, titel: str) -> str:
+    """Der erste Satz des veröffentlichten Vorspanns, wenn er kurz ist und mehr sagt als der Titel."""
+    # Satzende erst nach einem Wort ab vier Buchstaben: „St. Gallen“ und „am 15. Januar“ trennen nicht
+    satz = re.split(r"(?<=\w{4}[.!?])\s+", " ".join(html.unescape(teaser or "").split()), maxsplit=1)[0]
+    neu = set(re.findall(r"\w{4,}", satz.casefold())) - set(re.findall(r"\w{4,}", titel.casefold()))
+    return satz if 30 <= len(satz) <= 170 and len(neu) >= 3 else ""
+
+
 def _zeile(e: dict) -> str:
     link = f'<a href="{html.escape(render.safe_url(e["url"]), quote=True)}">{html.escape(e["titel"])}</a>'
     zeit = f"{e['beginn'][11:16]} Uhr" if "T" in e["beginn"] and not e["seit"] else ""
     lauf = (f"läuft seit {_datum(e['seit'])}, bis {_datum(e['bis'])}" if e["seit"] and e["bis"]
             else f"bis {_datum(e['bis'])}" if e["bis"] else "")
     angaben = [zeit, lauf, e["ort"], f"Eintritt: {e['preis']}" if e["preis"] else ""]
-    return f"<li><strong>{link}</strong><br>{html.escape(' · '.join(a for a in angaben if a))}</li>"
+    satz = _satz(e.get("teaser") or "", e["titel"])
+    return (f"<li><strong>{link}</strong><br>{html.escape(' · '.join(a for a in angaben if a))}"
+            + (f"<br>{html.escape(satz)}" if satz else "") + "</li>")
+
+
+def nach_tagen(events: list[dict]) -> list[str]:
+    """Je Tag eine Zwischenüberschrift mit ihren Terminen."""
+    return [f"<h2>{WOCHENTAG[tag.weekday()]}, {_datum(tag)}</h2>\n<ul>"
+            + "".join(_zeile(e) for e in events if e["tag"] == tag) + "</ul>" for tag in dict.fromkeys(e["tag"] for e in events)]
 
 
 def text(events: list[dict], filme: list[dict], von: date, bis: date) -> dict:
@@ -109,9 +127,7 @@ def text(events: list[dict], filme: list[dict], von: date, bis: date) -> dict:
     teile = [f"<p>Vom {zeitraum} stehen {n} tamilische Termine im Kalender von Tamil.de"
              + (f", unter anderem in {html.escape(orte)}" if orte else "") + ". Die Übersicht ist nach Tagen geordnet, "
              "die Einzelheiten stehen jeweils im verlinkten Beitrag.</p>"]
-    for tag in dict.fromkeys(e["tag"] for e in events):
-        teile.append(f"<h2>{WOCHENTAG[tag.weekday()]}, {_datum(tag)}</h2>\n<ul>"
-                     + "".join(_zeile(e) for e in events if e["tag"] == tag) + "</ul>")
+    teile += nach_tagen(events)
     if filme:
         teile.append("<h2>Im Kino</h2>\n<ul>" + "".join(
             f'<li><strong><a href="{html.escape(render.safe_url(f["url"]), quote=True)}">{html.escape(f["film"])}</a></strong>'

@@ -47,6 +47,14 @@ def story(store, story_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def ohne_aufgabe(store, story_id: int) -> bool:
+    """Neu angelegt, aber nie eine Aufgabe bekommen: Der Scan brach genau dazwischen ab (Neustart, Absturz)."""
+    return store.db.execute(
+        "SELECT 1 FROM stories s WHERE s.id = ? AND s.status = 'neu' AND s.typ IN ('news', 'event', 'kino') AND s.herkunft != "
+        "'nachtrag' AND NOT EXISTS (SELECT 1 FROM workflow_jobs j WHERE j.story_id = s.id) AND NOT EXISTS "
+        "(SELECT 1 FROM drafts d WHERE d.story_id = s.id)", (story_id,)).fetchone() is not None
+
+
 ENDZUSTAND = ("fertig", "verworfen")
 
 
@@ -188,10 +196,11 @@ def claims_setzen(store, story_id: int, claims: list[Claim]) -> None:
     with store.lock:
         store.db.execute("DELETE FROM claims WHERE story_id = ?", (story_id,))
         store.db.executemany(
-            "INSERT INTO claims (story_id, claim_key, aussage, art, kern, quellen, support, confidence, fundstelle, erstellt) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO claims (story_id, claim_key, aussage, art, kern, quellen, support, confidence, fundstelle, "
+            "weitere_fundstellen, erstellt) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
             [(story_id, c.id, c.aussage, c.art, 1 if c.kern else 0, json.dumps(c.quellen), c.support, c.sicherheit,
-              c.fundstelle, ts) for c in claims],
+              c.fundstelle, json.dumps([f.model_dump() for f in c.weitere_fundstellen], ensure_ascii=False), ts)
+             for c in claims],
         )
         store.db.commit()
 
@@ -201,6 +210,7 @@ def claims(store, story_id: int) -> list[Claim]:
     for r in store.db.execute("SELECT * FROM claims WHERE story_id = ? ORDER BY id", (story_id,)):
         out.append(Claim(id=r["claim_key"], aussage=r["aussage"], art=r["art"] or "sonstiges", kern=bool(r["kern"]),
                          quellen=json.loads(r["quellen"] or "[]"), fundstelle=r["fundstelle"] or "",
+                         weitere_fundstellen=json.loads(r["weitere_fundstellen"] or "[]"),
                          sicherheit=r["confidence"] if r["confidence"] is not None else 0.5,
                          support=r["support"] or "offen"))
     return out

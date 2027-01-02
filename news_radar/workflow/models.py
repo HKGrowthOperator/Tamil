@@ -35,13 +35,20 @@ class SourceDocument(BaseModel):
     verlag_url: str = ""  # Startseite des Verlags bei Treffern von Google News
 
 
+class Fundstelle(BaseModel):
+    quelle: str = Field(description="doc_key des Dokuments (Q2 …)")
+    stelle: str = Field(description="kurzes wörtliches Stück aus genau diesem Dokument, max. 160 Zeichen")
+
+
 class Claim(BaseModel):
     id: str = Field(description="C1, C2 …")
     aussage: str = Field(description="Eine überprüfbare Aussage auf Deutsch, ohne Wertung")
     art: ClaimArt
     kern: bool = Field(description="true für die Kernaussagen (was/wer/wann/wo; bei Events Datum/Ort/Preis/Ticket)")
     quellen: list[str] = Field(description="doc_keys der Dokumente, in denen die Aussage steht (Q1, Q2 …)")
-    fundstelle: str = Field(description="kurzes wörtliches Stück aus dem Dokument, max. 160 Zeichen")
+    fundstelle: str = Field(description="kurzes wörtliches Stück aus der ersten Quelle, am Stück, max. 160 Zeichen")
+    weitere_fundstellen: list[Fundstelle] = Field(
+        default=[], description="je weiterer Quelle ihr eigenes wörtliches Stück; leer bei nur einer Quelle")
     sicherheit: float = Field(description="0 bis 1: wie eindeutig steht das so in den Quellen")
     support: Support = "offen"
 
@@ -134,6 +141,9 @@ class EntwurfPruefung(BaseModel):
     """Zweite KI vor „neu im Cockpit“: jeder Satz des Entwurfs gegen die Dokumente."""
     saetze: list[SatzUrteil]
     gesamt: str = Field(description="ein Satz zum Gesamteindruck")
+    heikel: Literal["nein", "ja", "unklar"] = Field(
+        "unklar", description="ja, wenn ein Mensch den Beitrag vor der Veröffentlichung lesen muss; im Zweifel unklar")
+    heikel_grund: str = Field("", description="bei ja oder unklar: das Thema in wenigen Wörtern, sonst leer")
 
 
 class LektoratHinweis(BaseModel):
@@ -171,5 +181,7 @@ def validate_refs(claims: list[Claim], doc_keys: set[str]) -> tuple[list[Claim],
             continue
         seen.add(c.id)
         behalten.append(c.model_copy(update={"quellen": quellen, "fundstelle": c.fundstelle[:200],
+                                             "weitere_fundstellen": [f.model_copy(update={"stelle": f.stelle[:200]})
+                                                                     for f in c.weitere_fundstellen if f.quelle in quellen][:6],
                                              "sicherheit": min(1.0, max(0.0, c.sicherheit))}))
     return behalten, verworfen

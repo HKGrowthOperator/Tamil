@@ -39,7 +39,7 @@ def store(settings):
 
 
 def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="artikel", kategorie="community",
-            sensibel=False, pruefung=True, befunde=(), event_datum="", fakten=None, uid=None, teaser=None) -> int:
+            sensibel=False, pruefung=True, heikel="nein", befunde=(), event_datum="", fakten=None, uid=None, teaser=None) -> int:
     """Ein Entwurf wie aus der Redaktion v2: Story fertig, Kernaussagen bestätigt, Fassung „pruefung“ der zweiten KI,
     Hinweis der zweiten KI oben; ohne Bild (Titelkarte bzw. kein Bild ist erlaubt)."""
     sid = repo.story_anlegen(store, typ="event" if typ == "event" else "news", titel=titel, kategorie=kategorie,
@@ -49,7 +49,7 @@ def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="ar
                                           support="bestaetigt")])
     if pruefung:
         repo.fassung_speichern(store, sid, "pruefung", {"titel": titel, "pruefung": {
-            "pruefer": "pruefer-b", "autor": "autor-a", "urteil": "importieren",
+            "pruefer": "pruefer-b", "autor": "autor-a", "urteil": "importieren", "heikel": heikel,
             "befunde": [{"schwere": s, "beschreibung": "Befund", "behoben": b} for s, b in befunde]}},
                                von="pruefer-b")
     did = store.insert_draft(dict(
@@ -740,3 +740,14 @@ def test_bild_der_quelle_ohne_erlaubnis_gibt_ein_mensch_frei(store, settings):
     assert autopilot._a4(store, settings, d, True)["ok"]
     eng = autopilot._a4(store, settings, d, False)
     assert not eng["ok"] and "Mensch" in eng["grund"]
+
+
+def test_kinolisten_nehmen_tagsueber_hoechstens_die_haelfte_der_plaetze(store, settings):
+    k = autopilot.Konfig(an=True, tag=2, weit=True)
+    filme = [_kinoliste(store, settings, f"2026-12-22T{h}:00") for h in (18, 20)]
+    takt(store, settings, k, MITTAG, MITTAG + timedelta(minutes=33))
+    offen = [f for f in filme if store.get_draft(f)["status"] == "neu"]
+    assert len(offen) == 1 and "weitere ab 18 Uhr" in zustand(store, offen[0])["gruende"][0]
+    abend = MITTAG.replace(hour=18)
+    takt(store, settings, k, abend, abend + timedelta(minutes=33))
+    assert store.get_draft(offen[0])["status"] == "freigegeben"

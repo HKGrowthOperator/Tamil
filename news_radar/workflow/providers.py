@@ -217,9 +217,7 @@ class Claude:
                                      story_id=story_id, job_id=job_id, latenz_ms=int((time.monotonic() - t0) * 1000),
                                      fehler=f"{type(exc).__name__}: {exc}")
                 art = stoerung.einordnen(exc) or ("zugang" if stoerung.reihenweise(self.store, exc) else "")
-                if art == "ueberlast" and job_id is not None and self.store.db.execute(
-                        "SELECT COUNT(*) FROM agent_usage WHERE job_id = ? AND status = 'fehler'",
-                        (job_id,)).fetchone()[0] > stoerung.MAX_UEBERLAST_JE_JOB:
+                if art == "ueberlast" and stoerung.liegt_am_job(self.store, job_id):
                     art = ""  # nur diese Anfrage scheitert immer wieder: der Fehler zählt dem Job
                 if not art:
                     raise

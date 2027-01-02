@@ -134,6 +134,7 @@ function tamil_radar_beitrag_args( bool $create ): array {
 		),
 	);
 	if ( ! $create ) {
+		$args['nur_unberuehrt'] = array( 'type' => 'boolean' ); // true: bei Handarbeit in WordPress nichts ändern (409)
 		// PUT ändert nur, was mitgeschickt wird – keine Vorgaben, die Felder leeren oder das Enum verletzen.
 		foreach ( $args as $name => $schema ) {
 			unset( $args[ $name ]['default'] );
@@ -238,6 +239,7 @@ function tamil_radar_beitrag_response( int $post_id ): array {
 		'datum'          => $post ? $post->post_date : '',
 		'link'           => get_permalink( $post_id ),
 		'edit_link'      => admin_url( 'post.php?post=' . $post_id . '&action=edit' ),
+		'von_hand'       => tamil_radar_von_hand( $post_id ),
 		'radar_uid'      => (string) get_post_meta( $post_id, 'radar_uid', true ),
 		'featured_media' => (int) get_post_thumbnail_id( $post_id ),
 		'bild_url'       => (string) get_the_post_thumbnail_url( $post_id, 'full' ),
@@ -291,7 +293,7 @@ function tamil_radar_apply_meta( int $post_id, array $meta ): void {
 		if ( '' === $clean || 0 === $clean ) {
 			delete_post_meta( $post_id, $key );
 		} else {
-			update_post_meta( $post_id, $key, $clean );
+			update_post_meta( $post_id, $key, wp_slash( $clean ) ); // sonst verliert JSON jeden Backslash
 		}
 	}
 }
@@ -317,28 +319,93 @@ function tamil_radar_apply_bild( int $post_id, array $bild ) {
 	}
 	set_post_thumbnail( $post_id, $attachment );
 	if ( ! empty( $bild['credit'] ) ) {
-		update_post_meta( $post_id, 'bild_credit', sanitize_text_field( (string) $bild['credit'] ) );
+		update_post_meta( $post_id, 'bild_credit', wp_slash( sanitize_text_field( (string) $bild['credit'] ) ) );
 	}
 	return true;
+}
+
+/**
+ * Sperre je radar_uid: Von mehreren gleichzeitigen Aufrufen legt nur einer den Beitrag an. INSERT IGNORE auf den
+ * eindeutigen Namen in der Optionstabelle, wie die Sperre des WordPress-Updaters; gilt auch mit SQLite.
+ *
+ * @return string Name der Sperre, leer, wenn sie ein anderer Aufruf hält.
+ */
+function tamil_radar_sperren( string $uid ): string {
+	global $wpdb;
+	$name = 'tamil_radar_sperre_' . md5( $uid );
+	for ( $versuch = 0; $versuch < 2; $versuch++ ) {
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		if ( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO `$wpdb->options` ( `option_name`, `option_value`, `autoload` ) VALUES (%s, %s, 'off')", $name, (string) time() ) ) ) {
+			return $name;
+		}
+		// Abgebrochener Aufruf: eine Sperre, die älter als zwei Minuten ist, gilt nicht mehr.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( $wpdb->prepare( "DELETE FROM `$wpdb->options` WHERE `option_name` = %s AND `option_value` < %s", $name, (string) ( time() - 2 * MINUTE_IN_SECONDS ) ) );
+	}
+	return '';
+}
+
+function tamil_radar_entsperren( string $name ): void {
+	global $wpdb;
+	$wpdb->delete( $wpdb->options, array( 'option_name' => $name ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+}
+
+/**
+ * Fingerabdruck von Titel, Text und Teaser. Nach jedem Schreiben gemerkt; weicht er ab, hat jemand den Beitrag in
+ * WordPress von Hand geändert.
+ */
+function tamil_radar_fassung( int $post_id ): string {
+	clean_post_cache( $post_id );
+	$post = get_post( $post_id );
+	return $post ? md5( $post->post_title . "\n" . $post->post_content . "\n" . $post->post_excerpt ) : '';
+}
+
+function tamil_radar_von_hand( int $post_id ): bool {
+	$gemerkt = (string) get_post_meta( $post_id, '_tamil_radar_fassung', true );
+	if ( '' === $gemerkt ) { // vor dieser Fassung des Plugins angelegt: WordPress merkt sich, wer im Editor gespeichert hat
+		return (bool) get_post_meta( $post_id, '_edit_last', true );
+	}
+	return tamil_radar_fassung( $post_id ) !== $gemerkt;
 }
 
 function tamil_radar_rest_create( WP_REST_Request $request ) {
 	$meta = (array) $request->get_param( 'meta' );
 	$uid  = sanitize_text_field( (string) ( $meta['radar_uid'] ?? '' ) );
-	if ( $uid ) {
-		$existing = tamil_radar_post_id_by_uid( $uid );
-		if ( $existing ) {
-			return new WP_Error(
-				'tamil_radar_duplicate',
-				__( 'Zu dieser radar_uid gibt es schon einen Beitrag.', 'tamil-radar' ),
-				array(
-					'status'    => 409,
-					'id'        => $existing,
-					'link'      => get_permalink( $existing ),
-					'edit_link' => admin_url( 'post.php?post=' . $existing . '&action=edit' ),
-				)
-			);
-		}
+	if ( '' === $uid ) {
+		return tamil_radar_beitrag_anlegen( $request, $meta, $uid );
+	}
+	$sperre = tamil_radar_sperren( $uid );
+	if ( '' === $sperre ) {
+		return new WP_Error( 'tamil_radar_belegt', __( 'Dieser Beitrag wird gerade angelegt.', 'tamil-radar' ), array( 'status' => 503 ) );
+	}
+	try {
+		return tamil_radar_beitrag_anlegen( $request, $meta, $uid );
+	} finally {
+		tamil_radar_entsperren( $sperre );
+	}
+}
+
+/**
+ * @return WP_REST_Response|WP_Error
+ */
+function tamil_radar_beitrag_anlegen( WP_REST_Request $request, array $meta, string $uid ) {
+	$existing = '' === $uid ? 0 : tamil_radar_post_id_by_uid( $uid );
+	if ( ! $existing && '' !== $uid ) {
+		$existing = tamil_radar_post_id_by_uid( $uid, true );
+	}
+	if ( $existing ) {
+		return new WP_Error(
+			'tamil_radar_duplicate',
+			__( 'Zu dieser radar_uid gibt es schon einen Beitrag.', 'tamil-radar' ),
+			array(
+				'status'         => 409,
+				'id'             => $existing,
+				'beitrag_status' => get_post_status( $existing ),
+				'von_hand'       => tamil_radar_von_hand( $existing ),
+				'link'           => get_permalink( $existing ),
+				'edit_link'      => admin_url( 'post.php?post=' . $existing . '&action=edit' ),
+			)
+		);
 	}
 	$status = tamil_radar_allowed_status( (string) $request->get_param( 'status' ) );
 	$data   = array(
@@ -375,12 +442,18 @@ function tamil_radar_rest_create( WP_REST_Request $request ) {
 	}
 	tamil_radar_apply_meta( (int) $post_id, $meta );
 	tamil_radar_write_seo( (int) $post_id, (array) $request->get_param( 'seo' ) );
-	wp_update_post(
+	$fertig = wp_update_post(
 		array(
 			'ID'          => (int) $post_id,
 			'post_status' => $status,
-		)
+		),
+		true
 	);
+	if ( is_wp_error( $fertig ) ) {
+		$fertig->add_data( array( 'status' => 500 ) );
+		return $fertig;
+	}
+	update_post_meta( (int) $post_id, '_tamil_radar_fassung', tamil_radar_fassung( (int) $post_id ) );
 	$response = new WP_REST_Response( tamil_radar_beitrag_response( (int) $post_id ), 201 );
 	$response->header( 'Location', rest_url( TAMIL_RADAR_NS . '/beitrag/' . rawurlencode( '' !== $uid ? $uid : (string) $post_id ) ) );
 	return $response;
@@ -402,6 +475,10 @@ function tamil_radar_rest_update( WP_REST_Request $request ) {
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
 		return new WP_Error( 'tamil_radar_forbidden', __( 'Dieser Beitrag darf nicht bearbeitet werden.', 'tamil-radar' ), array( 'status' => 403 ) );
 	}
+	$von_hand = tamil_radar_von_hand( $post_id );
+	if ( $von_hand && $request->get_param( 'nur_unberuehrt' ) ) {
+		return new WP_Error( 'tamil_radar_von_hand', __( 'Dieser Beitrag wurde in WordPress von Hand geändert.', 'tamil-radar' ), array( 'status' => 409 ) );
+	}
 	$data = array( 'ID' => $post_id );
 	foreach ( array(
 		'titel'  => 'post_title',
@@ -422,6 +499,10 @@ function tamil_radar_rest_update( WP_REST_Request $request ) {
 		if ( is_wp_error( $result ) ) {
 			$result->add_data( array( 'status' => 500 ) );
 			return $result;
+		}
+		$texte = count( array_intersect( array( 'post_title', 'post_content', 'post_excerpt' ), array_keys( $data ) ) );
+		if ( 3 === $texte || ( $texte && ! $von_hand ) ) { // ein einzelnes Feld hebt Handarbeit an den anderen nicht auf
+			update_post_meta( $post_id, '_tamil_radar_fassung', tamil_radar_fassung( $post_id ) );
 		}
 	}
 	$kats = array_filter( array_merge( array( (string) $request->get_param( 'kategorie' ) ), (array) $request->get_param( 'kategorien' ) ) );

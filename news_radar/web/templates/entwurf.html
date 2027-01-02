@@ -51,8 +51,8 @@
     </form>
     {% endif %}
     {% if d.status == 'veroeffentlicht' and d.wp_post_id and wordpress_enabled and darf('veroeffentlichen') %}
-    <form method="post" action="/entwurf/{{ d.id }}/korrektur" class="inline" data-confirm="Gespeicherten Text jetzt auf der Website übernehmen? Was dort von Hand geändert wurde, wird überschrieben. Das Bild bleibt.">
-      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="stand" value="{{ d.stand }}"><button class="{{ 'primaer' if korrektur_offen else 'leise' }}" data-busy="Wird übertragen …">Korrektur übertragen</button>
+    <form method="post" action="/entwurf/{{ d.id }}/korrektur" class="inline" data-confirm="Gespeicherten Text jetzt auf der Website übernehmen? {{ 'Was dort von Hand geändert wurde, wird überschrieben.' if request.args.get('handarbeit') else 'Hat dort jemand den Text geändert, passiert nichts.' }} Das Bild bleibt.">
+      <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><input type="hidden" name="stand" value="{{ d.stand }}"><button class="{{ 'primaer' if korrektur_offen else 'leise' }}" data-busy="Wird übertragen …">{{ 'Trotzdem überschreiben' if request.args.get('handarbeit') else 'Korrektur übertragen' }}</button>{% if request.args.get('handarbeit') %}<input type="hidden" name="ueberschreiben" value="1">{% endif %}
     </form>
     <form method="post" action="/entwurf/{{ d.id }}/zurueckziehen" class="inline" data-confirm="Beitrag auf tamil.de zurückziehen? Er wird in WordPress wieder zum Entwurf.">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button class="gefahr" data-busy="Wird zurückgezogen …">Zurückziehen</button>
@@ -112,7 +112,7 @@
     </div>
     {% if d.typ == 'event' %}
     <div class="zeile">
-      <label>Datum {% if d.event_datum and 'T' in d.event_datum %}<input name="event_datum" type="datetime-local" value="{{ d.event_datum[:16] }}">{% else %}<input name="event_datum" type="date" value="{{ d.event_datum or '' }}">{% endif %}</label>
+      {% set beginn = d.event_datum|iso_zeit %}<label>Datum <input name="event_datum" {% if d.event_datum and not beginn %}type="text" value="{{ d.event_datum }}"{% elif 'T' in beginn %}type="datetime-local" value="{{ beginn }}"{% else %}type="date" value="{{ beginn }}"{% endif %}></label>
       <label>Ort <input name="event_ort" value="{{ d.event_ort or '' }}"></label>
       <label>Ticket-Link <input name="ticket_url" type="url" value="{{ d.ticket_url or '' }}"></label>
     </div>

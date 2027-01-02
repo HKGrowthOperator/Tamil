@@ -106,12 +106,40 @@ def test_pausen_werden_laenger_und_zwei_worker_zaehlen_einmal(settings):
         assert b["zahl"] == 2 and b["seit"] == a["seit"] and b["bis"].endswith("12:03:01+00:00")
 
 
+def _fremder_erfolg(store):
+    store._write("INSERT INTO agent_usage (ts, job_id, rolle, provider, modell_angefragt, status) "
+                 "VALUES ('2027-01-01T00:00:00+00:00', 999, 'text', 'anthropic', 'x', 'ok')")
+
+
+def test_langer_ausfall_kostet_keine_story(settings):
+    """Anbieter vier Stunden weg (24 Pausen zu zehn Minuten): Niemand kommt durch, also liegt es nicht am Job."""
+    with Store(settings.db_path) as store:
+        ctx = _ctx(settings, store, FakeAnthropic(fehler={"recherche": ApiFehler("overloaded", 529)}))
+        orchestrator.scan(ctx, [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")])
+        for _ in range(24):
+            orchestrator.abarbeiten(ctx)
+            _weiter(store)
+        assert jobs.zaehlen(store)["tot"] == 0 and jobs.zaehlen(store)["offen"] == 1
+        orchestrator.abarbeiten(_ctx(settings, store, FakeAnthropic()))
+        assert len(store.list_drafts("neu")) == 1
+
+
+def test_nach_der_pause_probiert_es_zuerst_ein_anderer_job(settings):
+    with Store(settings.db_path) as store:
+        ctx = _ctx(settings, store, FakeAnthropic(fehler={"recherche": ApiFehler("overloaded", 529)}))
+        orchestrator.scan(ctx, [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")])
+        orchestrator.abarbeiten(ctx)
+        job = store.db.execute("SELECT naechster_versuch FROM workflow_jobs").fetchone()[0]
+        assert (datetime.fromisoformat(job) - datetime.fromisoformat(stoerung.stand(store)["bis"])).seconds == stoerung.VORTRITT
+
+
 def test_anfrage_die_immer_scheitert_endet_trotzdem(settings):
     with Store(settings.db_path) as store:
         ctx = _ctx(settings, store, FakeAnthropic(fehler={"recherche": ApiFehler("internal", 500)}))
         orchestrator.scan(ctx, [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")])
         for _ in range(stoerung.MAX_UEBERLAST_JE_JOB + 3):
             orchestrator.abarbeiten(ctx)
+            _fremder_erfolg(store)
             _weiter(store)
         assert jobs.zaehlen(store)["tot"] == 1
 
@@ -174,3 +202,24 @@ def test_worker_ueberlebt_eine_gesperrte_datenbank(settings, monkeypatch):
     stats = orchestrator.worker(settings, parallel=1, pause=0.01, stop=stop, client_factory=FakeAnthropic,
                                 kontext_kw={"fetch_text": lambda u: ARTIKEL, "suche": lambda q: []})
     assert len(aufrufe) == 2 and stats["fertig"] >= 5
+
+
+@pytest.mark.parametrize("abbruch", ["dokumente", "aufgabe"])
+def test_abbruch_zwischen_story_und_aufgabe_wird_beim_naechsten_scan_nachgeholt(settings, monkeypatch, abbruch):
+    class Abgeschossen(BaseException):
+        pass
+
+    def weg(*a, **k):
+        raise Abgeschossen
+    m = [meldung("Tamilisches Lichterfest im Tempel Hamm", "Tamilen feiern")]
+    with Store(settings.db_path) as store:
+        ctx = _ctx(settings, store, FakeAnthropic())
+        with monkeypatch.context() as mp:
+            mp.setattr(*((orchestrator.research, "dokumente_aus_meldung") if abbruch == "dokumente"
+                         else (orchestrator.jobs, "einreihen")), weg)
+            with pytest.raises(Abgeschossen):
+                orchestrator.scan(ctx, m)
+        assert orchestrator.scan(ctx, m)["nachgeholt"] == 1
+        assert not orchestrator.scan(ctx, m).get("nachgeholt")
+        orchestrator.abarbeiten(ctx)
+        assert len(store.list_drafts("neu")) == 1

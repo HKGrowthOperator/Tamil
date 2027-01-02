@@ -4,7 +4,7 @@ Tags: redaktion, rest-api, news-radar
 Requires at least: 6.6
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: MIT
 
 Anbindung des News-Radars (externes Werkzeug) an WordPress.
@@ -34,6 +34,11 @@ Plugin ab; wird es deaktiviert, bleiben alle Beiträge, Bilder und Meta-Felder e
 4. Unter News-Radar → Einstellungen die Cockpit-Adresse hinterlegen.
 
 == Changelog ==
+
+= 1.1.0 =
+* Gleichzeitige Aufrufe legen einen Beitrag nur einmal an; auch ein Beitrag im Papierkorb zählt als vorhanden.
+* Antwort nennt Status und Handarbeit (von_hand); PUT mit nur_unberuehrt überschreibt keine Handarbeit.
+* Anführungszeichen und Zeilenumbrüche in Kinoliste, Rezept, SEO und Bildnachweis bleiben erhalten.
 
 = 1.0.0 =
 * Erste Fassung.

@@ -22,6 +22,15 @@ KOELN = ("Der tamilische Kulturverein Köln hat am Freitag den Integrationspreis
          "Die Auszeichnung ist mit 5000 Euro dotiert und wurde im Rathaus übergeben. "
          "Der Verein betreibt seit 1998 eine Samstagsschule mit rund 200 Kindern. "
          "Die Vorsitzende kündigte an, das Preisgeld in neue Lernmaterialien zu stecken.")
+# Eigener Text je Zeitung: Zwei Artikel mit demselben Wortlaut zählen seit 02.01.2027 als eine Quelle (dpa)
+EIGEN_A = (" Im Foyer standen am Abend Trommler und eine kleine Tanzgruppe bereit. Viele Eltern waren direkt von der Arbeit "
+           "gekommen und blieben bis spät. Eine ehemalige Schülerin erzählte, wie sie dort lesen lernte und heute selbst "
+           "unterrichtet. Der Hausmeister musste zweimal Stühle nachholen, so voll war es zwischen den Säulen. Zum Abschied "
+           "gab es Tee, Linsengebäck und ein Gruppenfoto auf der Treppe.")
+EIGEN_B = (" Lob kam auch aus der Nachbarschaft, denn die Räume liegen neben einer Bäckerei und einem Kiosk. Wer vorbeigeht, "
+           "hört oft Kinderstimmen und manchmal eine Veena. Die Jury besuchte den Unterricht vorher unangemeldet und "
+           "schrieb ein langes Protokoll darüber. Ein Großvater übersetzte seinen Enkeln die Reden leise mit. Draußen "
+           "regnete es, drinnen wurde trotzdem weiter gesungen und gelacht.")
 HAMM = ("Die tamilische Gemeinde in Hamm feiert am Samstag, 14. November, ihr Lichterfest im Sri-Kamadchi-Ampal-Tempel. "
         "Erwartet werden rund 3000 Besucherinnen und Besucher aus ganz Deutschland. "
         "Der Tempel in Hamm-Uentrop ist der größte hinduistische Tempel Deutschlands. "
@@ -117,7 +126,7 @@ def test_hoechstens_zwei_runden_nachrecherche(settings):
 
     leer = lambda u, s, r: {"claims": [], "widersprueche": [], "fehlende_angaben": ["Datum der Verleihung"]}
     client = lauf(settings, [google()], client=FakeAnthropic({"recherche": leer}), suche=suche,
-                  texte={f"https://www.lokal{n}.example/preis": KOELN for n in range(100)})
+                  texte={f"https://www.lokal{n}.example/preis": KOELN + (EIGEN_B if n % 2 else EIGEN_A) for n in range(100)})
     with Store(settings.db_path) as store:
         story = repo.stories(store)[0]
         n_nach = sum(1 for j in jobs.liste(store) if j["schritt"] == "nachrecherche")
@@ -465,13 +474,13 @@ def test_zwei_zeitungen_mit_verschiedenen_ueberschriften_finden_sich_ohne_suche(
     a = "https://www.blatt-eins.example/verein"
     b = "https://www.blatt-zwei.example/ehrung"
     with Store(settings.db_path) as store:
-        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: {a: KOELN, b: KOELN + " Danke!"}.get(u, ""),
+        ctx = orchestrator.kontext(settings, store, client=FakeAnthropic(), fetch_text=lambda u: {a: KOELN + EIGEN_A, b: KOELN + EIGEN_B}.get(u, ""),
                                    suche=lambda q: [])
         ids = []
         for titel, url, haus in (("Integrationspreis der Stadt Köln für Kulturverein", a, "Blatt Eins"),
                                  ("5000 Euro für die tamilische Samstagsschule im Rathaus", b, "Blatt Zwei")):
             sid = repo.story_anlegen(store, typ="news", titel=titel, ort="Köln", kategorie="community")
-            repo.dokument_hinzufuegen(store, sid, url=url, publisher=haus, art="volltext", titel=titel, text=KOELN if url == a else KOELN + " Danke!")
+            repo.dokument_hinzufuegen(store, sid, url=url, publisher=haus, art="volltext", titel=titel, text=KOELN + (EIGEN_A if url == a else EIGEN_B))
             jobs.einreihen(store, sid, "recherche")
             ids.append(sid)
         for _ in range(8):

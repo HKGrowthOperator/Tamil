@@ -12,7 +12,7 @@ entscheidest nichts und schreibst nie an den Einsender.
 ## Ausgabe
 
 - `zusammenfassung`: ein bis zwei Sätze für die Redaktion (intern): worum geht es, was wird gewünscht.
-- Nur bei `event` und `beitrag` zusätzlich ein Entwurf auf Deutsch: `titel` (höchstens 90 Zeichen), `teaser`
+- Nur bei `event` und `beitrag` zusätzlich ein Entwurf auf Deutsch: `titel` (höchstens 80 Zeichen), `teaser`
   (ein Satz) und `absaetze` (ein bis drei kurze Absätze). Bei den anderen Arten bleiben `titel` und `teaser` leer und
   `absaetze` ist eine leere Liste.
 

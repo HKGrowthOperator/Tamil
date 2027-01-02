@@ -158,6 +158,37 @@ def plaetze_fuer_bestand(limit: int, jetzt: datetime) -> int:
     return -(-limit * drittel // 3)
 
 
+UNTERHALTUNG = ("kino", "entertainment")  # Film und Musik liefern die meisten Funde
+MISCHUNG_BIS = 18  # Uhr (Ortszeit): danach dürfen freie Plätze mit allem belegt werden
+
+
+def unterhaltung_voll(store: Store, limit: int, jetzt: datetime) -> bool:
+    """Bis 18 Uhr gehört höchstens die Hälfte der Tagesplätze (aufgerundet) Film und Musik, damit Community, Kultur und
+    Sport auch an einem Tag mit großem Filmstart drankommen. Kinolisten zählen nicht, sie belegen keinen Platz."""
+    if jetzt.astimezone(costs.ZONE).hour >= MISCHUNG_BIS:
+        return False
+    marken = ",".join("?" for _ in UNTERHALTUNG)
+    n = store.db.execute(
+        f"SELECT COUNT(*) FROM stories WHERE erstellt >= ? AND typ = 'news' AND status != 'verworfen' AND herkunft != "
+        f"'nachtrag' AND kategorie IN ({marken})",
+        (costs.tag_start(jetzt).astimezone(timezone.utc).isoformat(timespec="seconds"), *UNTERHALTUNG)).fetchone()[0]
+    return n >= -(-limit // 2)
+
+
+def _prio(item: sources.NewsItem, now: datetime) -> int:
+    if item.kind == "event" and _event_bald(item, now):
+        return jobs.PRIO_EVENT_BALD
+    return jobs.PRIO_NORMAL if item.kind in ("event", "kino") else jobs.PRIO_NEWS
+
+
+def _erste_aufgabe(store, sid: int, item: sources.NewsItem, now: datetime) -> None:
+    payload = {"uid": item.uid, "quelle": item.source, "url": item.url, "fakten": item.facts or {}}
+    if item.kind == "kino":
+        jobs.einreihen(store, sid, "kino", prio=_prio(item, now), payload={**payload, "fingerprint": item.fingerprint})
+    else:
+        jobs.einreihen(store, sid, "recherche", prio=_prio(item, now), payload={**payload, "quelle_bild": item.image_url})
+
+
 def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     s, store = ctx.settings, ctx.store
     now = ctx.uhr()
@@ -190,7 +221,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
     bestand: set[str] = set()  # UIDs gespeicherter Funde in der Auswahl: für sie gilt die Grenze nach Tageszeit
     if platz:  # gespeicherte Funde kommen zurück in die Auswahl, die besten zuerst
         da = {i.uid for i in [*picked, *grau]}
-        zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da), reverse=True, key=lambda x: (
+        ohne = UNTERHALTUNG if unterhaltung_voll(store, s.entwuerfe_tag, now) else ()
+        zurueck = sorted((f for uid, f in gespeichert.items() if uid not in da and not (
+            f[1].kind == "news" and f[1].category_hint in ohne)), reverse=True, key=lambda x: (
             x[1].dach_score > 0, x[1].score + x[1].dach_score, x[1].published))
         grau += [i for art, i in zurueck if art == "grauzone"][:relevance.BUENDEL]
         alte = [i for art, i in zurueck if art != "grauzone"][:3 * max(0, bestand_grenze - bezahlt)]
@@ -246,6 +279,9 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                 stats["veraltet"] += 1
                 continue
         if z.story_id:
+            if repo.ohne_aufgabe(store, z.story_id):  # Abbruch zwischen Story und Aufgabe: jetzt nachholen
+                _erste_aufgabe(store, z.story_id, item, now)
+                stats["nachgeholt"] += 1
             neu = research.dokumente_aus_meldung(ctx, z.story_id, item, publisher)
             store.mark(item.uid, item.title, item.url, item.source, "angereichert")
             if neu:
@@ -268,10 +304,13 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
                 limit_gemeldet = True
             funde.merken(store, item)  # nicht als gesehen markieren: kommt dran, sobald wieder Platz ist
             continue
+        if typ == "news" and item.category_hint in UNTERHALTUNG and unterhaltung_voll(store, s.entwuerfe_tag, now):
+            stats["mischung"] += 1
+            funde.merken(store, item)  # kommt ab 18 Uhr oder morgen dran
+            continue
         signal = getattr(item, "signal", None) or {}
         relevanz = signal.get("relevanz") or relevance.heuristik(item, s)
-        prio = (jobs.PRIO_EVENT_BALD if typ == "event" and _event_bald(item, now)
-                else jobs.PRIO_NEWS if typ == "news" else jobs.PRIO_NORMAL)
+        prio = _prio(item, now)
         sid = repo.story_anlegen(
             store, typ=typ, titel=_titel(item), kategorie=item.category_hint or ("kino" if typ == "kino" else "news"),
             ort=item.ort, region=signal.get("land", ""), schluessel=cluster.schluessel(item), prioritaet=prio,
@@ -280,15 +319,8 @@ def _scan(ctx: Kontext, items: list[sources.NewsItem] | None = None) -> dict:
         )
         neue_storys[idx] = sid
         research.dokumente_aus_meldung(ctx, sid, item, publisher)
-        if typ == "kino":
-            jobs.einreihen(store, sid, "kino", prio=prio, payload={
-                "fakten": item.facts or {}, "fingerprint": item.fingerprint, "uid": item.uid, "quelle": item.source,
-                "url": item.url})
-        else:
-            jobs.einreihen(store, sid, "recherche", prio=prio, payload={
-                "uid": item.uid, "quelle": item.source, "quelle_bild": item.image_url, "url": item.url,
-                "fakten": item.facts or {}})
-            bezahlt += 1
+        _erste_aufgabe(store, sid, item, now)
+        bezahlt += typ != "kino"
         store.mark(item.uid, item.title, item.url, item.source, "story")
         stats["storys"] += 1
     # Erst jetzt gilt der Stand der Feeds als gelesen: Nach einem Abbruch (Fehler, Schalter, Redeploy) oder wenn
@@ -311,7 +343,7 @@ def _story(ctx: Kontext, job: dict) -> dict:
 def _letzte_fassung(ctx: Kontext, story_id: int) -> dict:
     for v in reversed(repo.fassungen(ctx.store, story_id=story_id)):
         if v["rolle"] in ("text", "ueberarbeitung", "lektorat", "seo", "pruefung"):
-            return {k: w for k, w in v["inhalt"].items() if k not in ("faktencheck", "pruefung")}
+            return {k: w for k, w in v["inhalt"].items() if k not in ("faktencheck", "pruefung", "heikel", "heikel_grund")}
     raise RuntimeError("Keine Textfassung vorhanden")
 
 
@@ -490,6 +522,7 @@ def schritt_lektorat(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
     if any(b.startswith("Text zu nah am Quelltext") for b in befunde):
         befunde += [f"Wörtlich aus der Quelle, mit eigenen Worten sagen: „{s}“" for s in
                     copydesk.nahe_saetze(felder.get("inhalt_html") or "", repo.dokumente(ctx.store, story["id"]))]
+    befunde += copydesk.stilbefunde(felder)
     vorschlaege, h = copydesk.lektorat(ctx, story["id"], felder, job["id"], befunde)
     felder, erledigt, offen = copydesk.einarbeiten(felder, vorschlaege, job["payload"].get("fc_ungedeckt", []))
     if erledigt:
@@ -619,7 +652,8 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         return _verwerfen(ctx, story, "Zweite KI (Endprüfung): verworfen – zu viele Prüfrunden")
     felder = _letzte_fassung(ctx, sid)
     claims = [c for c in repo.claims(ctx.store, sid) if c.support == "bestaetigt"]
-    urteile = pruefer.entwurf_pruefen(ctx, story, felder, claims, repo.dokumente(ctx.store, sid), job["id"])
+    ergebnis = pruefer.entwurf_pruefen(ctx, story, felder, claims, repo.dokumente(ctx.store, sid), job["id"])
+    urteile = ergebnis.saetze
     beanstandet = {u.satz.strip() for u in urteile if u.urteil != "gedeckt"}
     zusatz = [SatzUrteil(nr=0, satz=s, urteil="ungedeckt", claim_ids=[], fundstelle="", kern=False)
               for s in p.get("fc_ungedeckt", []) if s.strip() not in beanstandet]
@@ -632,8 +666,11 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
         neu, probleme = {**neu, "teaser": teaser}, []
     neu = pruefer.vorschau_sichern(neu)
     modell = ctx.settings.modell_fuer("pruefer")
-    repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile]},
+    repo.fassung_speichern(ctx.store, sid, "pruefung", {**neu, "pruefung": [u.model_dump() for u in urteile],
+                                                 "heikel": ergebnis.heikel, "heikel_grund": ergebnis.heikel_grund},
                            von=modell)
+    if ergebnis.heikel == "ja":  # vor dem Bild: zu heiklen Themen entsteht auch kein Symbolbild
+        repo.story_setzen(ctx.store, sid, sensibel=True)
     if probleme:
         if not p.get("endpruefung"):
             hinweise = p.get("hinweise", []) + ["Zweite KI: Text nach Beanstandung einmal überarbeitet"]
@@ -646,10 +683,19 @@ def schritt_endpruefung(ctx: Kontext, job: dict) -> list[tuple[str, dict]]:
             + (f"{len(gestrichen)} gestrichen" if gestrichen else "alle gedeckt"))
     if teaser:
         kopf += "; Teaser durch geprüfte Sätze ersetzt"
-    hinweise = [kopf] + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
+    hinweise = [kopf] + heikel_hinweis(ergebnis.heikel, ergebnis.heikel_grund) + hinweise + [f"Zweite KI hat gestrichen: „{s[:160]}“" for s in gestrichen]
     hinweise += p.get("text_hinweise", []) + _lektorat_fragen(p.get("lektorat_fakten", []), urteile, neu)
     hinweise += [h for h in _regelbefunde(ctx, story, neu) if h not in hinweise]  # am endgültigen Text gemessen
     return [("bild", _weiter(p, hinweise=hinweise))]
+
+
+def heikel_hinweis(heikel: str, grund: str) -> list[str]:
+    if heikel == "nein":
+        return []
+    thema = " ".join(grund.split())[:100]
+    if heikel != "ja":
+        return [f"Zweite KI ist nicht sicher, ob das Thema heikel ist{f' ({thema})' if thema else ''}: bitte selbst lesen"]
+    return [f"Sensibles Thema ({thema or 'laut zweiter KI'}): vor der Freigabe eine zweite Person lesen lassen"]
 
 
 def _lektorat_fragen(fragen: list[dict], urteile: list, felder: dict) -> list[str]:
@@ -771,8 +817,10 @@ def _entwurf_eintragen(ctx: Kontext, story: dict, felder: dict, payload: dict, *
     primaer = docs[0] if docs else None
     weitere = weitere_quellen(docs)
     if story.get("sensibel"):
-        hinweise = ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"] + \
-            [h for h in hinweise if not h.startswith("Sensibles Thema")]
+        # der genauere Hinweis der zweiten KI steht vorn und gilt vor dem allgemeinen
+        eigene = [h for h in hinweise if h.startswith("Sensibles Thema")]
+        hinweise = (eigene[:1] or ["Sensibles Thema: vor der Freigabe eine zweite Person lesen lassen"]) + \
+            [h for h in hinweise if h not in eigene]
     if typ == "event" and fakten is None:
         # Ende, Veranstalter, Eintritt, Land aus dem Beitrag nur nach Prüfung gegen die Belege; die strukturierten
         # Daten der Quelle (Scan) bleiben die Grundlage (Übergabe 6, 6e a)
@@ -994,7 +1042,10 @@ def job_ausfuehren(ctx: Kontext, job: dict) -> str:
         store.event("budget", story=job["story_id"], schritt=job["schritt"], grund=str(exc))
         return "wartet_budget"
     except stoerung.ApiStoerung as exc:  # Konto oder Anbieter: der Job wartet mit, ohne einen Versuch zu verlieren
-        jobs.api_pause(store, job["id"], str(exc), exc.bis, worker=job.get("worker"))
+        bis = exc.bis
+        if bis and exc.art == "ueberlast":
+            bis = (datetime.fromisoformat(bis) + timedelta(seconds=stoerung.VORTRITT)).isoformat(timespec="seconds")
+        jobs.api_pause(store, job["id"], str(exc), bis, worker=job.get("worker"))
         return "api_pause"
     except OhneErgebnis as exc:
         if exc.status != "abgelehnt" or not story_jetzt:

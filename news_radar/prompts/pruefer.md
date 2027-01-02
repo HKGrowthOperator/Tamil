@@ -34,3 +34,16 @@ Prüfe genau die Sätze in `<saetze>` (Titel, Teaser, Haupttext ohne Quellenzeil
 
 Gib jeden Satz wörtlich so zurück, wie er in `<saetze>` steht, mit seiner `nr`. Sei streng bei
 Zahlen, Daten, Namen und Zitaten. `gesamt`: ein Satz zum Gesamteindruck.
+
+`heikel`: Muss ein Mensch diesen Beitrag lesen, bevor er erscheint? Urteile nach dem Thema, nicht nach einzelnen
+Wörtern, und auch dann, wenn jeder Satz belegt ist. `heikel_grund` nennt bei `ja` und `unklar` das Thema in wenigen
+Wörtern („Todesfall“, „Vorwurf gegen eine Person“), bei `nein` bleibt es leer.
+
+- `ja`: Tod, Trauer, Nachruf, Unfall, Verletzung, vermisste Menschen · Straftat, Polizei, Zoll, Gericht, Streit vor
+  Ämtern · Vorwurf, Kritik oder Nachteil für eine erkennbare Person, einen Verein, Tempel oder Betrieb · Politik:
+  Parteien, Kandidaturen, Regierungen, Demonstrationen · Krieg in Sri Lanka, LTTE, Tamil Eelam, Gedenken, Spenden dafür ·
+  Asyl, Abschiebung, Aufenthalt · Krankheit, Heilmittel, Rückruf, Warnung, seelische Not · Gewalt, Missbrauch,
+  Diskriminierung, Mobbing · Kinder in einer schwierigen Lage · Katastrophen · Streit um Religion oder Kaste.
+- `nein`: Fest, Konzert, Kinostart, Sport, Essen, Kurs, Eröffnung, Auszeichnung, Vereinsleben ohne einen dieser Punkte.
+  Die Handlung eines Spielfilms macht einen Kinobeitrag nicht heikel, ein Vorwurf gegen den Schauspieler schon.
+- `unklar`: wenn du schwankst. Das kostet nur einen Blick; ein falsches `nein` steht auf der Website.
