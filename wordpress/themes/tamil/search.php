@@ -64,6 +64,7 @@ $tamil_seiten = array_merge(
 				<?php endforeach; ?>
 			</p>
 		<?php endif; ?>
+		<?php echo tamil_film_hinweis_zu( get_search_query( false ) ) . tamil_fest_hinweis_zu( get_search_query( false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_film_zeilen() und tamil_fest_hinweis_zu() ?>
 	</header>
 
 	<?php if ( $tamil_ids ) : ?>

@@ -91,11 +91,13 @@ function tamil_film_kritik( int $post_id ): ?array {
 }
 
 /**
- * Zeilen unter dem Titel: wo der Film läuft und unsere Kritik; leer, wenn es nichts davon gibt.
+ * Zeilen „Läuft in … Kinos“ und „Unsere Wertung“.
+ *
+ * @param array<string,mixed>                                       $f Eintrag aus tamil_kino_filme() oder leer.
+ * @param array{id:int,note:string,wort:string,satz:string}|null $k Kritik.
  */
-function tamil_film_hinweis( int $post_id ): string {
+function tamil_film_zeilen( array $f, ?array $k ): string {
 	$zeilen = array();
-	$f      = tamil_film_laeuft( $post_id );
 	if ( $f ) {
 		/* translators: 1: Film, 2: Zahl der Kinos */
 		$satz  = _n( '„%1$s“ läuft in %2$d Kino.', '„%1$s“ läuft in %2$d Kinos.', $f['kinos'], 'tamil' );
@@ -107,8 +109,7 @@ function tamil_film_hinweis( int $post_id ): string {
 		$tag      = '' !== $start ? (string) wp_date( 'j. F', (int) ( new DateTimeImmutable( $start . ' 12:00', wp_timezone() ) )->getTimestamp() ) : '';
 		$zeilen[] = array( sprintf( $satz, $f['film'], $f['kinos'], $tag ), $f['link'], __( 'Spielorte und Zeiten', 'tamil' ) );
 	}
-	$k = tamil_film_kritik( $post_id );
-	if ( $k && $k['id'] !== $post_id ) {
+	if ( $k ) {
 		/* translators: %s: Note */
 		$zeilen[] = array( sprintf( __( 'Unsere Wertung: %s von 10.', 'tamil' ), $k['note'] ), (string) get_permalink( $k['id'] ), __( 'Zur Kritik', 'tamil' ) );
 	}
@@ -117,4 +118,28 @@ function tamil_film_hinweis( int $post_id ): string {
 		$html .= '<p class="artikel__vorbei"><strong>' . tamil_text( $satz ) . '</strong> <a href="' . esc_url( $url ) . '">' . esc_html( $link ) . '</a></p>';
 	}
 	return $html;
+}
+
+/**
+ * Zeilen unter dem Titel eines Beitrags; leer, wenn es nichts davon gibt.
+ */
+function tamil_film_hinweis( int $post_id ): string {
+	$k = tamil_film_kritik( $post_id );
+	return tamil_film_zeilen( tamil_film_laeuft( $post_id ), $k && $k['id'] !== $post_id ? $k : null );
+}
+
+/**
+ * Dieselben Zeilen zu einem Namen, für Schlagwort- und Suchseiten („Jailer 2“); leer, wenn kein Film so heißt.
+ */
+function tamil_film_hinweis_zu( string $name ): string {
+	$film = tamil_film_norm( $name );
+	if ( strlen( $film ) < 2 ) {
+		return '';
+	}
+	foreach ( tamil_kino_filme( 20 ) as $f ) {
+		if ( tamil_film_norm( $f['film'] ) === $film ) {
+			return tamil_film_zeilen( $f, tamil_film_kritik( (int) $f['post'] ) );
+		}
+	}
+	return '';
 }

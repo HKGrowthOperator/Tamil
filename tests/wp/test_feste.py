@@ -60,3 +60,8 @@ def test_nahes_fest_im_wochenueberblick_und_als_verweis(wp_cli):
         echo wp_json_encode( array( tamil_site_woche_text( tamil_site_woche() ), tamil_fest_verweis() ) );"""))
     assert "*Tamilische Feste*" in r[0] and ": Qf Nahfest" in r[0] and "/feste/" in r[0]
     assert "in 2 Tagen" in r[1] and "/feste/" in r[1]
+
+
+def test_suche_nach_einem_fest_nennt_den_tag(wp_cli):
+    r = json.loads(wp_cli("$a = array(); foreach ( array( 'pongal', 'Wann ist Deepavali 2027?', 'Ganesha Tempel', 'Fest', 'ist' ) as $n ) { $a[] = wp_strip_all_tags( tamil_fest_hinweis_zu( $n ) ); } echo wp_json_encode( $a );"))
+    assert r[0].startswith("Thai Pongal: ") and r[1].startswith("Deepavali: ") and r[2:] == ["", "", ""]

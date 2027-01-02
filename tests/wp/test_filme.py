@@ -3,6 +3,7 @@
 import json
 
 import pytest
+import requests
 
 
 @pytest.fixture
@@ -37,3 +38,14 @@ def test_steht_im_artikel_und_vorn_in_weiterlesen(wp, wp_cli, film):
 def test_wertung_auf_der_karte_im_kinoprogramm(wp_cli, film):
     html = wp_cli(f"echo tamil_grafik_kino( tamil_kino_film( {film['liste']} ) );")
     assert '<span class="meta__rubrik">Kritik: 8,5 von 10</span>' in html
+
+
+def test_schlagwort_und_suche_zeigen_spielorte_und_wertung(wp, wp_cli, film):
+    tag = json.loads(wp_cli(f"wp_set_post_tags( {film['news']}, array( 'Qwfilm 7' ) ); $t = get_term_by( 'name', 'Qwfilm 7', 'post_tag' ); echo wp_json_encode( array( $t->term_id, get_term_link( $t ) ) );"))
+    try:
+        for html in (requests.get(tag[1], timeout=30).text, wp.get("/?s=qwfilm+7").text):
+            kopf = html.split("seitenkopf__titel")[1].split("</header>")[0]
+            assert "läuft ab" in kopf and "Unsere Wertung: 8,5 von 10." in kopf
+        assert "Spielorte" not in wp.get("/?s=qwfilm").text, "nur der ganze Filmtitel zählt"
+    finally:
+        wp_cli(f"wp_delete_term( {tag[0]}, 'post_tag' );")

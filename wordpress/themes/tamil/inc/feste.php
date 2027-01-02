@@ -28,6 +28,26 @@ function tamil_fest_bald( string $tag ): string {
 }
 
 /**
+ * Zeile für Suche und Schlagwort: wann das gesuchte Fest ist („Pongal“, „wann ist Deepavali 2027“); leer, wenn kein Fest
+ * so heißt.
+ */
+function tamil_fest_hinweis_zu( string $name ): string {
+	$wort = trim( (string) preg_replace( '/\b(?:wann|ist|war|das|fest|datum|20\d\d)\b|[?„“"]|\s+(?=\s)/iu', '', $name ) );
+	if ( mb_strlen( $wort ) < 5 ) {
+		return '';
+	}
+	foreach ( tamil_feste() as $tag => $f ) {
+		foreach ( array_merge( array( $f['name'] ), $f['worte'] ) as $w ) {
+			if ( mb_strtolower( $w ) === mb_strtolower( $wort ) ) {
+				$datum = (string) wp_date( 'l, j. F Y', (int) ( new DateTimeImmutable( $tag . ' 12:00', wp_timezone() ) )->getTimestamp() );
+				return '<p class="artikel__vorbei"><strong>' . tamil_text( $f['name'] . ': ' . $datum ) . '</strong> <a href="' . esc_url( tamil_eigene_url( 'feste' ) ) . '">' . esc_html__( 'Alle Feste', 'tamil' ) . '</a></p>';
+			}
+		}
+	}
+	return '';
+}
+
+/**
  * Textlink auf das nächste Fest, wenn es in höchstens zwei Wochen ist („Thai Pongal am 15. Januar, in 14 Tagen“).
  */
 function tamil_fest_verweis(): string {

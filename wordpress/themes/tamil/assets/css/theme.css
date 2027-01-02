@@ -488,6 +488,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .r43 { aspect-ratio: 4 / 3; }
 .r83 { aspect-ratio: 8 / 3; }
 .rahmen img.bild--breit { object-position: 50% 50%; }
+.anr:has(> .rahmen > img.bild--breit) { --verlauf: var(--verlauf-dunkel); --verlauf-kurz: var(--verlauf-dunkel-kurz); --verlauf-karte: var(--verlauf-karte-dunkel); } /* Banner tragen oft eigene Schrift: unter dem Titel dunkler */
 /* Symbolbild (Pool oder redaktionell gekennzeichnet): Schild oben rechts im Rahmen; in kleinen Rahmen (unter 150 px)
    nur „S“, der volle Hinweis steht im Alternativtext, in der Bildunterschrift und im Fuß */
 .rahmen:has(> .symbolbild), .artikel__figur:has(> .symbolbild) { container-type: inline-size; }
@@ -1121,6 +1122,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .artikel__note-wort { font-weight: 600; }
 .artikel__note-wort::before { content: ""; display: inline-block; width: 1px; height: 0.8em; margin: 0 10px 0 2px; background: var(--rot); }
 .artikel__vorbei { padding: 12px 0; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.seitenkopf .artikel__vorbei { padding: 8px 0 0; border: 0; }
 .artikel__vorbei strong { font-weight: 600; }
 .artikel__vorbei a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .artikel__teilen {
