@@ -35,12 +35,17 @@ if ( 'kino' === $tamil_slug && 1 === $tamil_paged && function_exists( 'tamil_sit
 
 $tamil_lead  = 0;
 $tamil_seite = array();
+$tamil_neu   = true;
 if ( 1 === $tamil_paged && $tamil_ids ) {
 	$tamil_mit_bild = tamil_oben_zeigbar( $tamil_ids );
 	$tamil_lead     = (int) ( $tamil_mit_bild[0] ?? $tamil_ids[0] );
 	$tamil_rest     = array_values( array_diff( $tamil_ids, array( $tamil_lead ) ) );
 	$tamil_seite    = array_slice( $tamil_rest, 0, 2 );
 	$tamil_ids      = array_values( array_diff( $tamil_rest, $tamil_seite ) );
+	// „Neu“ steht nur darüber, wenn alle gezeigten Beiträge aus dem letzten Jahr sind.
+	foreach ( array_merge( array( $tamil_lead ), $tamil_seite ) as $tamil_id ) {
+		$tamil_neu = $tamil_neu && (int) get_post_time( 'U', true, $tamil_id ) > time() - YEAR_IN_SECONDS;
+	}
 }
 ?>
 <div class="innen">
@@ -55,7 +60,7 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 
 	<?php if ( $tamil_lead ) : ?>
 		<section class="buehne buehne--<?php echo count( $tamil_seite ); ?>" aria-labelledby="t-neu">
-			<h2 class="block-titel" id="t-neu"><?php echo esc_html( (int) get_post_time( 'U', true, $tamil_lead ) > time() - YEAR_IN_SECONDS ? __( 'Neu in der Rubrik', 'tamil' ) : ( 'kueche' === $tamil_slug ? __( 'Aus der Küche', 'tamil' ) : __( 'Aus dieser Rubrik', 'tamil' ) ) ); ?></h2>
+			<h2 class="block-titel" id="t-neu"><?php echo esc_html( $tamil_neu ? __( 'Neu in der Rubrik', 'tamil' ) : ( 'kueche' === $tamil_slug ? __( 'Aus der Küche', 'tamil' ) : __( 'Aus dieser Rubrik', 'tamil' ) ) ); ?></h2>
 			<?php
 			echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
 				$tamil_lead,
