@@ -20,6 +20,13 @@ def test_redaktion_ergaenzt_tage(wp_cli):
     assert "Erntefest" in r["2028-01-15"]["text"] and r["2028-03-01"] == {"name": "Eigenes Fest", "worte": ["Eigenes Fest"], "text": ""}
 
 
+def test_redaktion_berichtigt_einen_tag(wp_cli):
+    """Derselbe Name im selben Jahr ersetzt den Tag ab Werk, sonst stünde das Fest zweimal da."""
+    r = json.loads(wp_cli("""add_filter( 'theme_mod_tamil_feste', static fn() => "2027-10-29 | Deepavali\n2028-10-17 | Deepavali" );
+        echo wp_json_encode( array_keys( array_filter( tamil_site_feste( '2027-01-01' ), static fn( $f ) => 'Deepavali' === $f['name'] ) ) );"""))
+    assert r == ["2027-10-29", "2028-10-17"]
+
+
 def test_seite(wp, wp_cli):
     da = json.loads(wp_cli("echo wp_json_encode( array_column( tamil_feste(), 'name' ) );"))
     r = requests.get(wp.url + "/feste/", timeout=60)

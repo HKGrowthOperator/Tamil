@@ -5,6 +5,7 @@
  *
  * Die Tage 2027 stammen aus der Feiertagsliste des Bundesstaats Tamil Nadu (Bericht DT Next). Neue Jahre trägt die
  * Redaktion im Customizer ein (Tamil.de → Allgemein → „Tamilische Feste“), eine Zeile je Fest: „2028-01-15 | Thai Pongal“.
+ * Derselbe Name im selben Jahr berichtigt den Tag.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -43,7 +44,12 @@ function tamil_site_feste( string $ab ): array {
 	$tage = TAMIL_SITE_FESTE;
 	foreach ( (array) preg_split( '/\R/', (string) get_theme_mod( 'tamil_feste', '' ) ) as $zeile ) {
 		if ( preg_match( '/^\s*(\d{4})-(\d{2})-(\d{2})\s*\|\s*([^|]+?)\s*$/u', (string) $zeile, $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) {
-			$tage[ $m[1] . '-' . $m[2] . '-' . $m[3] ] = sanitize_text_field( $m[4] );
+			$name = sanitize_text_field( $m[4] );
+			$jahr = $m[1];
+			// Ein Eintrag der Redaktion ersetzt den Tag ab Werk: dasselbe Fest steht je Jahr nur einmal
+			$tage = array_filter( $tage, static fn( string $n, string $tag ): bool => $n !== $name || ! str_starts_with( $tag, $jahr ), ARRAY_FILTER_USE_BOTH );
+
+			$tage[ $jahr . '-' . $m[2] . '-' . $m[3] ] = $name;
 		}
 	}
 	ksort( $tage );
