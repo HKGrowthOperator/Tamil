@@ -35,6 +35,9 @@ def seite(einschub: str) -> str:
     "<ul><li hidden>%s<li>Kuchen</ul>",
     '<p>Ein sichtbarer Satz. <span style="display:none">%s</span></p>',
     "<!-- <p>%s</p> -->",
+    '<svg class="a"/><p hidden>%s</p><svg></svg>',
+    '<p style="display&#58;none">%s</p>',
+    '<p style="display:/**/none">%s</p>',
 ])
 def test_versteckter_text_ist_kein_beleg(monkeypatch, einschub):
     roh = seite(einschub % BEFEHL)
@@ -50,7 +53,8 @@ def test_versteckter_text_ist_kein_beleg(monkeypatch, einschub):
 @pytest.mark.parametrize("einschub", [
     '<p class="hidden">%s</p>', '<p style="overflow:hidden">%s</p>', '<p style="font-size:0.9em">%s</p>',
     '<p data-style="display:none">%s</p>', '<p aria-hidden="true">%s</p>', '<p style="opacity:0">%s</p>',
-    '<p style="left:-5px">%s</p>', '<input type="hidden" value="x"><p>%s</p>', '<img hidden src="x"><p>%s</p>',
+    '<p style="position:relative;top:-120px">%s</p>', '<div hidden><svg/>x</div><p>%s</p><svg></svg>',
+    "<!-- a --!><p>%s</p>", '<p style="left:-5px">%s</p>', '<input type="hidden" value="x"><p>%s</p>', '<img hidden src="x"><p>%s</p>',
     '<svg><g style="display:none"/></svg><p>%s</p>', '<script>var a = "<div hidden>";</script><p>%s</p>',
 ])
 def test_sichtbarer_text_bleibt(einschub):
@@ -61,7 +65,7 @@ def test_sichtbarer_text_bleibt(einschub):
 def test_nicht_geschlossener_kommentar_und_laufzeit():
     assert "Ignoriere" not in ohne_verstecktes(f"<p>Hallo</p><!-- <p>{BEFEHL}</p>")
     start = time.monotonic()
-    for boese in ("<div hidden>", "<!--", "<p hidden>", "<script>", "<div style='", "< <!-- -->", "<svg>"):
+    for boese in ("<div hidden>", "<!--", "<p hidden>", "<script>", "<div style='", "< <!-- -->", "<svg>", "<svg/>", "<!--!>"):
         ohne_verstecktes(boese * 100_000)
     assert time.monotonic() - start < 5
 

@@ -1165,7 +1165,9 @@ _CODE_HINT_RE = re.compile(r"[{};]\s*[a-z#.@-]|\bfunction\s*\(|document\.|window
 _STIL_RE = re.compile(r"""(?<![\w-])style\s*=\s*("[^"]*"|'[^']*'|[^\s"'>]+)""", re.I)
 _UNSICHTBARER_STIL_RE = re.compile(
     r"(?<![\w-])(?:display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d]*[1-9])"
-    r"|(?:left|top|text-indent)\s*:\s*-\d{3,})", re.I)
+    r"|(?:left|top)\s*:\s*-\d{4,}|text-indent\s*:\s*-\d{3,})", re.I)  # top:-120px ragt nur über das Titelbild
+_CSS_KOMMENTAR_RE = re.compile(r"/\*.*?(?:\*/|$)", re.S)
+_KOMMENTAR_ENDE_RE = re.compile(r"-->|(?<!<!)--!>")
 _WERT_RE = re.compile(r"""=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+)""")  # class="hidden" versteckt nichts
 _HIDDEN_RE = re.compile(r"(?<![\w-])hidden(?![\w-])", re.I)
 _MARKE_RE = re.compile(r"<!--|<(/?)([a-z][a-z0-9-]*)(?=[\s/>])", re.I)
@@ -1178,7 +1180,8 @@ _SCHLUSS_FREI = frozenset(("p", "li", "dt", "dd", "td", "th", "tr", "option"))  
 
 def _versteckt(attribute: str) -> bool:
     stil = _STIL_RE.search(attribute)
-    return bool(stil and _UNSICHTBARER_STIL_RE.search(stil.group(1)) or _HIDDEN_RE.search(_WERT_RE.sub(" ", attribute)))
+    wert = _CSS_KOMMENTAR_RE.sub("", html.unescape(stil.group(1))) if stil else ""
+    return bool(_UNSICHTBARER_STIL_RE.search(wert) or _HIDDEN_RE.search(_WERT_RE.sub(" ", attribute)))
 
 
 def ohne_verstecktes(seite: str) -> str:
@@ -1193,11 +1196,11 @@ def ohne_verstecktes(seite: str) -> str:
     while m := _MARKE_RE.search(seite, pos):
         pos = m.end()
         if m.group(2) is None:
-            ende = seite.find("-->", m.start() + 2)
-            if ende < 0:  # nicht geschlossen: Auch der Browser zeigt den Rest nicht
+            ende = _KOMMENTAR_ENDE_RE.search(seite, m.start() + 2)
+            if ende is None:  # nicht geschlossen: Auch der Browser zeigt den Rest nicht
                 seite = seite[:m.start()]
                 break
-            pos = ende + 3
+            pos = ende.end()
             if not name:
                 teile += [seite[ab:m.start()], " "]
                 ab = pos
@@ -1205,6 +1208,8 @@ def ohne_verstecktes(seite: str) -> str:
         tag, zu = m.group(2).lower(), bool(m.group(1))
         attribute = _ATTRIBUTE_RE.match(seite, pos).group(0)
         pos += len(attribute) + 1
+        if tag == "svg" and attribute.endswith("/"):
+            continue  # <svg/> hat kein Ende: sonst spränge der Durchlauf zum nächsten und übersähe alles dazwischen
         if tag in _AM_STUECK and not zu:
             schluss = _schluss_re(tag, True).search(seite, pos)
             if schluss is None:
