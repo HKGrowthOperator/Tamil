@@ -347,7 +347,7 @@ function tamil_site_suche_vorschlag( string $anfrage ): string {
 	$neu    = false;
 	foreach ( $eigene as $i => $wort ) {
 		$norm = tamil_site_suche_norm( $wort );
-		if ( ! preg_match( '/^[a-z0-9]{4,40}$/', $norm ) || tamil_site_suche_ids( array( array( tamil_site_suche_stamm( $norm ) ) ) ) ) {
+		if ( ! preg_match( '/^(?=.*[a-z])[a-z0-9]{4,40}$/', $norm ) || tamil_site_suche_ids( array( array( tamil_site_suche_stamm( $norm ) ) ) ) ) {
 			continue;
 		}
 		if ( null === $schatz ) {
@@ -368,6 +368,9 @@ function tamil_site_suche_vorschlag( string $anfrage ): string {
 					$schatz[ $schluessel ] = array( $schatz[ $schluessel ][0] ?? $original, ( $schatz[ $schluessel ][1] ?? 0 ) + 1 );
 				}
 			}
+		}
+		if ( isset( $schatz[ $norm ] ) ) {
+			continue; // richtig geschrieben, nur ohne Beitrag
 		}
 		$beste  = '';
 		$abst   = strlen( $norm ) < 7 ? 1 : 2;
