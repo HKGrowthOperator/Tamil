@@ -169,6 +169,18 @@ function tamil_ohne_adressen( string $text ): string {
 }
 
 /**
+ * Ist der Beitrag älter als ein Jahr, sodass der Artikel sein Alter nennt? Über die Suche kommen Leser auf alte
+ * Meldungen („Sri Lanka schafft Visum ab“) und lesen sie als neu. Nicht bei Rezepten, Kritiken, bei „Zeitlos“ (Feld im Beitrag) und
+ * wenn die Redaktion den Beitrag im letzten Jahr aktualisiert hat.
+ */
+function tamil_beitrag_alt( int $post_id ): bool {
+	$grenze = time() - YEAR_IN_SECONDS;
+	$neu    = function_exists( 'tamil_site_aktualisiert' ) ? (int) tamil_site_aktualisiert( $post_id ) : 0;
+	$kritik = function_exists( 'tamil_site_kritik' ) && tamil_site_kritik( $post_id );
+	return ! $kritik && (int) get_post_time( 'U', true, $post_id ) < $grenze && $neu < $grenze && ! has_category( 'kueche', $post_id ) && '1' !== (string) get_post_meta( $post_id, 'zeitlos', true );
+}
+
+/**
  * Vorspann im Artikel: Meta „standfirst“, sonst der eigene Textauszug, sonst die ersten ganzen Sätze des Texts
  * (höchstens zwei und etwa 260 Zeichen), damit kein Satz mitten im Wort endet.
  */
@@ -250,14 +262,15 @@ function tamil_anzeige( string $platz ): void {
  * Abstand (kein Bereich im Bereich, axe landmark-complementary-is-top-level).
  *
  * @param string $klasse Klasse des umgebenden Elements („innen anzeige-zwischen“ oder ein Rasterbereich).
+ * @param string $davor  Werbeplatz, der unmittelbar darüber steht (dann keine zweite Eigenanzeige).
  */
-function tamil_leaderboard( string $klasse = 'innen anzeige-zwischen' ): bool {
+function tamil_leaderboard( string $klasse = 'innen anzeige-zwischen', string $davor = '' ): bool {
 	static $gezeigt = false;
 	if ( $gezeigt || ! function_exists( 'tamil_site_anzeige' ) ) {
 		return false;
 	}
 	$gezeigt = true;
-	$html    = tamil_site_anzeige( 'leaderboard', false );
+	$html    = tamil_site_anzeige( 'leaderboard', false, $davor );
 	if ( '' !== $html ) {
 		echo '<div class="' . esc_attr( $klasse ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Werbeplatz aus dem Plugin, dort escapt
 	}
@@ -317,10 +330,10 @@ function tamil_folgen_icons( string $ort = '' ): void {
 	if ( ! $links ) {
 		return;
 	}
-	printf( '<ul class="folgen%s" aria-label="%s">', '' !== $ort ? ' ' . esc_attr( $ort ) : '', esc_attr__( 'tamil.de folgen', 'tamil' ) );
+	printf( '<ul class="folgen%s" aria-label="%s">', '' !== $ort ? ' ' . esc_attr( $ort ) : '', esc_attr__( 'Tamil.de folgen', 'tamil' ) );
 	foreach ( $links as $link ) {
 		/* translators: %s: Name des Netzwerks, z. B. Instagram */
-		$name = sprintf( __( 'tamil.de auf %s', 'tamil' ), 'whatsapp' === $link['icon'] ? 'WhatsApp' : $link['name'] );
+		$name = sprintf( __( 'Tamil.de auf %s', 'tamil' ), 'whatsapp' === $link['icon'] ? 'WhatsApp' : $link['name'] );
 		printf(
 			'<li><a href="%1$s" target="_blank" rel="noopener" aria-label="%2$s" title="%2$s" data-netz="%3$s">%4$s</a></li>',
 			esc_url( $link['url'] ),
@@ -337,6 +350,9 @@ function tamil_folgen_icons( string $ort = '' ): void {
  */
 function tamil_whatsapp_link( string $text = '' ): string {
 	$nummer = preg_replace( '/\D+/', '', tamil_opt( 'whatsapp' ) );
+	if ( '491701234567' === $nummer ) { // Beispielnummer aus den Testdaten: Sie könnte jemandem gehören, also nie verlinken
+		return '';
+	}
 	if ( ! $nummer ) {
 		return '';
 	}
@@ -377,12 +393,12 @@ function tamil_termin_text( string $datum, string $ende = '' ): string {
 		return $datum;
 	}
 	$mit_zeit = strlen( $datum ) > 10 && '00:00' !== $start->format( 'H:i' );
-	$text     = wp_date( 'D, j. F Y', $start->getTimestamp() ) . ( $mit_zeit ? ', ' . $start->format( 'H:i' ) . ' Uhr' : '' );
+	$text     = wp_date( 'D, j. F Y', $start->getTimestamp() ) . ( $mit_zeit ? ', ' . $start->format( 'H:i' ) . "\u{00A0}Uhr" : '' );
 	$bis      = '' !== $ende ? date_create_immutable( $ende, wp_timezone() ) : false;
 	if ( $bis && $bis->format( 'Y-m-d' ) > $start->format( 'Y-m-d' ) ) { // ein Ende vor dem Beginn ist ein Datenfehler und wird nicht ausgegeben
 		$text = wp_date( 'j. F', $start->getTimestamp() ) . ' bis ' . wp_date( 'j. F Y', $bis->getTimestamp() );
 	} elseif ( $bis && $mit_zeit && strlen( $ende ) > 10 && $bis > $start && $bis->format( 'Y-m-d' ) === $start->format( 'Y-m-d' ) ) {
-		$text = wp_date( 'D, j. F Y', $start->getTimestamp() ) . ', ' . $start->format( 'H:i' ) . ' bis ' . $bis->format( 'H:i' ) . ' Uhr';
+		$text = wp_date( 'D, j. F Y', $start->getTimestamp() ) . ', ' . $start->format( 'H:i' ) . ' bis ' . $bis->format( 'H:i' ) . "\u{00A0}Uhr";
 	}
 	return str_replace( '.,', ',', $text );
 }

@@ -209,6 +209,7 @@ function tamil_site_daten_angaben(): array {
 		__( 'Beim Lesen', 'tamil-site' )    => array(
 			__( 'Schriften, Bilder und Skripte kommen vom eigenen Server. Beim Öffnen einer Seite wird kein fremder Dienst geladen und kein Cookie gesetzt.', 'tamil-site' ),
 			__( 'Ausnahme: Trägt die Redaktion unter Werbung fertigen Code eines anderen Anbieters ein, lädt dieser Code von dort. Dann gehört der Anbieter in den Text.', 'tamil-site' ),
+			__( 'Gemerkte Artikel („Merken“, Seite /gemerkt/) bleiben im Browser (localStorage „tamil_gemerkt“) und gehen nicht an den Server.', 'tamil-site' ),
 			__( 'Die Auswahl einer Stadt auf der Startseite bleibt im Browser (localStorage „tamil_stadt“) und geht nicht an den Server.', 'tamil-site' ),
 			__( 'Die Knöpfe zum Teilen (WhatsApp, Facebook und andere) sind einfache Links. Daten gehen erst nach dem Klick an den Anbieter.', 'tamil-site' ),
 			__( 'Der Webserver kann Zugriffe mit IP-Adresse protokollieren. Wie lange, legt der Betreiber des Servers fest; bitte dort erfragen.', 'tamil-site' ),

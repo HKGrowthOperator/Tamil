@@ -29,6 +29,12 @@ const TAMIL_HERO_MIN_BREITE = 960;
  */
 const TAMIL_START_LISTE = 6;
 
+/** Beiträge mit dem Haken „Aus dem Archiv“. */
+const TAMIL_ARCHIV_WAHL = array(
+	'meta_key'   => 'archiv', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- alle zehn Minuten einmal
+	'meta_value' => '1', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- wie oben
+);
+
 /**
  * So viele Tage bleibt ein Cover ohne eigenes Enddatum höchstens stehen (gesetzt oder markiert).
  */
@@ -89,6 +95,47 @@ function tamil_cache_fuellen( array $ids ): void {
 function tamil_ids_mit_bild( array $args, array $ohne = array(), int $anzahl = 0 ): array {
 	$ids = array_values( array_filter( tamil_ids( $args, $ohne ), 'tamil_bild_zeigbar' ) );
 	return $anzahl ? array_slice( $ids, 0, $anzahl ) : $ids;
+}
+
+/**
+ * Frisch ist ein Beitrag bis zu diesem Alter: Dann geht er oben auch mit Symbolbild einem älteren mit Foto vor.
+ */
+const TAMIL_FRISCH_TAGE = 14;
+
+/** Mit so vielen frischen Beiträgen mit Foto (Hero und Top-Meldungen) braucht es oben keine Symbolbilder. */
+const TAMIL_FRISCH_FOTOS = 8;
+
+function tamil_frisch( int $post_id ): bool {
+	return (int) get_post_time( 'U', true, $post_id ) > time() - TAMIL_FRISCH_TAGE * DAY_IN_SECONDS;
+}
+
+/**
+ * Was oben stehen darf: Beiträge mit eigenem Bild, dazu frische mit Symbolbild, solange es zu wenige frische mit Foto
+ * gibt. Der Radar liefert oft kein Foto; ohne diese Regel stünde wochenlang Altes oben.
+ *
+ * @param int[] $ids Beiträge, neueste zuerst.
+ * @return int[]
+ */
+function tamil_oben_zeigbar( array $ids ): array {
+	$fotos = array_filter( $ids, 'tamil_bild_zeigbar' );
+	return array_values( count( array_filter( $fotos, 'tamil_frisch' ) ) >= TAMIL_FRISCH_FOTOS ? $fotos : array_filter( $ids, static fn( $id ): bool => tamil_bild_zeigbar( (int) $id ) || tamil_frisch( (int) $id ) ) );
+}
+
+/**
+ * Reihenfolge für den Hero: frische Fotos, dann höchstens zwei frische Beiträge mit Symbolbild. Ältere Fotos
+ * füllen dann nur noch bis zum dritten Platz auf; ohne etwas Frisches bleiben sie alle.
+ *
+ * @param int[] $ids  Beiträge, neueste zuerst.
+ * @param int[] $vorn Was schon im Hero steht; es zählt mit.
+ * @return int[]
+ */
+function tamil_hero_folge( array $ids, array $vorn = array() ): array {
+	$fotos = array_filter( $ids, 'tamil_hero_tauglich' );
+	$neu   = array_filter( $fotos, 'tamil_frisch' );
+	$alt   = array_diff( $fotos, $neu );
+	$neu   = array_merge( $neu, array_slice( array_filter( $ids, static fn( $id ): bool => tamil_frisch( (int) $id ) && ! tamil_bild_zeigbar( (int) $id ) ), 0, 2 ) );
+	$da    = count( $neu ) + count( $vorn );
+	return array_merge( $neu, $neu || array_filter( $vorn, 'tamil_frisch' ) ? array_slice( $alt, 0, max( 0, 3 - $da ) ) : $alt );
 }
 
 /**
@@ -210,6 +257,15 @@ function tamil_beitrag_vorbei( int $id ): bool {
 }
 
 /**
+ * Wurde der Beitrag vor dem Termin geschrieben, und ist der Termin vorbei? Ein Bericht vom Tag danach ist keine
+ * Ankündigung mehr, auch wenn das Feld „Termin“ ausgefüllt ist.
+ */
+function tamil_ankuendigung_vorbei( int $id ): bool {
+	$tag = substr( (string) get_post_meta( $id, 'event_ende', true ) ?: (string) get_post_meta( $id, 'event_datum', true ), 0, 10 ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- leeres Ende: Beginn zählt
+	return ( '' === $tag || get_the_date( 'Y-m-d', $id ) <= $tag ) && tamil_beitrag_vorbei( $id );
+}
+
+/**
  * Vergangene Ankündigungen hinter alles andere stellen, sonst bleibt die Reihenfolge. Sie fallen nicht weg, damit eine
  * Seite mit wenigen Beiträgen keine Lücken bekommt.
  *
@@ -222,20 +278,81 @@ function tamil_vorbei_ans_ende( array $ids ): array {
 }
 
 /**
+ * Gesetzte Beiträge auf ihren Plätzen lassen und die Lücken der Reihe nach füllen. Reicht der Nachschub nicht, rücken
+ * die übrigen auf (keine leeren Plätze).
+ *
+ * @param array<int,int> $fest  Platz => Beitrag.
+ * @param int[]          $rest  Nachschub, das Erste zuerst.
+ * @param int            $zahl  Zahl der Plätze.
+ * @return int[]
+ */
+function tamil_plaetze_fuellen( array $fest, array $rest, int $zahl ): array {
+	$rest = array_values( $rest );
+	$aus  = array();
+	for ( $i = 0; $i < $zahl; $i++ ) {
+		$aus[] = (int) ( $fest[ $i ] ?? array_shift( $rest ) );
+	}
+	return array_values( array_filter( $aus ) );
+}
+
+/**
+ * Das erste Foto, das groß genug für ein großes Feld ist, nach vorn; ein kleines Logo-Bild rückt nach hinten. Ein
+ * altes Foto überholt dabei keinen frischen Beitrag.
+ *
+ * @param int[] $ids Beiträge.
+ * @return int[]
+ */
+function tamil_grosses_foto_vorn( array $ids ): array {
+	foreach ( $ids as $id ) {
+		if ( tamil_hero_tauglich( (int) $id ) && ( tamil_frisch( (int) $id ) || ! array_filter( $ids, 'tamil_frisch' ) ) ) {
+			return array_merge( array( (int) $id ), array_values( array_diff( $ids, array( $id ) ) ) );
+		}
+	}
+	return array_values( $ids );
+}
+
+/**
+ * Reihenfolge der Top-Meldungen und der Reihe darunter: die ersten drei stehen im Raster, davon die erste im großen Feld.
+ *
+ * @param array<string,mixed> $a Ergebnis von tamil_start_auswahl().
+ * @return int[]
+ */
+function tamil_start_top( array $a ): array {
+	$pool = array_map( 'intval', array_merge( $a['neben'], $a['meldungen'] ) );
+	return empty( $a['top_fest'] ) ? tamil_grosses_foto_vorn( $pool ) : $pool;
+}
+
+/**
  * Startseite klar2 (seit 4.1.0): Hero mit bis zu fünf Beiträgen (der Aufmacher vorn), Top-Meldungen (ein großes
  * Stück in „neben“[0], zwei mittlere in „neben“[1..2]), die nummerierte Liste „Neueste“ (liste), drei Meldungen, Rubrikkacheln, „Diese Woche“ (zwei Kino-Beiträge
  * mit Bild), „Küche“ (vier mit Bild) und weitere Rubrikblöcke. Ohne Dubletten; Ergebnis zehn Minuten im Transient,
  * höchstens aber bis zum Ablauf des Covers (frist).
  *
- * @return array{lead:int,frist:int,hero:int[],neben:int[],liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>}
+ * @return array{lead:int,frist:int,hero:int[],neben:int[],top_fest:bool,liste:int[],meldungen:int[],kacheln:array,woche:array,kueche:int[],rubriken:array<string,int[]>,kritiken:int[],archiv:int[]}
  */
 function tamil_start_auswahl(): array {
 	$cached = get_transient( tamil_start_schluessel() );
-	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
+	if ( is_array( $cached ) && isset( $cached['lead'], $cached['hero'], $cached['kritiken'] ) && ( empty( $cached['frist'] ) || time() < (int) $cached['frist'] ) ) {
 		return $cached;
 	}
-	$used     = array();
-	$mit_bild = tamil_vorbei_ans_ende( tamil_ids_mit_bild( array( 'posts_per_page' => 60 ) ) );
+	$used = array();
+
+	// Von der Redaktion gesetzte Plätze (Plugin tamil-site, Beiträge → Startseite): Platz => Beitrag. Sie gehen allem
+	// vor; die übrigen Plätze füllen sich von selbst. Im Hero braucht auch ein gesetzter Beitrag ein zeigbares Bild.
+	$fest      = (array) apply_filters( 'tamil_start_gesetzt', array() );
+	$fest_hero = array_filter( array_map( 'intval', (array) ( $fest['hero'] ?? array() ) ), 'tamil_bild_zeigbar' );
+	$fest_top  = array_diff( array_map( 'intval', (array) ( $fest['top'] ?? array() ) ), $fest_hero );
+	// Oben steht nur, was jünger als ein Jahr ist. Gibt es davon keine drei, füllen die Texte fürs Archiv und dann der
+	// übrige Bestand auf, damit eine frisch umgezogene Website nicht leer ist.
+	$jung     = array( 'date_query' => array( array( 'after' => '1 year ago' ) ) );
+	$vergeben = array_merge( $fest_hero, $fest_top );
+	$mit_bild = tamil_oben_zeigbar( tamil_ids( array( 'posts_per_page' => 60 ) + $jung, $vergeben ) );
+	if ( count( $mit_bild ) < 3 ) {
+		$jung     = array();
+		$archiv   = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );
+		$mit_bild = array_merge( $mit_bild, $archiv, tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array_merge( $vergeben, $mit_bild, $archiv ) ) );
+	}
+	$mit_bild = tamil_vorbei_ans_ende( $mit_bild );
 
 	// Aufmacher: im Customizer gesetzt und noch gültig (tamil_cover_manuell()), sonst neuester markierter Beitrag mit
 	// Bild aus den letzten sieben Tagen, sonst neuester mit Foto (kein beschnittenes Band), sonst neuester mit Bild.
@@ -257,22 +374,28 @@ function tamil_start_auswahl(): array {
 	}
 	if ( ! $lead ) {
 		$fotos = array_values( array_filter( $mit_bild, static fn( $id ) => ! tamil_bildwahl( $id )['breit'] ) );
-		$lead  = $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_ids( array( 'posts_per_page' => 1 ) )[0] ?? 0 ) );
+		$folge = tamil_hero_folge( $mit_bild );
+		$lead  = $folge && tamil_frisch( $folge[0] ) ? $folge[0] : $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_vorbei_ans_ende( tamil_ids( array( 'posts_per_page' => 5 ) ) )[0] ?? 0 ) );
 		$frist = 0;
 	}
-	$used[] = $lead;
+	if ( isset( $fest_hero[0] ) ) {
+		$lead  = $fest_hero[0];
+		$frist = 0;
+	}
+	$fest_hero = array( 0 => (int) $lead ) + array_diff( $fest_hero, array( (int) $lead ) );
+	$fest_top  = array_diff( $fest_top, $fest_hero );
+	$fristen   = array_filter( array( $frist, (int) ( $fest['frist'] ?? 0 ) ) );
+	$frist     = $fristen ? min( $fristen ) : 0;
+	$used      = array_merge( array( $lead ), $fest_top );
 
 	// Hero: der Aufmacher vorn (er steht dort immer, auch wenn sein Bild kein eigenes Foto ist: ein gesetztes Cover
 	// gilt), dahinter die neuesten Beiträge mit eigenem Foto. Was im Hero steht, erscheint darunter nicht noch einmal.
-	$hero = $lead ? array( (int) $lead ) : array();
-	foreach ( $mit_bild as $id ) {
-		if ( count( $hero ) >= TAMIL_HERO_ANZAHL ) {
-			break;
-		}
-		if ( ! in_array( (int) $id, $hero, true ) && tamil_hero_tauglich( (int) $id ) ) {
-			$hero[] = (int) $id;
-		}
-	}
+	$hero = $lead ? tamil_plaetze_fuellen(
+		$fest_hero,
+		tamil_hero_folge( array_diff( $mit_bild, $fest_hero ), $fest_hero ),
+		// Bei wenigen neuen Beiträgen wird der Hero kürzer, damit darunter drei Top-Meldungen bleiben
+		max( array_key_last( $fest_hero ) + 1, min( TAMIL_HERO_ANZAHL, max( 1, count( $mit_bild ) - 7, min( 3, count( $mit_bild ) - 3 ) ) ) )
+	) : array();
 	$used = array_merge( $used, $hero );
 
 	// Diese Woche zuerst (nur Aktuelles, tamil_woche_auswahl()): Filme und Termine stehen dort und nicht noch einmal
@@ -282,18 +405,31 @@ function tamil_start_auswahl(): array {
 
 	// Nebenstücke: vier mit Bild; Meldungen: drei Bildkarten 16:9 (so hoch wie der Aufmacher daneben), mit Bild
 	// bevorzugt, sonst die neuesten. Was hier nicht steht, rückt in die Rubrikblöcke.
-	$neben     = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, 4 );
+	$neben     = array_diff( $mit_bild, $used );
+	$neben     = $fest_top ? tamil_plaetze_fuellen( $fest_top, isset( $fest_top[0] ) ? $neben : tamil_grosses_foto_vorn( $neben ), 4 ) : array_slice( array_values( $neben ), 0, 4 );
 	$used      = array_merge( $used, $neben );
 	$meldungen = array_slice( array_values( array_diff( $mit_bild, $used ) ), 0, TAMIL_START_MELDUNGEN );
 	if ( count( $meldungen ) < TAMIL_START_MELDUNGEN ) {
-		$meldungen = array_merge( $meldungen, tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN - count( $meldungen ) ), array_merge( $used, $meldungen ) ) );
+		$meldungen = array_merge( $meldungen, tamil_ids( array( 'posts_per_page' => TAMIL_START_MELDUNGEN - count( $meldungen ) ) + $jung, array_merge( $used, $meldungen ) ) );
+	}
+	// „Weitere Meldungen“ gibt es nur als volle Reihe; was nicht reicht, steht in der Liste daneben
+	if ( ! $fest_top && count( $neben ) + count( $meldungen ) < 4 + TAMIL_START_MELDUNGEN ) {
+		$used      = array_diff( $used, $neben );
+		$neben     = array_slice( tamil_grosses_foto_vorn( array_merge( $neben, $meldungen ) ), 0, 3 );
+		$meldungen = array();
+		$used      = array_merge( $used, $neben );
 	}
 	$used = array_merge( $used, $meldungen );
 
 	// Nummerierte Liste „Neueste“ neben den Top-Meldungen: die neuesten Beiträge ohne Rücksicht aufs Bild (die Liste
 	// zeigt keine Bilder), ohne alles, was im Hero oder in den Top-Meldungen steht.
-	$liste = tamil_ids( array( 'posts_per_page' => TAMIL_START_LISTE ), $used );
-	$used  = array_merge( $used, $liste );
+	// Vorbei gegangene Ankündigungen nur, wenn es sonst nichts gibt: „am 25. Oktober“ ist im Januar nicht neu.
+	// Davor stehen Kino und Events, die älter als 30 Tage sind und keinen erkennbaren Tag nennen („Samstagnacht in Uzwil“).
+	$liste  = tamil_ids( array( 'posts_per_page' => 4 * TAMIL_START_LISTE ) + $jung, $used );
+	$grenze = time() - 30 * DAY_IN_SECONDS;
+	$aelter = array_filter( $liste, static fn( $id ) => (int) get_post_time( 'U', true, $id ) < $grenze && has_category( array( 'kino', 'events' ), $id ) );
+	$liste  = array_slice( tamil_vorbei_ans_ende( array_merge( array_diff( $liste, $aelter ), $aelter ) ), 0, TAMIL_START_LISTE );
+	$used   = array_merge( $used, $liste );
 
 	// Küche: Rezept der Woche aus dem Customizer zuerst, dann die neuesten mit Bild.
 	$kueche = array();
@@ -316,7 +452,8 @@ function tamil_start_auswahl(): array {
 	}
 	$used = array_merge( $used, $kueche );
 
-	// Weitere Rubriken: je vier mit Bild, ein Block erst ab zwei Beiträgen.
+	// Weitere Rubriken: je vier mit Bild aus dem letzten Jahr, ein Block erst ab drei Beiträgen. Lieber kein Block als
+	// einer, der Jahre alte Meldungen zeigt, als wären sie neu; Altes steht unter „Aus dem Archiv“.
 	$rubriken = array();
 	foreach ( TAMIL_START_RUBRIKEN as $slug ) {
 		if ( ! get_category_by_slug( $slug ) ) {
@@ -328,6 +465,7 @@ function tamil_start_auswahl(): array {
 					array(
 						'posts_per_page' => 12,
 						'category_name'  => $slug,
+						'date_query'     => array( array( 'after' => '1 year ago' ) ),
 					),
 					$used
 				)
@@ -335,10 +473,21 @@ function tamil_start_auswahl(): array {
 			0,
 			4
 		);
-		if ( count( $ids ) >= 2 ) {
+		if ( count( $ids ) >= 3 ) {
 			$rubriken[ $slug ] = $ids;
 			$used              = array_merge( $used, $ids );
 		}
+	}
+
+	$archiv = tamil_start_archiv( $used );
+	$used   = array_merge( $used, $archiv );
+
+	// Solange es kaum Rubrikblöcke gibt (nach dem Umzug, in ruhigen Zeiten), stehen dort unsere Kritiken: Sie veralten
+	// nicht, und Jahr und Wertung stehen auf der Karte.
+	$kritiken = array();
+	if ( count( $rubriken ) < 2 && function_exists( 'tamil_site_kritiken' ) ) {
+		$kritiken = array_slice( array_values( array_filter( array_diff( tamil_site_kritiken( 20 ), $used ), 'tamil_bild_zeigbar' ) ), 0, 4 );
+		$kritiken = count( $kritiken ) >= 3 ? $kritiken : array();
 	}
 
 	$auswahl = array(
@@ -346,15 +495,40 @@ function tamil_start_auswahl(): array {
 		'frist'     => (int) $frist,
 		'hero'      => $hero,
 		'neben'     => $neben,
+		'top_fest'  => (bool) $fest_top,
 		'liste'     => $liste,
 		'meldungen' => $meldungen,
 		'kacheln'   => tamil_kacheln_auswahl(),
 		'woche'     => $woche,
 		'kueche'    => $kueche,
 		'rubriken'  => $rubriken,
+		'kritiken'  => $kritiken,
+		'archiv'    => $archiv,
 	);
 	set_transient( tamil_start_schluessel(), $auswahl, 10 * MINUTE_IN_SECONDS );
 	return $auswahl;
+}
+
+/**
+ * „Aus dem Archiv“: vier Beiträge mit dem Haken „archiv“, die älter als ein Jahr sind. Jede Woche rückt die Auswahl um
+ * vier weiter, damit alle vier wechseln. Unter vier passenden gibt es den Block nicht.
+ *
+ * @param int[] $ohne Schon auf der Seite.
+ * @return int[]
+ */
+function tamil_start_archiv( array $ohne ): array {
+	$ids = tamil_ids_mit_bild(
+		array(
+			'posts_per_page' => 60,
+			'date_query'     => array( array( 'before' => '1 year ago' ) ),
+		) + TAMIL_ARCHIV_WAHL,
+		$ohne
+	);
+	if ( count( $ids ) < 4 ) {
+		return array();
+	}
+	$start = 4 * (int) floor( time() / WEEK_IN_SECONDS ) % count( $ids );
+	return array_slice( array_merge( array_slice( $ids, $start ), $ids ), 0, 4 );
 }
 
 /**
@@ -492,7 +666,8 @@ function tamil_flush_auswahl_meta( $meta_id, $post_id, $meta_key ): void {
 }
 
 /**
- * „Weiterlesen“: erst Beiträge mit denselben Schlagwörtern (je seltener das gemeinsame Schlagwort, desto weiter vorn,
+ * „Weiterlesen“: erst die Reihe und Texte derselben Person (Plugin, includes/verfasser.php), dann Beiträge zum selben Film, nach einer
+ * Kritik zwei weitere Kritiken, dann Beiträge mit denselben Schlagwörtern (je seltener das gemeinsame Schlagwort, desto weiter vorn,
  * bei Gleichstand der neuere), dann die neuesten der Hauptkategorie, dann die neuesten überhaupt. Ankündigungen von
  * Terminen, die schon vorbei sind, fallen weg.
  *
@@ -518,7 +693,10 @@ function tamil_related( int $post_id, int $anzahl = 3 ): array {
 	}
 	$punkte = array_filter( $punkte, $gueltig, ARRAY_FILTER_USE_KEY );
 	uksort( $punkte, static fn( $a, $b ) => array( $punkte[ $b ], get_post_time( 'U', true, $b ) ) <=> array( $punkte[ $a ], get_post_time( 'U', true, $a ) ) );
-	$ids = array_slice( array_keys( $punkte ), 0, $anzahl );
+	$erst = function_exists( 'tamil_site_verwandte' ) ? tamil_site_verwandte( $post_id ) : array();
+	// Nach einer Kritik folgen zwei andere Kritiken, die besten zuerst
+	$kritiken = function_exists( 'tamil_site_kritik' ) && tamil_site_kritik( $post_id ) ? array_slice( array_values( array_diff( tamil_site_kritiken( 8 ), array( $post_id ) ) ), 0, 2 ) : array();
+	$ids      = array_slice( array_values( array_unique( array_merge( $erst, tamil_film_beitraege( $post_id ), $kritiken, array_keys( $punkte ) ) ) ), 0, $anzahl );
 
 	$kat = tamil_hauptkategorie( $post_id );
 	foreach ( array_filter( array( $kat ? array( 'cat' => $kat->term_id ) : null, array() ), 'is_array' ) as $args ) {

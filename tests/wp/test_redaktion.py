@@ -22,6 +22,8 @@ def _kurz(wp_cli, aenderung: str) -> dict[str, str]:
     ("$a['inhalt'] = '<p> </p>';", "Text", "fehlt"),
     ("$a['schlagwoerter'] = 0;", "Schlagwörter", "tipp"),
     ("$a['felder']['standfirst'] = '';", "Vorspann", "tipp"),
+    ("$a['inhalt'] = '<p>Der Tempel in Hamm feiert im Juni sein Fest mit Gästen aus ganz Europa.</p>'; $a['felder']['standfirst'] = 'Der Tempel in Hamm feiert im Juni sein Fest …';",
+     "Vorspann wie Textanfang", "tipp"),
     ("", "Termin", "tipp"),
     ("$a['felder']['event_datum'] = '2027-05-01T10:00';", "Veranstaltungsort", "fehlt"),
     ("$a['felder'] += array( 'event_datum' => '2027-05-01T10:00', 'event_ort' => 'Köln', 'event_ende' => '2027-04-30 10:00' );", "Ende vor Beginn", "fehlt"),
@@ -34,6 +36,15 @@ def test_pruefliste_punkte(wp_cli, aenderung, punkt, art):
     r = _kurz(wp_cli, aenderung)
     assert r.get(punkt) == art
     assert r["Beitragsbild"] == "fehlt"
+
+
+def test_eure_geschichte_von_der_rubrik_zum_formular(wp):
+    html = requests.get(wp.url + "/community/", timeout=60).text
+    if "t-geschichte" not in html:
+        html = requests.get(wp.url + "/category/community/", timeout=60).text
+    ziel = re.search(r'id="t-geschichte".*?class="textlink" href="([^"]+)"', html, re.S)[1]
+    formular = requests.get(ziel.split("#")[0], timeout=60).text
+    assert ziel.endswith("#tf-beitrag") and 'id="tf-beitrag"' in formular and "Worum geht es? Wo lebt ihr?" in formular
 
 
 def test_pruefliste_eigennamen_kleben_nicht(wp_cli):
@@ -61,10 +72,12 @@ def test_kopieren_ohne_datum_und_radar_kennung(wp_cli):
     assert r == ["draft", "Testfall Kopie (Kopie)", True, "", "Halle", "", ["Testmarke-K"]]
 
 
-def test_beitragsliste_und_uebersicht(wp, wp_sitzung):
+def test_beitragsliste_und_uebersicht(wp, wp_cli, wp_sitzung):
     liste = wp_sitzung.get(wp.url + "/wp-admin/edit.php?orderby=tamil_termin&order=desc", timeout=60).text
     assert "Prüfliste" in liste and "Als Entwurf kopieren" in liste
-    assert "31.01.2027" in liste  # sortiert nach Termin: der späteste zuerst
+    spaet = wp_cli("global $wpdb; echo wp_date( 'd.m.Y', strtotime( $wpdb->get_var( \"SELECT MAX(SUBSTR(m.meta_value,1,10)) FROM $wpdb->postmeta m JOIN $wpdb->posts p ON p.ID = m.post_id"
+                   " WHERE m.meta_key = 'event_datum' AND p.post_type = 'post' AND p.post_status IN ('publish','draft','future','pending')\" ) . ' 12:00' ) );").strip()
+    assert spaet in liste  # sortiert nach Termin: der späteste zuerst
     link = re.search(r'href="([^"]+action=tamil_site_kopieren[^"]+)"', liste)[1].replace("&#038;", "&").replace("&amp;", "&")
     ohne = re.sub(r"_wpnonce=\w+", "_wpnonce=falsch", link)
     assert wp_sitzung.get(ohne, timeout=30).status_code == 403

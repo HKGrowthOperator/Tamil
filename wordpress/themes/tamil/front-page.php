@@ -68,16 +68,7 @@ else :
 
 	<?php
 	get_template_part( 'template-parts/home/hero', null, array( 'ids' => $tamil_a['hero'] ) );
-	// Das große Feld bekommt ein Foto, das groß genug ist (wie im Hero); ein kleines Logo-Bild rückt nach hinten.
-	$tamil_pool = array_values( array_merge( $tamil_a['neben'], $tamil_a['meldungen'] ) );
-	foreach ( $tamil_pool as $tamil_i => $tamil_id ) {
-		if ( tamil_hero_tauglich( (int) $tamil_id ) ) {
-			unset( $tamil_pool[ $tamil_i ] );
-			array_unshift( $tamil_pool, $tamil_id );
-			break;
-		}
-	}
-	$tamil_pool    = array_values( $tamil_pool );
+	$tamil_pool    = tamil_start_top( $tamil_a ); // im großen Feld ein Foto, das groß genug ist (wie im Hero)
 	$tamil_top     = array_slice( $tamil_pool, 0, 3 );
 	$tamil_weitere = array_slice( $tamil_pool, 3 );
 	?>
@@ -190,5 +181,21 @@ foreach ( $tamil_a['rubriken'] as $tamil_slug => $tamil_ids ) {
 	);
 	++$tamil_nr;
 }
+if ( $tamil_a['kritiken'] ) {
+	get_template_part(
+		'template-parts/home/archiv',
+		null,
+		array(
+			'ids'   => $tamil_a['kritiken'],
+			'titel' => __( 'Filmkritiken, die besten zuerst', 'tamil' ),
+			'url'   => tamil_rubrik( 'kino' )['url'],
+			'anker' => 'kritiken',
+		)
+	);
+}
+if ( $tamil_a['archiv'] ) {
+	get_template_part( 'template-parts/home/archiv', null, array( 'ids' => $tamil_a['archiv'] ) );
+}
 
-get_footer();
+// Folgt auf das Billboard kein Block mehr, weiß der Fuß: keine zweite Eigenanzeige direkt darunter
+get_footer( null, array( 'davor' => '' !== $tamil_billboard && ! $tamil_a['rubriken'] && ! $tamil_a['kritiken'] && ! $tamil_a['archiv'] ? 'billboard' : '' ) );

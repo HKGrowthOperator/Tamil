@@ -250,7 +250,7 @@ def test_preisseite_platzhalter_und_naechster_termin(wb):
     assert "auf Anfrage" in html and "Preise auf Anfrage" in html and "Preis folgt" not in html
     for name in ("Leaderboard", "Half Page", "Im Artikel", "Billboard", "Fuß", "Mobil"):
         assert f'<tr><th scope="row">{name}</th>' in html, name
-    assert "200,00 €" in html  # sidebar 7 Tage
+    assert "200,00\u00a0€" in html  # sidebar 7 Tage
     zeile = re.search(r"<tr><th scope=\"row\">Billboard</th>.*?</tr>", html, re.S).group(0)
     assert zeile.count("auf Anfrage") == 2 and "€" not in zeile  # Preis und Termin, keine Tage-Liste ohne Preis
     assert "wb-zahlung-aus" not in html  # Stripe (Fake) ist eingerichtet
@@ -284,7 +284,7 @@ def test_ohne_stripe_klarer_stand_statt_fehler(ohne_stripe):
     kein Formular für Kundendaten und keine Reservierung."""
     html = requests.get(ohne_stripe, timeout=30).text
     assert "Werbung anfragen" in html and "wb=buchen" not in html
-    assert "200,00 €" in html  # der Preis steht trotzdem da
+    assert "200,00\u00a0€" in html  # der Preis steht trotzdem da
     for adresse in (f"{ohne_stripe}?wb=buchen", f"{ohne_stripe}?wb=buchen&platz=sidebar&laufzeit=7"):
         html = requests.get(adresse, timeout=30).text
         assert "Werbung anfragen" in html, adresse

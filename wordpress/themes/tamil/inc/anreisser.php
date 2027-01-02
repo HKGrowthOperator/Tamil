@@ -32,9 +32,21 @@ function tamil_bild_alt( int $post_id ): string {
 function tamil_meta( int $post_id, array $opt = array() ): string {
 	$kat = ( $opt['rubrik'] ?? true ) ? tamil_hauptkategorie( $post_id ) : null;
 	$ts  = (int) ( $opt['ts'] ?? get_post_timestamp( $post_id ) );
+	// Kritiken zeigen statt der Rubrik ihre Wertung: das ist es, was Leser an ihnen zuerst wissen wollen
+	$kritik = function_exists( 'tamil_site_kritik' ) ? tamil_site_kritik( $post_id ) : null;
+	/* translators: %s: „7,5 von 10“ */
+	$vorn = $kritik ? sprintf( false === mb_stripos( get_the_title( $post_id ), 'kritik' ) ? __( 'Kritik: %s', 'tamil' ) : '%s', $kritik['satz'] ) : ( $kat ? $kat->name : '' );
+	// „Rezept“ nur, wo wirklich Zutaten und Zubereitung stehen; die übrigen Beiträge der Küche erzählen von Gerichten
+	if ( ! $kritik && has_category( 'kueche', $post_id ) && function_exists( 'tamil_site_ist_rezept' ) && tamil_site_ist_rezept( $post_id ) ) {
+		$vorn = __( 'Rezept', 'tamil' );
+	}
+	// Angekündigt und schon gewesen: Sonst liest sich „lädt am 24. Oktober“ wochenlang wie eine Einladung
+	if ( ! $kritik && ! isset( $opt['ts'] ) && tamil_ankuendigung_vorbei( $post_id ) ) {
+		$vorn = __( 'Vorbei', 'tamil' );
+	}
 	return sprintf(
 		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',
-		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
+		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',
 		esc_attr( wp_date( 'Y-m-d', $ts ) ),
 		esc_html( wp_date( 'j. F Y', $ts ) )
 	);
@@ -44,7 +56,16 @@ function tamil_meta( int $post_id, array $opt = array() ): string {
  * Titel eines Beitrags für Anreißer (escapt, tamilische Wörter mit lang="ta").
  */
 function tamil_titel( int $post_id ): string {
-	return tamil_text( get_the_title( $post_id ) );
+	return tamil_zusammen( tamil_text( get_the_title( $post_id ) ) );
+}
+
+/**
+ * Was in einer Überschrift zusammengehört, bricht nicht um: „25. Oktober“, „18 Uhr“, „200 Euro“.
+ *
+ * @param string $html Text, auch mit Auszeichnung.
+ */
+function tamil_zusammen( string $html ): string {
+	return (string) preg_replace( '/(?<![\d.,])(\d{1,2}\.) (?=(?:Jan|Feb|März|April|Mai\b|Juni|Juli|Aug|Sep|Okt|Nov|Dez|Jahrhundert))|(?<=\d) (?=(?:Uhr|Euro|Franken|Prozent|Millionen|Jahren?|Kinos?|Städten?)\b)/u', "$1\u{00A0}", $html );
 }
 
 /**
@@ -223,9 +244,18 @@ function tamil_zeilen( array $ids, array $opt = array() ): string {
 	if ( 1 === count( $ids ) ) { // steht ab 768 px quer über die Breite und braucht dort ein größeres Bild
 		$opt['sizes'] = $opt['sizes'] ?? '(min-width: 1024px) 690px, (min-width: 768px) 57vw, (min-width: 600px) calc(50vw - 36px), calc(100vw - 32px)';
 	}
-	$html = '<ul class="karten karten--raster' . ( 1 === count( $ids ) ? ' karten--eins' : '' ) . '">';
+	$html  = '<ul class="karten karten--raster' . ( 1 === count( $ids ) ? ' karten--eins' : '' ) . '">';
+	$rest  = count( $ids ) % 3; // geht die Reihe nicht auf, stehen die ersten zwei oder vier zu zweit (theme.css, .karten--raster)
+	$gross = count( $ids ) < 5 || ! $rest ? 0 : ( 2 === $rest ? 2 : 4 );
 	foreach ( array_values( $ids ) as $i => $id ) {
-		$html .= tamil_anr_zeile( (int) $id, array_merge( $opt, array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) ) ) );
+		$html .= tamil_anr_zeile(
+			(int) $id,
+			array_merge(
+				$i < $gross ? array( 'sizes' => '(min-width: 1024px) 588px, (min-width: 768px) calc(50vw - 32px), calc(100vw - 32px)' ) : array(),
+				$opt,
+				array( 'eager' => 0 === $i && ! empty( $opt['erste_eager'] ) )
+			)
+		);
 	}
 	return $html . '</ul>';
 }
@@ -337,14 +367,18 @@ function tamil_grafik_kino( array $f, string $ebene = 'h3', bool $sofort = false
 	// „Tamil in meiner Stadt“ zählt nur Kinos mit Vorstellung ab heute und sagt das selbst (inc/proben.php)
 	$zahl  = '' !== trim( (string) ( $f['zahl_text'] ?? '' ) ) ? (string) $f['zahl_text'] : $zahl;
 	$ebene = tamil_ebene( $ebene );
-	$kat   = tamil_hauptkategorie( (int) $f['post'] );
+	// Gibt es unsere Kritik zum Film, steht die Wertung an der Stelle der Rubrik (wie in tamil_meta())
+	$kritik = tamil_film_kritik( (int) $f['post'] );
+	$kat    = tamil_hauptkategorie( (int) $f['post'] );
+	/* translators: %s: „7,5 von 10“ */
+	$vorn = $kritik ? sprintf( __( 'Kritik: %s', 'tamil' ), $kritik['satz'] ) : ( $kat ? $kat->name : '' );
 	return sprintf(
 		'<li class="grafik grafik--karte" data-grafik="kino"><a class="anr imbild-anr" href="%1$s"><div class="rahmen r169">%6$s<div class="imbild"><p class="meta">%5$s<span>%4$s</span></p><%2$s class="titel">%3$s</%2$s></div></div>%7$s</a></li>',
 		esc_url( $f['link'] ),
 		$ebene,
 		esc_html( $f['film'] ),
 		esc_html( $zahl ),
-		$kat ? '<span class="meta__rubrik">' . esc_html( $kat->name ) . '</span>' : '',
+		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',
 		tamil_bild(
 			(int) $f['post'],
 			array(

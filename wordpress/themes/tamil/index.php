@@ -25,6 +25,7 @@ tamil_cache_fuellen( $tamil_ids );
 			<?php /* translators: 1: Anzahl, 2: Schlagwort */ ?>
 			<p class="seitenkopf__zeile"><?php echo esc_html( sprintf( _n( '%1$d Beitrag zum Thema %2$s', '%1$d Beiträge zum Thema %2$s', $tamil_n, 'tamil' ), $tamil_n, $tamil_titel ) ); ?></p>
 		<?php endif; ?>
+		<?php echo is_tag() ? ( tamil_film_hinweis_zu( $tamil_titel ) . tamil_fest_hinweis_zu( $tamil_titel ) ) : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_film_zeilen() und tamil_fest_hinweis_zu() ?>
 	</header>
 	<?php if ( $tamil_ids ) : ?>
 		<section class="block" aria-label="<?php esc_attr_e( 'Beiträge', 'tamil' ); ?>">

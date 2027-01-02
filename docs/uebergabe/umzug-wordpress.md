@@ -18,7 +18,10 @@ Es muss nichts kopiert werden, nur die Domain zeigt danach dorthin.
 3. **Neue Seite sichern:** Werkzeuge → Umzug → „Jetzt sichern“ und die Datei herunterladen (Datenbank); dazu in Coolify die
    Volumes `uploads` und `database`. Zurückspielen: unten, „Sicherung der Datenbank“.
 4. **Testinhalte entfernen:** Knopf „Testinhalte entfernen“ (Beispiel-Einträge im Verzeichnis, Startseiten-Proben).
-5. **Rechtstexte prüfen:** Impressum, Datenschutz, Zustimmung. Was die Website speichert, wie lange und wer etwas erfährt,
+5. **Rechtstexte prüfen:** Impressum, Datenschutz, Zustimmung. Die Einwilligungen der Formulare und des
+   Verzeichnisses stehen unter Werkzeuge → Einsendungen, der Cookie-Text unter Einstellungen → Tamil.de Website. Solange
+   dort „Vorläufige Fassung“ steht, meldet das die Liste unter Werkzeuge → Umzug; ebenso erfundene Kontaktdaten.
+   Was die Website speichert, wie lange und wer etwas erfährt,
    steht fertig zum Weitergeben unter Einstellungen → Datenschutz → Leitfaden, Abschnitt „Tamil.de Website“.
 6. **Coolify „tamil-web“:** Domains `https://tamil.de` und `https://www.tamil.de` eintragen, `WP_URL_PUBLIC=https://tamil.de`,
    `WP_ENVIRONMENT_TYPE=production`. Ohne den zweiten Wert bleibt die Seite für Suchmaschinen gesperrt.
@@ -60,6 +63,7 @@ Ein neues Theme ändert sofort das Aussehen.
    einer leeren Website auch die Adressform. Steht dort „nicht auf Beitragsname“, unter Einstellungen → Permalinks umstellen.
 4. Einstellungen → Tamil.de Website → Funktionen: gewünschte Bausteine einschalten.
 5. Inhalte mit `tools/migration.py` übernehmen; die Zips enthalten nur Technik und Gestaltung, keine Beiträge.
+   Bessere Titel und Vorspänne für alte Artikel kommen fünf Minuten nach der Übernahme von selbst dazu.
 
 Geprüft am 26.12.2026: Alle drei Pakete lassen sich in einem frischen WordPress installieren und aktivieren; Startseite,
 Rubrik, Artikel, Reels und Werben antworten ohne Fehler.

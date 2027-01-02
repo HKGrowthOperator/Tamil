@@ -155,6 +155,19 @@ function tamil_ort_kurz( string $ort ): string {
 }
 
 /**
+ * Straße und Hausnummer aus einer Ortsangabe („Bürgerhaus, Steeler Str. 12, 45127 Essen“). Leer, wenn keine genannt ist:
+ * Ein Hausname oder „Halle 5“ ist keine Straße.
+ */
+function tamil_ort_strasse( string $ort ): string {
+	foreach ( array_map( 'trim', explode( ',', $ort ) ) as $teil ) {
+		if ( preg_match( '/^\p{L}[\p{L}\p{M}\d.\' \-]*\s\d{1,4}\s?[a-z]?(?:\s?[-\/–]\s?\d{1,4}\s?[a-z]?)?$/iu', $teil ) && ! preg_match( '/\b(?:halle|saal|raum|tor|etage|ebene|kino|hof|gate|bühne)\s\d/iu', $teil ) ) {
+			return $teil;
+		}
+	}
+	return '';
+}
+
+/**
  * WhatsApp-Link zum Weiterschicken (wa.me ohne Nummer: Leser wählen selbst, an wen).
  */
 function tamil_wa_teilen( string $text, string $url = '' ): string {

@@ -5,6 +5,7 @@
  *   /news-sitemap.xml      Beiträge der letzten 48 Stunden (Vorgabe von Google News); steht in der robots.txt
  *   /termine.ics           alle kommenden Termine, zum Abonnieren im Kalender auf Handy und Rechner;
  *                          ?stadt=berlin nur die einer Stadt (leer, wenn dort nichts ansteht, damit ein Abo gültig bleibt)
+ *   /feste.ics             die nächsten tamilischen Feste als ganze Tage, zum Abonnieren
  *   <Beitrag>?kalender=1   ein einzelner Termin zum Speichern
  *
  * Die Adressen brauchen keine Umschreibregeln: Verglichen wird der Pfad der Anfrage, sobald WordPress geladen ist.
@@ -40,6 +41,9 @@ function tamil_site_dateien_ausliefern(): void {
 			}
 			$ids = array_map( 'intval', tamil_site_upcoming_events( 200, array( 'fields' => 'ids' ) )->posts );
 			tamil_site_datei_senden( 'text/calendar', tamil_site_ics( $ids ), 'termine.ics' );
+			break;
+		case 'feste.ics':
+			tamil_site_datei_senden( 'text/calendar', tamil_site_feste_ics(), 'feste.ics' );
 	}
 }
 add_action( 'parse_request', 'tamil_site_dateien_ausliefern', 1 );
@@ -139,6 +143,39 @@ function tamil_site_ics_zeile( string $zeile ): string {
 }
 
 /**
+ * Anfang einer Kalenderdatei mit dem Namen, unter dem sie im Kalender steht.
+ */
+function tamil_site_ics_kopf( string $name ): string {
+	return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tamil.de//Termine//DE\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n"
+		. tamil_site_ics_zeile( 'X-WR-CALNAME:' . tamil_site_ics_text( $name ) )
+		. "REFRESH-INTERVAL;VALUE=DURATION:PT12H\r\nX-PUBLISHED-TTL:PT12H\r\n";
+}
+
+/**
+ * Die nächsten tamilischen Feste als iCalendar: ganze Tage, die niemanden als beschäftigt zeigen. DTSTAMP ist fest,
+ * damit die Datei gleich bleibt, solange sich die Tage nicht ändern.
+ */
+function tamil_site_feste_ics(): string {
+	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
+	$out  = tamil_site_ics_kopf( __( 'Tamilische Feste', 'tamil-site' ) );
+	foreach ( tamil_site_feste( current_time( 'Y-m-d' ) ) as $tag => $f ) {
+		$zeilen = array(
+			'BEGIN:VEVENT',
+			'UID:fest-' . $tag . '@' . $host,
+			'DTSTAMP:20270101T000000Z',
+			'DTSTART;VALUE=DATE:' . str_replace( '-', '', $tag ),
+			'DTEND;VALUE=DATE:' . ( new DateTimeImmutable( $tag ) )->modify( '+1 day' )->format( 'Ymd' ),
+			'TRANSP:TRANSPARENT',
+			'SUMMARY:' . tamil_site_ics_text( $f['name'] ),
+			'DESCRIPTION:' . tamil_site_ics_text( trim( $f['text'] . "\n" . __( 'Tag nach dem Kalender in Tamil Nadu. Tempel und Vereine hier feiern manchmal an einem anderen Tag.', 'tamil-site' ) ) ),
+			'END:VEVENT',
+		);
+		$out   .= implode( '', array_map( 'tamil_site_ics_zeile', $zeilen ) );
+	}
+	return $out . "END:VCALENDAR\r\n";
+}
+
+/**
  * Termine als iCalendar. Ohne Uhrzeit wird es ein ganztägiger Eintrag; mit Beginn, aber ohne Ende steht kein Ende da
  * (nichts erfinden). Zeiten gehen als UTC hinaus, das versteht jeder Kalender.
  *
@@ -148,10 +185,8 @@ function tamil_site_ics_zeile( string $zeile ): string {
 function tamil_site_ics( array $ids, string $stadt = '' ): string {
 	$host = (string) wp_parse_url( home_url(), PHP_URL_HOST );
 	$name = wp_strip_all_tags( (string) get_bloginfo( 'name' ) ) . ( '' !== $stadt ? ', ' . $stadt : '' );
-	$out  = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//tamil.de//Termine//DE\r\nCALSCALE:GREGORIAN\r\nMETHOD:PUBLISH\r\n"
-		/* translators: %s: Name der Website */
-		. tamil_site_ics_zeile( 'X-WR-CALNAME:' . tamil_site_ics_text( sprintf( __( 'Termine von %s', 'tamil-site' ), $name ) ) )
-		. "REFRESH-INTERVAL;VALUE=DURATION:PT12H\r\nX-PUBLISHED-TTL:PT12H\r\n";
+	/* translators: %s: Name der Website */
+	$out = tamil_site_ics_kopf( sprintf( __( 'Termine von %s', 'tamil-site' ), $name ) );
 	$utc = new DateTimeZone( 'UTC' );
 	foreach ( $ids as $id ) {
 		$e     = tamil_site_event( $id );

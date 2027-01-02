@@ -302,22 +302,40 @@ function tamil_site_seo_document_title( $titel ) {
 add_filter( 'pre_get_document_title', 'tamil_site_seo_document_title', 20 );
 
 /**
+ * Bild eines Beitrags zum Teilen: das Beitragsbild, sonst was das Theme meldet (Filter tamil_site_seo_beitragsbild).
+ *
+ * @return array{url:string,width:int,height:int,alt:string}|null
+ */
+function tamil_site_seo_beitragsbild( int $post_id ): ?array {
+	$id   = (int) get_post_thumbnail_id( $post_id );
+	$src  = $id ? wp_get_attachment_image_src( $id, 'tamil-og' ) : false;
+	$bild = $src ? array(
+		'url'    => (string) $src[0],
+		'width'  => (int) $src[1],
+		'height' => (int) $src[2],
+		'alt'    => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ),
+	) : null;
+	/**
+	 * Bild zum Teilen. Das Theme ersetzt fehlende Fotos und alte Titelkarten.
+	 *
+	 * @param array{url:string,width:int,height:int,alt:string}|null $bild    Beitragsbild oder null.
+	 * @param int                                                    $post_id Beitrag.
+	 */
+	$bild = apply_filters( 'tamil_site_seo_beitragsbild', $bild, $post_id );
+	return is_array( $bild ) && ! empty( $bild['url'] ) ? $bild : null;
+}
+
+/**
  * Vorschaubild: Beitragsbild in 1200 × 630 (fehlt die Größe bei alten Bildern, das Original), sonst das Standardbild
  * aus den Einstellungen, sonst das Website-Icon.
  *
  * @return array{url:string,width:int,height:int,alt:string}|null
  */
 function tamil_site_seo_bild(): ?array {
-	if ( is_singular() && tamil_site_seo_oeffentlich( get_queried_object() ) && has_post_thumbnail( (int) get_queried_object_id() ) ) {
-		$id  = (int) get_post_thumbnail_id( (int) get_queried_object_id() );
-		$src = wp_get_attachment_image_src( $id, 'tamil-og' );
-		if ( $src ) {
-			return array(
-				'url'    => (string) $src[0],
-				'width'  => (int) $src[1],
-				'height' => (int) $src[2],
-				'alt'    => (string) get_post_meta( $id, '_wp_attachment_image_alt', true ),
-			);
+	if ( is_singular() && tamil_site_seo_oeffentlich( get_queried_object() ) ) {
+		$bild = tamil_site_seo_beitragsbild( (int) get_queried_object_id() );
+		if ( $bild ) {
+			return $bild;
 		}
 	}
 	$standard = tamil_site_seo_einstellungen()['bild'];
@@ -429,9 +447,9 @@ function tamil_site_seo_autor_name(): string {
  * @return array<string,mixed>
  */
 function tamil_site_seo_artikel( WP_Post $post ): array {
-	// Autor wie in der sichtbaren Autorenzeile (die Redaktion), nie der Benutzer, unter dem der Beitrag angelegt ist:
+	// Autor wie in der sichtbaren Zeile (Feld „Text von“, sonst die Redaktion), nie der Benutzer, unter dem der Beitrag angelegt ist:
 	// der Altbestand läuft auf einem Benutzer, Radar-Beiträge auf dem Benutzer des Radars.
-	$daten = array(
+	$daten      = array(
 		'@context'            => 'https://schema.org',
 		'@type'               => 'NewsArticle',
 		'headline'            => wp_strip_all_tags( get_the_title( $post ) ),
@@ -440,11 +458,7 @@ function tamil_site_seo_artikel( WP_Post $post ): array {
 		'dateModified'        => tamil_site_aktualisiert_iso( $post ),
 		'mainEntityOfPage'    => (string) get_permalink( $post ),
 		'inLanguage'          => str_replace( '_', '-', get_locale() ),
-		'author'              => array(
-			'@type' => 'Organization',
-			'name'  => tamil_site_seo_autor_name(),
-			'url'   => home_url( '/' ),
-		),
+		'author'              => tamil_site_autor_schema( $post->ID ),
 		'publisher'           => tamil_site_seo_herausgeber(),
 
 		'isAccessibleForFree' => true,
@@ -453,7 +467,11 @@ function tamil_site_seo_artikel( WP_Post $post ): array {
 	if ( $kategorien ) {
 		$daten['articleSection'] = $kategorien[0]->name;
 	}
-	if ( has_post_thumbnail( $post ) ) {
+	$teilen = tamil_site_seo_beitragsbild( (int) $post->ID );
+	$eigen  = has_post_thumbnail( $post ) ? (string) wp_get_attachment_image_url( (int) get_post_thumbnail_id( $post ), 'tamil-og' ) : '';
+	if ( $teilen && $teilen['url'] !== $eigen ) {
+		$daten['image'] = array( $teilen['url'] ); // Beitrag ohne eigenes Foto: dasselbe Bild wie beim Teilen.
+	} elseif ( '' !== $eigen ) {
 		$bilder = array();
 		foreach ( array( 'tamil-og', 'tamil-lead', 'full' ) as $groesse ) {
 			$src = wp_get_attachment_image_src( (int) get_post_thumbnail_id( $post ), $groesse );
@@ -547,6 +565,10 @@ function tamil_site_seo_schema(): array {
 		$rezept    = tamil_site_rezept_schema( get_queried_object() );
 		if ( $rezept ) {
 			$bloecke[] = $rezept;
+		}
+		$kritik = tamil_site_kritik_schema( get_queried_object() );
+		if ( $kritik ) {
+			$bloecke[] = $kritik;
 		}
 	}
 	$krumen = tamil_site_seo_krumen();

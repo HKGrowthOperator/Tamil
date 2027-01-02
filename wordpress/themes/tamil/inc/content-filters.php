@@ -175,6 +175,19 @@ function tamil_youtube_box( string $id ): string {
 }
 
 /**
+ * Besteht ein Beitrag nur aus einem YouTube-Video? Dann steht das Video im großen Bild statt als zweites Feld darunter.
+ *
+ * @return string Kennung des Videos oder leer.
+ */
+function tamil_nur_video( string $inhalt ): string {
+	if ( 1 !== substr_count( $inhalt, 'data-video="' ) || ! preg_match( '/^\s*<div class="video-embed" data-video="([\w-]{6,20})">.*<\/div>\s*$/s', $inhalt, $m ) ) {
+		return '';
+	}
+	$rest = (string) preg_replace( array( '/<button\b.*?<\/button>/s', '/<(p|span) class="video-hint">.*?<\/\1>/s' ), '', $inhalt );
+	return '' === trim( wp_strip_all_tags( $rest ) ) && ! preg_match( '/<(?:img|iframe|a)\b/i', $rest ) ? $m[1] : '';
+}
+
+/**
  * YouTube erst nach Klick laden (DSGVO). Statt des eingebetteten Players erscheint die Box .video-embed mit Knopf;
  * assets/js/app.js lädt das Video dann von youtube-nocookie.com. Der Filter greift vor dem oEmbed-Abruf, beim Aufbau
  * der Seite geht also keine Anfrage an YouTube hinaus, und der feste iframe (läuft am Handy seitlich über) entfällt.

@@ -231,8 +231,8 @@ def test_social_icons_im_kopf_reihenfolge_namen_und_nur_mit_adresse(wp):
     kopf = seite[seite.index('<header class="kopf">'):seite.index("</header>")]
     neu = seite[seite.index('<nav class="kopf__neu'):]
     neu = neu[:neu.index("</nav>")]
-    soll = [("instagram", "https://www.instagram.com/tamil_de/", "tamil.de auf Instagram"),
-            ("whatsapp", "https://whatsapp.com/channel/0029VaFIN43KWEKo3BGoE13t", "tamil.de auf WhatsApp")]
+    soll = [("instagram", "https://www.instagram.com/tamil_de/", "Tamil.de auf Instagram"),
+            ("whatsapp", "https://whatsapp.com/channel/0029VaFIN43KWEKo3BGoE13t", "Tamil.de auf WhatsApp")]
     assert _folgen(kopf, "folgen--kopf") == soll, _folgen(kopf, "folgen--kopf")
     assert _folgen(neu, "folgen--neu") == soll, _folgen(neu, "folgen--neu")
     assert "facebook" not in kopf.split('class="mehr__paneel"')[0] and 'data-netz="facebook"' not in seite
@@ -244,7 +244,7 @@ def test_social_icons_im_kopf_reihenfolge_namen_und_nur_mit_adresse(wp):
         mit = wp.get("/").text
         netze = [n for n, _, _ in _folgen(mit[mit.index('<header class="kopf">'):mit.index("</header>")], "folgen--kopf")]
         assert netze == ["instagram", "facebook", "whatsapp"], netze
-        assert 'aria-label="tamil.de auf Facebook"' in mit
+        assert 'aria-label="Tamil.de auf Facebook"' in mit
     finally:
         wp_cli("theme", "mod", "remove", "tamil_social_facebook")
     assert 'data-netz="facebook"' not in wp.get("/").text

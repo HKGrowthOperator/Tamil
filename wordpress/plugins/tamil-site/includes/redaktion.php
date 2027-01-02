@@ -87,9 +87,9 @@ function tamil_site_pruefung( array $a ): array {
 
 	if ( '' === $titel ) {
 		$melden( 'fehlt', __( 'Überschrift', 'tamil-site' ), __( 'Es fehlt eine Überschrift.', 'tamil-site' ) );
-	} elseif ( mb_strlen( $titel ) > 100 ) {
+	} elseif ( mb_strlen( $titel ) > 80 ) {
 		/* translators: %d: Anzahl Zeichen */
-		$melden( 'tipp', __( 'lange Überschrift', 'tamil-site' ), sprintf( __( 'Die Überschrift hat %d Zeichen. Bis etwa 100 bleibt sie in den Karten und bei Google vollständig.', 'tamil-site' ), mb_strlen( $titel ) ) );
+		$melden( 'tipp', __( 'lange Überschrift', 'tamil-site' ), sprintf( __( 'Die Überschrift hat %d Zeichen. Gut sind 45 bis 65, höchstens 80: Sie steht im Bild und verdeckt es am Handy sonst.', 'tamil-site' ), mb_strlen( $titel ) ) );
 	}
 
 	$ohne  = (int) get_option( 'default_category' );
@@ -101,11 +101,13 @@ function tamil_site_pruefung( array $a ): array {
 
 	if ( '' === $feld( 'standfirst' ) ) {
 		$melden( 'tipp', __( 'Vorspann', 'tamil-site' ), __( 'Kein Vorspann. Zwei Sätze unter der Überschrift erscheinen auch bei Google und in WhatsApp-Vorschauen.', 'tamil-site' ) );
+	} elseif ( function_exists( 'tamil_vorspann_wiederholt_text' ) && tamil_vorspann_wiederholt_text( $feld( 'standfirst' ), (string) $a['inhalt'] ) ) {
+		$melden( 'tipp', __( 'Vorspann wie Textanfang', 'tamil-site' ), __( 'Der Vorspann wiederholt nur den Anfang des Textes, darum zeigt ihn der Artikel nicht. Besser: in zwei Sätzen, warum es sich zu lesen lohnt.', 'tamil-site' ) );
 	}
 
 	$bild = (int) $a['bild'];
 	if ( ! $bild || ! wp_attachment_is_image( $bild ) ) {
-		$melden( 'fehlt', __( 'Beitragsbild', 'tamil-site' ), __( 'Kein Beitragsbild. Die Website zeigt dann ein Symbolbild, und der Beitrag kommt nicht in den großen Aufmacher.', 'tamil-site' ) );
+		$melden( 'fehlt', __( 'Beitragsbild', 'tamil-site' ), __( 'Kein Beitragsbild. Die Website zeigt dann nur ein Symbolbild oder eine Grafik. Mit eigenem Foto steht der Beitrag weiter oben.', 'tamil-site' ) );
 	} else {
 		$breite = (int) ( wp_get_attachment_metadata( $bild )['width'] ?? 0 );
 		if ( $breite && $breite < 960 ) {
@@ -322,12 +324,15 @@ function tamil_site_pruefung_editor(): void {
 		return;
 	}
 	$js = 'assets/redaktion.js';
-	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components', 'wp-compose' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
+	wp_enqueue_script( 'tamil-site-redaktion', TAMIL_SITE_URL . $js, array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-data', 'wp-api-fetch', 'wp-components', 'wp-compose', 'wp-preferences' ), TAMIL_SITE_VERSION . '.' . filemtime( TAMIL_SITE_DIR . $js ), true );
 	wp_localize_script(
 		'tamil-site-redaktion',
 		'tamilSiteRedaktion',
 		array(
 			'titel'         => __( 'Prüfliste', 'tamil-site' ),
+			'vorspann'      => __( 'Vorspann', 'tamil-site' ),
+			/* translators: %d: Zahl der Zeichen */
+			'vorspannHilfe' => __( 'Zwei, drei Sätze unter der Überschrift, auch auf den Karten und bei Google. Gut sind 80 bis 185 Zeichen, jetzt: %d.', 'tamil-site' ),
 			'gut'           => __( 'Alles da. Der Beitrag kann erscheinen.', 'tamil-site' ),
 			'fehlt'         => __( 'Fehlt noch', 'tamil-site' ),
 			'tipp'          => __( 'Noch besser mit', 'tamil-site' ),

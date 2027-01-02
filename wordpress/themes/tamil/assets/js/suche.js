@@ -55,7 +55,7 @@
       var ziel = function (s) { return form.action + (form.action.indexOf("?") > -1 ? "&" : "?") + "s=" + encodeURIComponent(s); };
       liste.textContent = "";
       punkte = [];
-      if (daten.vorschlag) eintrag("Meintet ihr „" + daten.vorschlag + "“?", "", ziel(daten.vorschlag));
+      if (daten.vorschlag) eintrag("Meint ihr „" + daten.vorschlag + "“?", "", ziel(daten.vorschlag));
       daten.treffer.forEach(function (t) { eintrag(t.titel, t.art, t.url); });
       if (daten.treffer.length > 5) eintrag("Alle Treffer zu „" + wort + "“", "", ziel(wort));
       waehle(-1);

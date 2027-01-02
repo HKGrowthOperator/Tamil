@@ -13,7 +13,7 @@ $tamil_nah = function_exists( 'tamil_site_aehnlich_zur_adresse' ) ? tamil_site_a
 		<?php if ( $tamil_nah ) : ?>
 			<?php tamil_signatur( 'kopf' ); // der Treffer soll am Handy ohne Scrollen zu sehen sein ?>
 		<?php endif; ?>
-		<h1 class="seitenkopf__titel"><?php esc_html_e( 'Diese Seite gibt es nicht (mehr).', 'tamil' ); ?></h1>
+		<h1 class="seitenkopf__titel"><?php esc_html_e( 'Diese Seite gibt es nicht mehr.', 'tamil' ); ?></h1>
 		<p class="seitenkopf__zeile"><?php esc_html_e( 'Vielleicht ist der Beitrag umgezogen. Die Suche hilft weiter, oder ihr startet bei den neuesten Beiträgen.', 'tamil' ); ?></p>
 		<?php get_search_form(); ?>
 		<?php if ( ! $tamil_nah ) : ?>

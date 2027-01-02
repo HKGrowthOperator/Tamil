@@ -123,3 +123,18 @@ def test_404_zeigt_passende_beitraege(wp, wp_cli, sicher):
             assert "nah-titel" not in wp.get(pfad).text
     finally:
         wp_cli(f"wp_delete_post( {pid}, true );")
+
+
+def test_pruefung_nennt_vorlaeufige_texte_und_beispielangaben(wp, wp_cli, wp_sitzung):
+    r = json.loads(wp_cli("""$texte = static fn() => implode( ' | ', array_column( array_filter( tamil_site_umzug_pruefung(), static fn( $p ) => 'offen' === $p['stand'] ), 'text' ) );
+        $alt = array( get_option( 'tamil_site_vz_einwilligung', '' ), get_option( 'tamil_site_vz_fassungen', array() ) );
+        $nr = static fn() => '+49 170 123 4567'; add_filter( 'theme_mod_tamil_whatsapp', $nr ); $a = $texte(); $b = tamil_site_vz_einwilligung()['fassung'];
+        remove_filter( 'theme_mod_tamil_whatsapp', $nr );
+        update_option( 'tamil_site_vz_einwilligung', "  Ich willige <b>ein</b>. " ); $c = tamil_site_vz_einwilligung(); $d = $texte();
+        $archiv = get_option( 'tamil_site_vz_fassungen' )[ $c['fassung'] ]['text'] ?? '';
+        update_option( 'tamil_site_vz_einwilligung', $alt[0] ); update_option( 'tamil_site_vz_fassungen', $alt[1] );
+        echo wp_json_encode( array( $a, $b, $c, $d, $archiv ) );"""))
+    assert "WhatsApp-Nummer" in r[0] and "Einwilligung: Formulare, Verzeichnis, Cookies" in r[0]
+    assert r[1] == "2026-11-vorlaeufig" and r[2]["text"] == "Ich willige ein." == r[4] and r[2]["fassung"].startswith("text-")
+    assert "Einwilligung: Formulare, Cookies" in r[3]
+    assert 'name="tamil_site_vz_einwilligung"' in wp_sitzung.get(wp.url + "/wp-admin/tools.php?page=tamil-einsendungen", timeout=60).text

@@ -22,7 +22,7 @@ function tamil_site_hashtag( string $wort ): string {
 /**
  * Texte und Angaben für das Bild.
  *
- * @return array{whatsapp:string,instagram:string,facebook:string,titel:string,dach:string,zeile:string,bild:string,fokus:string,nachweis:string,hinweis:string}
+ * @return array{whatsapp:string,instagram:string,facebook:string,titel:string,dach:string,zeile:string,bild:string,fokus:string,nachweis:string,farbe:string,hinweis:string}
  */
 function tamil_site_weitersagen( WP_Post $post ): array {
 	$klar   = static fn( string $t ): string => trim( html_entity_decode( wp_strip_all_tags( $t ), ENT_QUOTES, 'UTF-8' ) );
@@ -39,8 +39,14 @@ function tamil_site_weitersagen( WP_Post $post ): array {
 		$stand  = tamil_site_termin_staende()[ $e['stand'] ] ?? '';
 		$termin = '' !== $stand ? $stand . ': ' . $termin : $termin;
 	}
-	$bild_id  = (int) get_post_thumbnail_id( $post );
-	$bild     = $bild_id && wp_attachment_is_image( $bild_id ) ? (string) wp_get_attachment_image_url( $bild_id, 'full' ) : '';
+	$bild_id = (int) get_post_thumbnail_id( $post );
+	$bild    = $bild_id && wp_attachment_is_image( $bild_id ) ? (string) wp_get_attachment_image_url( $bild_id, 'full' ) : '';
+	if ( '' !== $bild && function_exists( 'tamil_ist_titelkarte' ) && tamil_ist_titelkarte( $post->ID ) ) {
+		$bild = ''; // alte Titelkarte: die Überschrift stünde zweimal im Bild
+	}
+	$rubrik   = function_exists( 'tamil_hauptkategorie' ) ? tamil_hauptkategorie( $post->ID ) : ( get_the_category( $post->ID )[0] ?? null );
+	$kino     = $rubrik instanceof WP_Term && in_array( $rubrik->slug, array( 'kino', 'entertainment' ), true );
+	$ernst    = function_exists( 'tamil_ernst' ) && tamil_ernst( $titel . ' ' . $text, $kino );
 	$nachweis = '' !== $bild && function_exists( 'tamil_bildnachweis' ) ? $klar( tamil_bildnachweis( $post->ID ) ) : '';
 	if ( '' !== $bild && function_exists( 'tamil_ist_symbolbild' ) && tamil_ist_symbolbild( $post->ID, $bild_id ) && false === mb_stripos( $nachweis, 'symbolbild' ) ) {
 		$nachweis = trim( __( 'Symbolbild', 'tamil-site' ) . ( '' !== $nachweis ? ', ' . $nachweis : '' ) );
@@ -51,7 +57,6 @@ function tamil_site_weitersagen( WP_Post $post ): array {
 		$tags[] = tamil_site_hashtag( (string) $name );
 	}
 	$tags      = array_slice( array_unique( array_filter( $tags ) ), 0, 8 );
-	$rubrik    = function_exists( 'tamil_hauptkategorie' ) ? tamil_hauptkategorie( $post->ID ) : ( get_the_category( $post->ID )[0] ?? null );
 	$absaetze  = static fn( array $teile ): string => implode( "\n\n", array_filter( $teile, static fn( string $t ): bool => '' !== $t ) );
 	$instagram = $absaetze(
 		array(
@@ -77,6 +82,7 @@ function tamil_site_weitersagen( WP_Post $post ): array {
 		'bild'      => $bild,
 		'fokus'     => '' !== $bild ? tamil_site_fokus_saeubern( get_post_meta( $bild_id, TAMIL_SITE_FOKUS, true ) ) : '',
 		'nachweis'  => $nachweis,
+		'farbe'     => $ernst ? '#000000' : '#B52224', // Grund der Bilder ohne Foto
 		'hinweis'   => 'publish' === $post->post_status ? '' : __( 'Der Beitrag ist noch nicht veröffentlicht. Der Link funktioniert erst danach.', 'tamil-site' ),
 	);
 }
@@ -168,11 +174,9 @@ function tamil_site_weitersagen_seite(): void {
 		);
 	}
 	echo '</div><h2>' . esc_html__( 'Bilder', 'tamil-site' ) . '</h2>';
-	if ( '' === $w['bild'] ) {
-		echo '<p>' . esc_html__( 'Der Beitrag hat kein eigenes Beitragsbild, darum gibt es hier keins.', 'tamil-site' ) . '</p></div>';
-		return;
-	}
-	echo '<p>' . esc_html__( 'Bitte nur verwenden, wenn das Foto auch außerhalb der Website gezeigt werden darf.', 'tamil-site' ) . '</p>';
+	echo '<p>' . ( '' === $w['bild']
+		? esc_html__( 'Der Beitrag hat kein eigenes Foto, darum steht hier nur die Überschrift.', 'tamil-site' )
+		: esc_html__( 'Bitte nur verwenden, wenn das Foto auch außerhalb der Website gezeigt werden darf.', 'tamil-site' ) ) . '</p>';
 	echo '<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">';
 	foreach ( array(
 		'beitrag' => array( __( 'Beitrag (4:5)', 'tamil-site' ), 1080, 1350 ),
@@ -185,7 +189,7 @@ function tamil_site_weitersagen_seite(): void {
 			(int) $breite,
 			(int) $hoehe,
 			/* translators: %s: Überschrift */
-			esc_attr( sprintf( __( 'Vorschau: Foto mit der Überschrift „%s“', 'tamil-site' ), $w['titel'] ) ),
+			esc_attr( sprintf( __( 'Vorschau: Bild mit der Überschrift „%s“', 'tamil-site' ), $w['titel'] ) ),
 			esc_html__( 'Bild herunterladen', 'tamil-site' )
 		);
 	}

@@ -266,7 +266,7 @@ function tamil_site_werbung_html_wiederfinden(): string {
 		. wp_nonce_field( 'tamil_wb_wiederfinden', '_wpnonce', false, false )
 		. '<input type="hidden" name="tamil_wb_aktion" value="wiederfinden">'
 		. $feld( 'nummer', 'wb-such-nummer', __( 'Buchungsnummer', 'tamil-site' ), 'text', (string) ( $alt['nummer'] ?? '' ), 'off' )
-		. $feld( 'email', 'wb-such-email', __( 'E-Mail-Adresse der Buchung', 'tamil-site' ), 'email', '', 'email' )
+		. $feld( 'email', 'wb-such-email', __( 'E-Mail-Adresse der Buchung', 'tamil-site' ), 'email', (string) ( $alt['email'] ?? '' ), 'email' )
 		. '<p><button type="submit">' . esc_html__( 'Buchung anzeigen', 'tamil-site' ) . '</button></p></form></section>';
 }
 

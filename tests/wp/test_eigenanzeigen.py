@@ -8,6 +8,7 @@ Bild wird nicht gezeigt. Dazu weiter: kein Icon, keine Dachzeile, kein Gedankens
 import html
 import json
 import re
+from pathlib import Path
 
 import pytest
 import requests
@@ -273,3 +274,9 @@ def test_keine_werbung_fuer_die_eigene_seite(wp, wp_cli, seite_production):
     finally:
         wp_cli("remove_all_filters( 'sanitize_option_tamil_site_settings' );"
                f" update_option( 'tamil_site_settings', json_decode( base64_decode( '{alt}' ), true ) );")
+
+
+def test_hausanzeigen_auch_auf_aelteren_iphones():
+    """Vor iOS 16 kennt Safari weder color-mix noch Container-Abfragen: Der Verlauf fehlte, der Titel fiel heraus."""
+    css = (Path(__file__).parents[2] / "wordpress/plugins/tamil-site/assets/anzeigen.css").read_text(encoding="utf-8")
+    assert "color-mix(" not in css and "@supports not (container-type: size)" in css

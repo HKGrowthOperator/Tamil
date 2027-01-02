@@ -35,12 +35,17 @@ if ( 'kino' === $tamil_slug && 1 === $tamil_paged && function_exists( 'tamil_sit
 
 $tamil_lead  = 0;
 $tamil_seite = array();
+$tamil_neu   = true;
 if ( 1 === $tamil_paged && $tamil_ids ) {
-	$tamil_mit_bild = array_values( array_filter( $tamil_ids, 'tamil_bild_zeigbar' ) );
+	$tamil_mit_bild = tamil_oben_zeigbar( $tamil_ids );
 	$tamil_lead     = (int) ( $tamil_mit_bild[0] ?? $tamil_ids[0] );
 	$tamil_rest     = array_values( array_diff( $tamil_ids, array( $tamil_lead ) ) );
 	$tamil_seite    = array_slice( $tamil_rest, 0, 2 );
 	$tamil_ids      = array_values( array_diff( $tamil_rest, $tamil_seite ) );
+	// „Neu“ steht nur darüber, wenn alle gezeigten Beiträge aus dem letzten Jahr sind.
+	foreach ( array_merge( array( $tamil_lead ), $tamil_seite ) as $tamil_id ) {
+		$tamil_neu = $tamil_neu && (int) get_post_time( 'U', true, $tamil_id ) > time() - YEAR_IN_SECONDS;
+	}
 }
 ?>
 <div class="innen">
@@ -55,7 +60,7 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 
 	<?php if ( $tamil_lead ) : ?>
 		<section class="buehne buehne--<?php echo count( $tamil_seite ); ?>" aria-labelledby="t-neu">
-			<h2 class="block-titel" id="t-neu"><?php esc_html_e( 'Neu in der Rubrik', 'tamil' ); ?></h2>
+			<h2 class="block-titel" id="t-neu"><?php echo esc_html( $tamil_neu ? __( 'Neu in der Rubrik', 'tamil' ) : ( 'kueche' === $tamil_slug ? __( 'Aus der Küche', 'tamil' ) : __( 'Aus dieser Rubrik', 'tamil' ) ) ); ?></h2>
 			<?php
 			echo tamil_anr_imbild( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_anr_imbild()
 				$tamil_lead,
@@ -91,6 +96,14 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 		<?php tamil_leaderboard( 'anzeige-zwischen' ); ?>
 	<?php endif; ?>
 
+	<?php if ( 'community' === $tamil_slug && 1 === $tamil_paged && $tamil_lead ) : ?>
+		<section class="block" aria-labelledby="t-geschichte">
+			<h2 class="block-titel" id="t-geschichte"><?php esc_html_e( 'Erzählt eure Geschichte', 'tamil' ); ?></h2>
+			<p class="leer__satz"><?php esc_html_e( 'Worum geht es? Wo lebt ihr? Was sollen andere wissen? Ein paar Sätze reichen, gern mit Foto. Die Redaktion prüft alles, bevor etwas erscheint.', 'tamil' ); ?></p>
+			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_geschichte_url() ); ?>"><?php esc_html_e( 'Geschichte einreichen', 'tamil' ); ?></a></p>
+		</section>
+	<?php endif; ?>
+
 	<?php if ( $tamil_ids ) : ?>
 		<section class="block" aria-labelledby="t-alle">
 			<?php /* translators: %s: Rubrik */ ?>
@@ -107,13 +120,26 @@ if ( 1 === $tamil_paged && $tamil_ids ) {
 		</section>
 	<?php endif; ?>
 	<?php get_template_part( 'template-parts/pagination' ); ?>
+	<?php
+	// Eine Rubrik mit ein bis drei Beiträgen wirkte sonst leer: darunter das Neueste von der ganzen Website
+	if ( $tamil_lead && ! $tamil_ids && (int) $GLOBALS['wp_query']->found_posts < 4 ) {
+		get_template_part(
+			'template-parts/zuletzt',
+			null,
+			array(
+				'ohne' => array_merge( array( $tamil_lead ), $tamil_seite ),
+				'zahl' => 3,
+			)
+		);
+	}
+	?>
 
 	<?php if ( ! $tamil_lead && ! $tamil_ids ) : ?>
 		<section class="block leer">
 			<?php /* translators: %s: Rubrik */ ?>
-			<h2 class="block-titel"><?php echo esc_html( sprintf( __( 'Hier entsteht die Rubrik %s', 'tamil' ), $tamil_rubrik['label'] ) ); ?></h2>
-			<p class="leer__satz"><?php esc_html_e( 'Noch keine Beiträge. Ihr habt ein Thema, ein Turnier oder ein Fest? Meldet es der Redaktion.', 'tamil' ); ?></p>
-			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_seiten_url( 'kontakt' ) ); ?>"><?php esc_html_e( 'Thema vorschlagen', 'tamil' ); ?></a></p>
+			<h2 class="block-titel"><?php echo esc_html( sprintf( __( '%s: Hier fehlt noch eure Geschichte', 'tamil' ), $tamil_rubrik['label'] ) ); ?></h2>
+			<p class="leer__satz"><?php esc_html_e( 'Ihr habt ein Thema, ein Turnier oder ein Fest? Erzählt der Redaktion davon.', 'tamil' ); ?></p>
+			<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_geschichte_url() ); ?>"><?php esc_html_e( 'Thema vorschlagen', 'tamil' ); ?></a></p>
 		</section>
 	<?php endif; ?>
 

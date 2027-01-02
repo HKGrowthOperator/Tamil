@@ -34,15 +34,21 @@ while ( have_posts() ) :
 			'sizes'  => '(min-width: 1024px) 1040px, (min-width: 600px) 600px, 100vw',
 		)
 	);
+	$tamil_video  = '' !== $tamil_bild ? tamil_nur_video( $tamil_inhalt ) : '';
 	$tamil_teilen = array(
 		array( 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $tamil_url ) ),
 		array( 'X', 'https://twitter.com/intent/tweet?url=' . rawurlencode( $tamil_url ) . '&text=' . rawurlencode( $tamil_titel ) ),
 		array( 'Telegram', 'https://t.me/share/url?url=' . rawurlencode( $tamil_url ) . '&text=' . rawurlencode( $tamil_titel ) ),
 	);
+	$tamil_von    = function_exists( 'tamil_site_text_von' ) ? tamil_site_text_von( $tamil_id ) : '';
 	$tamil_leiste = array(
 		/* translators: %d: Minuten */
-		sprintf( _n( '%d Min. Lesezeit', '%d Min. Lesezeit', $tamil_minuten, 'tamil' ), $tamil_minuten ),
+		'' !== $tamil_video ? __( 'Video', 'tamil' ) : sprintf( _n( '%d Min. Lesezeit', '%d Min. Lesezeit', $tamil_minuten, 'tamil' ), $tamil_minuten ),
 	);
+	if ( '' !== $tamil_von ) {
+		/* translators: %s: Name */
+		array_unshift( $tamil_leiste, sprintf( __( 'Von %s', 'tamil' ), $tamil_von ) );
+	}
 	if ( '' !== $tamil_ort ) {
 		$tamil_leiste[] = $tamil_ort;
 	}
@@ -63,14 +69,21 @@ while ( have_posts() ) :
 					<time class="meta__neu" datetime="<?php echo esc_attr( wp_date( 'c', $tamil_neu ) ); ?>"><?php echo esc_html( sprintf( __( 'Aktualisiert am %s', 'tamil' ), wp_date( 'j. F Y', $tamil_neu ) ) ); ?></time>
 				<?php endif; ?>
 			</p>
-			<h1 class="artikel__titel"><?php echo tamil_text( $tamil_titel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
+			<h1 class="artikel__titel"><?php echo tamil_zusammen( tamil_text( $tamil_titel ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></h1>
 			<?php $tamil_vorspann = tamil_vorspann_artikel( $tamil_id ); ?>
 			<?php if ( '' !== $tamil_vorspann && ! tamil_vorspann_wiederholt_text( $tamil_vorspann, $tamil_inhalt ) ) : ?>
 				<p class="artikel__vorspann"><?php echo tamil_text( $tamil_vorspann ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></p>
 			<?php endif; ?>
+			<?php $tamil_kritik = function_exists( 'tamil_site_kritik' ) ? tamil_site_kritik( $tamil_id ) : null; ?>
+			<?php if ( $tamil_kritik ) : ?>
+				<p class="artikel__note"><span class="artikel__note-titel"><?php esc_html_e( 'Unsere Wertung', 'tamil' ); ?></span> <strong><?php echo esc_html( $tamil_kritik['note'] ); ?></strong> <span><?php esc_html_e( 'von 10', 'tamil' ); ?></span><?php echo '' !== $tamil_kritik['wort'] ? ' <span class="artikel__note-wort">' . esc_html( $tamil_kritik['wort'] ) . '</span>' : ''; ?></p>
+			<?php endif; ?>
 			<div class="artikel__leiste">
 				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
-				<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
+				<span class="artikel__wege">
+					<?php echo tamil_merken_knopf( $tamil_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_merken_knopf() ?>
+					<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
+				</span>
 			</div>
 			<?php
 			// Über die Suche kommen Leser noch lange nach dem Termin hierher: sagen, dass er vorbei ist, und zeigen, was läuft
@@ -90,12 +103,19 @@ while ( have_posts() ) :
 					<strong><?php echo esc_html( $tamil_satz ); ?></strong>
 					<a href="<?php echo esc_url( tamil_rubrik( $tamil_zum_kino ? 'kino' : 'events' )['url'] ); ?>"><?php echo esc_html( $tamil_zum_kino ? __( 'Was jetzt im Kino läuft', 'tamil' ) : __( 'Was als Nächstes ansteht', 'tamil' ) ); ?></a>
 				</p>
+			<?php elseif ( tamil_beitrag_alt( $tamil_id ) ) : ?>
+				<?php /* translators: %s: Monat und Jahr */ ?>
+				<p class="artikel__vorbei"><strong><?php echo esc_html( sprintf( __( 'Dieser Beitrag ist von %s.', 'tamil' ), get_the_date( 'F Y', $tamil_id ) ) ); ?></strong> <?php esc_html_e( 'Manches kann sich seitdem geändert haben.', 'tamil' ); ?></p>
 			<?php endif; ?>
+			<?php echo tamil_film_hinweis( $tamil_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_film_hinweis() ?>
 		</header>
 
 		<?php if ( '' !== $tamil_bild ) : ?>
-			<figure class="artikel__figur">
+			<figure class="artikel__figur<?php echo '' !== $tamil_video ? ' artikel__figur--video' : ''; ?>">
 				<?php echo $tamil_bild; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_bild() ?>
+				<?php if ( '' !== $tamil_video ) : ?>
+					<div class="video-embed" data-video="<?php echo esc_attr( $tamil_video ); ?>"><button type="button" class="video-load"><?php esc_html_e( 'Video laden', 'tamil' ); ?></button><p class="video-hint"><?php esc_html_e( 'YouTube-Video, wird erst nach Klick geladen (Datenschutz).', 'tamil' ); ?></p></div>
+				<?php endif; ?>
 				<?php if ( '' !== tamil_bild_nachweis_html( $tamil_id ) ) : ?>
 					<figcaption class="artikel__nachweis"><?php echo wp_kses( tamil_bild_nachweis_html( $tamil_id ), tamil_nachweis_kses() ); ?></figcaption>
 				<?php endif; ?>
@@ -116,9 +136,11 @@ while ( have_posts() ) :
 					);
 				}
 				?>
-				<div class="inhalt">
-					<?php the_content(); ?>
-				</div>
+				<?php if ( '' === $tamil_video ) : ?>
+					<div class="inhalt">
+						<?php the_content(); ?>
+					</div>
+				<?php endif; ?>
 				<?php
 				wp_link_pages(
 					array(
@@ -135,6 +157,24 @@ while ( have_posts() ) :
 					)
 				);
 				?>
+				<?php $tamil_reihe = function_exists( 'tamil_site_reihe' ) ? tamil_site_reihe( $tamil_id ) : null; ?>
+				<?php if ( $tamil_reihe ) : ?>
+					<nav class="reihe" aria-labelledby="reihe-titel">
+						<?php /* translators: %s: Name der Reihe */ ?>
+						<h2 class="reihe__titel" id="reihe-titel"><?php echo esc_html( sprintf( __( 'Reihe: %s', 'tamil' ), $tamil_reihe['name'] ) ); ?></h2>
+						<ol>
+							<?php foreach ( $tamil_reihe['teile'] as $tamil_teil ) : ?>
+								<li>
+									<?php if ( $tamil_teil === $tamil_id ) : ?>
+										<span aria-current="page"><?php echo esc_html( get_the_title( $tamil_teil ) ); ?></span>
+									<?php else : ?>
+										<a href="<?php echo esc_url( get_permalink( $tamil_teil ) ); ?>"><?php echo esc_html( get_the_title( $tamil_teil ) ); ?></a>
+									<?php endif; ?>
+								</li>
+							<?php endforeach; ?>
+						</ol>
+					</nav>
+				<?php endif; ?>
 				<?php if ( tamil_tags( $tamil_id ) ) : ?>
 					<p class="schlagworte">
 						<span class="schlagworte__titel"><?php esc_html_e( 'Schlagworte', 'tamil' ); ?></span>
@@ -153,7 +193,7 @@ while ( have_posts() ) :
 						<a class="knopf knopf-leise" data-dienst href="<?php echo esc_url( 'mailto:?subject=' . rawurlencode( $tamil_titel ) . '&body=' . rawurlencode( $tamil_url ), array( 'mailto' ) ); ?>"><?php esc_html_e( 'E-Mail', 'tamil' ); ?></a>
 						<button type="button" class="knopf knopf-leise" data-copy="<?php echo esc_attr( $tamil_url ); ?>"><?php esc_html_e( 'Link kopieren', 'tamil' ); ?></button>
 						<?php // Auswahl des Handys (Instagram, Signal, Nachrichten …); app.js blendet den Knopf ein, wo es sie gibt ?>
-						<button type="button" class="knopf knopf-leise" data-teilen="<?php echo esc_attr( $tamil_url ); ?>" data-titel="<?php echo esc_attr( $tamil_titel ); ?>" hidden><?php esc_html_e( 'Andere App', 'tamil' ); ?></button>
+						<button type="button" class="knopf knopf-leise" data-teilen="<?php echo esc_attr( $tamil_url ); ?>" data-titel="<?php echo esc_attr( $tamil_titel ); ?>" aria-label="<?php esc_attr_e( 'Mehr: über eine andere App teilen', 'tamil' ); ?>" hidden><?php esc_html_e( 'Mehr …', 'tamil' ); ?></button>
 					</div>
 				</div>
 				<p class="autor"><strong><?php echo esc_html( tamil_opt( 'autor_name' ) ); ?></strong> <?php echo esc_html( tamil_opt( 'autor_text' ) ); ?>

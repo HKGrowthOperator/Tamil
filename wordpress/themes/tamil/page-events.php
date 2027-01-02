@@ -98,25 +98,31 @@ $tamil_filter = (string) ob_get_clean();
 
 // Das Jahr: vergangene Termine dieses Jahres nach Monaten. Anfang des Jahres gibt es davon noch keine oder kaum welche;
 // dann zeigt „Rückblick“ die letzten zwölf Monate (seit 4.5.0, am 1. Januar war die Seite unten leer).
-$tamil_rueck  = (int) wp_date( 'n' ) < 4;
-$tamil_ab     = $tamil_rueck ? wp_date( 'Y-m-01', (int) strtotime( substr( $tamil_heute, 0, 7 ) . '-01 -12 months' ) ) : $tamil_jahr . '-01-01';
-$tamil_vorbei = function_exists( 'tamil_site_upcoming_events' ) ? tamil_ids(
-	array(
-		'posts_per_page' => 100,
-		'meta_key'       => 'event_datum', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
-		'orderby'        => 'meta_value',
-		'order'          => 'DESC',
-		'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-			array(
-				'key'     => 'event_datum',
-				'value'   => array( $tamil_ab, $tamil_heute ),
-				'compare' => 'BETWEEN',
-				'type'    => 'CHAR',
+$tamil_von    = static function ( string $ab ) use ( $tamil_heute ): array {
+	$ids = function_exists( 'tamil_site_upcoming_events' ) ? tamil_ids(
+		array(
+			'posts_per_page' => 100,
+			'meta_key'       => 'event_datum', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			'orderby'        => 'meta_value',
+			'order'          => 'DESC',
+			'meta_query'     => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				array(
+					'key'     => 'event_datum',
+					'value'   => array( $ab, $tamil_heute ),
+					'compare' => 'BETWEEN',
+					'type'    => 'CHAR',
+				),
 			),
-		),
-	)
-) : array();
-$tamil_vorbei = array_values( array_filter( $tamil_vorbei, static fn( $id ) => substr( (string) get_post_meta( $id, 'event_datum', true ), 0, 10 ) < $tamil_heute ) );
+		)
+	) : array();
+	return array_values( array_filter( $ids, static fn( $id ) => substr( (string) get_post_meta( $id, 'event_datum', true ), 0, 10 ) < $tamil_heute ) );
+};
+$tamil_rueck  = (int) wp_date( 'n' ) < 4;
+$tamil_vorbei = $tamil_rueck ? array() : $tamil_von( $tamil_jahr . '-01-01' );
+if ( count( $tamil_vorbei ) < 3 ) { // auch im Sommer, wenn dieses Jahr noch fast nichts war
+	$tamil_rueck  = true;
+	$tamil_vorbei = $tamil_von( wp_date( 'Y-m-01', (int) strtotime( substr( $tamil_heute, 0, 7 ) . '-01 -12 months' ) ) );
+}
 $tamil_monate = array();
 foreach ( $tamil_vorbei as $tamil_id ) {
 	$tamil_monate[ substr( (string) get_post_meta( $tamil_id, 'event_datum', true ), 0, 7 ) ][] = $tamil_id;
@@ -130,6 +136,10 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 		<p class="aktionen"><a class="textlink" href="<?php echo esc_url( tamil_einreichen_url() ); ?>"><?php esc_html_e( 'Termin einreichen', 'tamil' ); ?></a>
 			<?php if ( $tamil_kommend && function_exists( 'tamil_site_ics' ) ) : ?>
 				<a class="textlink" href="<?php echo esc_url( (string) preg_replace( '#^https?:#', 'webcal:', home_url( '/termine.ics' ) ), array( 'webcal' ) ); ?>"><?php esc_html_e( 'Kalender abonnieren', 'tamil' ); ?></a>
+			<?php endif; ?>
+			<a class="textlink" href="<?php echo esc_url( tamil_eigene_url( 'wochenende' ) ); ?>"><?php esc_html_e( 'Dieses Wochenende', 'tamil' ); ?></a>
+			<?php if ( tamil_feste() ) : ?>
+				<a class="textlink" href="<?php echo esc_url( tamil_eigene_url( 'feste' ) ); ?>"><?php esc_html_e( 'Tamilische Feste', 'tamil' ); ?></a>
 			<?php endif; ?>
 			<?php if ( $tamil_staedte ) : ?>
 				<a class="textlink" href="<?php echo esc_url( tamil_stadt_url() ); ?>"><?php esc_html_e( 'Nach Stadt', 'tamil' ); ?></a>
@@ -157,12 +167,7 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 				echo $tamil_karte; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_termin(), Werte oben escapt
 			}
 			if ( ! $tamil_bald ) {
-				echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
-					__( 'Termin einreichen', 'tamil' ),
-					__( 'Gerade steht kein kommender Termin im Kalender. Kennt ihr einen? Schickt ihn der Redaktion, kostenlos für Vereine, Tempel und Schulen.', 'tamil' ),
-					tamil_einreichen_url(),
-					'events'
-				);
+				echo tamil_termin_leer(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 			}
 			?>
 		</ul>
@@ -230,6 +235,9 @@ foreach ( $tamil_vorbei as $tamil_id ) {
 	<?php endif; ?>
 
 	<?php
+	if ( ! $tamil_kommend && ! $tamil_monate ) {
+		get_template_part( 'template-parts/zuletzt' );
+	}
 	while ( have_posts() ) :
 		the_post();
 		if ( '' !== trim( (string) get_the_content() ) ) :

@@ -130,8 +130,8 @@ def test_hero_wechselt_von_selbst_und_haelt_an(wp, browser):
     lage = seite.evaluate("""() => { const b = document.querySelector('.hero__buehne').getBoundingClientRect(),
       t = document.querySelector('.hero__band').getBoundingClientRect(); return [b.top, b.bottom, t.top, t.bottom]; }""")
     assert lage[2] >= lage[0] and abs(lage[3] - lage[1]) <= 1, lage
-    seite.locator("[data-hero-strich]").nth(3).click()
-    assert seite.evaluate(AKTIV) == 3, "ein Strich schaltet direkt"
+    seite.locator("[data-hero-strich]").nth(2).click()
+    assert seite.evaluate(AKTIV) == 2, "ein Strich schaltet direkt"
     assert seite.evaluate("document.querySelectorAll('.hero button:not(.hero__strich)').length") == 0, "keine Pfeile und kein Pause-Knopf im DOM"
     assert seite.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
     assert not fehler, fehler

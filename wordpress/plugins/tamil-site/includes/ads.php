@@ -32,7 +32,7 @@ function tamil_site_eigenanzeigen(): array {
 	return array(
 		''               => __( '– keine –', 'tamil-site' ),
 		'production'     => __( 'Tamil.de Production: Live mit dir!', 'tamil-site' ),
-		'event'          => __( 'Event melden: Dein Fest im Kalender', 'tamil-site' ),
+		'event'          => __( 'Termin einreichen: Euer Fest im Kalender', 'tamil-site' ),
 		'werben'         => __( 'Werben auf Tamil.de', 'tamil-site' ),
 		'whatsapp'       => __( 'WhatsApp-Kanal', 'tamil-site' ),
 		'whatsapp-klein' => __( 'WhatsApp-Kanal, kurz (für 320×50)', 'tamil-site' ),
@@ -130,12 +130,12 @@ function tamil_site_eigenanzeige_standardbilder(): array {
 			'datei'    => 'whatsapp.webp',
 			'klein'    => 'whatsapp-600.webp',
 			'w'        => 1200,
-			'h'        => 800,
-			'alt'      => __( 'Hände mit einem Smartphone und einem Kaffeebecher (Symbolbild)', 'tamil-site' ),
-			'nachweis' => __( 'Foto: Pixel.la / Wikimedia Commons, CC0, zugeschnitten', 'tamil-site' ),
-			'quelle'   => 'https://commons.wikimedia.org/wiki/File:Hands-coffee-smartphone-technology_(23698591814).jpg',
-			'lizenz'   => 'https://creativecommons.org/publicdomain/zero/1.0/',
-			'fokus'    => '40% 45%',
+			'h'        => 675,
+			'alt'      => __( 'Menschen warten am Morgen auf einem Bahnsteig (Symbolbild)', 'tamil-site' ),
+			'nachweis' => __( 'Symbolbild: KI-generiert · Tamil.de', 'tamil-site' ),
+			'quelle'   => '',
+			'lizenz'   => '',
+			'fokus'    => '50% 40%',
 			'seite'    => 'rechts',
 		),
 	);
@@ -178,9 +178,9 @@ function tamil_site_eigenanzeige_vorlagen(): array {
 		),
 		'event'          => array(
 			'url'   => '' !== $einr ? $einr : $kontakt . '#event-einreichen',
-			'titel' => __( 'Dein Fest im Kalender.', 'tamil-site' ),
-			'satz'  => __( 'Tempelfest, Konzert, Turnier: kostenlos melden, die Redaktion trägt es ein.', 'tamil-site' ),
-			'link'  => __( 'Termin melden', 'tamil-site' ),
+			'titel' => __( 'Euer Fest im Kalender.', 'tamil-site' ),
+			'satz'  => __( 'Tempelfest, Konzert, Turnier: kostenlos einreichen, die Redaktion prüft.', 'tamil-site' ),
+			'link'  => __( 'Termin einreichen', 'tamil-site' ),
 			'neu'   => false,
 			'bild'  => 'event',
 		),
@@ -486,6 +486,10 @@ function tamil_site_anzeige_inhalt( string $platz ): array {
 		return array( tamil_site_anzeige_fremd( $html, $platz ), false, '' );
 	}
 	$vorlage = (string) ( $settings['eigen'][ $platz ] ?? '' );
+	// Die Handy-Leiste wirbt nicht für den Kanal, wenn die Anzeige im Text es schon tut: dann der Terminhinweis
+	if ( 'mobile' === $platz && str_starts_with( $vorlage, 'whatsapp' ) && str_starts_with( (string) ( $settings['eigen']['inarticle'] ?? '' ), 'whatsapp' ) && ! empty( tamil_site_eigenanzeige_gezeigt()['inarticle'] ) ) {
+		$vorlage = 'event';
+	}
 	// Nie Werbung für die Seite, auf der man gerade ist („Werben auf Tamil.de“ auf /werben/)
 	$ziel = (string) ( tamil_site_eigenanzeige_vorlagen()[ $vorlage ]['url'] ?? '' );
 	if ( '' !== $ziel && tamil_site_ist_aktuelle_seite( $ziel ) ) {
