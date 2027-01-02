@@ -33,8 +33,9 @@ $ids    = '' !== $tag ? tamil_ids(
 	)
 ) : array();
 $ticket = tamil_opt( 'production_ticket_url' );
-// Nach dem Konzerttag führt der Knopf ins Leere: dann steht er nicht mehr da
-if ( '' !== tamil_opt( 'production_ticket_bis' ) && tamil_opt( 'production_ticket_bis' ) < current_time( 'Y-m-d' ) ) {
+// Nach dem Konzerttag führt der Knopf ins Leere. Ohne letzten Tag weiß niemand, ob das Konzert schon war: auch dann keiner
+// (die Übersicht erinnert daran, inc/customizer.php)
+if ( tamil_opt( 'production_ticket_bis' ) < current_time( 'Y-m-d' ) ) {
 	$ticket = '';
 }
 $events = function_exists( 'tamil_site_termine_sicher' ) ? tamil_site_termine_sicher( 3 ) : array();
