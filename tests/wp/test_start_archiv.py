@@ -32,7 +32,7 @@ def _mit_neuen(wp_cli, zahl: int) -> dict:
         $fest = get_option( 'sticky_posts' ); update_option( 'sticky_posts', array() ); add_filter( 'tamil_start_gesetzt', '__return_empty_array', 99 );
         $wpdb->query( "UPDATE $wpdb->posts SET post_date='2019-05-05 10:00:00', post_date_gmt='2019-05-05 08:00:00' WHERE post_type='post' AND post_status='publish'" . ( $jung ? ' AND ID NOT IN (' . implode( ',', $jung ) . ')' : '' ) );
         wp_cache_flush(); $a = tamil_start_auswahl(); $wpdb->query( 'ROLLBACK' ); wp_cache_flush(); set_theme_mod( 'tamil_aufmacher_id', $mods ); update_option( 'sticky_posts', $fest ); delete_transient( tamil_start_schluessel() );
-        echo wp_json_encode( array( 'jung' => $jung, 'hero' => $a['hero'], 'top' => tamil_start_top( $a ), 'liste' => $a['liste'], 'rubriken' => $a['rubriken'], 'kritiken' => $a['kritiken'], 'vorbei' => array_map( 'tamil_beitrag_vorbei', $a['liste'] ) ) );"""))
+        echo wp_json_encode( array( 'jung' => $jung, 'hero' => $a['hero'], 'top' => tamil_start_top( $a ), 'liste' => $a['liste'], 'rubriken' => $a['rubriken'], 'kritiken' => $a['kritiken'], 'archiv' => array_values( array_filter( array_merge( $a['hero'], tamil_start_top( $a ) ), static fn( $i ) => (bool) get_post_meta( $i, 'archiv', true ) ) ), 'weg' => count( array_filter( $jung, 'tamil_beitrag_vorbei' ) ), 'vorbei' => array_map( 'tamil_beitrag_vorbei', $a['liste'] ) ) );"""))
 
 
 def test_altes_steht_oben_nie_als_neu(wp_cli):
@@ -40,7 +40,9 @@ def test_altes_steht_oben_nie_als_neu(wp_cli):
     for zahl in (3, 6, 9, 16):
         r = _mit_neuen(wp_cli, zahl)
         oben = r["hero"] + r["top"] + r["liste"]
-        assert oben and set(oben) <= set(r["jung"]), (zahl, r)
+        alt = set(oben) - set(r["jung"])
+        # Ein Text fürs Archiv springt nur für einen Beitrag ein, dessen Tag vorbei ist
+        assert oben and alt <= set(r["archiv"]) and len(alt) <= r["weg"], (zahl, r)
         assert len(oben) == len(set(oben)) and 1 <= len(r["hero"]) <= 5 and len(r["top"]) in (0, 1, 2, 3, 7), (zahl, r)
 
 

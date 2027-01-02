@@ -42,7 +42,7 @@ function tamil_customizer_felder(): array {
 		'production_text'         => array( 'production', __( 'Text', 'tamil' ), 'textarea', 'A.R. Rahman, Ilaiyaraaja, Anirudh und Santhosh Narayanan standen oder stehen mit Tamil.de Production auf deutschen Bühnen. Hier stehen alle Konzerte, Tickets, Saalpläne und Antworten auf die häufigsten Fragen rund um den Konzertbesuch.' ),
 		'production_ticket_label' => array( 'production', __( 'Ticket-Knopf: Beschriftung', 'tamil' ), 'text', 'Tickets' ),
 		'production_ticket_url'   => array( 'production', __( 'Ticket-Knopf: Link', 'tamil' ), 'url', '' ),
-		'production_ticket_bis'   => array( 'production', __( 'Ticket-Knopf: letzter Tag (meist der Konzerttag, danach verschwindet der Knopf)', 'tamil' ), 'date', '' ),
+		'production_ticket_bis'   => array( 'production', __( 'Ticket-Knopf: letzter Tag (meist der Konzerttag; ohne Tag und danach gibt es keinen Knopf)', 'tamil' ), 'date', '' ),
 		'startseiten_proben'      => array( 'start', __( 'Startseiten-Proben (vier Entwürfe zum Vergleichen, nur über /?probe=cover, /?probe=news, /?probe=community und /?probe=ausgabe; nirgends verlinkt, nicht für Suchmaschinen)', 'tamil' ), 'checkbox', '' ),
 		'tv_text'                 => array( 'tv', __( 'Einleitung', 'tamil' ), 'textarea', 'Tamilisches Fernsehen im Browser. Die Streams starten erst nach Klick.' ),
 		'tv_sender'               => array( 'tv', __( 'Sender (eine Zeile pro Sender: Name | Stream-Adresse .m3u8)', 'tamil' ), 'textarea', '' ),
@@ -157,3 +157,20 @@ function tamil_customize_register( WP_Customize_Manager $wp_customize ): void {
 	}
 }
 add_action( 'customize_register', 'tamil_customize_register' );
+
+/**
+ * Übersicht „Was ansteht“: Ticket-Link ohne letzten Tag. Der Knopf auf /production/ fehlt dann.
+ *
+ * @param array<int,array<string,string>> $punkte Punkte.
+ * @return array<int,array<string,string>>
+ */
+function tamil_ticket_uebersicht( array $punkte ): array {
+	if ( '' !== tamil_opt( 'production_ticket_url' ) && '' === tamil_opt( 'production_ticket_bis' ) && current_user_can( 'customize' ) ) {
+		$punkte[] = array(
+			'text' => __( 'Production: Ticket-Link ohne letzten Tag, darum fehlt der Knopf', 'tamil' ),
+			'url'  => admin_url( 'customize.php?autofocus%5Bcontrol%5D=tamil_production_ticket_bis' ),
+		);
+	}
+	return $punkte;
+}
+add_filter( 'tamil_site_uebersicht', 'tamil_ticket_uebersicht' );

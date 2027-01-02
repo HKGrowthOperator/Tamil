@@ -81,6 +81,9 @@ while ( have_posts() ) :
 			<div class="artikel__leiste">
 				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
 				<span class="artikel__wege">
+					<?php if ( tamil_rezept_ziel( $tamil_id ) ) : ?>
+						<a class="artikel__teilen" href="#rezept"><?php esc_html_e( 'Zum Rezept', 'tamil' ); ?></a>
+					<?php endif; ?>
 					<?php echo tamil_merken_knopf( $tamil_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_merken_knopf() ?>
 					<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
 				</span>
@@ -88,8 +91,12 @@ while ( have_posts() ) :
 			<?php
 			// Über die Suche kommen Leser noch lange nach dem Termin hierher: sagen, dass er vorbei ist, und zeigen, was läuft
 			$tamil_kino_vorbei = ! empty( $tamil_film['bis'] ) && $tamil_film['bis'] < current_time( 'Y-m-d' );
-			$tamil_stand       = $tamil_event ? (string) ( $tamil_event['stand'] ?? '' ) : '';
-			if ( '' !== $tamil_stand || $tamil_kino_vorbei || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
+			if ( ! $tamil_event && ! $tamil_kino_vorbei && tamil_beitrag_vorbei( $tamil_id ) ) { // der Tag steht nur im Text oder fehlt
+				$tamil_kino_vorbei = has_category( 'kino', $tamil_id );
+				$tamil_text_vorbei = true;
+			}
+			$tamil_stand = $tamil_event ? (string) ( $tamil_event['stand'] ?? '' ) : '';
+			if ( '' !== $tamil_stand || $tamil_kino_vorbei || ! empty( $tamil_text_vorbei ) || ( $tamil_event && tamil_termin_vorbei( (string) $tamil_event['datum'], (string) $tamil_event['ende'] ) ) ) :
 				if ( 'abgesagt' === $tamil_stand ) {
 					$tamil_satz = __( 'Dieser Termin ist abgesagt.', 'tamil' );
 				} elseif ( 'verschoben' === $tamil_stand ) {

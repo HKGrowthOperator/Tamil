@@ -25,6 +25,13 @@ function tamil_bild_alt( int $post_id ): string {
 }
 
 /**
+ * Steht hier ein Text fürs Archiv zwischen den Meldungen der Startseite?
+ */
+function tamil_aus_dem_archiv( int $post_id ): bool {
+	return is_front_page() && get_post_timestamp( $post_id ) < time() - YEAR_IN_SECONDS && (bool) get_post_meta( $post_id, 'archiv', true );
+}
+
+/**
  * Dachzeile „Rubrik | Datum“ (ein Format für alle Anreißer).
  *
  * @param array<string,mixed> $opt { @type bool $rubrik Rubrik nennen (Standard ja), @type int $ts anderer Zeitpunkt. }
@@ -43,6 +50,10 @@ function tamil_meta( int $post_id, array $opt = array() ): string {
 	// Angekündigt und schon gewesen: Sonst liest sich „lädt am 24. Oktober“ wochenlang wie eine Einladung
 	if ( ! $kritik && ! isset( $opt['ts'] ) && tamil_ankuendigung_vorbei( $post_id ) ) {
 		$vorn = __( 'Vorbei', 'tamil' );
+	}
+	// Ein Text fürs Archiv, der auf der Startseite oben einspringt (tamil_start_auswahl()), gibt sich nicht als Meldung aus
+	if ( ( $opt['archiv'] ?? true ) && tamil_aus_dem_archiv( $post_id ) ) {
+		$vorn = __( 'Aus dem Archiv', 'tamil' );
 	}
 	return sprintf(
 		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',

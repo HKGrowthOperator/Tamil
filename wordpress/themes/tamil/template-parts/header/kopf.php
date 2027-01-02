@@ -15,6 +15,7 @@ $tamil_items   = tamil_nav_items();
 $tamil_dienste = tamil_dienste();
 $tamil_social  = tamil_social();
 $tamil_neu     = tamil_kopf_neu();
+$tamil_bald    = $tamil_neu ? '' : tamil_fest_verweis(); // nichts Neues: das nächste Fest, wenn es nah ist
 // Beginnt die Seite mit dem Hero (Startseite ohne Probe), liegt die Zeile „Neu“ als dunkles Glas über dessen oberem
 // Rand. Die Klasse kommt vom Server und nicht aus einem :has() im CSS: Sonst stünde die Zeile beim ersten Bild noch
 // über dem Hero und spränge, sobald <main> eingelesen ist (Layout-Sprung).
@@ -106,11 +107,12 @@ $tamil_lupe    = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
 	<?php // Schatten unter der stehenden Leiste: blendet beim Scrollen ein (app.js setzt .kopf--gescrollt), sonst unsichtbar ?>
 	<span class="kopf__schatten" aria-hidden="true"></span>
 </header>
-<?php if ( $tamil_neu ) : ?>
+<?php if ( $tamil_neu || '' !== $tamil_bald ) : ?>
 	<?php // drei Fassungen je Schlagzeile, am Wortende gekürzt: Handy 26 Zeichen, Tablet und schmaler Desktop 44, ab 1240 px 72 ?>
-	<nav class="kopf__neu<?php echo $tamil_ueber ? ' kopf__neu--ueber-bild' : ''; ?>" aria-label="<?php esc_attr_e( 'Neueste Beiträge', 'tamil' ); ?>">
+	<nav class="kopf__neu<?php echo $tamil_ueber ? ' kopf__neu--ueber-bild' : ''; ?>" aria-label="<?php echo esc_attr( $tamil_neu ? __( 'Neueste Beiträge', 'tamil' ) : __( 'Nächstes Fest', 'tamil' ) ); ?>">
 		<div class="innen kopf__neu-innen">
-			<strong><?php esc_html_e( 'Neu', 'tamil' ); ?></strong>
+			<strong><?php echo esc_html( $tamil_neu ? __( 'Neu', 'tamil' ) : __( 'Bald', 'tamil' ) ); ?></strong>
+			<?php echo str_replace( ' class="textlink"', '', $tamil_bald ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_fest_verweis() ?>
 			<?php foreach ( $tamil_neu as $tamil_n ) : ?>
 				<a href="<?php echo esc_url( get_permalink( $tamil_n ) ); ?>"><?php $tamil_t = html_entity_decode( get_the_title( $tamil_n ), ENT_QUOTES, 'UTF-8' ); ?><span class="neu__kurz"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 26 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__lang"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 44 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span><span class="neu__voll"><?php echo tamil_text( tamil_titel_kurz( $tamil_t, 72 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></span></a>
 			<?php endforeach; ?>
