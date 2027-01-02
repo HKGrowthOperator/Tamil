@@ -96,7 +96,7 @@ function tamil_site_start_saeubern( $roh ): array {
 			$schon[ $id ] = true;
 			$bis          = is_scalar( $p['bis'] ?? '' ) ? (string) ( $p['bis'] ?? '' ) : '';
 			$d            = date_create_immutable_from_format( '!Y-m-d', $bis, wp_timezone() );
-			if ( ! $d || $d->format( 'Y-m-d' ) !== $bis || $bis < $heute ) {
+			if ( ! $d || $d->format( 'Y-m-d' ) !== $bis || $bis < max( $heute, (string) get_the_date( 'Y-m-d', $id ) ) ) { // ein geplanter Beitrag ist vorher nicht da
 				$bis = tamil_site_start_bis( $id );
 			}
 			$aus[ $bereich ][ $i ] = array(

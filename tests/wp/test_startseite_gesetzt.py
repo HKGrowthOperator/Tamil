@@ -71,6 +71,15 @@ def test_geplanter_beitrag_rueckt_mit_dem_erscheinen_auf(wp_cli, stand):
     assert r[1] == stand["hero"][0] and r[2] == r[0] and r[3] == stand["hero"][0] and r[4]
 
 
+def test_ablauf_vor_dem_erscheinen_zaehlt_nicht(wp_cli, stand):
+    """Sonst wäre der Platz eines geplanten Beitrags schon frei, bevor er erscheint."""
+    r = json.loads(wp_cli("""$d = static fn( $t ) => wp_date( 'Y-m-d', time() + $t * DAY_IN_SECONDS );
+        $p = wp_insert_post( array( 'post_title' => 'Qs Spaeter', 'post_content' => 'x', 'post_status' => 'future', 'post_date' => $d( 5 ) . ' 08:00:00' ) );
+        $bis = static fn( $t ) => tamil_site_start_saeubern( array( 'hero' => array( array( 'id' => $p, 'bis' => $d( $t ) ) ) ) )['hero'][0]['bis'];
+        $r = array( $bis( 2 ) > $d( 5 ), $bis( 6 ) === $d( 6 ) ); wp_delete_post( $p, true ); echo wp_json_encode( $r );"""))
+    assert r == [True, True]
+
+
 def test_seite_in_der_verwaltung(wp, wp_cli, wp_sitzung, stand):
     f = stand["frei"]
     url = wp.url + "/wp-admin/edit.php?page=tamil-startseite"
