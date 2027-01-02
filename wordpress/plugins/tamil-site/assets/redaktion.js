@@ -8,7 +8,7 @@
 	const { useSelect } = wp.data;
 	const { PluginDocumentSettingPanel, PluginPrePublishPanel, PluginPostPublishPanel } = wp.editor;
 	const t = window.tamilSiteRedaktion;
-	const FELDER = [ 'standfirst', 'event_datum', 'event_ende', 'event_ort' ];
+	const FELDER = [ 'standfirst', 'event_datum', 'event_ende', 'event_ort', 'ticket_url' ];
 
 	// Die Felder „Vorspann und Termin“ sind ein klassischer Kasten außerhalb des Editor-Speichers.
 	function felderLesen() {

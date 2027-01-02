@@ -85,7 +85,12 @@ function tamil_site_termin_im_text_vorbei( int $post_id ): bool {
 	if ( ! $kino ) {
 		$texte[] = (string) get_post_meta( $post_id, 'standfirst', true );
 	}
-	$fund   = tamil_site_termin_aus_texten( $texte, (string) get_post_time( 'Y-m-d', false, $post_id ) );
+	$fund = tamil_site_termin_aus_texten( $texte, (string) get_post_time( 'Y-m-d', false, $post_id ) );
+	if ( ! $fund ) {
+		// Karten oder ein Ort, aber nirgends ein Tag (die Prüfliste meldet das): nach 60 Tagen lädt der Beitrag nicht mehr ein
+		$karten = '' !== (string) get_post_meta( $post_id, 'ticket_url', true ) || ( ! $kino && '' !== (string) get_post_meta( $post_id, 'event_ort', true ) );
+		return $karten && empty( tamil_site_kino_fakten( $post_id )['kinos'] ) && (int) get_post_time( 'U', true, $post_id ) < time() - 60 * DAY_IN_SECONDS;
+	}
 	$grenze = $kino ? current_datetime()->modify( '-14 days' )->format( 'Y-m-d' ) : current_time( 'Y-m-d' );
-	return $fund && substr( $fund['ende'] ? $fund['ende'] : $fund['beginn'], 0, 10 ) < $grenze;
+	return substr( $fund['ende'] ? $fund['ende'] : $fund['beginn'], 0, 10 ) < $grenze;
 }
