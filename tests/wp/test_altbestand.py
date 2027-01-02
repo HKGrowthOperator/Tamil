@@ -3,6 +3,7 @@
 import json
 
 import pytest
+import requests
 
 
 def _json(wp_cli, code: str):
@@ -98,3 +99,20 @@ def test_rubrik_nur_solange_die_alte_steht(wp_cli):
         wp_set_post_categories( $p, $vor );
         foreach ( $t as $x ) { if ( isset( $x['rubrik'] ) && ! get_category_by_slug( $x['rubrik'][1] ) ) { $r[] = $x['rubrik'][1]; } } echo wp_json_encode( $r );""")
     assert r == ["events", "kultur,sport"]
+
+
+def test_spaeter_uebernommene_artikel_bekommen_die_texte(wp, wp_admin, wp_cli):
+    """Auf einer neuen Website lief der Schritt vor der Übernahme: Die Übernahme merkt ihn darum noch einmal vor."""
+    frage = "echo (int) wp_next_scheduled( 'tamil_site_altbestand_nachholen' );"
+    wp_cli("wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );")
+    ids = []
+    try:
+        r = requests.post(f"{wp.url}/wp-json/wp/v2/posts", auth=wp_admin, timeout=30, json={"title": "Qa Übernahme", "status": "draft", "meta": {"radar_uid": "neu-1"}})
+        ids.append(r.json()["id"])
+        assert wp_cli(frage).strip() == "0"
+        r = requests.post(f"{wp.url}/wp-json/wp/v2/posts", auth=wp_admin, timeout=30, json={"title": "Qa Übernahme", "status": "draft", "meta": {"radar_uid": "alt-999999"}})
+        ids.append(r.json()["id"])
+        assert int(wp_cli(frage)) > 0
+        assert wp_cli("echo (int) has_action( 'tamil_site_altbestand_nachholen', 'tamil_site_altbestand_einspielen' );").strip() == "10"
+    finally:
+        wp_cli("wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );" + "".join(f"wp_delete_post( {i}, true );" for i in ids))

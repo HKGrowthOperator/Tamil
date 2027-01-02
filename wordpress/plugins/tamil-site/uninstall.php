@@ -14,6 +14,7 @@ delete_option( 'tamil_site_tote_adressen' );
 delete_option( 'tamil_site_linkpruefung' );
 delete_option( 'tamil_site_suche_leer' );
 wp_clear_scheduled_hook( 'tamil_site_links_woche' );
+wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );
 wp_clear_scheduled_hook( 'tamil_site_sicherung_tag' );
 
 // Kopien der Datenbank (enthalten Einsendungen)

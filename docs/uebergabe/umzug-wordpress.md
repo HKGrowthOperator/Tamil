@@ -63,6 +63,7 @@ Ein neues Theme ändert sofort das Aussehen.
    einer leeren Website auch die Adressform. Steht dort „nicht auf Beitragsname“, unter Einstellungen → Permalinks umstellen.
 4. Einstellungen → Tamil.de Website → Funktionen: gewünschte Bausteine einschalten.
 5. Inhalte mit `tools/migration.py` übernehmen; die Zips enthalten nur Technik und Gestaltung, keine Beiträge.
+   Bessere Titel und Vorspänne für alte Artikel kommen fünf Minuten nach der Übernahme von selbst dazu.
 
 Geprüft am 26.12.2026: Alle drei Pakete lassen sich in einem frischen WordPress installieren und aktivieren; Startseite,
 Rubrik, Artikel, Reels und Werben antworten ohne Fehler.

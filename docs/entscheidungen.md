@@ -60,6 +60,9 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Adresse nicht erreicht: WordPress setzt bei jedem Aufruf eine Sperre von 60 Sekunden, die auch unseren Zeitauslöser
   aufhält. Der Aufruf geht im Container jetzt direkt an den eigenen Apache (`includes/zeitausloeser.php`). Bleibt etwas
   länger als eine Stunde liegen, steht es in der Übersicht.
+- **Alte Artikel später übernommen:** Die besseren Titel, Vorspänne und Zwischenüberschriften liefen nur einmal beim Update.
+  Auf einer neuen Website gibt es die Artikel dann noch nicht, und eine zweite Übernahme schriebe die alten Titel zurück.
+  Darum laufen sie fünf Minuten nach jeder Übernahme (`tools/migration.py`) noch einmal.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

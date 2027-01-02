@@ -178,3 +178,23 @@ function tamil_site_einreichen_worte(): void {
 	}
 }
 tamil_site_upgrade_schritt( 8, 'altbestand', 'tamil_site_altbestand_einspielen' );
+
+/**
+ * Nach der Übernahme alter Artikel (tools/migration.py, Kennung „alt-…“, Zugang mit Anwendungspasswort) die Texte
+ * nachholen: Der einmalige Schritt lief auf einer neuen Website, bevor es die Artikel gab, und eine erneute Übernahme
+ * schreibt die alten Titel zurück. Ein Lauf, fünf Minuten nach dem letzten Artikel; Speichern im Editor löst ihn nicht aus.
+ *
+ * @param WP_Post         $post    Beitrag.
+ * @param WP_REST_Request $request Anfrage.
+ */
+function tamil_site_altbestand_vormerken( $post, $request ): void {
+	$meta = $request instanceof WP_REST_Request ? $request->get_param( 'meta' ) : null;
+	if ( ! is_array( $meta ) || ! str_starts_with( (string) ( $meta['radar_uid'] ?? '' ), 'alt-' ) || ! rest_get_authenticated_app_password() ) {
+		return;
+	}
+	wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );
+	wp_schedule_single_event( time() + 5 * MINUTE_IN_SECONDS, 'tamil_site_altbestand_nachholen' );
+}
+add_action( 'rest_after_insert_post', 'tamil_site_altbestand_vormerken', 10, 2 );
+add_action( 'tamil_site_altbestand_nachholen', 'tamil_site_titel_berichtigen' );
+add_action( 'tamil_site_altbestand_nachholen', 'tamil_site_altbestand_einspielen' );
