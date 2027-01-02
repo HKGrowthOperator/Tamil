@@ -111,7 +111,7 @@ $tamil_gross = $tamil_lead ? tamil_anr_imbild(
 
 	<?php if ( $tamil_ids ) : ?>
 		<section class="block" aria-labelledby="t-kinojahr">
-			<h2 class="block-titel" id="t-kinojahr"><?php esc_html_e( 'Aus dem Kinojahr', 'tamil' ); ?></h2>
+			<h2 class="block-titel" id="t-kinojahr"><?php echo esc_html( (int) get_post_time( 'U', true, end( $tamil_ids ) ) > time() - YEAR_IN_SECONDS ? __( 'Aus dem Kinojahr', 'tamil' ) : __( 'Mehr aus dem Kino', 'tamil' ) ); ?></h2>
 			<?php echo tamil_zeilen( $tamil_ids, array( 'rubrik' => false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>
 		</section>
 	<?php endif; ?>

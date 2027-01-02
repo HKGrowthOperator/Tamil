@@ -17,6 +17,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   „Filmkritiken, die besten zuerst“ (mit Jahr und Wertung); vorbei gegangene Ankündigungen rücken in „Neueste“ ans Ende. Am Handy ist
   das große Bild der Top-Meldungen quadratisch, damit die Überschrift kein Gesicht verdeckt. „Neu in der Rubrik“ steht nur noch, wenn alle
   drei gezeigten Beiträge aus dem letzten Jahr sind. · Website-Thread
+- **Rubriken im Altbestand:** Filme standen auf der alten Seite unter Entertainment oder Nachrichten, ein Saalplan unter Kultur. · Elf
+  Beiträge bekommen im Datenschritt 8 die passende Rubrik (`daten/altbestand.json`, Feld `rubrik`), aber nur, solange noch die Rubriken der
+  alten Seite eingetragen sind. Die drei reinen Videobeiträge „Live mit dir“ haben jetzt einen Vorspann statt „Share on: WhatsApp“ (stand
+  so im Feed). · Website-Thread
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

@@ -88,3 +88,13 @@ def test_alte_konzerte_gelten_als_vorbei_und_seite_einreichen_heisst_wie_das_for
         tamil_site_altbestand_einspielen(); $r = array( tamil_beitrag_vorbei( $p->ID ), get_post( $s->ID )->post_content, wp_get_post_categories( $v->ID, array( 'fields' => 'slugs' ) ) );
         $GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_content' => $alt ), array( 'ID' => $s->ID ) ); clean_post_cache( $s->ID ); echo wp_json_encode( $r );""")
     assert r == [True, '<h2>Termin einreichen</h2>[tamil_einsendung art="event"]<h2>Mein Event einreichen</h2>', ["entertainment"]]
+
+
+def test_rubrik_nur_solange_die_alte_steht(wp_cli):
+    """Filme gehören ins Kino: Die Zuordnung der alten Seite wird ersetzt, eine der Redaktion bleibt."""
+    r = _json(wp_cli, """$t = tamil_site_altbestand_texte(); $a = '9209-2'; $p = get_page_by_path( $a, OBJECT, 'post' )->ID; $vor = wp_get_post_categories( $p ); $r = array();
+        foreach ( array( array( 'kultur', 'events' ), array( 'kultur', 'sport' ) ) as $slugs ) { wp_set_post_categories( $p, array_map( static fn( $s ) => get_category_by_slug( $s )->term_id, $slugs ) );
+            tamil_site_altbestand_einspielen(); $r[] = tamil_site_altbestand_rubriken( $p ); }
+        wp_set_post_categories( $p, $vor );
+        foreach ( $t as $x ) { if ( isset( $x['rubrik'] ) && ! get_category_by_slug( $x['rubrik'][1] ) ) { $r[] = $x['rubrik'][1]; } } echo wp_json_encode( $r );""")
+    assert r == ["events", "kultur,sport"]

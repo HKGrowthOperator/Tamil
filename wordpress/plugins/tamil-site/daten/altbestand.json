@@ -15,7 +15,11 @@
   "vorspann": "Nach „Baahubali“ kennt ihn ganz Indien: Sathyaraj soll als Kattappa eine Wachsfigur bekommen. In welcher Stadt sie stehen wird, war noch offen."
  },
  "9209-2": {
-  "vorspann": "Von 65 bis 250 Euro: welche Plätze es beim Anirudh-Konzert gab, was hinter den Namen der Blöcke steckt und wie die Buchung funktionierte."
+  "vorspann": "Von 65 bis 250 Euro: welche Plätze es beim Anirudh-Konzert gab, was hinter den Namen der Blöcke steckt und wie die Buchung funktionierte.",
+  "rubrik": [
+   "events,kultur",
+   "events"
+  ]
  },
  "96-kritik": {
   "vorspann": "Pure Liebe in Bildern: Vijay Sethupathi und Trisha tragen den Film. In der zweiten Hälfte wird ihr langes Gespräch allerdings eintönig.",
@@ -182,7 +186,11 @@
   "archiv": "1"
  },
  "dhanushs-internationaler-film-ab-heute-in-den-deutschen-kinos": {
-  "vorspann": "Von Mumbai nach Paris und im Kleiderschrank quer durch Europa: Worum es in der Komödie mit Bérénice Bejo und Barkhad Abdi geht."
+  "vorspann": "Von Mumbai nach Paris und im Kleiderschrank quer durch Europa: Worum es in der Komödie mit Bérénice Bejo und Barkhad Abdi geht.",
+  "rubrik": [
+   "entertainment",
+   "kino"
+  ]
  },
  "die-faszinierende-schoenheit": {
   "titel": [
@@ -257,13 +265,21 @@
  "indogerman-filmweek-berlin-frauen-im-indischen-kino": {
   "vorspann": "Mehr als 40 Filme, 20 Deutschland-Premieren und viele starke Frauenrollen: das Programm vom August 2018, auch mit Filmen auf Tamil.",
   "event_datum": "2018-08-16",
-  "event_ende": "2018-08-26"
+  "event_ende": "2018-08-26",
+  "rubrik": [
+   "entertainment,kultur",
+   "kino"
+  ]
  },
  "ist-sri-lanka-bereit-fuer-einen-neuanfang": {
   "vorspann": "Kurz vor der Präsidentenwahl 2024 hofft ein 31-Jähriger ohne feste Arbeit in Colombo auf Stabilität. Zwei Jahre zuvor ging er noch gegen die Regierung auf die Straße."
  },
  "kanguva-ein-tamilisches-kino-highlight-ab-14-november-in-deutschland": {
-  "vorspann": "Suriya kehrt nach zwei Streaming-Filmen auf die große Leinwand zurück, Bobby Deol spielt den Bösewicht. Kanguva läuft 2024 auch in 3D."
+  "vorspann": "Suriya kehrt nach zwei Streaming-Filmen auf die große Leinwand zurück, Bobby Deol spielt den Bösewicht. Kanguva läuft 2024 auch in 3D.",
+  "rubrik": [
+   "news",
+   "kino"
+  ]
  },
  "kottu-roti": {
   "titel": [
@@ -299,7 +315,11 @@
   "vorspann": "Tamilisch war längst dabei, Rätoromanisch fehlte. Nach einer Beschwerde aus dem Grossen Rat grüsst die Website für Neuzugezogene nun auch in der vierten Landessprache."
  },
  "neue-top-serie-tere-bin-nicht-ohne-dich-feiert-premiere-auf-zee-one-in": {
-  "vorspann": "Ein Chefarzt, seine Frau und die Rückkehr einer alten Liebe: Im September 2018 startete die indische Serie im deutschen Fernsehen."
+  "vorspann": "Ein Chefarzt, seine Frau und die Rückkehr einer alten Liebe: Im September 2018 startete die indische Serie im deutschen Fernsehen.",
+  "rubrik": [
+   "entertainment,kultur",
+   "entertainment"
+  ]
  },
  "parai-das-urspruengliche-perkussionsinstrument-und-musik-zur-vereinigu": {
   "titel": [
@@ -442,19 +462,35 @@
   "archiv": "1"
  },
  "sind-filme-fuer-erwachsene-das-neue-hit-genre-in-tamil-cinema": {
-  "vorspann": "Kleines Budget, volle Kassen: Seit 2015 finden Filme ab 18 auch im tamilischen Kino ihr Publikum. Viele Prominente und Politiker sehen das kritisch."
+  "vorspann": "Kleines Budget, volle Kassen: Seit 2015 finden Filme ab 18 auch im tamilischen Kino ihr Publikum. Viele Prominente und Politiker sehen das kritisch.",
+  "rubrik": [
+   "entertainment",
+   "kino"
+  ]
  },
  "spektakulaeres-konzert-2025-santhosh-narayanan-und-dhee-in-nrw": {
-  "vorspann": "Nach Anirudh, Ilaiyaraaja und A.R. Rahman holt AJ Entertainment den nächsten Komponisten ins Land. Weitere Künstler sollen dazukommen."
+  "vorspann": "Nach Anirudh, Ilaiyaraaja und A.R. Rahman holt AJ Entertainment den nächsten Komponisten ins Land. Weitere Künstler sollen dazukommen.",
+  "rubrik": [
+   "kino",
+   "entertainment"
+  ]
  },
  "sri-lanka-schafft-visum-fuer-deutsche-ab": {
   "vorspann": "30 Tage ohne Visum, zunächst für sechs Monate: So hat es die Regierung im August 2024 angekündigt. Vor einer Reise bitte die aktuellen Regeln prüfen."
  },
  "stylish-star-allu-arjuns-naa-peru-suriya-in-deutschland": {
-  "vorspann": "Seit „Baahubali“ schauen auch viele Tamilen Filme auf Telugu. Dieser lief mit englischen Untertiteln, in Nebenrollen: Arjun und Sarathkumar."
+  "vorspann": "Seit „Baahubali“ schauen auch viele Tamilen Filme auf Telugu. Dieser lief mit englischen Untertiteln, in Nebenrollen: Arjun und Sarathkumar.",
+  "rubrik": [
+   "entertainment",
+   "kino"
+  ]
  },
  "suriyas-ngk-teaser-trailer-nach-leak-frueher-veroeffentlicht": {
-  "vorspann": "Die Kinos hatten den Teaser schon, dann stand er im Netz. Die Produzenten zogen die Premiere um einige Stunden vor."
+  "vorspann": "Die Kinos hatten den Teaser schon, dann stand er im Netz. Die Produzenten zogen die Premiere um einige Stunden vor.",
+  "rubrik": [
+   "entertainment",
+   "kino"
+  ]
  },
  "tamil-nadu-ein-mosaik-aus-kultur-kulturerbe-und-natuerlicher-schoenhei": {
   "vorspann": "Tempel, Feste und alte Städte: Auf der Reisemesse ITB in Berlin erklärt der Staatssekretär für Tourismus, womit der Bundesstaat um Gäste wirbt.",
@@ -465,7 +501,11 @@
   "text_von": "Anto Sutharsan Jesuthasan"
  },
  "tamilische-spezialitaet-kothu-rotti": {
-  "vorspann": "Erst der Teig, dann die Pfanne: das Rezept für vier Personen, von der Teigkugel bis zum fertigen Gericht mit Curry und Ei."
+  "vorspann": "Erst der Teig, dann die Pfanne: das Rezept für vier Personen, von der Teigkugel bis zum fertigen Gericht mit Curry und Ei.",
+  "rubrik": [
+   "entertainment,kueche",
+   "kueche"
+  ]
  },
  "uma-kumaran-londons-erste-tamilische-abgeordnete": {
   "vorspann": "Ihre Familie floh vor dem Krieg in Sri Lanka, 2015 scheiterte sie noch in Harrow East. Im Juli 2024 gewann sie den Wahlkreis Stratford und Bow.",
@@ -627,7 +667,11 @@
   ]
  },
  "zum-ersten-mal-in-tamil-cinema-der-debuet-film-varmaa-von-vikrams-sohn": {
-  "vorspann": "Der Trailer war schon draußen, da zog der Produzent die Notbremse: Besetzung und Team werden ausgetauscht, nur Dhruv Vikram bleibt."
+  "vorspann": "Der Trailer war schon draußen, da zog der Produzent die Notbremse: Besetzung und Team werden ausgetauscht, nur Dhruv Vikram bleibt.",
+  "rubrik": [
+   "entertainment,kultur",
+   "kino"
+  ]
  },
  "reportage-reihe-sri-lanka-nach-dem-buergerkrieg-10-jahre-frieden": {
   "vorspann": "Zehn Jahre nach Kriegsende liegt das Grundstück von Hina und Vivakanthan in Mullaitivu noch immer hinter dem Zaun der Armee. Johanna Meier hat die beiden besucht.",
@@ -639,18 +683,21 @@
   "reihe": "Sri Lanka nach dem Bürgerkrieg"
  },
  "a-r-rahman-live-mit-dir": {
+  "vorspann": "Das Video zur Konzertreihe „Live mit dir“ mit A. R. Rahman.",
   "rubrik": [
    "kino",
    "entertainment"
   ]
  },
  "ilaiyaraaja-live-mit-dir": {
+  "vorspann": "Das Video zur Konzertreihe „Live mit dir“ mit Ilaiyaraaja.",
   "rubrik": [
    "kino",
    "entertainment"
   ]
  },
  "anirudh-live-mit-dir": {
+  "vorspann": "Das Video zur Konzertreihe „Live mit dir“ mit Anirudh.",
   "rubrik": [
    "kino",
    "entertainment"

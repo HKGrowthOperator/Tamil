@@ -30,7 +30,8 @@ function tamil_site_altbestand_norm( string $text ): string {
  * Wiederholt der Vorspann nur den Anfang des Texts (die Übernahme schnitt ihn dort mit „…“ ab)?
  */
 function tamil_site_altbestand_wiederholt( string $vorspann, string $inhalt ): bool {
-	$kopf = str_replace( ' ', '', tamil_site_altbestand_norm( (string) preg_replace( '/\s*\S*\s*(?:…|\.\.\.)\s*$/u', '', $vorspann ) ) );
+	$vorspann = (string) preg_replace( '/\bShare on:\s*(?:WhatsApp|Facebook|Twitter)?/i', '', $vorspann ); // Teilen-Knopf der alten Seite
+	$kopf     = str_replace( ' ', '', tamil_site_altbestand_norm( (string) preg_replace( '/\s*\S*\s*(?:…|\.\.\.)\s*$/u', '', $vorspann ) ) );
 	return '' === $kopf || str_starts_with( str_replace( ' ', '', tamil_site_altbestand_norm( $inhalt ) ), $kopf );
 }
 
@@ -94,6 +95,15 @@ function tamil_site_altbestand_doppelt_weg( string $inhalt, string $anfang ): st
 }
 
 /**
+ * Die Rubriken eines Beitrags nach dem Alphabet, mit Komma („events,kultur“).
+ */
+function tamil_site_altbestand_rubriken( int $post_id ): string {
+	$slugs = (array) wp_get_post_categories( $post_id, array( 'fields' => 'slugs' ) );
+	sort( $slugs );
+	return implode( ',', $slugs );
+}
+
+/**
  * Einmaliger Schritt der Upgrade-Routine, beliebig wiederholbar.
  */
 function tamil_site_altbestand_einspielen(): void {
@@ -111,13 +121,16 @@ function tamil_site_altbestand_einspielen(): void {
 				update_post_meta( $post->ID, $feld, wp_slash( $t[ $feld ] ) );
 			}
 		}
-		if ( isset( $t['rubrik'] ) && array( $t['rubrik'][0] ) === wp_get_post_categories( $post->ID, array( 'fields' => 'slugs' ) ) ) {
+		if ( isset( $t['rubrik'] ) && tamil_site_altbestand_rubriken( $post->ID ) === $t['rubrik'][0] ) { // nur, solange noch die Rubriken der alten Seite stehen
 			$rubrik = get_category_by_slug( $t['rubrik'][1] );
 			if ( $rubrik ) {
 				wp_set_post_categories( $post->ID, array( (int) $rubrik->term_id ) );
 			}
 		}
 		$neu = array();
+		if ( isset( $t['vorspann'] ) && preg_match( '/^\s*Share on:\s*\S*\s*$/i', $post->post_excerpt ) ) {
+			$neu['post_excerpt'] = $t['vorspann']; // der Auszug steht im Feed
+		}
 		if ( isset( $t['titel'] ) && preg_replace( '/\s+/u', ' ', $post->post_title ) === $t['titel'][0] ) {
 			$neu['post_title'] = $t['titel'][1];
 		}
