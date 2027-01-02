@@ -17,7 +17,7 @@ function tamil_nav_items(): array {
 	if ( ! empty( $locations['haupt'] ) ) {
 		foreach ( (array) wp_get_nav_menu_items( $locations['haupt'] ) as $item ) {
 			if ( (int) $item->menu_item_parent || tamil_ist_tv_link( (string) $item->url ) ) {
-				continue; // Tamil TV ist pausiert (Seite „Tamil TV kommt“) und steht nicht im Band
+				continue; // Tamil TV ist pausiert (Seite „Tamil TV läuft gerade nicht“) und steht nicht im Band
 			}
 			$slug = '';
 			if ( 'taxonomy' === $item->type && 'category' === $item->object ) {
@@ -86,15 +86,30 @@ function tamil_nav_aktiv( string $url ): bool {
 /**
  * Dienste für „Mehr“ und den Fuß: Termin einreichen, Werben und die Seiten, die es gibt.
  *
- * @return array<int,array{label:string,url:string,aktiv:bool}>
+ * „haus“: Seiten über Tamil.de selbst; sie stehen im Menü „Mehr“ in der rechten Spalte, damit beide Spalten voll sind.
+ *
+ * @return array<int,array{label:string,url:string,aktiv:bool,haus?:bool}>
  */
 function tamil_dienste(): array {
-	$dienste = array();
+	$dienste = array(
+		array(
+			'label' => __( 'Dieses Wochenende', 'tamil' ),
+			'url'   => tamil_eigene_url( 'wochenende' ),
+			'aktiv' => 'wochenende' === tamil_eigene_jetzt(),
+		),
+	);
 	if ( tamil_staedte_da() ) {
 		$dienste[] = array(
 			'label' => __( 'Programm je Stadt', 'tamil' ),
 			'url'   => tamil_stadt_url(),
 			'aktiv' => (bool) tamil_stadt_seite(),
+		);
+	}
+	if ( tamil_feste() ) {
+		$dienste[] = array(
+			'label' => __( 'Tamilische Feste', 'tamil' ),
+			'url'   => tamil_eigene_url( 'feste' ),
+			'aktiv' => 'feste' === tamil_eigene_jetzt(),
 		);
 	}
 	array_push(
@@ -105,9 +120,15 @@ function tamil_dienste(): array {
 			'aktiv' => is_page( 'einreichen' ),
 		),
 		array(
+			'label' => __( 'Gemerkte Artikel', 'tamil' ),
+			'url'   => tamil_eigene_url( 'gemerkt' ),
+			'aktiv' => 'gemerkt' === tamil_eigene_jetzt(),
+		),
+		array(
 			'label' => __( 'Werben', 'tamil' ),
 			'url'   => tamil_seite( 'werben' ) ? tamil_seiten_url( 'werben' ) : tamil_seiten_url( 'kontakt', 'werben' ),
 			'aktiv' => is_page( 'werben' ),
+			'haus'  => true,
 		)
 	);
 	if ( tamil_ig_da() ) {
@@ -128,6 +149,7 @@ function tamil_dienste(): array {
 				'label' => $label,
 				'url'   => tamil_seiten_url( $slug ),
 				'aktiv' => is_page( $slug ),
+				'haus'  => 'verzeichnis' !== $slug,
 			);
 		}
 	}
@@ -154,7 +176,10 @@ function tamil_kopf_neu(): array {
 			array_values(
 				array_filter(
 					tamil_ids(
-						array( 'posts_per_page' => 10 ),
+						array(
+							'posts_per_page' => 10,
+							'date_query'     => array( array( 'after' => '90 days ago' ) ), // „Neu“ heißt neu: sonst bleibt die Zeile weg
+						),
 						array( (int) tamil_start_auswahl()['lead'] )
 					),
 					static function ( $id ) use ( $heute ): bool {
@@ -178,6 +203,14 @@ function tamil_kopf_neu(): array {
  */
 function tamil_einreichen_url(): string {
 	return tamil_seite( 'einreichen' ) ? tamil_seiten_url( 'einreichen' ) : tamil_seiten_url( 'kontakt', 'event-einreichen' );
+}
+
+/**
+ * Adresse für „Eure Geschichte“: das Formular „Eure Geschichte oder euer Thema“ auf der Seite „einreichen“, sonst „Kontakt“.
+ */
+function tamil_geschichte_url(): string {
+	$seite = tamil_seite( 'einreichen' );
+	return $seite && preg_match( '/\[tamil_einsendung [^\]]*beitrag/', (string) $seite->post_content ) ? tamil_seiten_url( 'einreichen', 'tf-beitrag' ) : tamil_seiten_url( 'kontakt' );
 }
 
 /**

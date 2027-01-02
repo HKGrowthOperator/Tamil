@@ -141,7 +141,7 @@ $tamil_sofort = 0; // die ersten zwei Karten stehen am Handy nah am ersten Bilds
 			<div class="streifen__leerzeilen">
 				<?php
 				/* translators: {stadt} bleibt stehen und wird im Browser durch den Namen der Stadt ersetzt */
-				$tamil_leer( 'kino', __( 'Ab heute kennen wir keine tamilische Vorstellung.', 'tamil' ), __( 'Zur Rubrik Kino', 'tamil' ), __( 'In {stadt} läuft gerade kein tamilischer Film.', 'tamil' ), $tamil_kino['url'], ! $tamil_d['filme'] );
+				$tamil_leer( 'kino', __( 'Gerade läuft nach unserem Stand kein tamilischer Film.', 'tamil' ), __( 'Zur Rubrik Kino', 'tamil' ), __( 'In {stadt} läuft gerade kein tamilischer Film.', 'tamil' ), $tamil_kino['url'], ! $tamil_d['filme'] );
 				/* translators: {stadt} bleibt stehen und wird im Browser durch den Namen der Stadt ersetzt */
 				$tamil_leer( 'termine', __( 'Gerade steht kein Termin im Kalender.', 'tamil' ), __( 'Termin einreichen', 'tamil' ), __( 'Für {stadt} steht kein Termin im Kalender.', 'tamil' ), tamil_einreichen_url(), ! $tamil_d['termine'] );
 				?>

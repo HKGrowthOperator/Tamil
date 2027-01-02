@@ -270,7 +270,7 @@ function tamil_site_werbung_post_buchen(): void {
 		'firma'            => tamil_site_werbung_post( 'firma' ),
 		'ansprechperson'   => tamil_site_werbung_post( 'ansprechperson' ),
 		'rechnungsadresse' => tamil_site_werbung_post( 'rechnungsadresse', true ),
-		'email'            => sanitize_email( tamil_site_werbung_post( 'email' ) ),
+		'email'            => tamil_site_werbung_post( 'email' ), // nicht sanitize_email(): Das verändert Adressen still
 		'telefon'          => tamil_site_werbung_post( 'telefon' ),
 		'ust_id'           => tamil_site_werbung_post( 'ust_id' ),
 		'ziel_url'         => esc_url_raw( tamil_site_werbung_post( 'ziel_url' ), array( 'http', 'https' ) ),
@@ -286,8 +286,8 @@ function tamil_site_werbung_post_buchen(): void {
 			$fehler[] = sprintf( __( 'Bitte „%s“ angeben.', 'tamil-site' ), $name );
 		}
 	}
-	if ( ! is_email( $d['email'] ) ) {
-		$fehler[] = __( 'Bitte eine gültige E-Mail-Adresse angeben.', 'tamil-site' );
+	if ( ! is_email( $d['email'] ) || strlen( $d['email'] ) > 200 ) {
+		$fehler[] = __( 'Bitte eine gültige E-Mail-Adresse angeben, nur eine und ohne Umlaute.', 'tamil-site' );
 	}
 	if ( '' === $d['ziel_url'] || ! wp_http_validate_url( $d['ziel_url'] ) || strlen( $d['ziel_url'] ) > 500 ) {
 		$fehler[] = __( 'Bitte eine gültige Zieladresse mit http:// oder https:// angeben.', 'tamil-site' );
@@ -437,7 +437,7 @@ function tamil_site_werbung_stripe_host( array $hosts ): array {
  */
 function tamil_site_werbung_post_wiederfinden(): void {
 	$nummer = strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', tamil_site_werbung_post( 'nummer' ) ) );
-	$email  = sanitize_email( tamil_site_werbung_post( 'email' ) );
+	$email  = tamil_site_werbung_post( 'email' );
 	// Fehlende oder ungültige Angaben: eigene Texte am Feld (das Formular prüft nicht im Browser), kein Versuch gezählt.
 	$feld = array();
 	if ( '' === $nummer ) {
@@ -451,7 +451,10 @@ function tamil_site_werbung_post_wiederfinden(): void {
 			array(
 				'fehler'     => array_values( $feld ),
 				'feldfehler' => $feld,
-				'alt'        => array( 'nummer' => $nummer ),
+				'alt'        => array(
+					'nummer' => $nummer,
+					'email'  => $email,
+				),
 			)
 		);
 		return;
@@ -473,7 +476,10 @@ function tamil_site_werbung_post_wiederfinden(): void {
 	tamil_site_werbung_zustand(
 		array(
 			'fehler' => array( $fehler ),
-			'alt'    => array( 'nummer' => $nummer ),
+			'alt'    => array(
+				'nummer' => $nummer,
+				'email'  => $email,
+			),
 		)
 	);
 }

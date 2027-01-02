@@ -142,7 +142,7 @@ $tamil_n_gesch = count( array_filter( $tamil_d['geschichten'], static fn( array 
 				$tamil_leer(
 					'kino',
 					array(
-						__( 'Diese Woche kennen wir keine tamilische Vorstellung.', 'tamil' ),
+						__( 'Diese Woche läuft nach unserem Stand kein tamilischer Film.', 'tamil' ),
 						__( 'Zur Rubrik Kino', 'tamil' ),
 					),
 					array(

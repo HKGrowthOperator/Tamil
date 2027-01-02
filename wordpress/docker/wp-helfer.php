@@ -260,12 +260,12 @@ function tamil_c_production_inhalt(): string {
 }
 
 /**
- * Inhalt der Seite „einreichen“: Wege zu allen Formularen, zuerst „Event einreichen“.
+ * Inhalt der Seite „einreichen“: Wege zu allen Formularen, zuerst „Termin einreichen“.
  */
 function tamil_c_einreichen_inhalt(): string {
 	$formulare = array(
-		'event'       => 'Event einreichen',
-		'beitrag'     => 'Beitrag oder Thema vorschlagen',
+		'event'       => 'Termin einreichen',
+		'beitrag'     => 'Eure Geschichte oder euer Thema',
 		'kooperation' => 'Kooperation',
 		'werbung'     => 'Werbeanfrage',
 	);
@@ -276,7 +276,7 @@ function tamil_c_einreichen_inhalt(): string {
 		$abschnitt .= '<!-- wp:heading --><h2 class="wp-block-heading">' . $titel . '</h2><!-- /wp:heading -->'
 			. '<!-- wp:shortcode -->[tamil_einsendung art="' . $art . '"]<!-- /wp:shortcode -->';
 	}
-	return '<!-- wp:paragraph --><p>Termine, Themen, Kooperationen und Werbeanfragen an die Redaktion. Jede Einsendung wird geprüft; die Vorgangsnummer steht nach dem Absenden auf dieser Seite.</p><!-- /wp:paragraph -->'
+	return '<!-- wp:paragraph --><p>Termine, Themen, Kooperationen und Werbeanfragen an die Redaktion. Jede Einsendung wird geprüft; nach dem Absenden steht hier eure Nummer für Rückfragen.</p><!-- /wp:paragraph -->'
 		. '<!-- wp:list --><ul class="wp-block-list">' . $links . '</ul><!-- /wp:list -->' . $abschnitt;
 }
 

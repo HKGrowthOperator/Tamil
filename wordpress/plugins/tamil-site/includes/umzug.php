@@ -287,6 +287,32 @@ function tamil_site_umzug_pruefung(): array {
 		'url'   => admin_url( 'options-privacy.php?tab=policyguide' ),
 	);
 
+	$vorlaeufig = array_filter(
+		array(
+			__( 'Formulare', 'tamil-site' )   => tamil_site_einsendung_einwilligung()['text'],
+			__( 'Verzeichnis', 'tamil-site' ) => tamil_site_vz_einwilligung()['text'],
+			__( 'Cookies und externe Inhalte', 'tamil-site' ) => tamil_site_zustimmung_texte()['text'],
+		),
+		static fn( string $t ): bool => str_contains( $t, 'Vorläufige Fassung' )
+	);
+	/* translators: %s: Liste */
+	$melden( ! $vorlaeufig, __( 'Die Einwilligungstexte sind endgültig.', 'tamil-site' ), sprintf( __( 'Besucher lesen noch „Vorläufige Fassung“ in der Einwilligung: %s. Den Text liefert der Kunde.', 'tamil-site' ), implode( ', ', array_keys( $vorlaeufig ) ) ), array( __( 'Cookies und externe Inhalte', 'tamil-site' ) ) === array_keys( $vorlaeufig ) ? admin_url( 'options-general.php?page=tamil-site' ) : admin_url( 'tools.php?page=tamil-einsendungen' ) );
+
+	$kontakt = array();
+	foreach ( array(
+		'telefon'  => __( 'Telefon', 'tamil-site' ),
+		'whatsapp' => __( 'WhatsApp-Nummer', 'tamil-site' ),
+		'email'    => __( 'E-Mail', 'tamil-site' ),
+		'adresse'  => __( 'Anschrift', 'tamil-site' ),
+	) as $feld => $name ) {
+		$wert = (string) get_theme_mod( 'tamil_' . $feld, '' );
+		if ( preg_match( '/beispiel|example/i', $wert ) || in_array( preg_replace( '/\D+/', '', $wert ), array( '491701234567', '4969123456' ), true ) ) {
+			$kontakt[] = $name;
+		}
+	}
+	/* translators: %s: Liste */
+	$melden( ! $kontakt, __( 'Keine erfundenen Kontaktdaten.', 'tamil-site' ), sprintf( __( 'Im Customizer unter Tamil.de → Kontakt stehen noch Beispielangaben: %s.', 'tamil-site' ), implode( ', ', $kontakt ) ), admin_url( 'customize.php' ) );
+
 	$beispiele = count( tamil_site_beispiele() );
 	/* translators: %d: Anzahl */
 	$melden( ! $beispiele, __( 'Keine Beispiel-Einträge im Verzeichnis.', 'tamil-site' ), sprintf( _n( '%d erfundener Beispiel-Eintrag steht noch im Verzeichnis.', '%d erfundene Beispiel-Einträge stehen noch im Verzeichnis.', $beispiele, 'tamil-site' ), $beispiele ) );

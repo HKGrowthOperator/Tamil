@@ -1,6 +1,6 @@
 <?php
 /**
- * „Zuletzt bei tamil.de“: die neuesten Beiträge als Bildkarten, auf der Fehlerseite und unter kurzen Listen (Suche ohne
+ * „Zuletzt auf Tamil.de“: die neuesten Beiträge als Bildkarten, auf der Fehlerseite und unter kurzen Listen (Suche ohne
  * oder mit wenigen Treffern, Schlagwort mit ein, zwei Beiträgen), damit dort niemand vor einer leeren Seite steht.
  *
  * @var array $args { @type int[] $ohne Beiträge, die auf der Seite schon stehen. @type int $zahl Anzahl, sonst sechs. }
@@ -20,7 +20,7 @@ if ( ! $tamil_neu ) {
 ?>
 <section class="block" aria-labelledby="neu-titel">
 	<div class="block-kopf">
-		<h2 class="block-titel" id="neu-titel"><?php esc_html_e( 'Zuletzt bei tamil.de', 'tamil' ); ?></h2>
+		<h2 class="block-titel" id="neu-titel"><?php esc_html_e( 'Zuletzt auf Tamil.de', 'tamil' ); ?></h2>
 		<a class="textlink" href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php esc_html_e( 'Zur Startseite', 'tamil' ); ?></a>
 	</div>
 	<?php echo tamil_zeilen( $tamil_neu ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_zeilen() ?>

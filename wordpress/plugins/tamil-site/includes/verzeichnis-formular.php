@@ -16,7 +16,47 @@ define( 'TAMIL_SITE_VZ_MIN_SEKUNDEN', 3 );
 define( 'TAMIL_SITE_VZ_JE_STUNDE', 5 );
 
 /**
- * Einwilligungstext und Fassung (vorläufig, bis KBS die Rechtstexte liefert; änderbar über den Filter).
+ * Eigener Einwilligungstext (Werkzeuge → Einsendungen). Die Fassung ergibt sich aus dem Text selbst: Ein anderer Text ist
+ * immer eine andere Fassung. Welcher Text zu welcher Fassung gehört, bleibt in tamil_site_vz_fassungen liegen.
+ *
+ * @param mixed $text Eingabe.
+ */
+function tamil_site_vz_einwilligung_bereinigen( $text ): string {
+	$text = trim( sanitize_textarea_field( is_string( $text ) ? $text : '' ) );
+	if ( '' !== $text ) {
+		$archiv  = (array) get_option( 'tamil_site_vz_fassungen', array() );
+		$archiv += array(
+			tamil_site_vz_fassung( $text ) => array(
+				'text' => $text,
+				'seit' => gmdate( 'c' ),
+			),
+		);
+		update_option( 'tamil_site_vz_fassungen', $archiv, false );
+	}
+	return $text;
+}
+
+function tamil_site_vz_fassung( string $text ): string {
+	return 'text-' . substr( hash( 'sha256', $text ), 0, 12 );
+}
+
+/** Registriert bei init, damit jede Änderung der Option durch die Bereinigung geht. */
+function tamil_site_vz_einwilligung_einstellung(): void {
+	register_setting(
+		'tamil_site_einsendungen',
+		'tamil_site_vz_einwilligung',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => 'tamil_site_vz_einwilligung_bereinigen',
+			'default'           => '',
+			'show_in_rest'      => false,
+		)
+	);
+}
+add_action( 'init', 'tamil_site_vz_einwilligung_einstellung' );
+
+/**
+ * Einwilligungstext und Fassung (vorläufig, bis KBS die Rechtstexte liefert; zu ändern unter Werkzeuge → Einsendungen).
  *
  * @return array{text:string,fassung:string}
  */
@@ -25,7 +65,14 @@ function tamil_site_vz_einwilligung(): array {
 		'text'    => __( 'Vorläufige Fassung. Ich willige ein, dass Tamil.de meine Angaben speichert, um den Vorschlag zu prüfen und mich bei Rückfragen zu kontaktieren. Mein Name und meine E-Mail-Adresse werden nicht veröffentlicht und 90 Tage nach Eingang gelöscht.', 'tamil-site' ),
 		'fassung' => '2026-11-vorlaeufig',
 	);
-	$wert     = apply_filters( 'tamil_site_vz_einwilligung', $standard );
+	$eigen    = (string) get_option( 'tamil_site_vz_einwilligung', '' );
+	if ( '' !== $eigen ) {
+		$standard = array(
+			'text'    => $eigen,
+			'fassung' => tamil_site_vz_fassung( $eigen ),
+		);
+	}
+	$wert = apply_filters( 'tamil_site_vz_einwilligung', $standard );
 	return is_array( $wert ) && isset( $wert['text'], $wert['fassung'] ) ? $wert : $standard;
 }
 
@@ -145,15 +192,15 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 	$roh_oeff    = isset( $_POST['vz_oeffentlich'] ) && is_array( $_POST['vz_oeffentlich'] ) ? array_map( 'sanitize_key', array_keys( wp_unslash( $_POST['vz_oeffentlich'] ) ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- nur Schlüssel, bereinigt
 	$nonce       = isset( $_POST['vz_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_nonce'] ) ) : '';
 	$zeit        = isset( $_POST['vz_zeit'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_zeit'] ) ) : '';
-	$falle       = isset( $_POST['vz_webseite'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_webseite'] ) ) : '';
+	$falle       = isset( $_POST['vz_webseite'] ) && '' !== $_POST['vz_webseite']; // auch eine Liste zählt als ausgefüllt
 	$fassung     = isset( $_POST['vz_fassung'] ) ? sanitize_key( wp_unslash( $_POST['vz_fassung'] ) ) : '';
 	$einwilligt  = ! empty( $_POST['vz_einwilligung'] );
 	$eintrag_id  = isset( $_POST['vz_eintrag'] ) ? absint( $_POST['vz_eintrag'] ) : 0;
 	$wunsch      = isset( $_POST['vz_wunsch'] ) ? sanitize_key( wp_unslash( $_POST['vz_wunsch'] ) ) : '';
 	$person_name = isset( $_POST['vz_einsender_name'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_einsender_name'] ) ) : '';
-	$person_mail = isset( $_POST['vz_einsender_email'] ) ? sanitize_email( wp_unslash( $_POST['vz_einsender_email'] ) ) : '';
+	$person_mail = isset( $_POST['vz_einsender_email'] ) ? sanitize_text_field( wp_unslash( $_POST['vz_einsender_email'] ) ) : ''; // nicht sanitize_email(): Das verändert Adressen still
 	$berechtigt  = isset( $_POST['vz_berechtigung'] ) ? sanitize_key( wp_unslash( $_POST['vz_berechtigung'] ) ) : '';
-	$anmerkung   = isset( $_POST['vz_anmerkung'] ) ? sanitize_textarea_field( wp_unslash( $_POST['vz_anmerkung'] ) ) : '';
+	$anmerkung   = isset( $_POST['vz_anmerkung'] ) ? str_replace( "\r\n", "\n", sanitize_textarea_field( wp_unslash( $_POST['vz_anmerkung'] ) ) ) : '';
 	// phpcs:enable WordPress.Security.NonceVerification.Missing
 
 	$oeffentlich = array();
@@ -177,9 +224,9 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 	$nicht  = __( 'Die Einsendung wurde nicht angenommen.', 'tamil-site' );
 	$zstand = tamil_site_vz_zeit_pruefen( $zeit );
 	if ( ! wp_verify_nonce( $nonce, 'tamil_vz_' . $typ ) || 'ungueltig' === $zstand ) {
-		return array_merge( $basis, array( 'meldung' => __( 'Das Formular ist abgelaufen. Bitte prüft eure Angaben und sendet es noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $basis, array( 'meldung' => __( 'Das Formular war zu lange offen. Eure Angaben sind noch da: Bitte prüft sie und sendet sie noch einmal ab.', 'tamil-site' ) ) );
 	}
-	if ( '' !== $falle ) {
+	if ( $falle ) {
 		return array(
 			'werte'       => array(),
 			'oeffentlich' => array(),
@@ -188,19 +235,26 @@ function tamil_site_vz_formular_annehmen( string $typ ) {
 		);
 	}
 	if ( 'schnell' === $zstand ) {
-		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Sie kam schneller, als ein Mensch tippen kann. Bitte sendet sie noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Das ging sehr schnell. Bitte sendet das Formular noch einmal ab.', 'tamil-site' ) ) );
 	}
 	$ip_hash = tamil_site_vz_ip_hash( tamil_site_vz_client_ip() );
 	if ( tamil_site_vz_drossel_zaehler( $ip_hash ) >= TAMIL_SITE_VZ_JE_STUNDE ) {
-		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Von eurem Anschluss kamen in der letzten Stunde zu viele Einsendungen. Bitte versucht es später noch einmal.', 'tamil-site' ) ) );
+		return array_merge( $basis, array( 'meldung' => $nicht . ' ' . __( 'Gerade kamen sehr viele Einsendungen von eurem Internetanschluss. Bitte versucht es in einer Stunde noch einmal.', 'tamil-site' ) ) );
 	}
 
 	$fehler = $gepr['fehler'];
 	if ( '' === $person_name ) {
 		$fehler['einsender_name'] = __( 'Bitte euren Namen angeben.', 'tamil-site' );
+	} elseif ( mb_strlen( $person_name ) > 200 ) {
+		/* translators: %d: Anzahl */
+		$fehler['einsender_name'] = sprintf( __( 'Höchstens %d Zeichen.', 'tamil-site' ), 200 );
 	}
-	if ( '' === $person_mail || ! is_email( $person_mail ) ) {
-		$fehler['einsender_email'] = __( 'Bitte eine gültige E-Mail-Adresse für Rückfragen angeben.', 'tamil-site' );
+	if ( ! is_email( $person_mail ) || strlen( $person_mail ) > 200 ) {
+		$fehler['einsender_email'] = __( 'Bitte eine gültige E-Mail-Adresse für Rückfragen angeben, nur eine und ohne Umlaute.', 'tamil-site' );
+	}
+	if ( mb_strlen( $anmerkung ) > 600 ) {
+		/* translators: %d: Anzahl */
+		$fehler['anmerkung'] = sprintf( __( 'Höchstens %d Zeichen.', 'tamil-site' ), 600 );
 	}
 	if ( ! in_array( $berechtigt, array( 'inhaber', 'hinweis' ), true ) ) {
 		$fehler['berechtigung'] = __( 'Bitte angeben, ob ihr Inhaber oder berechtigt seid oder nur darauf hinweist.', 'tamil-site' );
@@ -316,7 +370,7 @@ function tamil_site_vz_formular( string $typ, int $eintrag_id = 0 ): string {
 		<div class="vz-formular" id="vz-formular">
 			<div class="vz-danke" role="status">
 				<p><?php esc_html_e( 'Danke. Die Redaktion prüft eure Einsendung, bevor etwas im Verzeichnis erscheint.', 'tamil-site' ); ?></p>
-				<p><?php esc_html_e( 'Eure Vorgangsnummer:', 'tamil-site' ); ?> <strong class="vz-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
+				<p><?php esc_html_e( 'Eure Nummer für Rückfragen:', 'tamil-site' ); ?> <strong class="vz-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
 			</div>
 		</div>
 		<?php
@@ -391,7 +445,7 @@ function tamil_site_vz_formular( string $typ, int $eintrag_id = 0 ): string {
 				?>
 			<p class="vz-feld">
 				<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $def[0] ); ?> <span class="vz-pflicht"><?php esc_html_e( '(Pflicht)', 'tamil-site' ); ?></span></label>
-				<input type="<?php echo esc_attr( $def[1] ); ?>" id="<?php echo esc_attr( $fid ); ?>" name="vz_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( (string) ( $person[ substr( $key, 10 ) ] ?? '' ) ); ?>" autocomplete="<?php echo esc_attr( $def[2] ); ?>" required<?php echo isset( $fehler[ $key ] ) ? ' aria-invalid="true" aria-describedby="' . esc_attr( $fid . '-fehler' ) . '"' : ''; ?>>
+				<input type="<?php echo esc_attr( $def[1] ); ?>" id="<?php echo esc_attr( $fid ); ?>" name="vz_<?php echo esc_attr( $key ); ?>" value="<?php echo esc_attr( (string) ( $person[ substr( $key, 10 ) ] ?? '' ) ); ?>" autocomplete="<?php echo esc_attr( $def[2] ); ?>" maxlength="200" required<?php echo isset( $fehler[ $key ] ) ? ' aria-invalid="true" aria-describedby="' . esc_attr( $fid . '-fehler' ) . '"' : ''; ?>>
 				<?php if ( isset( $fehler[ $key ] ) ) : ?>
 				<span class="vz-fehler" id="<?php echo esc_attr( $fid . '-fehler' ); ?>"><?php echo esc_html( $fehler[ $key ] ); ?></span>
 				<?php endif; ?>
@@ -453,7 +507,7 @@ function tamil_site_vz_formular_feld( string $key, array $feld, string $wert, st
 		<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $feld['label'] ); ?><?php echo $pflicht ? ' <span class="vz-pflicht">' . esc_html__( '(Pflicht)', 'tamil-site' ) . '</span>' : ''; ?></label>
 		<?php if ( in_array( $feld['typ'], array( 'art', 'land', 'region' ), true ) ) : ?>
 		<select id="<?php echo esc_attr( $fid ); ?>" name="<?php echo esc_attr( $name ); ?>"<?php echo $extra; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- oben escaped ?>>
-			<option value=""><?php esc_html_e( 'bitte wählen', 'tamil-site' ); ?></option>
+			<option value=""><?php esc_html_e( 'Bitte wählen', 'tamil-site' ); ?></option>
 			<?php if ( 'region' === $feld['typ'] ) : ?>
 				<?php foreach ( tamil_site_vz_regionen() as $land => $regionen ) : ?>
 				<optgroup label="<?php echo esc_attr( tamil_site_vz_laender()[ $land ] ); ?>">

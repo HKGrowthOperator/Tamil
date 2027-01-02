@@ -262,7 +262,9 @@ function tamil_site_vz_shortcode(): string {
 	// phpcs:enable WordPress.Security.NonceVerification.Recommended
 	$hier = is_singular() ? (string) get_permalink( get_queried_object_id() ) : home_url( '/' );
 	if ( in_array( $formular, array( 'neu', 'aenderung' ), true ) ) {
-		return '<div class="vz"><p class="vz-zurueck"><a href="' . esc_url( $hier ) . '">' . esc_html__( 'Zum Verzeichnis', 'tamil-site' ) . '</a></p>' . tamil_site_vz_formular( $formular, $eintrag ) . '</div>';
+		return '<div class="vz"><p class="vz-zurueck"><a href="' . esc_url( $hier ) . '">' . esc_html__( 'Zum Verzeichnis', 'tamil-site' ) . '</a></p>'
+			. '<h2>' . ( 'neu' === $formular ? esc_html__( 'Eintrag vorschlagen', 'tamil-site' ) : esc_html__( 'Änderung melden', 'tamil-site' ) ) . '</h2>'
+			. tamil_site_vz_formular( $formular, $eintrag ) . '</div>';
 	}
 	$f         = tamil_site_vz_filter();
 	$query     = tamil_site_vz_abfrage( $f );

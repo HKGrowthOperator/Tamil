@@ -17,9 +17,9 @@
 	--anz-tinte: var(--tinte, #000);
 	--anz-hell: var(--hell, #fff);
 	--anz-hell-leise: var(--hell-leise, #ccc);
-	--anz-verlauf: linear-gradient(to bottom, color-mix(in srgb, var(--anz-tinte) 0%, transparent) 0, color-mix(in srgb, var(--anz-tinte) 74%, transparent) 52px, color-mix(in srgb, var(--anz-tinte) 90%, transparent) 100%);
-	--anz-verlauf-links: linear-gradient(to right, color-mix(in srgb, var(--anz-tinte) 96%, transparent) 0, color-mix(in srgb, var(--anz-tinte) 90%, transparent) 38%, color-mix(in srgb, var(--anz-tinte) 0%, transparent) 62%);
-	--anz-verlauf-rechts: linear-gradient(to left, color-mix(in srgb, var(--anz-tinte) 96%, transparent) 0, color-mix(in srgb, var(--anz-tinte) 90%, transparent) 38%, color-mix(in srgb, var(--anz-tinte) 0%, transparent) 62%);
+	--anz-verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0%) 0, rgb(0 0 0 / 74%) 52px, rgb(0 0 0 / 90%) 100%);
+	--anz-verlauf-links: linear-gradient(to right, rgb(0 0 0 / 96%) 0, rgb(0 0 0 / 90%) 38%, rgb(0 0 0 / 0%) 62%);
+	--anz-verlauf-rechts: linear-gradient(to left, rgb(0 0 0 / 96%) 0, rgb(0 0 0 / 90%) 38%, rgb(0 0 0 / 0%) 62%);
 	justify-content: center;
 }
 
@@ -250,6 +250,37 @@
 	}
 
 	.ad.ad-bild .anzeige--bild .cta {
+		margin-top: 0;
+		font-size: 13px;
+	}
+}
+
+/* ---------- Browser ohne Container-Abfragen (iPhone vor iOS 16): kurz genug für jede Fläche, sonst fiele der Titel
+   aus flachen Bannern heraus ---------- */
+@supports not (container-type: size) {
+
+	.ad.ad-bild .anzeige--bild .sub {
+		display: none;
+	}
+
+	.ad.ad-bild .anzeige--bild .text {
+		gap: 2px;
+		padding: 24px 16px 8px;
+	}
+
+	.ad.ad-bild.ad-mobile .anzeige--bild .text {
+		gap: 0;
+		padding: 6px 10px 3px;
+	}
+
+	.ad.ad-bild.ad-mobile .anzeige--bild .claim {
+		overflow: hidden;
+		font-size: 14px;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+
+	.ad.ad-bild.ad-mobile .anzeige--bild .cta {
 		margin-top: 0;
 		font-size: 13px;
 	}

@@ -14,6 +14,7 @@ delete_option( 'tamil_site_tote_adressen' );
 delete_option( 'tamil_site_linkpruefung' );
 delete_option( 'tamil_site_suche_leer' );
 wp_clear_scheduled_hook( 'tamil_site_links_woche' );
+wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );
 wp_clear_scheduled_hook( 'tamil_site_sicherung_tag' );
 
 // Kopien der Datenbank (enthalten Einsendungen)
@@ -24,11 +25,14 @@ if ( defined( 'FQDB' ) && is_dir( dirname( (string) FQDB ) . '/sicherung' ) ) {
 }
 delete_option( 'tamil_site_adressen' );
 delete_option( 'tamil_site_funktionen' );
+delete_option( 'tamil_site_startseite' );
 delete_option( 'tamil_site_datenversion' );
 delete_option( 'tamil_site_seo' );
 delete_option( 'tamil_site_zustimmung' );
 delete_option( 'tamil_site_einsendungen' );
 delete_option( 'tamil_site_einsendungen_fassungen' );
+delete_option( 'tamil_site_vz_einwilligung' );
+delete_option( 'tamil_site_vz_fassungen' );
 wp_clear_scheduled_hook( 'tamil_site_einsendungen_aufraeumen' );
 delete_option( 'tamil_site_ig_stand' );
 delete_option( 'tamil_site_ig_voll' );

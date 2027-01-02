@@ -2,7 +2,7 @@
 /**
  * Beiträge → Kalender: ein Monat auf einen Blick. Je Tag die erschienenen und geplanten Beiträge, die Entwürfe mit
  * Wunschtag und die Termine, die an dem Tag stattfinden (damit vorher etwas darüber erscheint). „+“ legt einen Entwurf
- * für den Tag an. Der Kalender zeigt nur; veröffentlicht wird im Beitrag.
+ * für den Tag an. Tamilische Feste stehen im Kopf ihres Tages. Der Kalender zeigt nur; veröffentlicht wird im Beitrag.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -131,6 +131,7 @@ function tamil_site_kalender_seite(): void {
 	$monat  = preg_match( '/^20\d\d-(?:0[1-9]|1[0-2])$/', $wunsch ) ? $wunsch : substr( $heute, 0, 7 );
 	$erster = new DateTimeImmutable( $monat . '-01 12:00', wp_timezone() );
 	$tage   = tamil_site_kalender_monat( $monat );
+	$feste  = tamil_site_feste( $monat . '-01' );
 	$url    = static fn( string $m ): string => admin_url( 'edit.php?page=tamil-kalender&monat=' . $m );
 	$name   = static fn( DateTimeImmutable $d, string $form ): string => (string) wp_date( $form, $d->getTimestamp() );
 	$status = array(
@@ -157,6 +158,7 @@ function tamil_site_kalender_seite(): void {
 		.tk-art { color: #50575e; font-size: 12px; }
 		.tk-tag li.tk-offen { border-left: 3px solid #b52224; padding-left: 6px; }
 		.tk-tag li.tk-termin { border-left: 3px solid #1d2327; padding-left: 6px; }
+		.tk-fest { margin: 0 0 6px; color: #b52224; font-weight: 600; line-height: 1.35; }
 		.tk-wtklein { display: none; }
 		@media (max-width: 960px) {
 			.tk-raster { grid-template-columns: 1fr; }
@@ -193,7 +195,7 @@ function tamil_site_kalender_seite(): void {
 				);
 				printf(
 					'<div class="tk-tag%s"><div class="tk-zahl"><span><span class="tk-wtklein">%s </span>%d%s</span>',
-					esc_attr( ( $k === $heute ? ' tk-tag--heute' : '' ) . ( ! $x['beitraege'] && ! $x['termine'] && $k < $heute ? ' tk-tag--nichts' : '' ) ),
+					esc_attr( ( $k === $heute ? ' tk-tag--heute' : '' ) . ( ! $x['beitraege'] && ! $x['termine'] && ! isset( $feste[ $k ] ) && $k < $heute ? ' tk-tag--nichts' : '' ) ),
 					esc_html( $name( $d, 'D' ) ),
 					(int) ( $n + 1 ),
 					$k === $heute ? ' <span class="screen-reader-text">' . esc_html__( '(heute)', 'tamil-site' ) . '</span>' : ''
@@ -206,7 +208,11 @@ function tamil_site_kalender_seite(): void {
 						esc_attr( sprintf( __( 'Entwurf für den %s anlegen', 'tamil-site' ), $name( $d, 'j. F' ) ) )
 					);
 				}
-				echo '</div><ul>';
+				echo '</div>';
+				if ( isset( $feste[ $k ] ) ) {
+					echo '<p class="tk-fest">' . esc_html( $feste[ $k ]['name'] ) . '</p>';
+				}
+				echo '<ul>';
 				foreach ( $x['beitraege'] as $b ) {
 					$art  = trim( $b['zeit'] . ' ' . ( $status[ $b['status'] ] ?? '' ) );
 					$text = '' !== $b['titel'] ? $b['titel'] : __( '(ohne Titel)', 'tamil-site' );

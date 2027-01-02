@@ -57,7 +57,7 @@ function tamil_event_schema( int $post_id ): array {
 			'address' => array_filter(
 				array(
 					'@type'           => 'PostalAddress',
-					'streetAddress'   => $e['ort'],
+					'streetAddress'   => tamil_ort_strasse( $e['ort'] ),
 					'addressLocality' => __( 'Ort folgt', 'tamil' ) !== $stadt ? $stadt : '',
 					'addressCountry'  => in_array( $e['land'], array( 'DE', 'AT', 'CH' ), true ) ? $e['land'] : '',
 				)

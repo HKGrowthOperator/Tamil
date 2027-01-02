@@ -60,7 +60,7 @@ def test_index_und_sitemap_nur_mit_programm(wp_cli, stadt):
         return wp_cli(f"$_SERVER['REQUEST_URI'] = '/stadt/{slug}/'; $GLOBALS['wp']->main(); echo apply_filters( 'tamil_site_nicht_indexieren', false ) ? 'noindex' : 'index';").strip()
     assert noindex("qxuebingen") == "index" and noindex("qxaltdorf") == "noindex"
     urls = json.loads(wp_cli("do_action( 'wp_sitemaps_init', wp_sitemaps_get_server() ); echo wp_json_encode( wp_sitemaps_get_server()->registry->get_provider( 'staedte' )->get_url_list( 1 ) );"))
-    pfade = [u["loc"].split("/stadt/")[1] for u in urls]
+    pfade = [u["loc"].split("/stadt/")[1] for u in urls if "/stadt/" in u["loc"]]  # davor steht „Dieses Wochenende“
     assert pfade[0] == "" and "qxuebingen/" in pfade and "qxaltdorf/" not in pfade
 
 

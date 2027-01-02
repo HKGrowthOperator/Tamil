@@ -377,7 +377,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .mehr summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; }
 .mehr summary::-webkit-details-marker { display: none; }
 .mehr summary::after { content: "+"; font-weight: 400; font-size: 18px; line-height: 1; }
-.mehr[open] summary { background: var(--schwarz); color: var(--hell); }
+.mehr[open] summary { background: var(--schwarz); color: var(--hell); box-shadow: 24px 0 0 var(--schwarz); } /* bis an den Rand des Bildschirms */
 .mehr[open] summary::before { display: none; }
 .mehr[open] summary::after { content: "\2212"; }
 .mehr:not([open]) .mehr__paneel { display: none; }
@@ -388,8 +388,10 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   -webkit-backdrop-filter: var(--glas-filter-hell); backdrop-filter: var(--glas-filter-hell);
   border-bottom: 1px solid var(--linie-stark); box-shadow: var(--glas-schatten);
 }
+.mehr__paneel .suchfeld { max-width: none; }
 .mehr__spalten { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 24px; margin-top: 8px; }
 .mehr__titel { margin: 12px 0 0; padding-bottom: 6px; border-bottom: 1px solid var(--linie); font-size: 13px; font-weight: 600; color: var(--leise); }
+ul + .mehr__titel { margin-top: 20px; }
 .mehr li a { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid var(--linie); font-size: 16px; }
 .mehr li a:hover { color: var(--rot); }
 .mehr li a[aria-current] { font-weight: 600; }
@@ -426,6 +428,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   .band__liste a, .mehr summary { padding: 0 var(--band-innen); font-size: 15px; }
   .band__liste a[aria-current]::after { left: var(--band-innen); right: var(--band-innen); }
   .mehr { border-left: 0; }
+  .mehr[open] summary { box-shadow: none; }
   .mehr__paneel { left: auto; right: 0; width: 420px; padding: 16px 24px 20px; border: 1px solid var(--linie-stark); border-top: 0; }
   .kopf__dienst { flex: none; gap: 14px; margin-left: 12px; }
   .kopf__datum { display: none; }
@@ -488,6 +491,13 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .r43 { aspect-ratio: 4 / 3; }
 .r83 { aspect-ratio: 8 / 3; }
 .rahmen img.bild--breit { object-position: 50% 50%; }
+.anr:has(> .rahmen > img.bild--breit) { --verlauf: var(--verlauf-dunkel); --verlauf-kurz: var(--verlauf-dunkel-kurz); --verlauf-karte: var(--verlauf-karte-dunkel); } /* Banner tragen oft eigene Schrift: unter dem Titel dunkler */
+/* Plakate, Flyer, Menschenmengen (inc/bildunruhe.php misst das): Schrift und Kanten im Bild verschwinden unter dem Titel */
+.anr:has(> .rahmen > img.bild--unruhig) {
+  --verlauf: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.78) 52px, rgb(0 0 0 / 0.9) 100%);
+  --verlauf-kurz: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.8) 22px, rgb(0 0 0 / 0.9) 100%);
+  --verlauf-karte: linear-gradient(to bottom, rgb(0 0 0 / 0) 0, rgb(0 0 0 / 0.82) 40px, rgb(0 0 0 / 0.9) 100%);
+}
 /* Symbolbild (Pool oder redaktionell gekennzeichnet): Schild oben rechts im Rahmen; in kleinen Rahmen (unter 150 px)
    nur „S“, der volle Hinweis steht im Alternativtext, in der Bildunterschrift und im Fuß */
 .rahmen:has(> .symbolbild), .artikel__figur:has(> .symbolbild) { container-type: inline-size; }
@@ -621,7 +631,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .grafik { background: var(--tief); }
 .grafik .anr { height: 100%; }
 .grafik .rahmen { background: var(--neutral-tief); }
-.grafik__inhalt { padding: 14px 16px 18px; }
+.grafik__inhalt { padding: 14px 0 18px; }
 .grafik .titel { font-size: 20px; line-height: 1.2; }
 .grafik__zahl { margin-top: 6px; font-size: 18px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
 .grafik__orte { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--hell-leise); }
@@ -657,7 +667,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   .woche__raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .woche__raster .kachel--gross, .woche__gruppe--termine { grid-column: 1 / -1; }
   .woche__raster.ohne-klein .woche__gruppe--kino { grid-column: 1 / -1; }
-  .woche__gruppe--termine ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .woche__gruppe--termine ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
   .termine-1 .woche__gruppe--termine ul { grid-template-columns: minmax(0, 1fr); }
   .termine-3 .woche__gruppe--termine li:last-child { grid-column: 1 / -1; }
   /* Küche: große Kachel 16:9 links, kleine 8:3 rechts gestapelt. Die Spaltenbreite ist so gerechnet, dass beide Seiten
@@ -735,7 +745,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   .kachel .titel { font-size: 20px; }
   .kachel--gross .titel { font-size: 26px; line-height: 1.16; max-width: 22em; }
   .kachel .imbild { padding-inline: 20px; }
-  .grafik__inhalt { padding: 16px 20px 20px; }
+  .grafik__inhalt { padding: 16px 0 20px; }
   .woche__gruppe--termine ul { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(0, 1fr); gap: 24px; }
   .termine-3 .woche__gruppe--termine li:last-child { grid-column: auto; }
   /* ein Termin: Bild links, Text rechts über die volle Breite, kein leeres Viertel */
@@ -745,6 +755,9 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   .termine-1 .woche__gruppe--termine .grafik__inhalt { padding: 20px 32px; max-width: calc(64ch + 64px); }
   .termine-1 .woche__gruppe--termine .grafik__text { font-size: 18px; line-height: 1.5; }
   .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .anr { display: block; }
+  /* Kino und Termin nebeneinander: Text beginnt auf derselben Höhe und Kante, gleiche Schriftgröße */
+  .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .grafik__inhalt { padding: 16px 0 20px; }
+  .ohne-gross.ohne-klein.termine-1 .woche__gruppe--termine .grafik__text { font-size: 16px; }
 
   .kueche { margin-top: 64px; }
   .kueche__raster .kachel--klein .imbild { padding: 30px 16px 10px; }
@@ -817,7 +830,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 /* „Diese Woche“: Kino und Termine als Karten mit Titel im Bild, darunter Städte bzw. Ort und Eintritt auf Titan */
 .woche { --verlauf-karte: var(--verlauf-karte-dunkel); }
 .grafik--karte .titel { font-size: 20px; line-height: 1.2; }
-.grafik--karte .grafik__inhalt { padding: 10px 14px 14px; }
+.grafik--karte .grafik__inhalt { padding: 10px 0 14px; }
 .grafik--karte .grafik__orte { margin-top: 0; }
 .woche .kachel--klein .imbild { padding: 30px 14px 10px; background-image: var(--verlauf-dunkel-kurz); }
 .woche .kachel--klein .titel { font-size: 19px; }
@@ -829,6 +842,19 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
     overflow: visible; margin-inline: 0; padding-inline: 0;
   }
   .neben.karten .titel, .rubrikblock .karte .titel { font-size: 20px; line-height: 1.2; }
+}
+/* Kein Loch in der letzten Reihe („Nichts ist leer“): Geht die Zahl nicht durch drei auf, stehen die ersten zwei oder
+   vier Karten größer zu zweit, der Rest zu dritt (5 = 2 + 3, 7 = 4 + 3, 8 = 2 + 6). Zwei Spalten: die erste über beide. */
+@media (min-width: 600px) and (max-width: 767px) {
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(2n+3):last-child) > :first-child { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) {
+  .karten--raster:not(:has(> [hidden])):is(:has(> :nth-child(3n+5):last-child), :has(> :nth-child(3n+7):last-child)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .karten--raster:not(:has(> [hidden])):is(:has(> :nth-child(3n+5):last-child), :has(> :nth-child(3n+7):last-child)) > * { grid-column: span 2; }
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+5):last-child) > :nth-child(-n+2),
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+7):last-child) > :nth-child(-n+4) { grid-column: span 3; }
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+5):last-child) > :nth-child(-n+2) .titel,
+  .karten--raster:not(:has(> [hidden])):has(> :nth-child(3n+7):last-child) > :nth-child(-n+4) .titel { font-size: 22px; }
 }
 /* Tablet ab 768 px: Kartenraster in drei Spalten (3, 6, 9 und 12 Karten gehen auf), Reihen aus drei Karten nebeneinander,
    „Diese Woche“ mit je einer Karte für Kino und Termine ebenso (4.5.0; vorher blieb rechts unten ein Loch) */
@@ -861,7 +887,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   /* „Weitere Meldungen“ (Startseite) und „Neu in der Rubrik“: drei Karten untereinander, so hoch wie der Aufmacher */
   .meldungen .karten--reihe { display: grid; gap: 16px; overflow: visible; margin: 12px 0 0; padding: 0; }
   .karte--meldung .titel { font-size: 20px; }
-  .grafik--karte .grafik__inhalt { padding: 12px 16px 16px; }
+  .grafik--karte .grafik__inhalt { padding: 12px 0 16px; }
 }
 /* ein einziger Beitrag (Suche, 404, Schlagwort): quer über die Breite, Bild links, Vorspann rechts, kein Loch daneben */
 @media (min-width: 768px) {
@@ -882,6 +908,19 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .block { margin-top: 40px; }
 .block__zeile, .block__notiz { margin-top: 4px; font-size: 15px; color: var(--leise); }
 .block__notiz { margin-top: 12px; }
+/* /feste/: links der Tag, rechts Name und Satz auf derselben Grundlinie */
+.feste { padding: 0; list-style: none; }
+.fest { padding: 18px 0; border-bottom: 1px solid var(--linie); }
+.fest:last-child { border-bottom: 0; }
+.fest__tag { color: var(--leise); }
+.fest__tag strong { font-size: 22px; line-height: 1.25; font-weight: 700; color: var(--rot); white-space: nowrap; }
+.fest__name { margin: 4px 0; font-size: 22px; line-height: 1.25; }
+@media (min-width: 768px) {
+  .fest { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 24px; align-items: baseline; }
+  .fest__tag strong { display: block; }
+  .fest__name { margin-top: 0; }
+  .fest p { max-width: 40em; }
+}
 .leer__satz { margin-top: 8px; max-width: 40em; }
 
 /* Suchwort in Titel und Vorspann: fetter statt farbig (Titel im Bild bleibt weiß) */
@@ -979,6 +1018,7 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
     aspect-ratio: auto; min-height: max(calc(100cqi * 9 / 16), 12.5rem);
   }
 }
+.termine-raster .grafik { color: var(--hell); } /* die Karte ist immer dunkel, auch auf weißem Grund (/wochenende/) */
 .termine-raster .grafik .anr { display: block; }
 .monat { border-top: 1px solid var(--linie); }
 .monat:last-of-type { border-bottom: 1px solid var(--linie); }
@@ -1080,11 +1120,18 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .artikel__titel { font-size: 28px; line-height: 1.14; font-weight: 650; letter-spacing: -0.012em; }
 .artikel__vorspann { margin-top: 12px; font-size: 19px; line-height: 1.45; font-weight: 500; max-width: 29em; }
 .artikel__leiste {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 16px;
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 16px;
   margin-top: 16px; border-top: 1px solid var(--linie);
   font-size: 14px; line-height: 1.35; color: var(--leise);
 }
+.artikel__leiste > span:first-child { padding-top: 12px; } /* auch umgebrochen mit Abstand zur Linie */
+.artikel__note { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; margin-top: 16px; font-size: 19px; line-height: 1.3; }
+.artikel__note-titel { flex-basis: 100%; font-size: 14px; color: var(--leise); }
+.artikel__note strong { font-size: 44px; line-height: 1.1; font-weight: 650; letter-spacing: -0.02em; color: var(--rot); font-variant-numeric: tabular-nums; }
+.artikel__note-wort { font-weight: 600; }
+.artikel__note-wort::before { content: ""; display: inline-block; width: 1px; height: 0.8em; margin: 0 10px 0 2px; background: var(--rot); }
 .artikel__vorbei { padding: 12px 0; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.seitenkopf .artikel__vorbei { padding: 8px 0 0; border: 0; }
 .artikel__vorbei strong { font-weight: 600; }
 .artikel__vorbei a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .artikel__teilen {
@@ -1093,6 +1140,24 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
 }
 .artikel__teilen:hover { color: var(--rot); }
+.artikel__wege { display: inline-flex; flex-wrap: wrap; column-gap: 20px; }
+.artikel__merken { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.artikel__merken[aria-pressed="true"] { color: var(--rot); }
+.artikel__gemerkt { flex-basis: 100%; padding-bottom: 12px; font-size: 16px; line-height: 1.4; color: var(--tinte); }
+.artikel__gemerkt a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+@media (scripting: none) { .artikel__merken { display: none; } }
+/* Kritik: Plus- und Minuspunkte (Plugin tamil-site, includes/kritik.php) */
+.inhalt .kritik-punkte { display: grid; gap: 24px; margin-bottom: 28px; }
+.inhalt .kritik-punkte h2 { margin: 0 0 8px; font-size: 19px; line-height: 1.3; }
+.inhalt .kritik-punkte ul { margin: 0; padding: 0; list-style: none; }
+.inhalt .kritik-punkte li { position: relative; margin: 0; padding: 8px 0 8px 26px; border-top: 1px solid var(--linie); font-size: 16px; line-height: 1.4; }
+.inhalt .kritik-punkte li::before { content: "+"; position: absolute; left: 2px; top: 7px; font-weight: 700; color: var(--rot); }
+.inhalt .kritik-punkte__minus li::before { content: "–"; color: var(--tinte); }
+@media (min-width: 600px) { .inhalt .kritik-punkte--2 { grid-template-columns: 1fr 1fr; } }
+/* Merkliste /gemerkt/ (Karten aus assets/js/merken.js) */
+.gemerkt:empty { display: none; }
+.gemerkt__weg { min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
+.gemerkt__entfernt .anr { opacity: 0.4; }
 .artikel__figur { margin: 8px calc(-1 * var(--rand)) 0; }
 .artikel__bild { width: 100%; max-width: none; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 25%; background: var(--flaeche); }
 .artikel__nachweis { padding: 6px var(--rand) 0; font-size: 13px; line-height: 1.4; color: var(--leise); }
@@ -1180,11 +1245,21 @@ input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1) bright
 .zutaten { padding-top: 4px; border-top: 1px solid var(--linie-stark); }
 .zutaten h3, .rezept-layout h3 { margin-top: 8px; }
 .rezept-zutaten { list-style: none !important; padding: 0 !important; margin-top: 8px; }
-.rezept-zutaten li { display: flex; gap: 12px; min-height: 44px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--linie); cursor: pointer; }
-.rezept-zutaten li + li { margin-top: 0; }
-.rezept-zutaten li::before { content: ""; width: 18px; height: 18px; flex: none; border: 1.5px solid var(--leise); }
+.rezept-zutaten li { min-height: 44px; margin: 0; padding: 9px 0; border-bottom: 1px solid var(--linie); }
+.rezept-zutaten li.hat-feld { padding: 0; }
+.rezept-zutaten label { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 9px 0; cursor: pointer; }
+.rezept-zutaten input { width: 20px; height: 20px; flex: none; margin: 3px 0 0; accent-color: var(--rot); cursor: pointer; }
 .rezept-zutaten li.ist-ab { color: var(--leise); text-decoration: line-through; }
-.rezept-zutaten li.ist-ab::before { background: var(--leise); }
+.rezept-zutaten li.ist-fest label > span::after { content: " (nicht umgerechnet)"; font-size: 15px; color: var(--leise); }
+.rezept-leiste { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-top: 12px; }
+.rezept-menge { display: flex; align-items: center; gap: 8px; }
+.rezept-menge output { min-width: 6.2em; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.rezept-knopf { min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--rot); border-radius: var(--radius); background: transparent; color: var(--rot); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; }
+.rezept-menge .rezept-knopf { padding: 0; font-size: 22px; line-height: 1; }
+.rezept-knopf:hover { background: var(--flaeche); }
+.rezept-knopf[aria-pressed="true"] { background: var(--rot); color: var(--hell); }
+.rezept-knopf:disabled { border-color: var(--linie-stark); color: var(--leise); cursor: default; }
+.inhalt .rezept-hinweis { margin-top: 8px; font-size: 15px; color: var(--leise); }
 .inhalt .schritte { counter-reset: s; list-style: none; padding: 0; }
 .inhalt .schritte li { counter-increment: s; position: relative; padding-left: 2.6em; }
 .inhalt .schritte li::before { content: counter(s); position: absolute; left: 0; top: -0.05em; font-weight: 700; font-size: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
@@ -1206,6 +1281,12 @@ a.video-load { display: inline-flex; align-items: center; text-decoration: none;
 .video-embed--flach { aspect-ratio: auto; padding-block: 28px; }
 .video-embed.is-geladen { display: block; padding: 0; }
 .video-embed iframe { display: block; width: 100%; height: 100%; border: 0; }
+/* Beitrag nur aus einem Video: Knopf auf dem großen Bild, das Video spielt an derselben Stelle */
+.artikel__figur--video { display: grid; }
+.artikel__figur--video > img, .artikel__figur--video > .video-embed { grid-area: 1 / 1; }
+.artikel__figur--video > .video-embed { z-index: 1; aspect-ratio: auto; border-radius: var(--rahmen-r, var(--radius)); background: rgb(0 0 0 / 0.55); }
+.artikel__figur--video > .video-embed.is-geladen { background: #000; }
+.artikel__figur--video > .signatur-ecke { grid-area: 1 / 1 / 2 / 2; bottom: 0 !important; translate: none !important; }
 
 /* Termin im Beitrag, Spielorte, Quelle, Schlagworte, Teilen, Redaktion */
 .termin-box { margin: 0 0 28px; border-top: 1px solid var(--linie-stark); }
@@ -1244,6 +1325,12 @@ a.video-load { display: inline-flex; align-items: center; text-decoration: none;
   .teilen__zeile .knopf { flex: 0 0 auto; padding: 0 12px; font-size: 14px; }
 }
 .knopf-text { padding: 0; border: 0; background: none; cursor: pointer; }
+.reihe { margin-top: 32px; padding: 20px 0 0; border-top: 1px solid var(--linie); }
+.reihe__titel { font-size: 18px; line-height: 1.3; }
+.reihe ol { margin: 12px 0 0; padding-left: 1.4em; list-style: decimal; }
+.reihe li { padding: 4px 0; font-size: 16px; line-height: 1.4; }
+.reihe a { display: inline-block; padding: 4px 0; font-weight: 600; color: var(--rot); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.reihe [aria-current] { display: inline-block; padding: 4px 0; color: var(--leise); }
 .autor { margin-top: 24px; font-size: 15px; line-height: 1.5; color: var(--leise); }
 .autor__fehler { display: table; padding-block: 10px; color: var(--tinte); text-decoration: underline; text-underline-offset: 0.18em; }
 .autor strong { color: var(--tinte); font-weight: 600; }
@@ -1316,6 +1403,7 @@ ul.formular-wahl, .seite .inhalt > ul.formular-wahl { display: flex; flex-wrap: 
 .kontakt__formular + .kontakt__formular { margin-top: 48px; }
 .kontakt__formular[hidden] + .kontakt__formular { margin-top: 0; }
 .tf, .kontakt__formular { scroll-margin-top: 16px; } /* Sprung zum Formular: Luft unter dem festen Kopf */
+.vz-formular { scroll-margin-top: 80px; } /* die Überschrift über dem Formular bleibt sichtbar */
 /* Rechtstexte außerhalb des Echtbetriebs: Hinweis „Entwurf“ unter dem Titel */
 .seite__entwurf { margin-top: 16px; border-top-color: var(--rot); }
 /* Tamil TV pausiert: Text und Symbolbild, am Desktop nebeneinander */
@@ -1416,6 +1504,7 @@ input[type="file"] { padding: 10px; font-size: 15px; }
 /* Verzeichnis */
 .vz-suche { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 16px; align-items: end; padding: 16px 0; border-top: 1px solid var(--linie-stark); border-bottom: 1px solid var(--linie); }
 .vz-suche .vz-aktion { margin: 0; }
+.vz-suche .vz-aktion button { width: 100%; } /* die Reihe endet auf der rechten Kante */
 /* Handy: Suche breit, Auswahl zu zweit nebeneinander, damit die ersten Einträge ohne langes Blättern zu sehen sind */
 @media (max-width: 480px) {
   .vz-suche { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -1772,8 +1861,9 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
    decken sich auf, alles in Listen steigt ruhig nach. Bewegt werden nur translate/scale (Einzeleigenschaften, damit der
    Zoom beim Überfahren erhalten bleibt), opacity und clip-path. Versteckt wird nur unter html.bewegt und nur, wo
    assets/js/app.js data-art gesetzt hat: ohne Skript, vor dem Skript und mit „Bewegung reduzieren“ ist alles
-   sichtbar. Der erste Bildschirm bewegt sich nie von selbst. */
-@media (prefers-reduced-motion: no-preference) {
+   sichtbar. Der erste Bildschirm bewegt sich nie von selbst. Nur am Bildschirm: Sonst fehlte im Druck alles, wozu noch
+   niemand gescrollt hat. */
+@media screen and (prefers-reduced-motion: no-preference) {
   /* Steigen: 16 px nach oben und einblenden */
   .bewegt [data-art~="steigen"] {
     transition:
@@ -1848,6 +1938,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
   html.bewegt .kopf::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
     background: var(--hell); transform-origin: 0 50%; scale: 0 1; pointer-events: none;
+    z-index: 3; /* am Handy über dem Logo der stehenden Zeile, sonst beginnt die Linie erst dahinter */
   }
 
   /* Weg 1: CSS-Scroll-Timelines (html.sda setzt das Skript, wenn der Browser sie kann) */
@@ -1893,7 +1984,7 @@ body .tz-dialog::backdrop { background: rgb(0 0 0 / 0.6); }
 .inhalt img:not(.emoji):not(.wp-smiley) { border-radius: var(--radius); }
 .kacheln .rahmen, .tafel__bild.rahmen { --rahmen-r: var(--radius-klein); }
 .grafik { border-radius: var(--radius); overflow: clip; }
-.grafik .rahmen { --rahmen-r: 0px; }
+.grafik .rahmen { --rahmen-r: var(--radius); } /* Karte und Fläche sind beide schwarz: sonst hätte das Bild sichtbar eckige Kanten */
 .ad img, body .ad.ad-bild .anzeige-wrap.flaeche { border-radius: var(--radius); }
 body .ad.ad-bild .anzeige-wrap.flaeche, body .ad.ad-bild .anzeige--bild { overflow: hidden; } /* K-12: Bild in der runden Fläche angeschnitten */
 body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
@@ -2469,7 +2560,7 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 @media print {
   .kopf__neu, .kopf__dienst, .band, .fuss, .ad, .anzeige-zwischen, .anzeige-unten, .teilen, .mehr, .kacheln, .signatur, .signatur-ecke { display: none !important; }
   /* Q2-08: Teilen und „Weiterlesen“ nicht mitdrucken; Linkziele der Quellen und im Text als Adresse ausgeben */
-  .artikel__teilen, .weiterlesen, .ad-mobile, .tz-banner { display: none !important; }
+  .artikel__teilen, .artikel__gemerkt, .weiterlesen, .ad-mobile, .tz-banner { display: none !important; }
   .quelle a[href^="http"]::after, .inhalt a[href^="http"]:not(:has(img))::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
   .artikel::after { content: "Beitrag: " attr(data-url); display: block; margin-top: 16px; font-size: 12px; }
   body { background: #fff; }
@@ -2478,6 +2569,23 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   .kopf__logo img { filter: brightness(0); }
   .autor__fehler, .schlagworte { display: none !important; }
   .inhalt p { orphans: 3; widows: 3; }
+  /* Rezept für die Küche und Festkalender für die Pinnwand: keine Knöpfe, nichts mitten durchgeschnitten */
+  @page { margin: 14mm 12mm; }
+  html, body, .site, main { min-height: 0 !important; height: auto !important; } /* sonst folgt eine leere Seite */
+  .kopf__innen, .kopf .innen, main .innen, .artikel { width: auto !important; max-width: none !important; margin-inline: 0 !important; padding-inline: 0 !important; } /* Logo und Text an einer Kante */
+  .rezept-leiste:not(:has(.rezept-menge)), .rezept-menge button, .rezept-leiste > button, .seitenkopf .aktionen, [aria-labelledby="neu-titel"], .feste-dazu { display: none !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  li, figure, .fest { break-inside: avoid; }
+  .rezept-zutaten label { min-height: 0; padding: 4px 0; }
+  .feste .fest { padding-block: 7px; font-size: 14px; line-height: 1.35; }
+  .fest p { margin-top: 2px; font-size: 14px; line-height: 1.35; }
+  .fest__name { font-size: 16px; }
+  .inhalt { font-size: 15.5px; line-height: 1.45; }
+  .inhalt p, .inhalt li { font-size: inherit; line-height: inherit; }
+  .inhalt img { max-height: 85mm; width: auto; }
+  .artikel .autor { display: none; }
+  .block { margin-top: 12px; }
+  .zeilenteil { display: block; } /* gerade bewegte Überschrift: Zeilen bleiben Zeilen */
 }
 
 /* Windows-Kontrastmodus: Der Browser ersetzt das Rot der Kopfzeile, die weiße Wortmarke behält ihre Fläche */
@@ -2500,6 +2608,8 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
   aspect-ratio: 4 / 5; max-height: 78vh; overflow: hidden;
 }
 .hero__bild.rahmen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; border-radius: 0; }
+/* Plakat oder Flyer als Titelbild: die untere Hälfte des Bilds selbst ist dunkler, das Motiv oben bleibt ganz klar */
+.hero__bild:has(> img.bild--unruhig)::after { content: ""; position: absolute; inset: 40% 0 0; background-image: linear-gradient(to bottom, rgb(0 0 0 / 0), rgb(0 0 0 / 0.6) 45%); }
 .hero__band {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; overflow: hidden; pointer-events: none;
   background-image: var(--hero-verlauf);
@@ -2579,6 +2689,11 @@ body .ad.ad-bild .anzeige--bild .anzeige__bild { border-radius: 0; }
 .oben--top .top { padding-top: 20px; }
 .top__raster { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 14px; }
 .top__gross .titel { font-size: 24px; line-height: 1.15; }
+@media (max-width: 599px) { /* lange Überschriften deckten am Handy das Gesicht zu: Bild quadratisch, Schrift je nach Länge */
+  .top__gross .rahmen { aspect-ratio: 1; }
+  .top__gross .titel.titel--mittel { font-size: 22px; }
+  .top__gross .titel.titel--klein { font-size: 20px; }
+}
 .top__liste { min-width: 0; }
 .top__liste-titel { font-size: 18px; line-height: 1.2; font-weight: 800; padding-bottom: 8px; border-bottom: 2px solid var(--tinte); }
 .top__liste ol { list-style: none; margin: 0; padding: 0; counter-reset: neueste; }

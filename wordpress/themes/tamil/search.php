@@ -38,9 +38,12 @@ $tamil_seiten = array_merge(
 			<?php
 			if ( '' === $tamil_q ) {
 				esc_html_e( 'Sucht nach einem Film, einer Stadt, einem Fest oder einem Namen.', 'tamil' );
+			} elseif ( 0 === $tamil_n ) {
+				/* translators: %s: Suchbegriff */
+				echo tamil_text( sprintf( __( 'Nichts gefunden zu „%s“.', 'tamil' ), $tamil_q ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text()
 			} elseif ( $tamil_stand['teilweise'] ) {
 				/* translators: %s: Suchbegriff */
-				echo tamil_text( sprintf( __( 'Nichts mit allen Wörtern aus „%s“. Diese Beiträge enthalten einen Teil davon:', 'tamil' ), $tamil_q ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text()
+				echo tamil_text( sprintf( __( 'Kein Beitrag passt genau zu „%s“. Diese kommen nah dran:', 'tamil' ), $tamil_q ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text()
 			} else {
 				/* translators: 1: Anzahl, 2: Suchbegriff */
 				echo tamil_text( sprintf( _n( '%1$d Beitrag zu „%2$s“', '%1$d Beiträge zu „%2$s“', $tamil_n, 'tamil' ), $tamil_n, $tamil_q ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text(), tamilische Wörter mit lang="ta"
@@ -49,7 +52,7 @@ $tamil_seiten = array_merge(
 		</p>
 		<?php if ( '' !== $tamil_stand['vorschlag'] ) : ?>
 			<p class="seitenkopf__zeile suche-hinweis">
-				<?php esc_html_e( 'Meintet ihr', 'tamil' ); ?>
+				<?php esc_html_e( 'Meint ihr', 'tamil' ); ?>
 				<a href="<?php echo esc_url( add_query_arg( 's', rawurlencode( $tamil_stand['vorschlag'] ), home_url( '/' ) ) ); ?>"><?php echo tamil_text( $tamil_stand['vorschlag'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_text() ?></a>?
 			</p>
 		<?php endif; ?>
@@ -61,6 +64,7 @@ $tamil_seiten = array_merge(
 				<?php endforeach; ?>
 			</p>
 		<?php endif; ?>
+		<?php echo tamil_film_hinweis_zu( get_search_query( false ) ) . tamil_fest_hinweis_zu( get_search_query( false ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_film_zeilen() und tamil_fest_hinweis_zu() ?>
 	</header>
 
 	<?php if ( $tamil_ids ) : ?>
@@ -79,7 +83,6 @@ $tamil_seiten = array_merge(
 		<?php get_template_part( 'template-parts/pagination' ); ?>
 	<?php elseif ( '' !== $tamil_q ) : ?>
 		<section class="block leer">
-			<h2 class="block-titel"><?php esc_html_e( 'Nichts gefunden', 'tamil' ); ?></h2>
 			<p class="leer__satz"><?php esc_html_e( 'Versucht es mit einem anderen Wort, zum Beispiel einem Filmtitel, einer Stadt oder einem Fest. Oder stöbert in den Rubriken.', 'tamil' ); ?></p>
 		</section>
 	<?php endif; ?>

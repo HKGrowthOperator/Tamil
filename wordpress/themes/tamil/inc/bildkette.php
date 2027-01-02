@@ -132,7 +132,7 @@ function tamil_pool_fuer( int $post_id ): array {
 	if ( ! isset( $gewaehlt[ $post_id ] ) ) {
 		// Nachrichten nie mit KI-Bild: auch wenn die Hauptrubrik eine andere ist, der Beitrag aber in Nachrichten steht
 		$ohne_ki              = has_category( 'news', $post_id );
-		$gewaehlt[ $post_id ] = tamil_pool_seite( tamil_rubrik_slug( $post_id ), $post_id, $ohne_ki );
+		$gewaehlt[ $post_id ] = tamil_pool_seite( tamil_rubrik_slug( $post_id ), $post_id, $ohne_ki, $post_id );
 	}
 	return $gewaehlt[ $post_id ];
 }
@@ -141,16 +141,18 @@ function tamil_pool_fuer( int $post_id ): array {
  * Pool-Bild für einen Rahmen dieser Seite: bevorzugt das zur Nummer gehörende (Beitrags-ID, damit ein Beitrag auf
  * allen Seiten möglichst dasselbe Bild zeigt); ist es auf der Seite schon vergeben, das nächste freie desselben Pools.
  * Erst wenn alle vergeben sind, kommt das am seltensten gezeigte wieder. Mit $ohne_ki (und immer für Nachrichten)
- * kommen nur Bilder ohne 'ki' in Frage, auch im allgemeinen Pool.
+ * kommen nur Bilder ohne 'ki' in Frage, auch im allgemeinen Pool. Mit $post_id nur, was zum Beitrag passt
+ * (inc/bildthema.php).
  *
  * @return array{datei:string,w:int,h:int,alt:string,urheber:string,lizenz:string,lizenz_url:string,seite:string,fokus:string,ki?:bool}
  */
-function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false ): array {
+function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false, int $post_id = 0 ): array {
 	static $gezeigt = array();
 	$ohne_ki        = $ohne_ki || 'news' === $slug;
 	$liste          = $ohne_ki ? tamil_pool_ohne_ki( $slug ) : tamil_pool_liste( $slug );
+	$liste          = $post_id ? tamil_pool_passend( $liste, $post_id, $ohne_ki ) : $liste;
 	$anzahl         = count( $liste );
-	$start          = abs( $n ) % $anzahl;
+	$start          = empty( $liste[0]['zuerst'] ) ? abs( $n ) % $anzahl : 0;
 	$wahl           = $liste[ $start ];
 	for ( $i = 0; $i < $anzahl; $i++ ) {
 		$p = $liste[ ( $start + $i ) % $anzahl ];
@@ -165,6 +167,7 @@ function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false ): array 
 	// Pool der Rubrik erschöpft: erst ein freies Bild des allgemeinen Pools, bevor sich eines wiederholt (CODE-06)
 	if ( ! empty( $gezeigt[ $wahl['datei'] ] ) ) {
 		$allgemein = $ohne_ki ? tamil_pool_ohne_ki( 'allgemein' ) : tamil_pool_liste( 'allgemein' );
+		$allgemein = $post_id ? tamil_pool_passend( $allgemein, $post_id, false ) : $allgemein;
 		$anzahl    = count( $allgemein );
 		for ( $i = 0; $i < $anzahl; $i++ ) {
 			$p = $allgemein[ ( abs( $n ) + $i ) % $anzahl ];
@@ -173,6 +176,12 @@ function tamil_pool_seite( string $slug, int $n, bool $ohne_ki = false ): array 
 				break;
 			}
 		}
+	}
+	// Alle passenden Fotos sind auf der Seite vergeben: eine ruhige Grafik statt desselben Fotos noch einmal
+	if ( $post_id && ! empty( $gezeigt[ $wahl['datei'] ] ) ) {
+		$grafiken = tamil_pool_grafiken();
+		usort( $grafiken, static fn( array $a, array $b ): int => ( $gezeigt[ $a['datei'] ] ?? 0 ) <=> ( $gezeigt[ $b['datei'] ] ?? 0 ) );
+		$wahl = $grafiken[0];
 	}
 	$gezeigt[ $wahl['datei'] ] = ( $gezeigt[ $wahl['datei'] ] ?? 0 ) + 1;
 	return $wahl;
@@ -398,6 +407,9 @@ function tamil_pool_nachweis( array $pool ): string {
 	if ( ! empty( $pool['ki'] ) ) {
 		return tamil_ki_nachweis();
 	}
+	if ( ! empty( $pool['grafik'] ) ) {
+		return esc_html__( 'Grafik: Tamil.de', 'tamil' );
+	}
 	return tamil_nachweis_bauen(
 		'Foto: ' . $pool['urheber'] . ' / Wikimedia Commons, ' . $pool['lizenz'],
 		array(
@@ -538,15 +550,19 @@ function tamil_bild( int $post_id, array $opt = array() ): string {
 		$ton           = $signet ? tamil_signatur_ecke_ton_pool( (string) $p['datei'] ) : $ton;
 		$w['nachweis'] = tamil_pool_nachweis( $p );
 		/* translators: %s: Bildbeschreibung */
-		$attr['alt']   = sprintf( __( 'Symbolbild: %s', 'tamil' ), $p['alt'] );
+		$attr['alt']   = '' !== $p['alt'] ? sprintf( __( 'Symbolbild: %s', 'tamil' ), $p['alt'] ) : '';
 		$attr['sizes'] = (string) ( $opt['sizes'] ?? '' );
 		$img           = tamil_pool_tag( $p, $attr );
+		$w['symbol']   = empty( $p['grafik'] );
 	} else {
 		if ( ! empty( $opt['sizes'] ) ) {
 			$attr['sizes'] = (string) $opt['sizes'];
 		}
 		if ( $signet ) {
 			tamil_anhang_frei( (int) $w['id'], $post_id ); // merken, damit spätere Filmbilder ausweichen
+		}
+		if ( tamil_bild_unruhig( (int) $w['id'] ) ) {
+			$attr['class'] = trim( ( $attr['class'] ?? '' ) . ' bild--unruhig' ); // inc/bildunruhe.php
 		}
 		$img = (string) wp_get_attachment_image( $w['id'], (string) ( $opt['size'] ?? 'large' ), false, $attr );
 		if ( '' !== $img && $signet ) {

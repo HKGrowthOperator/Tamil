@@ -74,10 +74,10 @@ def test_fehlende_zeilen_holt_die_suche_nach(wp, wp_cli, beitraege):
 
 def test_suchseite_hebt_hervor_und_schlaegt_vor(wp):
     assert "<mark>Qxörbel</mark>-<mark>Konzerte</mark>" in _seite(wp, "qxoerbel konzert")
-    vorschlag = re.search(r'Meintet ihr\s*<a href="[^"]+">([^<]+)</a>', _seite(wp, "qxröbel"))
+    vorschlag = re.search(r'Meint ihr\s*<a href="[^"]+">([^<]+)</a>', _seite(wp, "qxröbel"))
     assert vorschlag and vorschlag[1] == "Qxörbel"
     teil = _seite(wp, "qxörbel gibtesnichtxy")
-    assert "Nichts mit allen Wörtern" in teil and "Qxörbel" in teil
+    assert "Kein Beitrag passt genau" in teil and "Qxörbel" in teil
 
 
 def test_passende_seite_und_sonderzeichen(wp):
@@ -106,10 +106,36 @@ def test_vorschlaege_beim_tippen(wp, wp_cli):
 def test_kurze_listen_enden_nicht_leer(wp):
     """Suche ohne Treffer zeigt darunter die neuesten Beiträge; bei vielen Treffern stehen sie nicht dort."""
     leer = wp.get("/?s=xqzypqa").text
-    assert "Zuletzt bei tamil.de" in leer and leer.count('id="neu-titel"') == 1
-    assert "Zuletzt bei tamil.de" not in wp.get("/?s=tamil").text
+    assert "Zuletzt auf Tamil.de" in leer and leer.count('id="neu-titel"') == 1
+    assert "Zuletzt auf Tamil.de" not in wp.get("/?s=tamil").text
 
 
 def test_anmeldung_mit_wortmarke(wp):
     seite = wp.get("/wp-login.php").text
     assert "wortmarke-2x.webp" in seite and "wordpress.org" not in seite
+
+
+def test_viele_treffer_bleiben_sortiert_und_blaettern(wp, wp_cli):
+    """SQLite erlaubt FIELD() nur 127 Werte: Mit mehr Treffern darf die Suche nicht leer werden."""
+    try:
+        wp_cli(
+            "wp_defer_term_counting( true ); for ( $i = 1; $i <= 140; $i++ ) { wp_insert_post( array( 'post_title' => 'Testfall Qxmenge ' . $i,"
+            " 'post_content' => 'x', 'post_status' => 'publish',"
+            " 'post_date' => gmdate( 'Y-m-d H:i:s', strtotime( '2019-01-01' ) + ( $i * 37 % 140 ) * 3600 ) ) ); }"
+        )
+        seite = _seite(wp, "qxmenge")
+        assert "140 Beiträge zu „qxmenge“" in seite
+        erwartet = sorted(range(1, 141), key=lambda i: -(i * 37 % 140))
+        je = None
+        gefunden = []
+        for nr in (1, 2):
+            text = wp.get(f"/page/{nr}/" if nr > 1 else "/", params={"s": "qxmenge"}).text
+            nummern = list(dict.fromkeys(int(n) for n in re.findall(r"Testfall (?:<mark>)?Qxmenge(?:</mark>)? (\d+)", text)))
+            je = je or len(nummern)
+            gefunden += nummern
+        assert je >= 10 and gefunden == erwartet[: len(gefunden)] and len(gefunden) == 2 * je
+    finally:
+        wp_cli(
+            "foreach ( get_posts( array( 's' => 'Qxmenge', 'numberposts' => -1, 'fields' => 'ids', 'post_status' => 'any' ) ) as $i )"
+            " { wp_delete_post( $i, true ); }"
+        )

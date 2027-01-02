@@ -43,7 +43,7 @@ function tamil_rubriken_standard(): array {
 		'kueche'        => array(
 			'label'        => 'Küche',
 			'tamil'        => 'சமையல்',
-			'beschreibung' => 'Rezepte aus Jaffna, Chennai und der Diaspora, mit Zutatenliste und Anleitung Schritt für Schritt.',
+			'beschreibung' => 'Gerichte und Rezepte aus Jaffna, Chennai und der Diaspora: was auf den Tisch kommt und woher es stammt.',
 			'chips'        => array(),
 		),
 		'kino'          => array(
@@ -140,7 +140,7 @@ function tamil_rubrik( string $slug ): array {
 }
 
 /**
- * Hauptkategorie eines Beitrags (Rank Math/Yoast-Hauptkategorie, sonst die erste außer „Allgemein“).
+ * Hauptkategorie eines Beitrags (Rank Math/Yoast-Hauptkategorie, sonst die erste; ohne Rubrik null).
  */
 function tamil_hauptkategorie( int $post_id ): ?WP_Term {
 	foreach ( array( 'rank_math_primary_category', '_yoast_wpseo_primary_category' ) as $key ) {
@@ -152,11 +152,14 @@ function tamil_hauptkategorie( int $post_id ): ?WP_Term {
 			}
 		}
 	}
-	$terms = get_the_category( $post_id );
-	foreach ( $terms as $term ) {
-		if ( 'uncategorized' !== $term->slug && 'allgemein' !== $term->slug ) {
-			return $term;
-		}
-	}
-	return $terms[0] ?? null;
+	return get_the_category( $post_id )[0] ?? null;
 }
+
+/**
+ * Die Sammelkategorie von WordPress ist keine Rubrik: „Uncategorized“ steht nirgends auf der Website, auch nicht in den
+ * Angaben für Suchmaschinen. Ein Beitrag ohne Rubrik zeigt dann nur sein Datum.
+ */
+add_filter(
+	'get_the_categories',
+	static fn( $terme ): array => is_admin() ? (array) $terme : array_values( array_filter( (array) $terme, static fn( $t ): bool => ! in_array( $t->slug ?? '', array( 'uncategorized', 'allgemein', 'unkategorisiert' ), true ) ) )
+);

@@ -69,6 +69,141 @@ Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … M
   die Hälfte der Tagesplätze an Film und Musik und höchstens die Hälfte der Selbst-Freigaben an Kinolisten; was nicht
   drankommt, ist gemerkt und füllt abends freie Plätze. Luis' Grenze von zehn Selbst-Freigaben am Tag bleibt unverändert.
 
+## 1.1.2027 (Nachtschicht)
+
+Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue fertig.“
+
+- **Geteilte Links ohne Foto:** WhatsApp, Facebook und Telegram zeigten bei Beiträgen ohne eigenes Foto immer dasselbe Tempelbild
+  oder eine alte dunkelblaue Titelkarte. Jetzt nehmen sie das Foto aus dem Text oder das Filmbild, sonst eine Karte mit Rubrik und
+  Überschrift in Tamil-Rot (ernste Meldungen schwarz). Symbolfotos werden nie geteilt, weil dort der Hinweis fehlt. · Website-Thread
+- **Suche und Schlagwort antworten direkt:** Wer einen Filmtitel sucht oder das Schlagwort öffnet, sieht oben, in wie vielen Kinos der
+  Film läuft, und unsere Wertung; wer ein Fest sucht, sieht dessen Tag. · Website-Thread
+- **Startseite nach dem Umzug** (mit den echten Daten der alten Beiträge nachgestellt). · Befund: Alte Beiträge sind von 2017 bis 2024,
+  darum fehlten alle Rubrikblöcke, und „Neueste“ führte mit Terminen vom Oktober. · Solange es weniger als zwei Rubrikblöcke gibt, steht dort
+  „Filmkritiken, die besten zuerst“ (mit Jahr und Wertung); vorbei gegangene Ankündigungen rücken in „Neueste“ ans Ende. Am Handy ist
+  das große Bild der Top-Meldungen quadratisch, damit die Überschrift kein Gesicht verdeckt. „Neu in der Rubrik“ steht nur noch, wenn alle
+  drei gezeigten Beiträge aus dem letzten Jahr sind. · Website-Thread
+- **Rubriken im Altbestand:** Filme standen auf der alten Seite unter Entertainment oder Nachrichten, ein Saalplan unter Kultur. · Elf
+  Beiträge bekommen im Datenschritt 8 die passende Rubrik (`daten/altbestand.json`, Feld `rubrik`), aber nur, solange noch die Rubriken der
+  alten Seite eingetragen sind. Die drei reinen Videobeiträge „Live mit dir“ haben jetzt einen Vorspann statt „Share on: WhatsApp“ (stand
+  so im Feed). · Website-Thread
+- **Beitrag nur aus einem Video** („A.R. Rahman Live mit dir!“): · Bisher stand unter dem großen Foto ein zweites rotes Feld „Video laden“.
+  · Der Knopf sitzt jetzt auf dem Foto, das Video spielt an derselben Stelle; statt der Lesezeit steht „Video“. Geladen wird weiterhin erst
+  nach dem Klick. · Nach einer Filmkritik beginnt „Weiterlesen“ mit zwei anderen Kritiken, den besten zuerst. · Website-Thread
+- **Kurze Adressen:** · Befund: `/kino/` führte zu einem alten Beitrag (WordPress rät nach dem Wortanfang), `/nachrichten/`, `/kultur/` und
+  `/termine/` ins Leere. · Solche Wörter führen jetzt vorläufig (302) zur Rubrik, zum Dienst, zum Schlagwort oder zur Stadt
+  (`includes/kurzadressen.php`). Eine eigene Seite oder Weiterleitung gleichen Namens geht vor. · Website-Thread
+- **Vorspann im Editor:** · Befund: Wer zum ersten Mal schreibt, sieht das Feld nicht, es lag in einem zugeklappten Kasten unter dem Text. ·
+  Es steht jetzt oben in der Seitenleiste mit Zeichenzahl, darunter offen die Prüfliste; gespeichert wird weiter an derselben Stelle. Der
+  Kasten „Diskussion“ ist weg, Kommentare gibt es nicht. · Website-Thread
+- **Menü „Mehr“ in zwei vollen Spalten:** links die Dienste (Wochenende, Stadt, Feste, Termin, Gemerkt, Verzeichnis),
+  rechts „Tamil.de“ (Werben, Production, Über, Kontakt) und „Folgen“. Vorher standen links neun Einträge und rechts zwei.
+  Das schwarze Feld reicht am Handy bis an den Rand, und die weiße Leselinie beginnt am linken Rand statt hinter dem Logo.
+- **Probe mit 4.000 Beiträgen** (ein Jahr Radar, SQLite): alle Seiten in unter 0,15 s, Suche 0,4 s, Speichern 0,03 s,
+  tägliche Sicherung 0,9 s. Es braucht dafür keine andere Datenbank.
+- **Titel auf Plakaten und Flyern lesbar:** Die Website misst jedes Bild einmal (`inc/bildunruhe.php`, Anteil harter
+  Kanten in den unteren 60 Prozent). Bilder mit viel Schrift oder Gewimmel bekommen unter dem Titel einen dunkleren
+  Verlauf, Porträts nicht. Am Bild selbst ändert sich nichts, die Redaktion muss nichts ankreuzen.
+- **„25. Oktober“ bricht in Überschriften nicht mehr um** (ebenso „18 Uhr“, „200 Euro“).
+- **E-Mail-Adressen in Formularen:** Sie werden geprüft, aber nicht mehr bereinigt. `sanitize_email()` machte aus
+  „müller@web.de“ still „mller@web.de“; die Redaktion hätte nie antworten können. Jetzt bleibt das Getippte stehen und
+  der Fehler wird genannt.
+- **Druck:** Die Bewegung beim Scrollen gilt nur am Bildschirm. Vorher fehlte auf Papier alles, wozu noch niemand
+  gescrollt hatte. Der Festkalender druckt nur die Feste, ohne „Bei uns dazu“.
+- **Event-Daten für Google:** `streetAddress` steht nur da, wenn der Ort eine Straße mit Hausnummer nennt.
+- **Einwilligung im Verzeichnis:** Der Text lässt sich jetzt unter Werkzeuge → Einsendungen ändern (vorher nur im Code).
+  Die Fassung entsteht aus dem Text, dadurch kann niemand vergessen, sie hochzuzählen; alle Texte bleiben im Archiv.
+- **Vor dem Start:** Die Prüfung unter Werkzeuge → Umzug nennt auch vorläufige Einwilligungstexte und Beispielangaben im
+  Kontakt. Die Beispielnummer für WhatsApp wird nie verlinkt, sie könnte jemandem gehören.
+- **„Vorbei“ auf der Karte:** Ankündigungen, deren Termin oder letzter Spieltag vorbei ist, zeigen statt der Rubrik
+  „Vorbei“. Berichte, die nach dem Termin erschienen sind, behalten ihre Rubrik.
+- **Ruhige Zeiten:** Geprüft mit vorgestellter Uhr (Juli 2027, seit Januar nichts Neues). Unter Events steht dann der
+  Rückblick auf zwölf Monate, sonst „Zuletzt auf Tamil.de“; ebenso auf der Städteseite ohne Filme und Termine.
+- **Suche mit vielen Treffern:** Auf dem Server (SQLite) blieb die Suche ab 128 Treffern leer, weil eine Funktion dort
+  höchstens 127 Werte annimmt. Die Reihenfolge läuft jetzt über einen Text. Mit dem Radar wäre das nach wenigen Wochen
+  bei jeder Suche nach „Tamil“ passiert.
+- **Geplantes im Container:** Beim Proben des Redeploys lief nichts Geplantes, sobald der Container die eigene öffentliche
+  Adresse nicht erreicht: WordPress setzt bei jedem Aufruf eine Sperre von 60 Sekunden, die auch unseren Zeitauslöser
+  aufhält. Der Aufruf geht im Container jetzt direkt an den eigenen Apache (`includes/zeitausloeser.php`). Bleibt etwas
+  länger als eine Stunde liegen, steht es in der Übersicht.
+- **Alte Artikel später übernommen:** Die besseren Titel, Vorspänne und Zwischenüberschriften liefen nur einmal beim Update.
+  Auf einer neuen Website gibt es die Artikel dann noch nicht. Darum laufen sie fünf Minuten nach der Übernahme
+  (`tools/migration.py`) noch einmal.
+- **Ältere iPhones** (vor iOS 16, nachgestellt ohne `color-mix`, `:has` und Container-Abfragen): Alles hält, nur die
+  Hausanzeigen verloren Verlauf und Überschrift. Ihr Verlauf ist jetzt einfaches Schwarz, und ohne Container-Abfrage
+  stehen nur Titel und Link da.
+- **Ein Festtag lässt sich berichtigen:** Derselbe Name im selben Jahr im Customizer ersetzt den Tag ab Werk.
+- **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
+  Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
+  Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread
+- **Ohne Termin im Kalender** zeigen Startseite und Events das nächste Fest der kommenden zwei Monate statt nur der Bitte um
+  Termine. „Uncategorized“ gilt nicht als Rubrik und steht nirgends. · Website-Thread
+- **Feste im Kalender:** `/feste.ics` zum Abonnieren (ganze Tage, zeigen niemanden als beschäftigt), im Kalender der Redaktion
+  stehen sie im Kopf des Tages, die Suche führt direkt zu den Seiten Feste und Wochenende. · Website-Thread
+- **Handy-Leiste wiederholt die Anzeige im Text nicht:** Wirbt der Platz im Text für den WhatsApp-Kanal, zeigt die Leiste den
+  Terminhinweis. Gebuchte Anzeigen sind davon nicht berührt. · Website-Thread
+- **Die Redaktion bestimmt die Startseite (Beiträge → Startseite).** · Befund: Wer nicht Administrator ist, konnte nur mit
+  „oben halten“ einen Aufmacher setzen; der Customizer verlangt eine Beitrags-ID, und die Top-Meldungen ließen sich gar nicht
+  wählen. · Fünf Plätze im Aufmacher, drei Top-Meldungen, jeder „automatisch“ oder gesetzt, immer mit Ablauf (ohne Datum
+  sieben Tage, `TAMIL_SITE_START_TAGE`). Gesetzte Plätze gehen Customizer und markierten Beiträgen vor. Lücken füllen sich wie
+  bisher, kein Beitrag steht doppelt. Recht: `edit_others_posts`. Gestaltung und automatische Auswahl bleiben, wie sie waren.
+- **„Merken“ ohne Konto.** · Befund: Wer einen Artikel später lesen will, hat auf der Seite keinen Weg dafür. · Knopf neben
+  „Per WhatsApp teilen“, Liste unter `/gemerkt/` (Menü „Mehr“, „Gemerkte Artikel“). Alles liegt im localStorage des Browsers wie schon
+  die Stadtwahl, nichts geht an den Server; darum kein Schalter. Die Seite sagt, dass Browser die Liste löschen können.
+- **Symbolbild nach Thema, nicht nach Nummer** (`inc/bildthema.php`). · Befund der Gesamtprobe: Über „Tamilisches Café in Stuttgart
+  eröffnet“ stand das Rathaus von Emsdetten. · Fotos mit erkennbarem Ort nur bei Beiträgen, die davon handeln; Nachrichten nehmen
+  nach Überschrift ein echtes Foto zum Thema (Essen, Kino, Konzert, Tempelfest, Flughafen, Bundestag), bei ernsten Meldungen und
+  sonst ein neutrales. · Offen: mehr neutrale echte Nachrichtenfotos (bisher zwei), sobald `holen.py` Commons erreicht. Themen gelten in allen Rubriken; Tempelwagen nur noch bei
+  Tempelfesten, der Karateanzug nur beim Kampfsport.
+- **Frisches geht oben vor, auch mit Symbolbild.** · Befund der Gesamtprobe: Der Radar liefert meist kein Foto; fünf Beiträge vom 1. Januar
+  standen nur in der Liste, oben stand der Oktober. · Bis 14 Tage (`TAMIL_FRISCH_TAGE`) kommen Beiträge mit Symbolbild in Hero (höchstens
+  zwei, nach frischen Fotos), Top-Meldungen und Rubrikkopf, solange es weniger als acht frische mit Foto gibt.
+- **Nachrichten wiederholen kein Foto.** · Ernste Meldungen (Unglück, Gericht, Krankheit) und alles, wofür kein passendes Foto frei ist, bekommen eine Grafik aus den Tamil Dots
+  („Grafik: Tamil.de“, wie die Bildkarte vom Radar; kein KI-Bild). Das Handyfoto steht nicht mehr zugleich in der WhatsApp-Anzeige; dort steht
+  jetzt ein gekennzeichnetes KI-Symbolbild (Bahnsteig). · Echte neutrale Fotos bleiben besser, sobald es welche gibt.
+- **Ernste Worte wie im Radar** (`inc/ernst.php`). · Befund der Gesamtprobe: Von 76 ernsten Titeln erkannte die Website 54 nicht, „Familie muss
+  Deutschland verlassen“ stand unter Handy und Kaffeebecher. · Dieselben Wortlisten wie `factcheck.py`, ohne Parlament und Regierung. Die Grafik
+  gilt jetzt in allen Rubriken („Trauer um Gründer der Tamilschule“); im Kino zählen Mord und Entführung als Handlung. · Ändert der Radar seine
+  Liste, hier nachtragen.
+- **Gerichte bekommen ihr Essen als Bild** (`tamil_pool_gerichte()`): Dosa unter „Dosa“, Kottu unter „Kottu Roti“. Sind alle passenden Fotos auf einer
+  Seite vergeben, kommt in jeder Rubrik die Grafik statt desselben Fotos noch einmal (vorher nur bei Nachrichten).
+- **Rezepte zum Mitkochen** (`inc/rezept.php`, `rezept.js`). · Vorbild Milk Street: Portionen und Übersicht beim Kochen. · Zutaten abhaken (echte
+  Kästchen, auch per Tastatur; vorher nur Mausklick), Mengen umrechnen nur, wo der Text „für 4 Personen“ sagt, Bildschirm anlassen auf Knopfdruck.
+  Zeiten rechnen wir nicht um und sagen das. Gespeichert wird nichts.
+- **Kein Loch in der letzten Kartenreihe.** · „Nichts ist leer“: Bei 5, 7, 8 … Karten stehen die ersten zwei oder vier größer zu zweit, der Rest zu
+  dritt. Reines CSS (`.karten--raster`), gilt für Themen, Suche, Rubriken und Merkliste.
+- **Seite „Tamilische Feste“ (`/feste/`).** · „Wann ist Pongal?“ ist eine Frage, die jedes Jahr wiederkommt. · Tage ab Werk für 2027, weitere
+  Jahre im Customizer (Allgemein). Ohne künftiges Fest verschwinden die Verweise, und die Redaktion wird vorher erinnert.
+- **Hausanzeige in kurzen Texten bleibt** (Vorschlag aus dem Magazin-Vergleich: unter 150 Wörtern weglassen). · F3 ist bestätigt und gilt,
+  „bis Luis anders entscheidet“. · Frage liegt bei Luis.
+- **Vergleich mit zehn starken Magazinen** (Auftrag Luis, auch außerhalb von News; Liste des Nachbar-Threads, geprüft an Text und
+  Aufbau, nicht am Aussehen). Daraus bisher:
+  - **Alter offen nennen.** · Befund: Leser kommen über die Suche auf „Sri Lanka schafft Visum ab“ von 2024 und lesen es als neu.
+    · Artikel über einem Jahr sagen „Dieser Beitrag ist von August 2024.“ Nicht bei Küche, Kritiken, Haken „Zeitlos“ und
+    frisch Aktualisiertem (`tamil_beitrag_alt()`).
+  - **Aktuelles und Archiv getrennt.** · Rubrikblöcke der Startseite zeigen nur Beiträge des letzten Jahres und entfallen unter drei;
+    „Aus dem Archiv“ zeigt vier von Hand gewählte (Haken „Archiv“), wöchentlich wechselnd. Küche bleibt ohne Altersgrenze.
+  - **Erinnerung an Feste** in „Was ansteht“ (`includes/feste.php`), drei Wochen vorher, nur für die Redaktion. Tage 2027 aus der
+    Feiertagsliste von Tamil Nadu (dtnext.in); 2028 trägt die Redaktion ein, sobald die Liste erscheint.
+  - **Gegenlesen 3:** Drei alte Konzert- und Festivaltexte tragen ihr Datum und gelten als vorbei; drei Konzertvideos stehen unter Entertainment
+    statt Kino; „Kontakt“ verspricht ab Werk keine Antwortzeit mehr (niemand hat sie bestätigt); Leitfragen stehen über dem Textfeld;
+    die Suche kennt mehr Schreibweisen von Namen (Ilaiyaraaja, Rajinikanth, Suriya).
+  - **Altes steht oben nie als neu** (gegenlesen-2): Hero, Top-Meldungen und „Neueste“ zeigen nur Beiträge des letzten Jahres; der Hero wird
+    bei wenigen neuen kürzer, „Weitere Meldungen“ gibt es nur als volle Reihe. Unter drei neuen Beiträgen füllen Archivtexte auf.
+    „Aus dem Archiv“ hat elf Texte und rückt jede Woche um vier weiter.
+  - **„Erzählt eure Geschichte“** in der Rubrik Community führt zum vorhandenen Formular „Beitrag oder Thema“, das jetzt drei Leitfragen nennt.
+    Keine neue Formularart: Der Radar kennt nur die fünf. Prüfliste: Überschrift über 80 Zeichen, Vorspann gleich Textanfang.
+  - **Seite „Dieses Wochenende“** (`/wochenende/`, `inc/wochenende.php`): Freitag bis Sonntag aus Terminen und Kinolisten, feste Adresse zum
+    Weiterschicken. Leer zeigt sie die nächsten Termine und ist `noindex`.
+  - **Namen und Reihen.** · Felder „Text von“ und „Reihe“. Eingetragen nur, was im Text belegt ist (fünf Personen, eine Reihe).
+    Ohne Eintrag bleibt es bei der Redaktion, Anmeldenamen bleiben verborgen (`includes/verfasser.php`).
+  - **Vorspänne für den Altbestand.** · Befund: 59 Beiträge zeigten auf Karten den abgeschnittenen Textanfang. · Neue Vorspänne nur
+    aus dem Artikel selbst, acht sprechende Überschriften, sechs lange Texte gegliedert (`daten/altbestand.json`, Datenschritt 8).
+    Was die Redaktion geändert hat, bleibt. **Die Redaktion sollte die Texte einmal lesen.**
+  - **Kritiken mit sichtbarer Wertung.** · Befund: Die Wertung stand als „FINAL RATING“ am Ende. · Felder „Wertung“ und „In einem
+    Wort“; auf Karte, oben im Artikel, auf der Kinoseite und als `Review` für Google. Alte Zahlen sind übernommen; das Wort dazu
+    nicht, weil im Bestand 9,5 „Gut“ und 8 „Großartig“ heißt (**klärt die Redaktion**). Ohne Wertung im Text oder Eintrag der Redaktion gibt es keine.
+
 ## 1.1.2027 (Nachmittag)
 
 Auftrag Luis, 1.1., 13:46 UTC: „was kannst du noch besser umsetzen … Setz dich da jetzt bitte 5 Stunden dran.“ Umgesetzt in

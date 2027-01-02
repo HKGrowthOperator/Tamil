@@ -78,6 +78,13 @@ function tamil_site_suche_gleich(): array {
 			array( 'Diwali', 'Deepavali', 'Dipavali', 'Deepawali', 'தீபாவளி' ),
 			array( 'Pongal', 'Thaipongal', 'பொங்கல்' ),
 			array( 'Navaratri', 'Navarathri', 'Navarathiri' ),
+			array( 'Puthandu', 'Puthaandu', 'Puthandhu', 'Varushapirappu' ),
+			array( 'Ilaiyaraaja', 'Ilaiyaraja', 'Ilayaraja', 'Ilayaraaja', 'Illayaraja', 'இளையராஜா' ),
+			array( 'Rahman', 'Rehman' ),
+			array( 'Rajinikanth', 'Rajnikanth', 'Rajinikant', 'Rajini' ),
+			array( 'Suriya', 'Surya', 'Sooriya' ),
+			array( 'Kothu', 'Kottu', 'Koththu' ),
+			array( 'Roti', 'Rotti', 'Rotty' ),
 			array( 'Jaffna', 'Yalpanam', 'Yazhpanam', 'Yarlpanam', 'யாழ்ப்பாணம்' ),
 			array( 'Tamilisch', 'Tamil', 'Tamilen', 'தமிழ்' ),
 			array( 'Schweiz', 'Schweizer', 'Switzerland', 'Suisse' ),
@@ -340,7 +347,7 @@ function tamil_site_suche_vorschlag( string $anfrage ): string {
 	$neu    = false;
 	foreach ( $eigene as $i => $wort ) {
 		$norm = tamil_site_suche_norm( $wort );
-		if ( ! preg_match( '/^[a-z0-9]{4,40}$/', $norm ) || tamil_site_suche_ids( array( array( tamil_site_suche_stamm( $norm ) ) ) ) ) {
+		if ( ! preg_match( '/^(?=.*[a-z])[a-z0-9]{4,40}$/', $norm ) || tamil_site_suche_ids( array( array( tamil_site_suche_stamm( $norm ) ) ) ) ) {
 			continue;
 		}
 		if ( null === $schatz ) {
@@ -361,6 +368,9 @@ function tamil_site_suche_vorschlag( string $anfrage ): string {
 					$schatz[ $schluessel ] = array( $schatz[ $schluessel ][0] ?? $original, ( $schatz[ $schluessel ][1] ?? 0 ) + 1 );
 				}
 			}
+		}
+		if ( isset( $schatz[ $norm ] ) ) {
+			continue; // richtig geschrieben, nur ohne Beitrag
 		}
 		$beste  = '';
 		$abst   = strlen( $norm ) < 7 ? 1 : 2;
@@ -454,6 +464,22 @@ function tamil_site_suche_ohne_like( $sql, $query ): string {
 	return $query instanceof WP_Query && $query->get( 'tamil_suchindex' ) ? '' : (string) $sql;
 }
 add_filter( 'posts_search', 'tamil_site_suche_ohne_like', 10, 2 );
+
+/**
+ * Reihenfolge der Treffer als Text statt als FIELD()-Liste: SQLite erlaubt einer Funktion höchstens 127 Werte, ab
+ * 127 Treffern blieb die Suche dort sonst leer.
+ *
+ * @param string   $sql   Sortierung.
+ * @param WP_Query $query Abfrage.
+ */
+function tamil_site_suche_reihenfolge( $sql, $query ): string {
+	if ( ! $query instanceof WP_Query || ! $query->get( 'tamil_suchindex' ) ) {
+		return (string) $sql;
+	}
+	global $wpdb;
+	return "INSTR( '," . implode( ',', array_map( 'intval', (array) $query->get( 'post__in' ) ) ) . ",', CONCAT( ',', {$wpdb->posts}.ID, ',' ) )";
+}
+add_filter( 'posts_orderby', 'tamil_site_suche_reihenfolge', 10, 2 );
 
 /**
  * Seiten, deren Titel zur Anfrage passt („Kontakt“, „Werben“): Die Trefferliste zeigt nur Beiträge.

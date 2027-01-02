@@ -119,3 +119,63 @@ def test_erschoepfter_rubrik_pool_nimmt_erst_den_allgemeinen(wp_cli):
     assert len(set(aus[:n])) == n and all(d.startswith("kultur-") for d in aus[:n]), aus
     assert len(set(aus[:n + a])) == n + a and all(d.startswith("allgemein-") for d in aus[n:n + a]), aus
     assert aus[n + a] in aus[:n + a]  # erst danach wiederholt sich eines
+
+
+@pytest.mark.parametrize("titel,erlaubt", [
+    ("Tamilisches Café in Stuttgart eröffnet", ("kueche-1", "kueche-2", "kueche-3")),
+    ("Tote nach Feuer in Restaurant", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Neue Regeln für das Visum nach Sri Lanka", ("news-3",)),
+    ("Bundestag berät über Asyl", ("news-1",)),
+    ("Erdrutsch in Sri Lankas Hochland", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Verein wählt neuen Vorstand", ("news-8",)),
+    ("Masernfälle nach Tempelfest in Hamm", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Tamilische Familie aus Bochum muss Deutschland verlassen", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Zwölfjähriger ertrank im Baggersee", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Gericht stoppt Abschiebung nach dem Flug", ("grafik-1", "grafik-2", "grafik-3")),
+    ("Tamilischer Musikabend in Dortmund", ("events-4",)),
+])
+def test_symbolbild_passt_zum_thema(wp_cli, titel, erlaubt):
+    """Ein Foto mit erkennbarem Ort steht nur bei einem Beitrag, der davon handelt (Gesamtprobe 1.1.2027: Rathaus von
+    Emsdetten über einem Café in Stuttgart)."""
+    for _ in range(3):
+        datei = wp_cli(f"$p = wp_insert_post( array( 'post_title' => '{titel}', 'post_content' => '<p>x</p>', 'post_status' => 'publish' ) );"
+                       " wp_set_object_terms( $p, 'news', 'category' ); echo tamil_pool_fuer( $p )['datei']; wp_delete_post( $p, true );")
+        assert datei.strip().removesuffix(".webp") in erlaubt, datei
+
+
+def test_ort_zeigt_nur_sein_eigenes_bild(wp_cli):
+    r = _json(wp_cli, "$aus = array(); foreach ( array( 'Ein Abend mit Freunden', 'Ein Abend in Frankfurt' ) as $t ) { for ( $i = 0; $i < 4; $i++ ) {"
+                      " $p = wp_insert_post( array( 'post_title' => $t, 'post_status' => 'publish' ) ); wp_set_object_terms( $p, 'allgemein', 'category' ); $aus[] = array( $t, tamil_pool_passend( tamil_pool_liste( 'allgemein' ), $p, false ) ); wp_delete_post( $p, true ); } }"
+                      " echo wp_json_encode( array_map( fn( $x ) => array( $x[0], array_column( $x[1], 'datei' ) ), $aus ) );")
+    for titel, dateien in r:
+        assert dateien == (["allgemein-1.webp"] if "Frankfurt" in titel else ["grafik-1.webp", "grafik-2.webp", "grafik-3.webp"])
+
+
+@pytest.mark.parametrize("rubrik,titel,erlaubt", [
+    ("events", "Tamilischer Musikabend in Dortmund", ("events-4", "entertainment-1", "entertainment-2", "entertainment-3")),
+    ("events", "Familientag im Park", ("events-4", "events-9", "events-10", "events-11", "events-12")),
+    ("sport", "Cricket-Turnier der Vereine", ("sport-2",)),
+    ("sport", "Volleyball in Zürich", ("sport-4",)),
+    ("kueche", "Dosa: Knuspriges Fladenbrot", ("kueche-4",)),
+    ("entertainment", "Tamilische Spezialität: Kothu Rotti", ("kueche-2",)),
+    ("kueche", "Kothu Rotti: das fertige Gericht mit Curry", ("kueche-2",)),
+    ("community", "Tamilschule in Bonn sucht Lehrkräfte", tuple(f"community-{i}" for i in range(1, 12))),
+    ("community", "Mango-Auktion im Tempel in Gummersbach", ("community-3",)),
+    ("kino", "Vada Chennai: Gangsterdrama aus Nord-Madras", tuple(f"kino-{i}" for i in range(1, 16))),
+    ("community", "Trauer um Gründer der Tamilschule", ("grafik-1", "grafik-2", "grafik-3")),
+    ("kino", "Im neuen Film jagt er einen Drogenboss", ("kino-3", "kino-5", "kino-7", "kino-8")),
+])
+def test_themen_gelten_in_allen_rubriken(wp_cli, rubrik, titel, erlaubt):
+    for _ in range(3):
+        datei = wp_cli(f"$p = wp_insert_post( array( 'post_title' => '{titel}', 'post_status' => 'publish' ) ); wp_set_object_terms( $p, '{rubrik}', 'category' );"
+                       " echo tamil_pool_fuer( $p )['datei']; wp_delete_post( $p, true );")
+        assert datei.strip().removesuffix(".webp") in erlaubt, datei
+
+
+def test_nachrichten_wiederholen_kein_foto(wp_cli):
+    """Sind die neutralen Fotos auf der Seite vergeben, kommt eine Grafik; sie trägt keinen Nachweis eines Fotos."""
+    r = _json(wp_cli, "$aus = array(); for ( $i = 0; $i < 6; $i++ ) { $p = wp_insert_post( array( 'post_title' => 'Verein waehlt Vorstand ' . $i, 'post_status' => 'publish' ) );"
+                      " wp_set_object_terms( $p, 'news', 'category' ); $b = tamil_bild( $p ); $aus[] = array( tamil_pool_fuer( $p )['datei'], tamil_bild_nachweis_html( $p ), str_contains( $b, 'Symbolbild' ) ); wp_delete_post( $p, true ); } echo wp_json_encode( $aus );")
+    dateien = [x[0] for x in r]
+    assert dateien[0] == "news-8.webp" and sorted(dateien[1:4]) == ["grafik-1.webp", "grafik-2.webp", "grafik-3.webp"] and all(d.startswith("grafik-") for d in dateien[4:])
+    assert all((n == "Grafik: Tamil.de" and not s) if d.startswith("grafik") else ("Foto:" in n and s) for d, n, s in r), r

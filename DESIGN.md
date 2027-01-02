@@ -123,6 +123,9 @@ entertainment“ und „& KOMMUNITYPLATTFORM DER COMMUNITY“ entfallen auf der 
 - **Teilenbild** `assets/img/teilen.jpg` (1200 × 630, `design/inhalte/teilen_bauen.mjs`) zeigt die Wortmarke.
   `screenshot.jpg` (Theme-Vorschau im Backend), die Social-Muster (`design/social/`) und das Cockpit zeigen noch das
   Logo mit den Zeilen (nicht Teil der Website; offen).
+- **Teilenkarte** (`inc/teilenkarte.php`, seit 4.7.0): Beiträge ohne eigenes Foto bekommen beim Teilen eine Karte mit Rubrik und
+  Überschrift in Weiß auf Tamil-Rot, bei ernsten Meldungen auf Schwarz, Wortmarke unten links, Tamil Dots unten rechts.
+  Gründe: `design/inhalte/teilenkarte_bauen.mjs`. Auf der Website selbst erscheint die Karte nie.
 - **Favicon und App-Icon „t.“** bleiben.
 - Signet und Logo bleiben getrennt: der Punktbogen steht nie am, im oder hinter dem Logo.
 

@@ -58,7 +58,7 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 					if ( ! $tamil_filme ) {
 						echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 							__( 'Kinoprogramm', 'tamil' ),
-							__( 'Für diese Woche kennen wir keine tamilische Vorstellung. Kinostarts, Kritiken und frühere Spielorte stehen in der Rubrik Kino.', 'tamil' ),
+							__( 'Diese Woche läuft nach unserem Stand kein tamilischer Film. Kinostarts, Kritiken und frühere Spielorte stehen in der Rubrik Kino.', 'tamil' ),
 							$tamil_kino['url'],
 							'kino'
 						);
@@ -74,12 +74,7 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 						echo tamil_grafik_termin( $tamil_id, 'h3', count( $tamil_termine ) < 3 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_termin()
 					}
 					if ( ! $tamil_termine ) {
-						echo tamil_grafik_leer( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
-							__( 'Termin einreichen', 'tamil' ),
-							__( 'Gerade steht kein kommender Termin im Kalender. Kennt ihr einen? Schickt ihn der Redaktion, kostenlos für Vereine, Tempel und Schulen.', 'tamil' ),
-							tamil_einreichen_url(),
-							'events'
-						);
+						echo tamil_termin_leer(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_grafik_leer()
 					}
 					?>
 				</ul>
@@ -88,6 +83,11 @@ $tamil_klassen[] = 'termine-' . max( 1, count( $tamil_termine ) );
 		<p class="woche__weiter">
 			<a class="textlink" href="<?php echo esc_url( tamil_rubrik( 'events' )['url'] ); ?>"><?php esc_html_e( 'Alle Termine', 'tamil' ); ?></a>
 			<a class="textlink" href="<?php echo esc_url( $tamil_kino['url'] ); ?>"><?php esc_html_e( 'Kino nach Stadt', 'tamil' ); ?></a>
+			<?php
+			if ( $tamil_termine ) { // ohne Termin steht das Fest schon in der Kachel
+				echo tamil_fest_verweis(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_fest_verweis()
+			}
+			?>
 		</p>
 	</div>
 	<?php tamil_signatur( 'flaeche' ); // am Ende: Es hängt an der Unterkante und spränge sonst beim Laden mit ihr ?>

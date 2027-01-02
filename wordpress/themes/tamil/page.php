@@ -5,7 +5,7 @@
  *
  * Werben, Verzeichnis und Einreichen tragen das Signet im Kopf (tamil_signatur_im_seitenkopf()); Rechtstexte nicht.
  *
- * Impressum und Datenschutz außerhalb des Echtbetriebs: nur der Hinweis „Entwurf: Der Text von KBS folgt.“ Der alte
+ * Impressum und Datenschutz außerhalb des Echtbetriebs: nur der Hinweis „Entwurf: Der endgültige Text folgt.“ Der alte
  * Inhalt (nennt Dienste, die nicht genutzt werden, und tote Links) wird nicht gezeigt; den Text liefert KBS.
  */
 
@@ -37,7 +37,7 @@ while ( have_posts() ) :
 			?>
 			<h1 class="artikel__titel"><?php the_title(); ?></h1>
 			<?php if ( $tamil_entwurf ) : ?>
-				<p class="hinweis-box seite__entwurf" role="note"><strong><?php esc_html_e( 'Entwurf:', 'tamil' ); ?></strong> <?php esc_html_e( 'Der Text von KBS folgt.', 'tamil' ); ?></p>
+				<p class="hinweis-box seite__entwurf" role="note"><strong><?php esc_html_e( 'Entwurf:', 'tamil' ); ?></strong> <?php esc_html_e( 'Der endgültige Text folgt.', 'tamil' ); ?></p>
 			<?php endif; ?>
 		</header>
 		<?php if ( '' !== $tamil_bild ) : ?>

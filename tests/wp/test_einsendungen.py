@@ -189,10 +189,10 @@ def test_danke_nur_mit_echter_pruefsumme(wp, wp_cli, seite):
     vorgang = _vorgang(antwort)
     danke = requests.get(antwort.headers["Location"], headers=AN, timeout=30).text
     block = re.search(r'id="tf-kontakt">(.*?)</div>\s*</div>', danke, re.DOTALL).group(1)
-    assert "Danke, die Redaktion meldet sich." in block and f'<strong class="tf-vorgang">{vorgang}</strong>' in block
+    assert "ist angekommen. Die Redaktion" in block and f'<strong class="tf-vorgang">{vorgang}</strong>' in block
     assert 'role="status"' in block
     falsch = re.sub(r"pruef=[a-z0-9]+", "pruef=0000000000000000", antwort.headers["Location"])
-    assert "Danke, die Redaktion meldet sich." not in requests.get(falsch, headers=AN, timeout=30).text
+    assert "ist angekommen. Die Redaktion" not in requests.get(falsch, headers=AN, timeout=30).text
 
 
 @pytest.mark.parametrize("fall", ["ohne_einwilligung", "falle", "zu_schnell", "falscher_nonce", "alte_fassung",
@@ -203,10 +203,10 @@ def test_nicht_angenommen(wp, wp_cli, seite, fall):
     erwartet = {
         "ohne_einwilligung": "Ohne Einwilligung können wir die Einsendung nicht annehmen.",
         "falle": "Die Einsendung wurde nicht angenommen.",
-        "zu_schnell": "schneller, als ein Mensch tippen kann",
-        "falscher_nonce": "Das Formular ist abgelaufen.",
+        "zu_schnell": "Das ging sehr schnell",
+        "falscher_nonce": "Das Formular war zu lange offen.",
         "alte_fassung": "Der Text der Einwilligung hat sich geändert.",
-        "zu_viele_links": "Bitte höchstens 3 Links im Text.",
+        "zu_viele_links": "Bitte nicht mehr als 3 Links im Text.",
         "pflicht_fehlt": "Titel fehlt.",
         "falsches_land": "Bitte Deutschland, Österreich oder die Schweiz wählen.",
         "ungueltiges_datum": "Bitte ein gültiges Datum mit Uhrzeit angeben.",
@@ -254,7 +254,7 @@ def test_drossel_fuenf_je_stunde(wp, wp_cli, seite):
            "'felder' => array( 'nachricht' => 'x' ), 'einwilligung_fassung' => 'test', 'ip_hash' => tamil_site_einsendung_ip_hash( '127.0.0.1' ) ) ); }")
     vorher = _anzahl(wp_cli)
     r = absenden(wp, wp_cli, seite, "kontakt", {"nachricht": "Noch eine"})
-    assert r.status_code == 200 and "zu viele Einsendungen" in _formular(r.text, "kontakt")
+    assert r.status_code == 200 and "sehr viele Einsendungen" in _formular(r.text, "kontakt")
     assert _anzahl(wp_cli) == vorher
 
 

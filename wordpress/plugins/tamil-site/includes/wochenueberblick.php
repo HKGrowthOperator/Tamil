@@ -1,7 +1,7 @@
 <?php
 /**
  * Beiträge → Wochenüberblick: ein fertiger Text für WhatsApp-Kanal, Instagram und Facebook mit allem, was in den
- * nächsten sieben Tagen läuft (Filme mit Städten, Termine), und den neuen Beiträgen der letzten sieben Tage. Alles kommt
+ * nächsten sieben Tagen läuft (Filme mit Städten, Termine, Feste), und den neuen Beiträgen der letzten sieben Tage. Alles kommt
  * aus den Beiträgen; die Redaktion kopiert und kürzt, die Website verschickt nichts.
  */
 
@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Inhalt des Überblicks.
  *
  * @param int $tage Zeitraum ab heute, zugleich das Alter der neuen Beiträge.
- * @return array{von:string,bis:string,filme:array<int,array{text:string,url:string}>,termine:array<int,array{text:string,url:string}>,neu:array<int,array{text:string,url:string}>}
+ * @return array{von:string,bis:string,filme:array<int,array{text:string,url:string}>,termine:array<int,array{text:string,url:string}>,feste:array<int,array{text:string,url:string}>,neu:array<int,array{text:string,url:string}>}
  */
 function tamil_site_woche( int $tage = 7 ): array {
 	$klar   = static fn( string $t ): string => trim( str_replace( '*', '', html_entity_decode( wp_strip_all_tags( $t ), ENT_QUOTES, 'UTF-8' ) ) );
@@ -23,6 +23,7 @@ function tamil_site_woche( int $tage = 7 ): array {
 		'bis'     => $ende,
 		'filme'   => array(),
 		'termine' => array(),
+		'feste'   => array(),
 		'neu'     => array(),
 	);
 	$belegt = array();
@@ -63,6 +64,14 @@ function tamil_site_woche( int $tage = 7 ): array {
 			'url'  => (string) get_permalink( $id ),
 		);
 	}
+	foreach ( tamil_site_feste( $aus['von'] ) as $tag => $f ) {
+		if ( $tag <= $ende ) {
+			$aus['feste'][] = array(
+				'text' => wp_date( 'D j.n.', (int) ( new DateTimeImmutable( $tag . ' 12:00', wp_timezone() ) )->getTimestamp() ) . ': ' . $klar( $f['name'] ),
+				'url'  => home_url( '/feste/' ),
+			);
+		}
+	}
 	$neu = get_posts(
 		array(
 			'numberposts'  => 8,
@@ -97,6 +106,7 @@ function tamil_site_woche_text( array $w, bool $links = true, bool $fett = true 
 	foreach ( array(
 		'filme'   => __( 'Im Kino', 'tamil-site' ),
 		'termine' => __( 'Events und Termine', 'tamil-site' ),
+		'feste'   => __( 'Tamilische Feste', 'tamil-site' ),
 		'neu'     => __( 'Neu auf Tamil.de', 'tamil-site' ),
 	) as $art => $name ) {
 		if ( ! $w[ $art ] ) {

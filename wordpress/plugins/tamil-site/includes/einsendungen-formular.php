@@ -57,7 +57,7 @@ function tamil_site_einsendung_felder( string $art ): array {
 		),
 		'beitrag'     => array(
 			'thema' => $f( __( 'Thema', 'tamil-site' ), 'text', true ),
-			'text'  => $f( __( 'Hinweis oder Text', 'tamil-site' ), 'textarea', true, 10000 ),
+			'text'  => $f( __( 'Euer Hinweis oder eure Geschichte', 'tamil-site' ), 'textarea', true, 10000, __( 'Worum geht es? Wo lebt ihr? Was sollen andere wissen? Ein paar Sätze reichen.', 'tamil-site' ) ),
 			'link'  => $f( __( 'Link', 'tamil-site' ), 'url', false, 500 ),
 		),
 		'kooperation' => array(
@@ -387,7 +387,7 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 	foreach ( $felder as $key => $feld ) {
 		$wert = is_scalar( $roh[ $key ] ?? null ) ? (string) $roh[ $key ] : '';
 		$wert = 'textarea' === $feld['typ'] ? sanitize_textarea_field( $wert ) : sanitize_text_field( $wert );
-		$wert = trim( mb_substr( $wert, 0, $feld['max'] ) );
+		$wert = trim( mb_substr( str_replace( "\r\n", "\n", $wert ), 0, $feld['max'] ) ); // Zeilenumbrüche zählen wie im Browser einfach
 		if ( '' === $wert ) {
 			$werte[ $key ] = '';
 			if ( $feld['pflicht'] ) {
@@ -398,9 +398,9 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 		}
 		switch ( $feld['typ'] ) {
 			case 'email':
-				$wert = sanitize_email( $wert );
+				// Nicht mit sanitize_email() bereinigen: Das machte aus „müller@web.de“ still „mller@web.de“.
 				if ( ! is_email( $wert ) ) {
-					$fehler[ $key ] = __( 'Bitte eine gültige E-Mail-Adresse angeben.', 'tamil-site' );
+					$fehler[ $key ] = __( 'Bitte eine gültige E-Mail-Adresse angeben, nur eine und ohne Umlaute.', 'tamil-site' );
 				}
 				break;
 			case 'tel':
@@ -453,7 +453,7 @@ function tamil_site_einsendung_werte_pruefen( string $art, array $roh ): array {
 	}
 	if ( tamil_site_einsendung_links_zaehlen( $freitext ) > TAMIL_SITE_EINSENDUNG_MAX_LINKS && ! isset( $fehler[ $erstes ] ) ) {
 		/* translators: %d: Anzahl */
-		$fehler[ $erstes ] = sprintf( __( 'Bitte höchstens %d Links im Text.', 'tamil-site' ), TAMIL_SITE_EINSENDUNG_MAX_LINKS );
+		$fehler[ $erstes ] = sprintf( __( 'Bitte nicht mehr als %d Links im Text.', 'tamil-site' ), TAMIL_SITE_EINSENDUNG_MAX_LINKS );
 	}
 	return array(
 		'werte'  => $werte,
@@ -491,7 +491,7 @@ function tamil_site_einsendung_bild_annehmen( array $datei, bool $hochgeladen = 
 		return $falsch;
 	}
 	if ( $info[0] < 1 || $info[1] < 1 || $info[0] * $info[1] > TAMIL_SITE_EINSENDUNG_BILD_PIXEL ) {
-		return new WP_Error( 'bild', __( 'Das Bild hat zu viele Pixel (höchstens 16 Megapixel).', 'tamil-site' ) );
+		return new WP_Error( 'bild', __( 'Das Bild ist zu groß (höchstens 16 Megapixel). Ein Bildschirmfoto davon reicht meist.', 'tamil-site' ) );
 	}
 	if ( ! function_exists( 'imagecreatefromjpeg' ) ) {
 		return new WP_Error( 'bild', __( 'Bilder können derzeit nicht angenommen werden.', 'tamil-site' ) );
@@ -597,21 +597,21 @@ function tamil_site_einsendung_annehmen( string $art ) {
 
 	$nonce = isset( $_POST['tf_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['tf_nonce'] ) ) : '';
 	$zeit  = isset( $_POST['tf_zeit'] ) ? sanitize_text_field( wp_unslash( $_POST['tf_zeit'] ) ) : '';
-	$falle = isset( $_POST['tf_webseite'] ) ? sanitize_text_field( wp_unslash( $_POST['tf_webseite'] ) ) : '';
+	$falle = isset( $_POST['tf_webseite'] ) && '' !== $_POST['tf_webseite']; // auch eine Liste zählt als ausgefüllt
 	$gepr  = tamil_site_einsendung_werte_pruefen( $art, (array) $roh );
 
 	if ( ! wp_verify_nonce( $nonce, 'tamil_einsendung_' . $art ) || 'ungueltig' === tamil_site_einsendung_zeit_pruefen( $zeit ) ) {
-		return array_merge( $gepr, array( 'meldung' => __( 'Das Formular ist abgelaufen. Bitte prüft eure Angaben und sendet es noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $gepr, array( 'meldung' => __( 'Das Formular war zu lange offen. Eure Angaben sind noch da: Bitte prüft sie und sendet sie noch einmal ab.', 'tamil-site' ) ) );
 	}
-	if ( '' !== $falle ) {
+	if ( $falle ) {
 		return array_merge( $leer, array( 'meldung' => $nicht ) );
 	}
 	if ( 'schnell' === tamil_site_einsendung_zeit_pruefen( $zeit ) ) {
-		return array_merge( $gepr, array( 'meldung' => $nicht . ' ' . __( 'Sie kam schneller, als ein Mensch tippen kann. Bitte sendet sie noch einmal ab.', 'tamil-site' ) ) );
+		return array_merge( $gepr, array( 'meldung' => $nicht . ' ' . __( 'Das ging sehr schnell. Bitte sendet das Formular noch einmal ab.', 'tamil-site' ) ) );
 	}
 	// Die Vorprüfung spart die Bildverarbeitung; verbindlich ist die Zählung nach dem Einfügen (tamil_site_einsendung_speichern).
 	$ip_hash  = tamil_site_einsendung_ip_hash( tamil_site_einsendung_client_ip() );
-	$zu_viele = $nicht . ' ' . __( 'Von eurem Anschluss kamen in der letzten Stunde zu viele Einsendungen. Bitte versucht es später noch einmal.', 'tamil-site' );
+	$zu_viele = $nicht . ' ' . __( 'Gerade kamen sehr viele Einsendungen von eurem Internetanschluss. Bitte versucht es in einer Stunde noch einmal.', 'tamil-site' );
 	if ( tamil_site_einsendung_drossel_zaehler( $ip_hash ) >= TAMIL_SITE_EINSENDUNG_JE_STUNDE ) {
 		return array_merge( $gepr, array( 'meldung' => $zu_viele ) );
 	}
@@ -770,6 +770,18 @@ function tamil_site_einsendung_danke( string $art ): string {
 }
 
 /**
+ * Was nach dem Absenden passiert; nur, was die Redaktion wirklich tut (nicht jede Einsendung bekommt eine Antwort).
+ */
+function tamil_site_einsendung_danke_satz( string $art ): string {
+	if ( 'event' === $art ) {
+		return __( 'Danke, euer Termin ist angekommen. Die Redaktion prüft ihn. Nach der Freigabe steht er im Kalender.', 'tamil-site' );
+	}
+	return 'beitrag' === $art
+		? __( 'Danke, euer Vorschlag ist angekommen. Die Redaktion sieht ihn sich an.', 'tamil-site' )
+		: __( 'Danke, eure Nachricht ist angekommen. Die Redaktion meldet sich, wenn eine Antwort nötig ist.', 'tamil-site' );
+}
+
+/**
  * Gibt das Formular einer Art aus.
  */
 function tamil_site_einsendung_formular( string $art ): void {
@@ -780,8 +792,8 @@ function tamil_site_einsendung_formular( string $art ): void {
 		?>
 		<div class="tf tf-<?php echo esc_attr( $art ); ?>" id="<?php echo esc_attr( $id ); ?>">
 			<div class="tf-danke" role="status">
-				<p><?php esc_html_e( 'Danke, die Redaktion meldet sich.', 'tamil-site' ); ?></p>
-				<p><?php esc_html_e( 'Eure Vorgangsnummer:', 'tamil-site' ); ?> <strong class="tf-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
+				<p><?php echo esc_html( tamil_site_einsendung_danke_satz( $art ) ); ?></p>
+				<p><?php esc_html_e( 'Eure Nummer für Rückfragen:', 'tamil-site' ); ?> <strong class="tf-vorgang"><?php echo esc_html( $vorgang ); ?></strong></p>
 				<p><a href="<?php echo esc_url( $neu . '#' . $id ); ?>"><?php esc_html_e( 'Noch etwas einsenden', 'tamil-site' ); ?></a></p>
 			</div>
 		</div>
@@ -797,6 +809,11 @@ function tamil_site_einsendung_formular( string $art ): void {
 	$datenschutz  = tamil_site_zustimmung_datenschutz_url();
 	$ziel         = is_singular() ? (string) get_permalink( get_queried_object_id() ) : home_url( '/' );
 	$mit_bild     = tamil_site_einsendung_mit_bild( $art );
+	$knoepfe      = array(
+		'event'   => __( 'Termin einreichen', 'tamil-site' ),
+		'beitrag' => __( 'An die Redaktion schicken', 'tamil-site' ),
+	);
+	$knopf        = $knoepfe[ $art ] ?? __( 'Absenden', 'tamil-site' );
 	$felder       = tamil_site_einsendung_felder( $art ) + tamil_site_einsendung_felder_person();
 	?>
 	<div class="tf tf-<?php echo esc_attr( $art ); ?>" id="<?php echo esc_attr( $id ); ?>">
@@ -856,7 +873,7 @@ function tamil_site_einsendung_formular( string $art ): void {
 			<input type="hidden" name="tf_zeit" value="<?php echo esc_attr( tamil_site_einsendung_zeitstempel() ); ?>">
 			<input type="hidden" name="tf_fassung" value="<?php echo esc_attr( $einwilligung['fassung'] ); ?>">
 			<input type="hidden" name="tf_nonce" value="<?php echo esc_attr( wp_create_nonce( 'tamil_einsendung_' . $art ) ); ?>">
-			<p class="tf-aktion"><button type="submit" class="tf-senden"><?php esc_html_e( 'Absenden', 'tamil-site' ); ?></button></p>
+			<p class="tf-aktion"><button type="submit" class="tf-senden"><?php echo esc_html( $knopf ); ?></button></p>
 		</form>
 	</div>
 	<?php
@@ -910,6 +927,10 @@ function tamil_site_einsendung_feld( string $id, string $key, array $feld, strin
 	?>
 	<p class="tf-feld">
 		<label for="<?php echo esc_attr( $fid ); ?>"><?php echo esc_html( $feld['label'] ) . ( $feld['pflicht'] ? ' <span class="tf-pflicht">' . esc_html__( '(Pflicht)', 'tamil-site' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- beide Teile escapt ?></label>
+		<?php // Hilfe zu großen Textfeldern steht darüber: Darunter verdeckt sie am Handy die Tastatur ?>
+		<?php if ( ! empty( $feld['hilfe'] ) && 'textarea' === $feld['typ'] ) : ?>
+		<span class="tf-hilfe" id="<?php echo esc_attr( $fid . '-hilfe' ); ?>"><?php echo esc_html( $feld['hilfe'] ); ?></span>
+		<?php endif; ?>
 		<?php
 		switch ( $feld['typ'] ) {
 			case 'textarea':
@@ -933,7 +954,7 @@ function tamil_site_einsendung_feld( string $id, string $key, array $feld, strin
 				echo '<input type="' . esc_attr( $typ ) . '"' . $attr . $laenge . ' value="' . esc_attr( $wert ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $attr ist aus escapten Teilen gebaut
 		}
 		?>
-		<?php if ( ! empty( $feld['hilfe'] ) ) : ?>
+		<?php if ( ! empty( $feld['hilfe'] ) && 'textarea' !== $feld['typ'] ) : ?>
 		<span class="tf-hilfe" id="<?php echo esc_attr( $fid . '-hilfe' ); ?>"><?php echo esc_html( $feld['hilfe'] ); ?></span>
 		<?php endif; ?>
 		<?php if ( '' !== $fehler ) : ?>
