@@ -257,6 +257,15 @@ function tamil_beitrag_vorbei( int $id ): bool {
 }
 
 /**
+ * Wurde der Beitrag vor dem Termin geschrieben, und ist der Termin vorbei? Ein Bericht vom Tag danach ist keine
+ * Ankündigung mehr, auch wenn das Feld „Termin“ ausgefüllt ist.
+ */
+function tamil_ankuendigung_vorbei( int $id ): bool {
+	$tag = substr( (string) get_post_meta( $id, 'event_ende', true ) ?: (string) get_post_meta( $id, 'event_datum', true ), 0, 10 ); // phpcs:ignore Universal.Operators.DisallowShortTernary.Found -- leeres Ende: Beginn zählt
+	return ( '' === $tag || get_the_date( 'Y-m-d', $id ) <= $tag ) && tamil_beitrag_vorbei( $id );
+}
+
+/**
  * Vergangene Ankündigungen hinter alles andere stellen, sonst bleibt die Reihenfolge. Sie fallen nicht weg, damit eine
  * Seite mit wenigen Beiträgen keine Lücken bekommt.
  *

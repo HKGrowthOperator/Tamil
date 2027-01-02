@@ -16,3 +16,14 @@ def test_events_ohne_termine_zeigt_trotzdem_etwas(wp, wp_cli):
 def test_rueckblick_reicht_ein_jahr_zurueck(wp):
     html = requests.get(wp.url + "/events/", timeout=30).text
     assert "Rückblick" in html or "Das Jahr" in html or 'id="neu-titel"' in html
+
+
+def test_karte_sagt_wenn_der_termin_vorbei_ist(wp_cli):
+    """„Vorbei“ steht nur an Ankündigungen, nicht am Bericht danach und nicht an kommenden Terminen."""
+    r = wp_cli("""$n = static function ( $datum, $termin ) {
+            $id = wp_insert_post( array( 'post_title' => 'Testfall Vorbei', 'post_content' => 'x', 'post_status' => 'publish', 'post_date' => $datum, 'meta_input' => array( 'event_datum' => $termin ) ) );
+            $m = tamil_meta( $id ); $ts = tamil_meta( $id, array( 'ts' => 1 ) ); wp_delete_post( $id, true );
+            return ( str_contains( $m, '>Vorbei<' ) ? 'ja' : 'nein' ) . ( str_contains( $ts, 'Vorbei' ) ? '!' : '' );
+        };
+        echo implode( ' ', array( $n( '2026-10-01 10:00:00', '2026-10-05T18:00' ), $n( '2026-10-07 10:00:00', '2026-10-05T18:00' ), $n( '2026-10-01 10:00:00', '2999-10-05T18:00' ), $n( '2026-10-01 10:00:00', '' ) ) );""")
+    assert r.strip() == "ja nein nein nein"

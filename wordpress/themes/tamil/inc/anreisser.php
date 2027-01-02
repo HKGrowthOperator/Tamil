@@ -40,6 +40,10 @@ function tamil_meta( int $post_id, array $opt = array() ): string {
 	if ( ! $kritik && has_category( 'kueche', $post_id ) && function_exists( 'tamil_site_ist_rezept' ) && tamil_site_ist_rezept( $post_id ) ) {
 		$vorn = __( 'Rezept', 'tamil' );
 	}
+	// Angekündigt und schon gewesen: Sonst liest sich „lädt am 24. Oktober“ wochenlang wie eine Einladung
+	if ( ! $kritik && ! isset( $opt['ts'] ) && tamil_ankuendigung_vorbei( $post_id ) ) {
+		$vorn = __( 'Vorbei', 'tamil' );
+	}
 	return sprintf(
 		'<p class="meta">%1$s<time datetime="%2$s">%3$s</time></p>',
 		'' !== $vorn ? '<span class="meta__rubrik">' . esc_html( $vorn ) . '</span>' : '',

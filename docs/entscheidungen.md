@@ -49,6 +49,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
   Die Fassung entsteht aus dem Text, dadurch kann niemand vergessen, sie hochzuzählen; alle Texte bleiben im Archiv.
 - **Vor dem Start:** Die Prüfung unter Werkzeuge → Umzug nennt auch vorläufige Einwilligungstexte und Beispielangaben im
   Kontakt. Die Beispielnummer für WhatsApp wird nie verlinkt, sie könnte jemandem gehören.
+- **„Vorbei“ auf der Karte:** Ankündigungen, deren Termin oder letzter Spieltag vorbei ist, zeigen statt der Rubrik
+  „Vorbei“. Berichte, die nach dem Termin erschienen sind, behalten ihre Rubrik.
+- **Ruhige Zeiten:** Geprüft mit vorgestellter Uhr (Juli 2027, seit Januar nichts Neues). Unter Events steht dann der
+  Rückblick auf zwölf Monate, sonst „Zuletzt auf Tamil.de“; ebenso auf der Städteseite ohne Filme und Termine.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread
