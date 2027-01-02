@@ -40,7 +40,9 @@ ohne_ort = ['(tamilisch OR tamilische OR tamilischen OR tamilischer OR tamilisch
             '(Tamilen OR Tamile OR Tamilin OR Tamilinnen OR Tamilschule OR Thamilalayam)',
             '(Hindutempel OR "Hindu-Tempel" OR "hinduistischer Tempel" OR "hinduistischen Tempel" OR Tempelfest OR Bharatanatyam OR Arangetram OR Thaipusam OR Pongal OR Mullivaikkal OR Kavadi)',
             # Viele Artikel über Tamilen nennen nur das Land: „Bevölkerung sri-lankischer Herkunft“ (SEM-Studie, 28.11.2026)
-            '("Sri-Lanker" OR "Sri-Lankerin" OR "Sri Lanker" OR "sri-lankischer Herkunft" OR "Wurzeln in Sri Lanka" OR "aus Sri Lanka stammende" OR ("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Familie OR Gemeinschaft OR Koch OR Bevölkerung))',
+            '("Sri-Lanker" OR "Sri-Lankerin" OR "Sri Lanker" OR "sri-lankischer Herkunft" OR "Wurzeln in Sri Lanka" OR "aus Sri Lanka stammende" OR ("sri-lankische" OR "sri-lankischer" OR "sri-lankischen") (Verein OR Restaurant OR Küche OR Familie OR Gemeinschaft OR Koch OR Bevölkerung))',
+            # Porträts nennen oft nur die Flucht, nie „tamilisch“ (stgallen24 über den Parlamentspräsidenten, 20.01.2026)
+            '"aus Sri Lanka" (geflüchtet OR geflohen OR Flüchtling OR Flucht OR Eltern OR geboren OR aufgewachsen)',
             '(Tamil (Film OR Kino OR Schule OR Unterricht OR Verein OR Fest OR Konzert) OR Kollywood OR "Tamil Eelam" OR "Ganesha-Tempel" OR Deepavali OR Thaipongal)']
 # Französische und italienische Schweiz: nur Schweizer Verlage, damit keine Meldungen aus Frankreich dazukommen
 themen_fr = ['(tamoul OR tamoule OR tamouls OR tamoules) (site:24heures.ch OR site:tdg.ch OR site:letemps.ch OR site:rts.ch OR site:laliberte.ch)',
@@ -207,7 +209,7 @@ min_score = 1  # Suche ist unscharf: nur Treffer mit tamilischem Stichwort
 max_items = 3
 interval_minutes = 120
 # Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
-params = { suche = true, ohne_kino = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
+params = { suche = true, ohne_kino = true, such_url = "https://eventfrog.ch/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri", "arangetram", "priya ragu"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -224,7 +226,7 @@ min_score = 1
 max_items = 3
 interval_minutes = 120
 # Unscharfe Suche: Treffer ohne tamilisches Wort im Titel liest der Radar auf der Terminseite nach; je Abruf ein Zusatzwort
-params = { suche = true, such_url = "https://eventfrog.de/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri"] }
+params = { suche = true, such_url = "https://eventfrog.de/de/events.html?searchTerm={wort}", suchworte = ["pongal", "kollywood", "sri lanka", "bharatanatyam", "hindu tempel", "eelam", "ilaiyaraaja", "anirudh", "karnatische musik", "navaratri", "arangetram", "priya ragu"] }
 selectors = { item = "a.event-list__events__tile", title = ".event-list__events__tile__content__infos__title", link = "::attr(href)", date = ".event-list__events__tile__content__infos__time", ort = ".event-list__events__tile__content__infos__location" }
 
 [[source]]
@@ -870,15 +872,18 @@ ch = ["Schweiz", "Switzerland", "Swiss", "சுவிஸ்", "சுவிட�
 at = ["Österreich", "Austria", "ஆஸ்திரியா", "ஒஸ்திரியா", "ஆஸ்ட்ரியா"]
 
 [regions.aliases]
+# Stadtteile, die allein in Überschriften stehen („Hindu-Tempel in Neukölln“), und die Schreibweise ohne Leerzeichen
+"St. Gallen" = ["St.Gallen", "Sankt Gallen"]
+"Hamm" = ["Uentrop"]
 "Köln" = ["Cologne", "கொலோன்"]
-"Zürich" = ["Zurich", "Zuerich", "சூரிச்", "சூரிக்"]
+"Zürich" = ["Oerlikon", "Zurich", "Zuerich", "சூரிச்", "சூரிக்"]
 "München" = ["Munich", "Muenchen", "மியூனிக்", "முனிச்"]
 "Wien" = ["Vienna", "வியன்னா"]
 "Düsseldorf" = ["Duesseldorf"]
 "Nürnberg" = ["Nuremberg", "Nuernberg"]
 "Basel" = ["பாசல்", "பேசல்"]
-"Bern" = ["பேர்ன்", "பெர்ன்"]
-"Berlin" = ["பெர்லின்", "பேர்லின்"]
+"Bern" = ["Bümpliz", "பேர்ன்", "பெர்ன்"]
+"Berlin" = ["Neukölln", "Kreuzberg", "பெர்லின்", "பேர்லின்"]
 "Hamburg" = ["ஹம்பர்க்", "ஹாம்பர்க்"]
 "Stuttgart" = ["ஸ்டுட்கார்ட்", "ஸ்ருட்காட்"]
 "Dortmund" = ["டோர்ட்முண்ட்", "டோட்முண்ட்"]
@@ -949,6 +954,14 @@ dach_hinweise_wort = ["sion", "wels", "steyr"]
 # Mindestens einer dieser Begriffe muss in Titel oder Text stehen. Keine Ortsnamen: „சுவிஸ்“, „Zürich“ oder
 # „Sri Lanka“ allein machen eine Schweizer Meldung nicht tamilisch. Lateinisch als ganzes Wort (+2 Buchstaben),
 # Tamil-Schrift als Teilstring (தமிழ் trifft தமிழர்கள்).
+# Bekannte Tamilinnen und Tamilen aus DACH. Ihre Meldungen nennen oft nur den Namen („Das Stadtparlament wählt Jeyakumar
+# Thurairajah“, „Priya Ragu live in Berlin“). Gesucht wird in der Überschrift, lange Nachnamen ohne Vornamen. Nur
+# Personen, die öffentlich auftreten und deren tamilische Herkunft ein Medium oder sie selbst nennen (02.01.2027).
+[personen]
+namen = ["Jeyakumar Thurairajah", "Priya Ragu", "Tama Vakeesan", "Senthuran Varatharajah", "Umeswaran Arunagirinathan",
+         "Rupan Sivaganesan", "Reena Krishnaraja", "Lathan Suntharalingam", "Vibuja Manichelvan", "Ashvin Balaruban",
+         "Ranjan Neelakandan", "Jason Thayaparan"]
+
 [bezug]
 terms = ["tamil", "tamilisch", "tamilen", "tamilin", "eelam", "kollywood", "rajinikanth", "anirudh", "a.r. rahman",
          "ilaiyaraaja", "pongal", "deepavali", "diwali", "thaipusam", "navaratri", "bharatanatyam", "kamadchi",
@@ -962,6 +975,10 @@ stark = ["tamil", "thamil", "tamoul", "tamul", "eelam", "ilankai", "thaipusam", 
          "kamadchi", "தமிழ", "தமிழ்", "ஈழ", "புலம்பெயர்"]
 # Anderes indisches Kino: Nennt eine Nachricht ohne DACH-Bezug mehr dieser Begriffe als Begriffe aus terms, fällt sie
 # heraus (Fund 12.11.: Tollywood-Kassenbilanz, die Kollywood nur zum Vergleich nennt).
+# Andere indische Feste und Partys in gemischten Kalendern (myThirai: „GARBA NIGHT“, „Bollynight“): Ein solcher Termin
+# ohne tamilisches Wort im Titel geht erst an die Rolle „signal“
+fremdfest = ["garba", "dandiya", "holi", "bollynight", "bollywood", "bhangra", "punjabi", "telugu", "malayalam", "kerala",
+             "onam", "ugadi", "durga puja", "kannada", "marathi", "gujarati", "bengali"]
 fremdkino = ["telugu", "tollywood", "bollywood", "malayalam", "mollywood", "kannada", "sandalwood"]
 # Kollywood und Stars (aus der vorhandenen Starliste in [keywords] und [categories]): Nennt eine Nachricht ohne
 # DACH-Bezug einen davon, gilt sie für die Ausland-Regel als Kino/Entertainment und bleibt (Entscheidung 12.11.:
@@ -1041,6 +1058,10 @@ kollywood = ["kollywood", "tamil cinema", "rajinikanth", "vijay", "ajith kumar",
 "ganeshfest" = 3
 "bharatanatyam" = 3
 "arangetram" = 4
+"tamilalayam" = 5
+"ranga pravesh" = 4
+"bharata natyam" = 3
+"little sri lanka" = 3
 "kavadi" = 3
 "mullivaikkal" = 4
 "karnatisch" = 2

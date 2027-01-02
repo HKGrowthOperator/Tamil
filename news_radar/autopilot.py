@@ -105,6 +105,7 @@ class Konfig:
     ruhe_von: int = 23
     ruhe_bis: int = 6
     kbs: bool = False  # Zustimmung von KBS liegt vor (RADAR_AUTOPILOT_KBS): erst dann auch auf der echten tamil.de
+    min_woerter: int = 40  # kürzere Artikel wartet ein Mensch ab (RADAR_AUTOPILOT_MIN_WOERTER, 0 = aus)
     weit: bool = False  # kleine Lücken und Kinolisten halten nicht an; wirkt nie auf tamil.de (siehe `umfang_weit`)
 
 
@@ -124,6 +125,7 @@ def konfig(env: Mapping[str, str] | None = None) -> Konfig:
                   warten_min=_zahl(env.get("RADAR_AUTOPILOT_WARTEN_MIN"), 30),
                   tag=_zahl(env.get("RADAR_AUTOPILOT_TAG"), 10),
                   kbs=(env.get("RADAR_AUTOPILOT_KBS") or "").strip().lower() in AN,
+                  min_woerter=_zahl(env.get("RADAR_AUTOPILOT_MIN_WOERTER"), 40),
                   weit=(env.get("RADAR_AUTOPILOT_UMFANG") or "weit").strip().lower() == "weit")
 
 
@@ -229,6 +231,19 @@ def _text(html_text: str) -> str:
     return " ".join(html.unescape(re.sub(r"<[^>]+>", " ", html_text or "")).split())
 
 
+def _nur_ueber_link(store, story_id: int, kern: list) -> bool:
+    """Hängt eine Kernaussage an einer Seite, die der Radar nur kennt, weil ein anderes Dokument auf sie verweist?
+
+    Wer eine Falschmeldung streut, nennt darin einfach seine zweite Seite: Dann kämen beide „unabhängigen“ Quellen aus
+    einer Hand (02.01.2027). Im Cockpit zählt die Seite weiter als Beleg, von selbst geht der Beitrag nicht online."""
+    from .agents.factcheck import support
+
+    alle = {doc.doc_key: doc for doc in repo.dokumente(store, story_id)}
+    verlinkt = {k for k, doc in alle.items() if doc.quelle == "Nachrecherche (dokumente)" and not doc.primaer}
+    rest = {k: doc for k, doc in alle.items() if k not in verlinkt}
+    return any(verlinkt & set(c.quellen) and support(c, rest, set()) != "bestaetigt" for c in kern)
+
+
 def _a1(store, d: dict, story: dict | None, weit: bool = False) -> dict:
     if not d.get("story_id") or story is None:
         return _r(False, "nicht aus der Redaktion v2 (keine Story)")
@@ -240,6 +255,8 @@ def _a1(store, d: dict, story: dict | None, weit: bool = False) -> dict:
     kern = [c for c in claims if c.kern]
     if not kern or any(c.support != "bestaetigt" for c in kern):
         return _r(False, "Kernaussagen nicht alle aus bestätigten Claims")
+    if _nur_ueber_link(store, d["story_id"], kern):
+        return _r(False, "zweite Quelle nur über einen Link in der ersten gefunden – bitte prüfen, ob sie unabhängig ist")
     pruefungen = [v for v in repo.fassungen(store, story_id=d["story_id"]) if v["rolle"] == "pruefung"]
     if not pruefungen:
         return _r(False, "keine Prüfung der zweiten KI (Fassung „pruefung“)")
@@ -257,7 +274,12 @@ def _a1(store, d: dict, story: dict | None, weit: bool = False) -> dict:
     return _r(True, "Story geprüft, Kernaussagen bestätigt, zweite KI ohne offene P1/P2")
 
 
-def _a2(d: dict, weit: bool = False) -> dict:
+def _a2(d: dict, weit: bool = False, min_woerter: int = 0) -> dict:
+    # Ein Längenhinweis ist nur Information (Luis, 18.12.2026). Bleibt aber nur ein Satz übrig, steht auf der Website kein
+    # Beitrag mehr (Gesamtprobe 02.01.2027: 13 Wörter gingen online). Termine und Kinolisten leben von ihren Angaben.
+    woerter = len(_text(d.get("inhalt_html") or "").split())
+    if woerter < min_woerter and d.get("typ") not in ("event", "kino_termine"):
+        return _r(False, f"Text hat nur {woerter} Wörter (mindestens {min_woerter})")
     muster = INFO_HINWEISE + (WEIT_HINWEISE if weit else ())
     offen = [h for h in d.get("hinweise") or [] if not any(m.match(str(h)) for m in muster)]
     if offen:
@@ -410,7 +432,7 @@ def _a7(store, settings) -> dict:
 def pruefen(store, settings, d: dict, konf: Konfig, jetzt: datetime) -> dict[str, dict]:
     story = repo.story(store, d["story_id"]) if d.get("story_id") else None
     weit = umfang_weit(store, settings, konf)
-    return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit), "A3": _a3(store, settings, d, story, weit),
+    return {"A1": _a1(store, d, story, weit), "A2": _a2(d, weit, konf.min_woerter), "A3": _a3(store, settings, d, story, weit),
             "A4": _a4(store, settings, d, weit), "A5": _a5_absage(store, d, _a5(d, jetzt)), "A6": _a6(store, konf, jetzt, d),
             "A7": _a7(store, settings)}
 

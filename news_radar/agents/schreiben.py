@@ -11,6 +11,7 @@ import re
 from .. import prompts
 from .. import stilbeispiele as stilbeispiele_mod
 from ..config import Settings
+from ..render import safe_url
 from ..writer import SCHEMA_RULES, STYLE_GUIDE, STYLE_FILE
 from ..workflow.models import Claim, SourceDocument, TextErgebnis
 from ..workflow.providers import OhneErgebnis, json_block
@@ -111,14 +112,17 @@ def links_bereinigen(html_text: str, erlaubt: set[str]) -> str:
     """Links, deren Ziel nicht in den Quellen der Story steht, werden zu reinem Text.
 
     Mit einem HTML-Parser statt Regex: auch <a href=x>, <a href = "x"> und nicht geschlossene <a> werden erkannt.
-    Erlaubte Links behalten nur href (keine Event-Handler, kein style).
+    Erlaubte Links behalten nur href (keine Event-Handler, kein style). Bilder setzt nie das Sprachmodell: Ein
+    eingeschmuggeltes <img> von fremder Adresse meldete jeden Leser dorthin.
     """
     from bs4 import BeautifulSoup
 
     soup = BeautifulSoup(html_text or "", "html.parser")
+    for bild in soup.find_all("img"):
+        bild.decompose()
     for a in soup.find_all("a"):
         href = (a.get("href") or "").strip()
-        if href in erlaubt and href.startswith(("http://", "https://")):
+        if href in erlaubt and safe_url(href) == href:
             a.attrs = {"href": href, "target": "_blank", "rel": "noopener"}
         else:
             a.unwrap()

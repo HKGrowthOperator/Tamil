@@ -50,6 +50,23 @@ def score_item(item: NewsItem, keywords: dict[str, int]) -> int:
     return score
 
 
+# Tamilische Nachnamen, wie sie in DACH geschrieben werden (Thurairajah, Suntharalingam, Balaruban). Gegen die Texte des
+# Projekts geprüft: kein deutsches Wort dabei. Nur ein Hinweis, ob es passt, entscheidet „signal“.
+_NAME_RE = re.compile(
+    r"\b[A-ZÄÖÜ][a-zäöü]{3,}(?:raja[hn]?|eswar[ae]n|ishwaran|lingam|s[iy]ngh?am|n[ae]than|anandan|moorth[iy]|murth[iy]|[td]h?asan|"
+    r"tharan|selvan|chelvan|pillai|kumaran|varathan|ganesan|sivam|thurai|ratnam|rathinam|yogan|nayagam|ruban|kandan|"
+    r"th?aparan|thiran)s?\b")
+
+
+def nennt_person(text: str, settings: Settings) -> bool:
+    """Steht eine bekannte Person aus [personen] oder ein tamilischer Nachname im Text?"""
+    return bool(_NAME_RE.search(text)) or bekannte_person(text, settings)
+
+
+def bekannte_person(text: str, settings: Settings) -> bool:
+    return any(_contains(text, n.split()[-1] if len(n.split()[-1]) >= 8 else n, suffix=1) for n in settings.personen)
+
+
 _EINWOHNER = {"Zürich": "Zürcher", "Basel": "Basler", "München": "Münche?ner", "Bremen": "Bremer", "Dresden": "Dresd(?:e?)ner",
               "Hannover": "Hannoveraner|Hannoversche[rns]?", "Münster": "Münsteraner", "Olten": "Oltner", "Schaffhausen": "Schaffhauser",
               "St. Gallen": r"St\. ?Galler", "Braunschweig": "Braunschweiger", "Saarbrücken": "Saarbrücker",
@@ -187,6 +204,10 @@ _DEUTSCH_RE = re.compile(
     r"einer|einen|wie|auf|im|secondos?|zweite|asyl(?:gesuch|statistik|antr|bewerb|verfahren)\w*|tamilisch\w*|tamile|tamilen|tamilin\w*)\b|[äöüß]", re.I)
 
 
+def hat_tamil_wort(text: str) -> bool:
+    return "tamil" in text.lower() or "தமிழ" in text
+
+
 def deutschsprachig(text: str) -> bool:
     """Deutscher Text? Ein Funktionswort, das es im Englischen nicht gibt („nach“, „mit“, „wie“; bewusst nicht „die“,
     „in“, „an“, „von“, „aus“), ein deutsches Wort für Tamilen/tamilisch oder ein Umlaut. Englische und tamilische
@@ -195,7 +216,7 @@ def deutschsprachig(text: str) -> bool:
 
 
 _COMMUNITY_RE = re.compile(
-    r"\b(?:tamile|tamilen\w*|tamilin(?:nen)?|tamilisch\w*|diaspora|wegweisung\w*|weggewiesen\w*|ausschaffung\w*|ausgeschafft\w*|asyl\w*|abschieb\w*|abgeschoben\w*|flüchtling\w*|flucht|floh|flohen|geflohen\w*|"
+    r"\b(?:little (?:sri lanka|jaffna)|klein[ -](?:sri[- ]lanka|jaffna)|tamile|tamilen\w*|tamilin(?:nen)?|tamilisch\w*|diaspora|wegweisung\w*|weggewiesen\w*|ausschaffung\w*|ausgeschafft\w*|asyl\w*|abschieb\w*|abgeschoben\w*|flüchtling\w*|flucht|floh|flohen|geflohen\w*|"
     r"geflüchtet\w*|wurzeln|secondos?|zweite generation|sri[- ]?lanker\w*)\b", re.I)
 
 
@@ -297,6 +318,9 @@ def eindeutig(item: NewsItem, settings: Settings) -> bool:
     Kollywood-Quelle. Sonst entscheidet vor der Story die Rolle „signal“ – für Bruchteile eines Cents."""
     source = quelle_fuer(item, settings)
     suche = item.kind == "event" and terminsuche(source)  # „Sri Lanka – Reisevortrag“: Treffer, aber nicht Thema
+    if item.kind == "event" and not suche and any(_contains(item.title, t, suffix=1) for t in settings.fremdfest) \
+            and not any(t in item.title.lower() for t in settings.bezug_stark):
+        return False  # „GARBA NIGHT“ im gemischten Kalender
     if (item.kind != "news" and not suche) or (source and source.min_score == 0 and not source.bezug_noetig):
         return True
     # Google News und GDELT suchen im Volltext: dort zählt nur der Titel, eine Nebenbemerkung im Artikel (Anriss aus
@@ -425,6 +449,9 @@ def select(
             zaehler["gedenktermin"] += 1
             continue
         item.score = score_item(item, settings.keywords)
+        if item.kind == "news" and (bekannte_person(item.title, settings)
+                                    or nennt_person(item.title, settings) and deutschsprachig(text)):
+            item.score += 4  # „Das Stadtparlament wählt Jeyakumar Thurairajah“ nennt sonst nichts Tamilisches
         item.dach_score, item.ort = dach_score(item, settings.regions)
         ausland = item.dach_score == 0 and any(_contains(text, t) for t in settings.regions.ausland)
         if ausland and item.kind == "event":

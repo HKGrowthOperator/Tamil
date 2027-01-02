@@ -39,7 +39,7 @@ def store(settings):
 
 
 def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="artikel", kategorie="community",
-            sensibel=False, pruefung=True, heikel="nein", befunde=(), event_datum="", fakten=None, uid=None, teaser=None) -> int:
+            sensibel=False, pruefung=True, heikel="nein", befunde=(), event_datum="", fakten=None, uid=None, teaser=None, inhalt="") -> int:
     """Ein Entwurf wie aus der Redaktion v2: Story fertig, Kernaussagen bestätigt, Fassung „pruefung“ der zweiten KI,
     Hinweis der zweiten KI oben; ohne Bild (Titelkarte bzw. kein Bild ist erlaubt)."""
     sid = repo.story_anlegen(store, typ="event" if typ == "event" else "news", titel=titel, kategorie=kategorie,
@@ -54,7 +54,9 @@ def entwurf(store, *, titel="Lichterfest im Tempel Hamm", hinweise=None, typ="ar
                                von="pruefer-b")
     did = store.insert_draft(dict(
         uid=uid or f"https://q.de/{sid}", typ=typ, story_id=sid, titel=titel, teaser=teaser or "Das Fest im Tempel.",
-        inhalt_html="<p>Der Tempel feiert das Lichterfest.</p>", kategorie=kategorie, relevanz=8, dach_bezug=True,
+        inhalt_html=inhalt or "<p>Der Tempel feiert das Lichterfest. Am Abend zünden die Familien Öllampen an, danach gibt es ein gemeinsames Essen im "
+                    "Saal. Kinder aus der Tanzschule zeigen, was sie im Herbst gelernt haben. Der Eintritt ist frei, der Tempel bittet "
+                    "um Anmeldung bis Freitag.</p>", kategorie=kategorie, relevanz=8, dach_bezug=True,
         ort="Hamm", schlagworte=["Fest"], quelle_url="https://q.de/1", quelle_name="Q", event_datum=event_datum,
         fakten=fakten or {}, hinweise=[KOPF] if hinweise is None else hinweise, original_json={"titel": titel}))
     return did
@@ -146,6 +148,36 @@ def test_regelkonform_nach_wartezeit_freigegeben_und_veroeffentlicht(store, sett
     publisher.publish_approved(settings, store, wp=wp)
     assert len(wp.posts) == 1 and store.get_draft(did)["status"] == "veroeffentlicht"
     assert autopilot.anzeige(store, store.get_draft(did), AN)["art"] == "freigegeben"
+
+
+def test_ein_einzelner_satz_wartet_auf_einen_menschen(store, settings):
+    """Gesamtprobe 02.01.2027: Ein Beitrag mit 13 Wörtern ging von selbst online."""
+    kurz = entwurf(store, inhalt="<p>Der Tempel feiert das Lichterfest.</p>")
+    termin = entwurf(store, titel="Pongal in Hamm", typ="event", event_datum="2099-01-16", inhalt="<p>Pongal im Tempel.</p>")
+    konf = autopilot.konfig({"RADAR_AUTOPILOT": "an"})
+    regeln = {d: autopilot.pruefen(store, settings, store.get_draft(d), konf, datetime.now(timezone.utc)) for d in (kurz, termin)}
+    assert not regeln[kurz]["A2"]["ok"] and "nur 5 Wörter" in regeln[kurz]["A2"]["grund"] and regeln[termin]["A2"]["ok"]
+    aus = autopilot.konfig({"RADAR_AUTOPILOT": "an", "RADAR_AUTOPILOT_MIN_WOERTER": "0"})
+    assert autopilot.pruefen(store, settings, store.get_draft(kurz), aus, datetime.now(timezone.utc))["A2"]["ok"]
+
+
+@pytest.mark.parametrize("weg, frei", [("dokumente", False), ("suche", True)])
+def test_quelle_die_die_erste_selbst_nennt_gibt_nichts_frei(store, settings, weg, frei):
+    """Eine Falschmeldung nennt im Text ihre zweite Seite: Beide „Häuser“ kämen aus einer Hand."""
+    did = entwurf(store)
+    sid = store.get_draft(did)["story_id"]
+    satz = "Der Tempel in Hamm feiert das Lichterfest mit allen Familien."
+    repo.dokument_hinzufuegen(store, sid, url="https://eins.example/a", publisher="Eins", quelle="GDELT · Eins",
+                              rights="zitat", art="volltext", titel="Fest", text=f"{satz} Mehr: https://zwei.example/b")
+    zweit = "Das Lichterfest feiert der Tempel der Stadt am Abend im großen Saal."
+    repo.dokument_hinzufuegen(store, sid, url="https://zwei.example/b", publisher="Zwei", quelle=f"Nachrecherche ({weg})",
+                              rights="zitat", art="volltext", titel="Lichterfest", text=zweit)
+    repo.claims_setzen(store, sid, [Claim(
+        id="C1", aussage="Der Tempel feiert das Lichterfest.", art="was", kern=True, quellen=["Q1", "Q2"],
+        fundstelle=satz, weitere_fundstellen=[{"quelle": "Q2", "stelle": zweit}], sicherheit=0.9, support="bestaetigt")])
+    a1 = autopilot.pruefen(store, settings, store.get_draft(did), autopilot.konfig({"RADAR_AUTOPILOT": "an"}),
+                           datetime.now(timezone.utc))["A1"]
+    assert a1["ok"] is frei and (frei or "nur über einen Link" in a1["grund"])
 
 
 def test_rubrik_nachrichten_geht_automatisch(store, settings):

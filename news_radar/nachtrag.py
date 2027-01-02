@@ -508,7 +508,7 @@ def seite_lesen(seite: net.Fetched, adresse: str = "", frist: float | None = Non
         if wert.strip():
             titel = sources.clean_text(unescape(wert))[:300]
             break
-    text, art = seitentext(roh, titel, TEXT_MAX)
+    text, art = seitentext(sources.ohne_verstecktes(roh), titel, TEXT_MAX)
     return text, titel, art, ""
 
 

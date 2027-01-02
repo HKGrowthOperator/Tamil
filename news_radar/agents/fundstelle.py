@@ -26,7 +26,7 @@ log = logging.getLogger(__name__)
 JE_SCAN, JE_SEITE, MAX_SEKUNDEN, TAGE = 12, 2, 45, 14
 JE_TERMINSEITE = 6  # Terminsuche (params.suche): ein Anbieter, alle zwei Stunden
 SUCHDIENSTE = ("gnews_region", "gdelt")
-TREFFER_RE = re.compile(r"tamil|tamoul|tamul|sri[- ]?lank|srilank|eelam|jaffna|hindu|[\u0b80-\u0bff]", re.I)
+TREFFER_RE = re.compile(r"tamil|tamoul|tamul|sri[- ]?lank|srilank|eelam|jaffna|hindu|bharat(?:h?a)?[ -]?natyam|arangetram|ranga ?pravesh|[\u0b80-\u0bff]", re.I)
 
 
 def anriss(text: str) -> str:
@@ -78,9 +78,17 @@ def _anhaengen(item: NewsItem, text: str) -> bool:
     return True
 
 
+# Kurze deutsche Wörter, an denen ein Titel ohne Umlaut als deutsch gilt („Zu Besuch in «Little Sri Lanka»“). Nur fürs
+# Nachlesen, darum großzügiger als `filtering.deutschsprachig`.
+_DEUTSCH_KURZ = re.compile(r"\b(?:zu|zum|zur|der|das|und|sein|seine|ihr|ihre|ist|im|wer|eine?[mnrs]?)\b", re.I)
+
+
 def _stumm(item: NewsItem, settings) -> bool:
     titel = filtering._ohne_verlag(item, filtering.quelle_fuer(item, settings))
-    return not TREFFER_RE.search(titel) and not filtering.hat_bezug(item, settings) and not any(
+    if (_DEUTSCH_KURZ.search(titel) or filtering.deutschsprachig(titel)) and not filtering.hat_tamil_wort(titel) \
+            and filtering.ohne_dach_grund(item, settings, filtering.quelle_fuer(item, settings)) == "ausland":
+        return True  # „Zu Besuch in … Sri Lanka“: Ob es um Tamilen hier geht, steht erst im Artikel
+    return not filtering.nennt_person(titel, settings) and not TREFFER_RE.search(titel) and not filtering.hat_bezug(item, settings) and not any(
         filtering._contains(titel, t) for t in settings.kollywood)
 
 

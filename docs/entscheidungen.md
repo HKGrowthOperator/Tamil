@@ -5,6 +5,36 @@ Eine Entscheidung nicht stillschweigend umkehren: neuen Eintrag schreiben.
 
 ## 02.01.2027, Radar (Nacht)
 
+- **Gegen Inhalte, die den Radar austricksen wollen.** Mit nachgebauten Seiten geprüft; schon dicht waren interne Adressen,
+  das Schließen des Datenblocks und fremde Links im Text. Vier Lücken sind zu: (1) Text, den eine Seite selbst versteckt
+  (Kommentar, `hidden`, `display:none`, Schriftgröße 0), wurde mitgelesen und konnte als Fundstelle dienen; er fällt jetzt
+  weg, ebenso unsichtbare und umdrehende Schriftzeichen. Verstecken über fremde Stylesheets bleibt unerkannt. (2) Ein vom
+  Sprachmodell gesetztes Bild von fremder Adresse wäre durchgekommen; Bilder im Text fallen weg. (3) Adressen mit
+  Benutzernamen („https://wdr.de@andere-seite“) werden nicht verlinkt. (4) Nennt ein Artikel selbst die Seite, die ihn
+  bestätigt, kann beides aus einer Hand sein: Der Autopilot gibt das nicht mehr frei, ein Mensch schaut hin. Nicht
+  zu erkennen sind zwei erfundene, voneinander getrennte Seiten, die dasselbe in eigenen Worten behaupten.
+- **KI-Anfragen mit der Anthropic-Dokumentation abgeglichen (02.01.2027).** Modellnamen und Preise stimmen mit den Seiten
+  „Models overview“ und „Pricing“ überein. Die echte Anfrage jeder Rolle lief durch das installierte SDK gegen eine
+  nachgebaute Antwort: angenommen, und die Schemas enthalten keine Angaben, die die Schnittstelle ablehnt. Ein Aufruf gegen
+  den echten Dienst fehlt noch, dafür ist der Probelauf da.
+- **Trefferquote an echten Meldungen gemessen.** Rund 50 Titel aus den letzten Monaten (Nachrichten und Termine, per Websuche
+  geholt) liefen durch die Auswahl. Tempel, Schulen, Vereine und Konzerte kamen durch. Lücken: Meldungen, die nur den Namen
+  nennen („Das Stadtparlament wählt Jeyakumar Thurairajah“), Porträts mit „aus Sri Lanka geflüchtet“ und deutsche Titel, die
+  nur Sri Lanka nennen („Zu Besuch in «Little Sri Lanka»“).
+  Neu: `[personen] namen` in `sources.toml` (nur Personen, die öffentlich auftreten und deren Herkunft öffentlich ist),
+  tamilische Nachnamen als Hinweis in der Auswahl, eine weitere Suche ohne Ort, und deutsche Sri-Lanka-Titel werden im
+  Artikel nachgelesen statt verworfen. Ein Name allein macht nie eine Story, das entscheidet die Rolle „signal“.
+  Gegenprobe mit den 73 Themen aus dem Rückblick 2026 (eigene Arbeitstitel, darum leichter als Pressetitel): 65 kommen durch,
+  acht ohne erkennbares Wort werden im Artikel nachgelesen, keines geht verloren.
+- **Doppelte trotz anderer Ortsangabe.** „Zürcher Kreis 5“, „Neukölln“, „Uentrop“, „Bümpliz“ und „St.Gallen“ zählen jetzt
+  auch beim Vergleich zweier Meldungen als Ort, „temple opens“ und „Tempel eröffnet“ als dieselben Wörter. Das wählt nur
+  Paare aus, ob es dieselbe Geschichte ist, entscheidet weiter das Modell.
+- **Autopilot gibt keinen einzelnen Satz frei** (Wahl von Claude, abschaltbar). In der Gesamtprobe ging ein Beitrag mit 13
+  Wörtern online, weil nur eine Aussage belegt war. Artikel unter 40 Wörtern warten jetzt auf einen Menschen. Der Hinweis
+  auf die Regellänge bleibt wie von Luis entschieden (18.12.2026) reine Information.
+- **Fremde Feste in gemischten Kalendern** (Garba, Bollywood, Holi) gehen ohne tamilisches Wort im Titel erst an „signal“
+  (`[bezug] fremdfest`). Vorher galten sie als eindeutig.
+
 Auftrag Luis, 01.01., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr. … Mache alles richtig.“
 
 - **Zweite Quelle, zweite Gegenprüfung.** Das Stück des zweiten Hauses muss zwei tragende Wörter mit der Aussage teilen oder
