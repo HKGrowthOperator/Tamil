@@ -41,6 +41,12 @@ const TAMIL_ARCHIV_WAHL = array(
 const TAMIL_COVER_TAGE = 7;
 
 /**
+ * So viele Beiträge ohne abgelaufenen Termin braucht es oben: drei im Hero, vier Top-Meldungen und die Reihe „Weitere
+ * Meldungen“.
+ */
+const TAMIL_START_OFFEN = 10;
+
+/**
  * Option mit dem Zeitpunkt (Unix-Zeit), zu dem der Aufmacher im Customizer zuletzt geändert wurde.
  */
 const TAMIL_COVER_SEIT = 'tamil_aufmacher_seit';
@@ -257,6 +263,19 @@ function tamil_beitrag_vorbei( int $id ): bool {
 }
 
 /**
+ * Gehört nicht mehr nach oben: vorbei oder Kino und Events, die älter als 60 Tage sind („läuft auch in der neuen Woche“).
+ * Kritiken, Texte fürs Archiv und alles mit einem Tag, der noch kommt, sind ausgenommen.
+ */
+function tamil_ueberholt( int $id ): bool {
+	if ( tamil_beitrag_vorbei( $id ) ) {
+		return true;
+	}
+	return has_category( array( 'kino', 'events' ), $id ) && (int) get_post_time( 'U', true, $id ) < time() - 60 * DAY_IN_SECONDS
+		&& ! get_post_meta( $id, 'archiv', true ) && '' === (string) get_post_meta( $id, 'event_datum', true ) && ! tamil_kino_film( $id )
+		&& ! ( function_exists( 'tamil_site_kritik' ) && tamil_site_kritik( $id ) );
+}
+
+/**
  * Wurde der Beitrag vor dem Termin geschrieben, und ist der Termin vorbei? Ein Bericht vom Tag danach ist keine
  * Ankündigung mehr, auch wenn das Feld „Termin“ ausgefüllt ist.
  */
@@ -303,8 +322,9 @@ function tamil_plaetze_fuellen( array $fest, array $rest, int $zahl ): array {
  * @return int[]
  */
 function tamil_grosses_foto_vorn( array $ids ): array {
-	foreach ( $ids as $id ) {
-		if ( tamil_hero_tauglich( (int) $id ) && ( tamil_frisch( (int) $id ) || ! array_filter( $ids, 'tamil_frisch' ) ) ) {
+	$offen = array_filter( $ids, static fn( $id ): bool => ! tamil_ueberholt( (int) $id ) ); // Vergangenes nie groß, solange es anderes gibt
+	foreach ( $offen ? $offen : $ids as $id ) {
+		if ( tamil_hero_tauglich( (int) $id ) && ( tamil_frisch( (int) $id ) || ! array_filter( $offen ? $offen : $ids, 'tamil_frisch' ) ) ) {
 			return array_merge( array( (int) $id ), array_values( array_diff( $ids, array( $id ) ) ) );
 		}
 	}
@@ -353,6 +373,16 @@ function tamil_start_auswahl(): array {
 		$mit_bild = array_merge( $mit_bild, $archiv, tamil_ids_mit_bild( array( 'posts_per_page' => 60 ), array_merge( $vergeben, $mit_bild, $archiv ) ) );
 	}
 	$mit_bild = tamil_vorbei_ans_ende( $mit_bild );
+	// In ruhigen Wochen bliebe oben sonst Vergangenes stehen („Porattam kommt am 25. Oktober“ im Januar): Dann rücken
+	// Texte fürs Archiv davor, mit „Aus dem Archiv“ in der Dachzeile (tamil_meta()).
+	$offen  = array_values( array_filter( $mit_bild, static fn( $id ): bool => ! tamil_ueberholt( (int) $id ) ) );
+	$fehlen = min( TAMIL_START_OFFEN - count( $offen ), count( $mit_bild ) - count( $offen ) ); // höchstens so viele, wie Vergangenes weicht
+	if ( $fehlen > 0 ) {
+		$archiv = tamil_ids_mit_bild( array( 'posts_per_page' => 12 ) + TAMIL_ARCHIV_WAHL, array_merge( $vergeben, $mit_bild ) );
+		$offen  = array_merge( $offen, array_slice( $archiv, 0, $fehlen ) );
+	}
+	$mit_bild = array_merge( $offen, array_values( array_diff( $mit_bild, $offen ) ) );
+	$offen    = $offen ? $offen : $mit_bild;
 
 	// Aufmacher: im Customizer gesetzt und noch gültig (tamil_cover_manuell()), sonst neuester markierter Beitrag mit
 	// Bild aus den letzten sieben Tagen, sonst neuester mit Foto (kein beschnittenes Band), sonst neuester mit Bild.
@@ -374,7 +404,7 @@ function tamil_start_auswahl(): array {
 	}
 	if ( ! $lead ) {
 		$fotos = array_values( array_filter( $mit_bild, static fn( $id ) => ! tamil_bildwahl( $id )['breit'] ) );
-		$folge = tamil_hero_folge( $mit_bild );
+		$folge = tamil_hero_folge( $offen );
 		$lead  = $folge && tamil_frisch( $folge[0] ) ? $folge[0] : $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_vorbei_ans_ende( tamil_ids( array( 'posts_per_page' => 5 ) ) )[0] ?? 0 ) );
 		$frist = 0;
 	}
@@ -392,7 +422,7 @@ function tamil_start_auswahl(): array {
 	// gilt), dahinter die neuesten Beiträge mit eigenem Foto. Was im Hero steht, erscheint darunter nicht noch einmal.
 	$hero = $lead ? tamil_plaetze_fuellen(
 		$fest_hero,
-		tamil_hero_folge( array_diff( $mit_bild, $fest_hero ), $fest_hero ),
+		tamil_hero_folge( array_diff( $offen, $fest_hero ), $fest_hero ),
 		// Bei wenigen neuen Beiträgen wird der Hero kürzer, damit darunter drei Top-Meldungen bleiben
 		max( array_key_last( $fest_hero ) + 1, min( TAMIL_HERO_ANZAHL, max( 1, count( $mit_bild ) - 7, min( 3, count( $mit_bild ) - 3 ) ) ) )
 	) : array();

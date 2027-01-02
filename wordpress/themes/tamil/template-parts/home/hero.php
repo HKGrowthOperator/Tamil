@@ -68,8 +68,8 @@ $tamil_mehrer = $tamil_zahl > 1;
 					$tamil_name = sprintf( __( 'Beitrag %1$d von %2$d', 'tamil' ), $tamil_i + 1, $tamil_zahl );
 					?>
 					<div class="hero__text<?php echo 0 === $tamil_i ? ' ist-aktiv' : ''; ?>" data-hero-text="<?php echo (int) $tamil_i; ?>"<?php echo $tamil_mehrer ? ' role="group" aria-roledescription="' . esc_attr__( 'Folie', 'tamil' ) . '" aria-label="' . esc_attr( $tamil_name ) . '"' : ''; ?><?php echo 0 === $tamil_i ? '' : ' inert aria-hidden="true"'; ?>>
-						<?php if ( $tamil_kat ) : ?>
-							<p class="hero__dach"><?php echo esc_html( $tamil_kat->name ); ?></p>
+						<?php if ( $tamil_kat || tamil_aus_dem_archiv( $tamil_id ) ) : ?>
+							<p class="hero__dach"><?php echo esc_html( tamil_aus_dem_archiv( $tamil_id ) ? __( 'Aus dem Archiv', 'tamil' ) : $tamil_kat->name ); ?></p>
 						<?php endif; ?>
 						<h2 class="hero__titel<?php echo esc_attr( $tamil_stufe ); ?>"><a href="<?php echo esc_url( get_permalink( $tamil_id ) ); ?>"><?php echo tamil_titel( $tamil_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_titel() ?></a></h2>
 						<p class="hero__datum"><time datetime="<?php echo esc_attr( wp_date( 'Y-m-d', $tamil_ts ) ); ?>"><?php echo esc_html( wp_date( 'j. F Y', $tamil_ts ) ); ?></time></p>

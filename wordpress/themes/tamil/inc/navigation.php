@@ -171,7 +171,6 @@ function tamil_kopf_neu(): array {
 	$kandidaten = get_transient( 'tamil_kopf_neu' );
 	if ( ! is_array( $kandidaten ) ) {
 		// Termine, deren Tag vorbei ist, sind nicht mehr „neu“ (QA-06: „Jailer 2 am 15. November“ am 20.11.)
-		$heute      = current_time( 'Y-m-d' );
 		$kandidaten = array_slice(
 			array_values(
 				array_filter(
@@ -182,10 +181,7 @@ function tamil_kopf_neu(): array {
 						),
 						array( (int) tamil_start_auswahl()['lead'] )
 					),
-					static function ( $id ) use ( $heute ): bool {
-						$datum = substr( (string) get_post_meta( (int) $id, 'event_datum', true ), 0, 10 );
-						return '' === $datum || $datum >= $heute;
-					}
+					static fn( $id ): bool => ! tamil_ueberholt( (int) $id )
 				)
 			),
 			0,

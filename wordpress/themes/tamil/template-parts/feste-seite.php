@@ -11,6 +11,15 @@ $tamil_feste     = tamil_feste();
 $tamil_zeit      = static fn( string $tag, string $form ): string => (string) wp_date( $form, (int) ( new DateTimeImmutable( $tag . ' 12:00', wp_timezone() ) )->getTimestamp() );
 $tamil_beitraege = $tamil_feste ? tamil_site_fest_beitraege( array_unique( array_merge( ...array_values( array_column( $tamil_feste, 'worte' ) ) ) ) ) : array();
 $tamil_jahr      = '';
+// Zu jedem Fest unser neuester Beitrag, einmal je Fest; was hier steht, steht unter „Bei uns dazu“ nicht noch einmal
+$tamil_links = array();
+foreach ( $tamil_feste as $tamil_tag => $tamil_f ) {
+	$tamil_frei = array_diff( tamil_site_fest_beitraege( $tamil_f['worte'] ), $tamil_links );
+	if ( $tamil_frei && ! in_array( $tamil_f['name'], array_column( array_intersect_key( $tamil_feste, $tamil_links ), 'name' ), true ) ) {
+		$tamil_links[ $tamil_tag ] = (int) reset( $tamil_frei );
+	}
+}
+$tamil_beitraege = array_values( array_diff( $tamil_beitraege, $tamil_links ) );
 ?>
 <div class="innen">
 	<header class="seitenkopf seitenkopf--signet">
@@ -43,6 +52,9 @@ $tamil_jahr      = '';
 				<?php if ( '' !== $tamil_f['text'] ) : ?>
 					<p><?php echo esc_html( $tamil_f['text'] ); ?></p>
 				<?php endif; ?>
+				<?php if ( isset( $tamil_links[ $tamil_tag ] ) ) : ?>
+					<p><a class="textlink" href="<?php echo esc_url( get_permalink( $tamil_links[ $tamil_tag ] ) ); ?>"><?php echo esc_html( get_the_title( $tamil_links[ $tamil_tag ] ) ); ?></a></p>
+				<?php endif; ?>
 			</div>
 		</li>
 	<?php endforeach; ?>
@@ -55,12 +67,12 @@ $tamil_jahr      = '';
 		</section>
 	<?php endif; ?>
 	<?php
-	if ( count( $tamil_beitraege ) < 3 ) {
+	if ( count( $tamil_beitraege ) + count( $tamil_links ) < 3 ) {
 		get_template_part(
 			'template-parts/zuletzt',
 			null,
 			array(
-				'ohne' => $tamil_beitraege,
+				'ohne' => array_merge( $tamil_beitraege, array_values( $tamil_links ) ),
 				'zahl' => 3,
 			)
 		);

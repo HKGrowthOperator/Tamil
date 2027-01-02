@@ -29,6 +29,7 @@ $tamil_anker = 't-' . ( $args['anker'] ?? 'archiv' );
 					'klasse'   => 'karte',
 					'rahmen'   => 'r169',
 					'vorspann' => true,
+					'dach'     => tamil_meta( (int) $tamil_id, array( 'archiv' => false ) ), // die Reihe hat ihre eigene Überschrift
 					'sizes'    => '(min-width: 1024px) 290px, (min-width: 600px) calc(50vw - 36px), 320px',
 				)
 			);

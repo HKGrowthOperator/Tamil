@@ -49,7 +49,7 @@ def test_listen_zum_mitkochen(wp, wp_cli):
     pid = wp_cli(f"echo wp_insert_post( array( 'post_title' => 'Testfall Mitkochen', 'post_status' => 'publish', 'post_content' => '{inhalt}' ) );").strip()
     try:
         html = wp.get(f"/?p={pid}").text.replace("\n<li>", "<li>")
-        assert '<ul class="rezept-zutaten"><li>500 g Mehl' in html
+        assert '<ul class="rezept-zutaten" id="rezept"><li>500 g Mehl' in html
         assert '<ul class="rezept-zutaten wp-block-list" data-menge="4" data-einheit="Personen"><li>6 Rotti' in html
         assert "<ul><li>Tee" in html and "assets/js/rezept.js" in html
     finally:

@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  */
 function tamil_site_pruefung_angaben( WP_Post $post ): array {
 	$felder = array();
-	foreach ( array( 'standfirst', 'event_datum', 'event_ende', 'event_ort', 'bild_credit', 'bild_origin' ) as $feld ) {
+	foreach ( array( 'standfirst', 'event_datum', 'event_ende', 'event_ort', 'ticket_url', 'bild_credit', 'bild_origin' ) as $feld ) {
 		$felder[ $feld ] = (string) get_post_meta( $post->ID, $feld, true );
 	}
 	if ( '' === trim( $felder['standfirst'] ) ) {
@@ -178,7 +178,7 @@ function tamil_site_pruefung( array $a ): array {
 	$datum  = $feld( 'event_datum' );
 	$ende   = $feld( 'event_ende' );
 	if ( '' === $datum && $events && in_array( (int) $events->term_id, $kats, true ) ) {
-		$melden( 'tipp', __( 'Termin', 'tamil-site' ), __( 'Rubrik Events, aber kein Beginn eingetragen. Ohne Datum steht der Beitrag nicht im Veranstaltungskalender.', 'tamil-site' ) );
+		$melden( 'tipp', __( 'Termin', 'tamil-site' ), __( 'Rubrik Events, aber kein Beginn eingetragen. Ohne Datum steht der Beitrag nicht im Veranstaltungskalender, und mit Ort oder Ticketlink gilt er nach 60 Tagen als vorbei.', 'tamil-site' ) );
 		$stand = ! empty( $a['id'] ) && 'publish' === get_post_status( (int) $a['id'] ) ? (string) get_post_time( 'Y-m-d', false, (int) $a['id'] ) : current_time( 'Y-m-d' );
 		$fund  = tamil_site_termin_aus_texten( array( $a['titel'], $feld( 'standfirst' ), strip_shortcodes( (string) $a['inhalt'] ) ), $stand );
 		if ( $fund ) {
@@ -192,6 +192,10 @@ function tamil_site_pruefung( array $a ): array {
 				'text'        => sprintf( __( '%s übernehmen', 'tamil-site' ), $tag( $fund['beginn'] ) . ( '' !== $fund['ende'] ? ' bis ' . $tag( $fund['ende'] ) : '' ) ),
 			);
 		}
+	}
+	$kino = get_term_by( 'slug', 'kino', 'category' );
+	if ( '' === $datum && '' !== $feld( 'ticket_url' ) && $kino && in_array( (int) $kino->term_id, $kats, true ) && ! ( $events && in_array( (int) $events->term_id, $kats, true ) ) && ! ( ! empty( $a['id'] ) && ! empty( tamil_site_kino_fakten( (int) $a['id'] )['kinos'] ) ) ) {
+		$melden( 'tipp', __( 'Termin', 'tamil-site' ), __( 'Ticketlink, aber weder ein Beginn noch Kinos mit Spielzeiten. Nach 60 Tagen gilt der Beitrag als vorbei.', 'tamil-site' ) );
 	}
 	if ( '' !== $datum && '' === $feld( 'event_ort' ) ) {
 		$melden( 'fehlt', __( 'Veranstaltungsort', 'tamil-site' ), __( 'Der Termin hat keinen Ort.', 'tamil-site' ) );

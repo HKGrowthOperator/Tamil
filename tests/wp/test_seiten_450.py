@@ -110,6 +110,11 @@ def test_ticketknopf_verschwindet_nach_dem_konzert(wp, wp_cli):
         assert "https://example.com/karten" in wp.get("/production/").text
         wp_cli("set_theme_mod( 'tamil_production_ticket_bis', '2026-12-30' );")
         assert "https://example.com/karten" not in wp.get("/production/").text
+        # ohne letzten Tag weiß niemand, ob das Konzert schon war: kein Knopf, dafür ein Punkt in der Übersicht
+        wp_cli("remove_theme_mod( 'tamil_production_ticket_bis' );")
+        assert "https://example.com/karten" not in wp.get("/production/").text
+        punkte = wp_cli("wp_set_current_user( 1 ); echo wp_json_encode( array_column( tamil_ticket_uebersicht( array() ), 'url' ) );")
+        assert "production_ticket_bis" in punkte
     finally:
         for name, wert in zip(("tamil_production_ticket_url", "tamil_production_ticket_bis"), alt):
             wp_cli(f"set_theme_mod( '{name}', {json.dumps(wert)} );" if wert else f"remove_theme_mod( '{name}' );")
