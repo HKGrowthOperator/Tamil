@@ -24,6 +24,9 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Beitrag nur aus einem Video** („A.R. Rahman Live mit dir!“): · Bisher stand unter dem großen Foto ein zweites rotes Feld „Video laden“.
   · Der Knopf sitzt jetzt auf dem Foto, das Video spielt an derselben Stelle; statt der Lesezeit steht „Video“. Geladen wird weiterhin erst
   nach dem Klick. · Nach einer Filmkritik beginnt „Weiterlesen“ mit zwei anderen Kritiken, den besten zuerst. · Website-Thread
+- **Kurze Adressen:** · Befund: `/kino/` führte zu einem alten Beitrag (WordPress rät nach dem Wortanfang), `/nachrichten/`, `/kultur/` und
+  `/termine/` ins Leere. · Solche Wörter führen jetzt vorläufig (302) zur Rubrik, zum Dienst, zum Schlagwort oder zur Stadt
+  (`includes/kurzadressen.php`). Eine eigene Seite oder Weiterleitung gleichen Namens geht vor. · Website-Thread
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

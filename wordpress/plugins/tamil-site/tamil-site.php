@@ -64,6 +64,7 @@ require_once TAMIL_SITE_DIR . 'includes/verzeichnis-formular.php';
 require_once TAMIL_SITE_DIR . 'includes/verzeichnis-ansicht.php';
 require_once TAMIL_SITE_DIR . 'includes/verzeichnis-admin.php';
 require_once TAMIL_SITE_DIR . 'includes/alte-adressen.php';
+require_once TAMIL_SITE_DIR . 'includes/kurzadressen.php';
 require_once TAMIL_SITE_DIR . 'includes/umzug.php';
 require_once TAMIL_SITE_DIR . 'includes/titel.php';
 require_once TAMIL_SITE_DIR . 'includes/verfasser.php';

@@ -65,6 +65,11 @@ function tamil_site_ziel_gibt_es( string $pfad ): bool {
 	if ( '/' === $pfad || in_array( $pfad, array( '/feed/', '/termine.ics/', '/feste.ics/', '/news-sitemap.xml/' ), true ) ) {
 		return true;
 	}
+	// Seiten des Themes ohne Eintrag unter „Seiten“: /feste/, /wochenende/, /gemerkt/, /stadt/berlin/
+	if ( ( function_exists( 'tamil_eigene_seite' ) && isset( tamil_eigene_seite()[ trim( $pfad, '/' ) ] ) )
+		|| ( function_exists( 'tamil_staedte_aktuell' ) && preg_match( '#^/stadt/(?:([^/]+)/)?$#', $pfad, $m ) && ( ! isset( $m[1] ) || isset( tamil_staedte_aktuell()[ rawurldecode( $m[1] ) ] ) ) ) ) {
+		return true;
+	}
 	$id = url_to_postid( home_url( $pfad ) );
 	if ( $id ) {
 		return 'publish' === get_post_status( $id );

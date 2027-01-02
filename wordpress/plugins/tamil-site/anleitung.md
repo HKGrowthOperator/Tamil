@@ -38,6 +38,7 @@ wird nur, was ihr speichert.
 | Lesezahlen | Startseite der Verwaltung „Meistgelesen“, ausführlich unter Beiträge → Lesezahlen | Welche Artikel gelesen werden und ob die Leser von Google, WhatsApp oder Instagram kommen. Darunter: wonach Leser gesucht und nichts gefunden haben. Einschalten: Einstellungen → Tamil.de Website → Funktionen |
 | Konzert-Tickets | Design → Customizer → Production | Der Ticket-Knopf verschwindet nach dem eingetragenen letzten Tag |
 | Jemand fragt nach seinen Daten | Werkzeuge → Personenbezogene Daten exportieren oder löschen | Findet Einsendungen, Vorschläge fürs Verzeichnis und Werbebuchungen zu einer E-Mail-Adresse. Bezahlte Buchungen bleiben; die Kopie im Cockpit dort löschen |
+| Kurze Adresse für Plakat oder Ansage | Nichts zu tun | `tamil.de/kino`, `/küche`, `/termine`, `/rezepte`, `/berlin` oder ein Schlagwort wie `/vijay` führen zur passenden Seite. Eine eigene Seite oder Weiterleitung mit demselben Namen geht vor |
 | Tote Links, alte Adressen | Werkzeuge → Umzug und alte Adressen | Zeigt Links und Adressen, die ins Leere laufen, und leitet sie mit einem Klick um |
 | Leser meldet einen Fehler | „Fehler gefunden?“ unter jedem Artikel führt ins Kontaktformular | Die Meldung nennt den Artikel und liegt im Cockpit bei den Einsendungen |
 | Werbung | Werbebuchungen | Gebuchte und bezahlte Plätze prüfen und freigeben; bezahlte Buchungen als Datei für die Buchhaltung |
