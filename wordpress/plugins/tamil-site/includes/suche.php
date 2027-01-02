@@ -466,6 +466,22 @@ function tamil_site_suche_ohne_like( $sql, $query ): string {
 add_filter( 'posts_search', 'tamil_site_suche_ohne_like', 10, 2 );
 
 /**
+ * Reihenfolge der Treffer als Text statt als FIELD()-Liste: SQLite erlaubt einer Funktion höchstens 127 Werte, ab
+ * 127 Treffern blieb die Suche dort sonst leer.
+ *
+ * @param string   $sql   Sortierung.
+ * @param WP_Query $query Abfrage.
+ */
+function tamil_site_suche_reihenfolge( $sql, $query ): string {
+	if ( ! $query instanceof WP_Query || ! $query->get( 'tamil_suchindex' ) ) {
+		return (string) $sql;
+	}
+	global $wpdb;
+	return "INSTR( '," . implode( ',', array_map( 'intval', (array) $query->get( 'post__in' ) ) ) . ",', CONCAT( ',', {$wpdb->posts}.ID, ',' ) )";
+}
+add_filter( 'posts_orderby', 'tamil_site_suche_reihenfolge', 10, 2 );
+
+/**
  * Seiten, deren Titel zur Anfrage passt („Kontakt“, „Werben“): Die Trefferliste zeigt nur Beiträge.
  *
  * @return array<int,WP_Post>

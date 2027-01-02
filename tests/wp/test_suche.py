@@ -113,3 +113,29 @@ def test_kurze_listen_enden_nicht_leer(wp):
 def test_anmeldung_mit_wortmarke(wp):
     seite = wp.get("/wp-login.php").text
     assert "wortmarke-2x.webp" in seite and "wordpress.org" not in seite
+
+
+def test_viele_treffer_bleiben_sortiert_und_blaettern(wp, wp_cli):
+    """SQLite erlaubt FIELD() nur 127 Werte: Mit mehr Treffern darf die Suche nicht leer werden."""
+    try:
+        wp_cli(
+            "wp_defer_term_counting( true ); for ( $i = 1; $i <= 140; $i++ ) { wp_insert_post( array( 'post_title' => 'Testfall Qxmenge ' . $i,"
+            " 'post_content' => 'x', 'post_status' => 'publish',"
+            " 'post_date' => gmdate( 'Y-m-d H:i:s', strtotime( '2019-01-01' ) + ( $i * 37 % 140 ) * 3600 ) ) ); }"
+        )
+        seite = _seite(wp, "qxmenge")
+        assert "140 Beiträge zu „qxmenge“" in seite
+        erwartet = sorted(range(1, 141), key=lambda i: -(i * 37 % 140))
+        je = None
+        gefunden = []
+        for nr in (1, 2):
+            text = wp.get(f"/page/{nr}/" if nr > 1 else "/", params={"s": "qxmenge"}).text
+            nummern = list(dict.fromkeys(int(n) for n in re.findall(r"Testfall (?:<mark>)?Qxmenge(?:</mark>)? (\d+)", text)))
+            je = je or len(nummern)
+            gefunden += nummern
+        assert je >= 10 and gefunden == erwartet[: len(gefunden)] and len(gefunden) == 2 * je
+    finally:
+        wp_cli(
+            "foreach ( get_posts( array( 's' => 'Qxmenge', 'numberposts' => -1, 'fields' => 'ids', 'post_status' => 'any' ) ) as $i )"
+            " { wp_delete_post( $i, true ); }"
+        )
