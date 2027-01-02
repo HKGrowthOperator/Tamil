@@ -81,6 +81,9 @@ while ( have_posts() ) :
 			<div class="artikel__leiste">
 				<span><?php echo esc_html( implode( ', ', $tamil_leiste ) ); ?></span>
 				<span class="artikel__wege">
+					<?php if ( tamil_rezept_ziel( $tamil_id ) ) : ?>
+						<a class="artikel__teilen" href="#rezept"><?php esc_html_e( 'Zum Rezept', 'tamil' ); ?></a>
+					<?php endif; ?>
 					<?php echo tamil_merken_knopf( $tamil_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escapt in tamil_merken_knopf() ?>
 					<a class="artikel__teilen" href="<?php echo esc_url( tamil_wa_teilen( $tamil_titel, $tamil_url ) ); ?>"><?php esc_html_e( 'Per WhatsApp teilen', 'tamil' ); ?></a>
 				</span>

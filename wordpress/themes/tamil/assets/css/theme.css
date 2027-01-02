@@ -1141,6 +1141,7 @@ ul + .mehr__titel { margin-top: 20px; }
 }
 .artikel__teilen:hover { color: var(--rot); }
 .artikel__wege { display: inline-flex; flex-wrap: wrap; column-gap: 20px; }
+#rezept { scroll-margin-top: 124px; } /* die Überschrift „Zutaten“ bleibt sichtbar */
 .artikel__merken { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; cursor: pointer; }
 .artikel__merken[aria-pressed="true"] { color: var(--rot); }
 .artikel__gemerkt { flex-basis: 100%; padding-bottom: 12px; font-size: 16px; line-height: 1.4; color: var(--tinte); }
