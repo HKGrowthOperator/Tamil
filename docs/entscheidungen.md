@@ -56,6 +56,10 @@ Auftrag Luis, 1.1., 21:56 UTC: „Lauf die ganze Nacht durch bis 10 Uhr … Baue
 - **Suche mit vielen Treffern:** Auf dem Server (SQLite) blieb die Suche ab 128 Treffern leer, weil eine Funktion dort
   höchstens 127 Werte annimmt. Die Reihenfolge läuft jetzt über einen Text. Mit dem Radar wäre das nach wenigen Wochen
   bei jeder Suche nach „Tamil“ passiert.
+- **Geplantes im Container:** Beim Proben des Redeploys lief nichts Geplantes, sobald der Container die eigene öffentliche
+  Adresse nicht erreicht: WordPress setzt bei jedem Aufruf eine Sperre von 60 Sekunden, die auch unseren Zeitauslöser
+  aufhält. Der Aufruf geht im Container jetzt direkt an den eigenen Apache (`includes/zeitausloeser.php`). Bleibt etwas
+  länger als eine Stunde liegen, steht es in der Übersicht.
 - **Filme verbinden:** Unter dem Titel einer Filmnachricht oder Kritik steht, wo der Film läuft oder ab wann; unter Kinoliste und
   Nachricht steht unsere Wertung mit Weg zur Kritik. „Weiterlesen“ beginnt mit Beiträgen zum selben Film. Alles kommt aus
   Kinoliste, Wertung und Überschrift, niemand muss etwas eintragen. · Website-Thread

@@ -70,6 +70,7 @@ require_once TAMIL_SITE_DIR . 'includes/titel.php';
 require_once TAMIL_SITE_DIR . 'includes/verfasser.php';
 require_once TAMIL_SITE_DIR . 'includes/altbestand.php';
 require_once TAMIL_SITE_DIR . 'includes/kritik.php';
+require_once TAMIL_SITE_DIR . 'includes/zeitausloeser.php';
 require_once TAMIL_SITE_DIR . 'includes/sicherung.php';
 require_once TAMIL_SITE_DIR . 'includes/linkpruefung.php';
 require_once TAMIL_SITE_DIR . 'includes/sicherheit.php';
