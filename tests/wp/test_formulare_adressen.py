@@ -51,3 +51,9 @@ def test_druck_zeigt_auch_was_niemand_gescrollt_hat():
     css = (Path(__file__).resolve().parents[2] / "wordpress/themes/tamil/assets/css/theme.css").read_text()
     vor = css[:css.index('.bewegt [data-art~="steigen"]:not(.da)')]
     assert re.findall(r"^@media[^{]*", vor, re.M)[-1].startswith("@media screen and")
+
+
+def test_beispielnummer_wird_nie_verlinkt(wp_cli):
+    r = wp_cli("""foreach ( array( '+49 170 123 4567', '+49 69 90000000' ) as $n ) {
+        $f = static fn() => $n; add_filter( 'theme_mod_tamil_whatsapp', $f ); echo '[' . tamil_whatsapp_link() . ']'; remove_filter( 'theme_mod_tamil_whatsapp', $f ); }""")
+    assert r.strip() == "[][https://wa.me/496990000000]"

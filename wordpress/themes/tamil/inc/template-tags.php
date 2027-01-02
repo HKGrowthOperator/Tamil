@@ -350,6 +350,9 @@ function tamil_folgen_icons( string $ort = '' ): void {
  */
 function tamil_whatsapp_link( string $text = '' ): string {
 	$nummer = preg_replace( '/\D+/', '', tamil_opt( 'whatsapp' ) );
+	if ( '491701234567' === $nummer ) { // Beispielnummer aus den Testdaten: Sie könnte jemandem gehören, also nie verlinken
+		return '';
+	}
 	if ( ! $nummer ) {
 		return '';
 	}
