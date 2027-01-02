@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /**
- * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string,archiv?:string,event_datum?:string,event_ende?:string,rubrik?:string[]}> Adresse => Texte.
+ * @return array<string,array{titel?:string[],vorspann?:string,zwischen?:array<int,string[]>,weg?:string,anhang?:string[],absatz?:string[],ersetzen?:array<int,string[]>,text_von?:string,reihe?:string,zeitlos?:string,archiv?:string,event_datum?:string,event_ende?:string,rubrik?:string[]}> Adresse => Texte. rubrik: bisherige Rubriken (mehrere Stände mit |), neue Rubrik.
  */
 function tamil_site_altbestand_texte(): array {
 	return (array) json_decode( (string) file_get_contents( TAMIL_SITE_DIR . 'daten/altbestand.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- eigene Datei
@@ -121,7 +121,7 @@ function tamil_site_altbestand_einspielen(): void {
 				update_post_meta( $post->ID, $feld, wp_slash( $t[ $feld ] ) );
 			}
 		}
-		if ( isset( $t['rubrik'] ) && tamil_site_altbestand_rubriken( $post->ID ) === $t['rubrik'][0] ) { // nur, solange noch die Rubriken der alten Seite stehen
+		if ( isset( $t['rubrik'] ) && in_array( tamil_site_altbestand_rubriken( $post->ID ), explode( '|', $t['rubrik'][0] ), true ) ) { // nur, solange noch die Rubriken der alten Seite stehen
 			$rubrik = get_category_by_slug( $t['rubrik'][1] );
 			if ( $rubrik ) {
 				wp_set_post_categories( $post->ID, array( (int) $rubrik->term_id ) );
@@ -180,21 +180,22 @@ function tamil_site_einreichen_worte(): void {
 tamil_site_upgrade_schritt( 8, 'altbestand', 'tamil_site_altbestand_einspielen' );
 
 /**
- * Nach der Übernahme alter Artikel (tools/migration.py, Kennung „alt-…“, Zugang mit Anwendungspasswort) die Texte
- * nachholen: Der einmalige Schritt lief auf einer neuen Website, bevor es die Artikel gab, und eine erneute Übernahme
- * schreibt die alten Titel zurück. Ein Lauf, fünf Minuten nach dem letzten Artikel; Speichern im Editor löst ihn nicht aus.
+ * Nach der Übernahme alter Artikel (tools/migration.py, Kennung „alt-…“) die Texte nachholen: Der einmalige Schritt lief
+ * auf einer neuen Website, bevor es die Artikel gab. Ein Lauf, fünf Minuten nach dem letzten neuen Artikel. Später ändert
+ * sich die Kennung nicht mehr, Speichern im Editor löst also nichts aus.
  *
- * @param WP_Post         $post    Beitrag.
- * @param WP_REST_Request $request Anfrage.
+ * @param int    $meta_id   Nummer des Feldes.
+ * @param int    $post_id   Beitrag.
+ * @param string $schluessel Name des Feldes.
+ * @param mixed  $wert      Wert.
  */
-function tamil_site_altbestand_vormerken( $post, $request ): void {
-	$meta = $request instanceof WP_REST_Request ? $request->get_param( 'meta' ) : null;
-	if ( ! is_array( $meta ) || ! str_starts_with( (string) ( $meta['radar_uid'] ?? '' ), 'alt-' ) || ! rest_get_authenticated_app_password() ) {
+function tamil_site_altbestand_vormerken( $meta_id, $post_id, $schluessel, $wert ): void {
+	if ( 'radar_uid' !== $schluessel || ! is_string( $wert ) || ! str_starts_with( $wert, 'alt-' ) ) {
 		return;
 	}
 	wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );
 	wp_schedule_single_event( time() + 5 * MINUTE_IN_SECONDS, 'tamil_site_altbestand_nachholen' );
 }
-add_action( 'rest_after_insert_post', 'tamil_site_altbestand_vormerken', 10, 2 );
+add_action( 'added_post_meta', 'tamil_site_altbestand_vormerken', 10, 4 );
 add_action( 'tamil_site_altbestand_nachholen', 'tamil_site_titel_berichtigen' );
 add_action( 'tamil_site_altbestand_nachholen', 'tamil_site_altbestand_einspielen' );

@@ -267,7 +267,7 @@
   "event_datum": "2018-08-16",
   "event_ende": "2018-08-26",
   "rubrik": [
-   "entertainment,kultur",
+   "entertainment|entertainment,kultur",
    "kino"
   ]
  },
@@ -503,7 +503,7 @@
  "tamilische-spezialitaet-kothu-rotti": {
   "vorspann": "Erst der Teig, dann die Pfanne: das Rezept für vier Personen, von der Teigkugel bis zum fertigen Gericht mit Curry und Ei.",
   "rubrik": [
-   "entertainment,kueche",
+   "entertainment|entertainment,kueche",
    "kueche"
   ]
  },
@@ -669,7 +669,7 @@
  "zum-ersten-mal-in-tamil-cinema-der-debuet-film-varmaa-von-vikrams-sohn": {
   "vorspann": "Der Trailer war schon draußen, da zog der Produzent die Notbremse: Besetzung und Team werden ausgetauscht, nur Dhruv Vikram bleibt.",
   "rubrik": [
-   "entertainment,kultur",
+   "entertainment|entertainment,kultur",
    "kino"
   ]
  },

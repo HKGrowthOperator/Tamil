@@ -375,7 +375,7 @@ function tamil_start_auswahl(): array {
 	if ( ! $lead ) {
 		$fotos = array_values( array_filter( $mit_bild, static fn( $id ) => ! tamil_bildwahl( $id )['breit'] ) );
 		$folge = tamil_hero_folge( $mit_bild );
-		$lead  = $folge && tamil_frisch( $folge[0] ) ? $folge[0] : $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_ids( array( 'posts_per_page' => 1 ) )[0] ?? 0 ) );
+		$lead  = $folge && tamil_frisch( $folge[0] ) ? $folge[0] : $fotos[0] ?? ( $mit_bild[0] ?? ( tamil_vorbei_ans_ende( tamil_ids( array( 'posts_per_page' => 5 ) ) )[0] ?? 0 ) );
 		$frist = 0;
 	}
 	if ( isset( $fest_hero[0] ) ) {

@@ -102,16 +102,22 @@ def test_rubrik_nur_solange_die_alte_steht(wp_cli):
 
 
 def test_spaeter_uebernommene_artikel_bekommen_die_texte(wp, wp_admin, wp_cli):
-    """Auf einer neuen Website lief der Schritt vor der Übernahme: Die Übernahme merkt ihn darum noch einmal vor."""
+    """Auf einer neuen Website lief der Schritt vor der Übernahme: Jeder neue alte Artikel merkt ihn noch einmal vor."""
     frage = "echo (int) wp_next_scheduled( 'tamil_site_altbestand_nachholen' );"
     wp_cli("wp_clear_scheduled_hook( 'tamil_site_altbestand_nachholen' );")
     ids = []
+
+    def anlegen(uid):
+        r = requests.post(f"{wp.url}/wp-json/tamil-radar/v1/beitrag", auth=wp_admin, timeout=30, json={
+            "titel": "Qa Übernahme", "inhalt": "<p>Text.</p>", "status": "draft", "kategorie": "news", "meta": {"radar_uid": uid}})
+        if r.status_code == 404:
+            pytest.skip("Plugin tamil-radar fehlt")
+        ids.append(r.json()["id"])
+
     try:
-        r = requests.post(f"{wp.url}/wp-json/wp/v2/posts", auth=wp_admin, timeout=30, json={"title": "Qa Übernahme", "status": "draft", "meta": {"radar_uid": "neu-1"}})
-        ids.append(r.json()["id"])
+        anlegen("qa-neu-1")
         assert wp_cli(frage).strip() == "0"
-        r = requests.post(f"{wp.url}/wp-json/wp/v2/posts", auth=wp_admin, timeout=30, json={"title": "Qa Übernahme", "status": "draft", "meta": {"radar_uid": "alt-999999"}})
-        ids.append(r.json()["id"])
+        anlegen("alt-999999")
         assert int(wp_cli(frage)) > 0
         assert wp_cli("echo (int) has_action( 'tamil_site_altbestand_nachholen', 'tamil_site_altbestand_einspielen' );").strip() == "10"
     finally:
