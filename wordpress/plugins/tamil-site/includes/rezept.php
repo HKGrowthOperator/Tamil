@@ -61,7 +61,7 @@ function tamil_site_rezept_lesen( string $html, bool $mehrere = false ): ?array 
 	if ( ! $zahl || ( $zahl > 1 && ! $mehrere ) || count( $aus['zutaten'] ) < 2 || ! $aus['schritte'] ) {
 		return null;
 	}
-	$aus['menge'] = preg_match( '/\bfür\s+(?:etwa\s+|ca\.\s*)?(\d+(?:\s*(?:–|-|bis)\s*\d+)?\s+(?:Personen|Portionen))\b/iu', wp_strip_all_tags( $html ), $m ) ? $m[1] : '';
+	$aus['menge'] = preg_match( '/\bfür\s+(?:etwa\s+|ca\.\s*)?(\d+(?:\s*(?:–|-|bis)\s*\d+)?\s+(?:Personen|Portionen))\b/iu', wp_strip_all_tags( str_replace( '<', ' <', $html ) ), $m ) ? $m[1] : '';
 	return $aus;
 }
 
